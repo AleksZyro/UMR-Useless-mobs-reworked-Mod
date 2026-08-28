@@ -1,1 +1,1 @@
-{ "parent": "item/generated", "textures": { "layer0": "usless_mobs:item/schleimreaktor_schmiedevorlage" } }
+{ "parent": "item/generated", "textures": { "layer0": "usless_mobs:item/void_vitality_template" } }

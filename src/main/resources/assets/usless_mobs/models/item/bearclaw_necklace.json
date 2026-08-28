@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "usless_mobs:item/living/bearclaw_necklace"
+    "layer0": "usless_mobs:item/bearclaw_necklace"
   }
 }

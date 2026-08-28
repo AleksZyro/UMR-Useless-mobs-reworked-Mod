@@ -1,6 +1,6 @@
 {
   "parent": "item/handheld",
   "textures": {
-    "layer0": "usless_mobs:item/schleimkern_schwert"
+    "layer0": "usless_mobs:item/void_slime_core_sword"
   }
 }
