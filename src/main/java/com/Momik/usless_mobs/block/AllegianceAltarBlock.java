@@ -66,7 +66,7 @@ public class AllegianceAltarBlock extends Block {
         AllegianceUtil.setStage(serverPlayer, com.Momik.usless_mobs.allegiance.AllegianceStage.PATH_CHOSEN);
         com.Momik.usless_mobs.event.KingSlimeAdvancements.grant(serverPlayer, "allegiance/path_chosen");
         tracker.claimFinalPath(path, serverPlayer.getUUID(), serverPlayer.getGameProfile().getName());
-        grantTrueTemplate(serverPlayer);
+        grantPathRewards(serverPlayer);
         serverPlayer.displayClientMessage(Component.translatable("block.usless_mobs.allegiance_altar.chosen." + path.name().toLowerCase())
                 .withStyle(pathColor()), false);
         serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.35F, path == AllegiancePath.VOID ? 0.55F : 1.2F);
@@ -83,6 +83,16 @@ public class AllegianceAltarBlock extends Block {
             return com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_TEMPLATE.get();
         }
         return com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_TEMPLATE.get();
+    }
+
+    private Item pathCrownItem() {
+        if (path == AllegiancePath.VOID) {
+            return com.Momik.usless_mobs.registry.ModItems.VOID_REAPER_KING.get();
+        }
+        if (path == AllegiancePath.CELESTIAL) {
+            return com.Momik.usless_mobs.registry.ModItems.GOD_KING.get();
+        }
+        return com.Momik.usless_mobs.registry.ModItems.LIVING_KING.get();
     }
 
     private ChatFormatting pathColor() {
@@ -111,10 +121,14 @@ public class AllegianceAltarBlock extends Block {
         return false;
     }
 
-    private void grantTrueTemplate(ServerPlayer player) {
+    private void grantPathRewards(ServerPlayer player) {
         ItemStack templates = new ItemStack(trueTemplateItem(), 4);
         if (!player.getInventory().add(templates)) {
             player.drop(templates, false);
+        }
+        ItemStack crown = new ItemStack(pathCrownItem());
+        if (!player.getInventory().add(crown)) {
+            player.drop(crown, false);
         }
         player.displayClientMessage(Component.translatable("block.usless_mobs.allegiance_altar.true_template")
                 .withStyle(pathColor()), false);

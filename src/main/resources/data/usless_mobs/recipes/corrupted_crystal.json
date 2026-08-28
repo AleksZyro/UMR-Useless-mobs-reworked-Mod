@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CDC",
+    "SAS",
+    "CDC"
+  ],
+  "key": {
+    "C": { "item": "usless_mobs:corrupted_chitin" },
+    "D": { "item": "usless_mobs:silver_dust" },
+    "S": { "item": "usless_mobs:corrupted_shard" },
+    "A": { "item": "minecraft:amethyst_shard" }
+  },
+  "result": {
+    "item": "usless_mobs:corrupted_crystal",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "usless_mobs:silver_dust" },
+    { "item": "minecraft:torch" },
+    { "item": "minecraft:paper" }
+  ],
+  "result": {
+    "item": "usless_mobs:silver_flare",
+    "count": 2
+  }
+}

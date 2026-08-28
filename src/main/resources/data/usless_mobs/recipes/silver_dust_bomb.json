@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "usless_mobs:silver_dust" },
+    { "item": "minecraft:gunpowder" },
+    { "item": "minecraft:clay_ball" }
+  ],
+  "result": {
+    "item": "usless_mobs:silver_dust_bomb",
+    "count": 2
+  }
+}
