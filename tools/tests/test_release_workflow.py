@@ -15,6 +15,7 @@ def test_tag_release_is_built_and_verified_before_publication():
     assert "./gradlew clean build --no-daemon" in workflow
     assert 'EXPECTED_TAG="v${MOD_VERSION}"' in workflow
     assert "Exactly one production JAR" in workflow
+    assert 'python tools/verify_release_jar.py "${EXPECTED_JAR}"' in workflow
     assert "META-INF/mods.toml" in workflow
     assert 'version = \\"${MOD_VERSION}\\"' in workflow
     assert "sha256sum" in workflow

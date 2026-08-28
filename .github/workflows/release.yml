@@ -82,6 +82,7 @@ jobs:
           unzip -p "${EXPECTED_JAR}" META-INF/mods.toml | grep -F "version = \"${MOD_VERSION}\""
           unzip -l "${EXPECTED_JAR}" | grep -F 'usless_mobs.mixins.json'
           unzip -l "${EXPECTED_JAR}" | grep -F 'assets/usless_mobs/meshes/entity/custom3d/'
+          python tools/verify_release_jar.py "${EXPECTED_JAR}"
           QUALITY_ZIP="UMR-Exact-4K-${MOD_VERSION}.zip"
           (cd quality-packs/UMR-Exact-4K && zip -qr "${GITHUB_WORKSPACE}/${QUALITY_ZIP}" .)
           sha256sum "${EXPECTED_JAR}" "${QUALITY_ZIP}" > SHA256SUMS.txt
