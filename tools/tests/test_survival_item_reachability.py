@@ -11,7 +11,10 @@ REGISTRIES = (
     ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModItems.java",
     ROOT / "src/main/mobs/endermite/java/net/mysith/registry/ModItems.java",
 )
-DATA = ROOT / "src/main/resources/data/usless_mobs"
+DATA_ROOTS = (
+    ROOT / "src/main/resources/data/usless_mobs",
+    ROOT / "src/main/mobs/endermite/resources/data/usless_mobs",
+)
 JAVA_ROOTS = (ROOT / "src/main/java", ROOT / "src/main/mobs")
 
 REGISTER_PATTERN = re.compile(
@@ -42,34 +45,36 @@ def namespaced_item(value: object) -> str | None:
 
 def recipe_edges() -> dict[str, set[str]]:
     edges: dict[str, set[str]] = defaultdict(set)
-    for path in (DATA / "recipes").rglob("*.json"):
-        recipe = json.loads(path.read_text(encoding="utf-8"))
-        result = namespaced_item(recipe.get("result"))
-        if result is None:
-            continue
-        edges[result]
-        candidates: list[object] = []
-        candidates.extend(recipe.get("key", {}).values())
-        candidates.extend(recipe.get("ingredients", []))
-        for field in ("template", "base", "addition", "ingredient"):
-            if field in recipe:
-                candidates.append(recipe[field])
-        for candidate in candidates:
-            if isinstance(candidate, list):
-                for option in candidate:
-                    if item_id := namespaced_item(option):
-                        edges[result].add(item_id)
-            elif item_id := namespaced_item(candidate):
-                edges[result].add(item_id)
+    for data_root in DATA_ROOTS:
+        for path in (data_root / "recipes").rglob("*.json"):
+            recipe = json.loads(path.read_text(encoding="utf-8"))
+            result = namespaced_item(recipe.get("result"))
+            if result is None:
+                continue
+            edges[result]
+            candidates: list[object] = []
+            candidates.extend(recipe.get("key", {}).values())
+            candidates.extend(recipe.get("ingredients", []))
+            for field in ("template", "base", "addition", "ingredient"):
+                if field in recipe:
+                    candidates.append(recipe[field])
+            for candidate in candidates:
+                if isinstance(candidate, list):
+                    for option in candidate:
+                        if item_id := namespaced_item(option):
+                            edges[result].add(item_id)
+                elif item_id := namespaced_item(candidate):
+                    edges[result].add(item_id)
     return edges
 
 
 def direct_acquisitions(constants: dict[str, str]) -> set[str]:
     acquired: set[str] = set()
 
-    for path in (DATA / "loot_tables").rglob("*.json"):
-        loot = path.read_text(encoding="utf-8")
-        acquired.update(re.findall(r'\"name\"\s*:\s*\"usless_mobs:([^\"]+)\"', loot))
+    for data_root in DATA_ROOTS:
+        for path in (data_root / "loot_tables").rglob("*.json"):
+            loot = path.read_text(encoding="utf-8")
+            acquired.update(re.findall(r'\"name\"\s*:\s*\"usless_mobs:([^\"]+)\"', loot))
 
     for java_root in JAVA_ROOTS:
         for path in java_root.rglob("*.java"):
