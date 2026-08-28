@@ -42,3 +42,68 @@ def test_nested_blockbench_groups_assign_one_owner_and_require_explicit_seams():
         assert unsafe == [("body", "right_arm", 3)]
         safe, _ = MODULE.audit(path, {("body", "right_arm")})
         assert safe == []
+
+
+def test_weighted_armature_mesh_is_audited_by_vertex_weights():
+    mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
+    prefix = "mesh-u:"
+    document = {
+        "elements": [
+            mesh,
+            {
+                "name": "rig", "uuid": "armature-uuid", "type": "armature",
+                "children": ["mesh-uuid", "body-bone"],
+            },
+            {
+                "name": "body", "uuid": "body-bone", "type": "armature_bone",
+                "children": ["arm-bone"],
+                "vertex_weights": {
+                    prefix + "a": 0.5,
+                    prefix + "b": 1.0,
+                    prefix + "c": 1.0,
+                },
+            },
+            {
+                "name": "right_arm", "uuid": "arm-bone", "type": "armature_bone",
+                "children": [],
+                "vertex_weights": {prefix + "a": 0.5},
+            },
+        ],
+        "outliner": [{
+            "uuid": "armature-uuid", "isOpen": True,
+            "children": ["mesh-uuid", {
+                "uuid": "body-bone", "isOpen": True,
+                "children": [{"uuid": "arm-bone", "isOpen": True, "children": []}],
+            }],
+        }],
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "weighted.bbmodel"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        unsafe, faces = MODULE.audit(path, set())
+        assert faces == 1
+        assert unsafe == []
+
+
+def test_weighted_armature_rejects_unnormalized_vertex_weights():
+    mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
+    document = {
+        "elements": [
+            mesh,
+            {"name": "rig", "uuid": "armature-uuid", "type": "armature", "children": ["mesh-uuid", "body-bone"]},
+            {
+                "name": "body", "uuid": "body-bone", "type": "armature_bone", "children": [],
+                "vertex_weights": {"mesh-u:a": 0.25, "mesh-u:b": 1.0, "mesh-u:c": 1.0},
+            },
+        ],
+        "outliner": [{"uuid": "armature-uuid", "isOpen": True, "children": ["mesh-uuid"]}],
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "broken-weighted.bbmodel"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        try:
+            MODULE.audit(path, set())
+        except ValueError as exc:
+            assert "normalized armature weights" in str(exc)
+        else:
+            raise AssertionError("unnormalized weighted mesh was accepted")

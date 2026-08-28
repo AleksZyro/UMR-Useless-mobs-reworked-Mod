@@ -18,6 +18,13 @@ def _pair(value: str) -> tuple[str, str]:
 
 def _owners(document: dict[str, Any]) -> dict[str, str]:
     result: dict[str, str] = {}
+    names_by_uuid = {
+        element["uuid"]: element["name"]
+        for element in document.get("elements", [])
+        if isinstance(element, dict)
+        and isinstance(element.get("uuid"), str)
+        and isinstance(element.get("name"), str)
+    }
 
     def visit(node: Any, owner: str | None = None) -> None:
         if isinstance(node, str):
@@ -26,9 +33,11 @@ def _owners(document: dict[str, Any]) -> dict[str, str]:
                     raise ValueError(f"element has multiple owners: {node}")
                 result[node] = owner
             return
-        if not isinstance(node, dict) or not isinstance(node.get("name"), str):
+        if not isinstance(node, dict):
             raise ValueError("invalid outliner group")
-        group = node["name"]
+        group = node.get("name") or names_by_uuid.get(node.get("uuid"))
+        if not isinstance(group, str):
+            raise ValueError("invalid outliner group")
         for child in node.get("children", []):
             visit(child, group)
 
@@ -37,13 +46,69 @@ def _owners(document: dict[str, Any]) -> dict[str, str]:
     return result
 
 
+def _validate_weighted_mesh(
+    mesh: dict[str, Any],
+    bones: list[dict[str, Any]],
+) -> None:
+    prefix = mesh["uuid"][:6] + ":"
+    positions: dict[tuple[float, float, float], tuple[tuple[str, float], ...]] = {}
+    known_vertices = set(mesh.get("vertices", {}))
+
+    for bone in bones:
+        for key, weight in bone.get("vertex_weights", {}).items():
+            if not isinstance(key, str) or not key.startswith(prefix):
+                continue
+            vertex_id = key[len(prefix):]
+            if vertex_id not in known_vertices:
+                raise ValueError(f"armature weight references missing vertex: {vertex_id}")
+            if not isinstance(weight, (int, float)) or isinstance(weight, bool) or not math.isfinite(weight) or weight < 0:
+                raise ValueError(f"invalid armature weight for vertex: {vertex_id}")
+
+    for vertex_id, raw_position in mesh.get("vertices", {}).items():
+        if len(raw_position) != 3 or not all(
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+            for value in raw_position
+        ):
+            raise ValueError(f"invalid vertex in {mesh.get('name')}")
+        key = prefix + vertex_id
+        vector = tuple(sorted(
+            (bone["name"], float(bone.get("vertex_weights", {}).get(key, 0.0)))
+            for bone in bones
+            if bone.get("vertex_weights", {}).get(key, 0.0)
+        ))
+        if not vector or not math.isclose(sum(weight for _, weight in vector), 1.0, abs_tol=1e-5):
+            raise ValueError(f"vertex {vertex_id} does not have normalized armature weights")
+        position = tuple(round(float(value), 6) for value in raw_position)
+        previous = positions.setdefault(position, vector)
+        if previous != vector:
+            raise ValueError(f"coincident vertices at {position} have mismatched armature weights")
+
+
 def audit(path: Path, allowed: set[tuple[str, str]]) -> tuple[list[tuple[str, str, int]], int]:
     document = json.loads(path.read_text(encoding="utf-8-sig"))
     owners = _owners(document)
+    elements = [element for element in document.get("elements", []) if isinstance(element, dict)]
+    meshes_by_id = {
+        element["uuid"]: element for element in elements
+        if element.get("type") == "mesh" and isinstance(element.get("uuid"), str)
+    }
+    bones = [element for element in elements if element.get("type") == "armature_bone"]
+    weighted_mesh_ids = {
+        child
+        for armature in elements if armature.get("type") == "armature"
+        for child in armature.get("children", [])
+        if isinstance(child, str) and child in meshes_by_id
+    }
     positions: dict[str, set[tuple[float, float, float]]] = {}
     face_count = 0
-    for element in document.get("elements", []):
+    for element in elements:
         if element.get("type") != "mesh":
+            continue
+        if element.get("uuid") in weighted_mesh_ids:
+            _validate_weighted_mesh(element, bones)
+            face_count += len(element.get("faces", {}))
             continue
         owner = owners.get(element.get("uuid"))
         if owner is None:
