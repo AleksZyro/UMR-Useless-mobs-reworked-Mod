@@ -192,10 +192,13 @@ def test_frost_stray_uses_continuous_humanoid_deformation_and_regenerated_forwar
 def test_frost_stray_visible_arms_follow_its_aggressive_bow_pose():
     mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+    pose = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java").read_text()
 
     assert "entity instanceof AbstractSkeleton skeleton && skeleton.isAggressive()" in layer
-    assert "boolean aimingBow" in mesh
-    assert "aimingBow ?" in mesh
+    assert "renderFrostStrayBone(" in mesh
+    assert "this.bowBlend = aimingBow ? 1.0F : 0.0F;" in pose
+    assert "entity.getTicksUsingItem()" not in pose
+    assert "frostStrayMainHand(" in pose
 
 
 def test_web_cave_spider_uses_continuous_eight_leg_walk_deformation():
@@ -224,9 +227,12 @@ def test_coral_drowned_uses_continuous_humanoid_swim_deformation():
 def test_coral_drowned_visible_arms_follow_its_aggressive_attack_pose():
     mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+    pose = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java").read_text()
 
     assert "boolean aggressiveMelee" in mesh
-    assert "aggressiveMelee ?" in mesh
+    assert "aggressiveMelee" in pose
+    assert "humanoidArmAngle(" in pose
+    assert "rigPose.humanoidArmAngle(" in mesh
     assert "entity instanceof CoralDrownedEntity drowned && drowned.isAggressive()" in layer
 
 
@@ -390,7 +396,8 @@ def test_static_exact_mesh_renderer_reuses_its_face_normal_vector():
     mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
     render_bone = mesh[mesh.index("void renderBone("):mesh.index("void renderSquidBone(")]
 
-    assert "Vector3f normal = new Vector3f();" in render_bone
+    assert "Vector3f normal = this.renderScratch.normal;" in render_bone
+    assert "new Vector3f" not in render_bone
     assert "normal.set(" in render_bone
     assert "normalMatrix.transform(normal);" in render_bone
     assert "normalMatrix.transform(new Vector3f(" not in render_bone

@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
+import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -28,7 +30,11 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         this.itemRenderer = itemRenderer;
         this.variant = variant;
         this.helpingAllay = false;
-        if (variant != CustomMob3DModel.Variant.FROST_STRAY) {
+        if (variant != CustomMob3DModel.Variant.FROST_STRAY
+                && variant != CustomMob3DModel.Variant.CORAL_DROWNED
+                && variant != CustomMob3DModel.Variant.WITCH_BOSS
+                && variant != CustomMob3DModel.Variant.ROOTED_HUSK
+                && variant != CustomMob3DModel.Variant.OCTOPUS) {
             throw new IllegalArgumentException("Missing exact held-item anchor for " + variant);
         }
     }
@@ -45,11 +51,14 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                        T entity, float limbSwing, float limbSwingAmount, float partialTicks,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ItemStack item = entity.getMainHandItem();
+        ItemStack offhandItem = entity.getOffhandItem();
         if (entity.isInvisible()) {
             return;
         }
         if (item.isEmpty()) {
-            return;
+            if (offhandItem.isEmpty()) {
+                return;
+            }
         }
 
         var cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -66,10 +75,29 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         } else {
             this.rigPose.updateFor(this.variant, entity, poseLimbSwing, poseLimbAmount,
                     poseAge, netHeadYaw, headPitch);
+            if (this.variant == CustomMob3DModel.Variant.OCTOPUS
+                    && entity instanceof OctopusEntity octopus) {
+                this.rigPose.updateOctopus(poseAge, octopus.isInWater(),
+                        octopus.getActionState(), octopus.isSqueezing());
+            }
         }
 
         HumanoidArm mainArm = entity.getMainArm();
-        boolean leftHand = mainArm == HumanoidArm.LEFT;
+        HumanoidArm oppositeArm = mainArm == HumanoidArm.LEFT
+                ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
+        renderHeldItem(poseStack, bufferSource, packedLight, entity, item, mainArm,
+                poseAge, poseLimbAmount);
+        renderHeldItem(poseStack, bufferSource, packedLight, entity, offhandItem, oppositeArm,
+                poseAge, poseLimbAmount);
+    }
+
+    private void renderHeldItem(PoseStack poseStack, MultiBufferSource bufferSource,
+                                int packedLight, T entity, ItemStack item,
+                                HumanoidArm arm, float poseAge, float poseLimbAmount) {
+        if (item.isEmpty()) {
+            return;
+        }
+        boolean leftHand = arm == HumanoidArm.LEFT;
         ItemDisplayContext displayContext = leftHand
                 ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
@@ -79,12 +107,26 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             float modelScale = 1.35F;
             poseStack.scale(modelScale, modelScale, modelScale);
             poseStack.translate(0F, 1.5F / modelScale - 1.5F, 0F);
-            this.rigPose.helpingAllayMainHand(poseStack, mainArm);
+            poseStack.translate(0F, Mth.sin(poseAge * 0.12F) * 0.012F, 0F);
+            this.rigPose.helpingAllayMainHand(poseStack, arm);
             float itemScale = 0.7F / modelScale;
             poseStack.scale(itemScale, itemScale, itemScale);
         } else {
+            float modelScale = exactModelScale();
+            float floorScaleY = modelScale;
+            poseStack.scale(modelScale, modelScale, modelScale);
+            if (entity instanceof OctopusEntity octopus && octopus.isSqueezing()) {
+                poseStack.scale(0.49F, 0.55F, 0.49F);
+                floorScaleY *= 0.55F;
+            }
+            poseStack.translate(0F, 1.5F / floorScaleY - 1.5F, 0F);
+            poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
             switch (this.variant) {
-                case FROST_STRAY -> this.rigPose.frostStrayMainHand(poseStack, mainArm);
+                case FROST_STRAY -> this.rigPose.frostStrayMainHand(poseStack, arm);
+                case CORAL_DROWNED -> this.rigPose.coralDrownedMainHand(poseStack, arm);
+                case WITCH_BOSS -> this.rigPose.coralDrownedMainHand(poseStack, arm);
+                case ROOTED_HUSK -> this.rigPose.coralDrownedMainHand(poseStack, arm);
+                case OCTOPUS -> this.rigPose.octopusMainHand(poseStack);
                 default -> throw new IllegalStateException("Missing exact held-item transform for " + this.variant);
             }
         }
@@ -94,5 +136,26 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         this.itemRenderer.renderItem(entity, item, displayContext, leftHand,
                 poseStack, bufferSource, packedLight);
         poseStack.popPose();
+    }
+
+    private float exactRootYOffset(float limbSwingAmount) {
+        return switch (this.variant) {
+            case FROST_STRAY -> Mth.abs(this.rigPose.walkCos()) * 0.014F * limbSwingAmount;
+            case CORAL_DROWNED -> this.rigPose.rootSin()
+                    * (this.rigPose.inWater() ? 0.018F : 0.006F);
+            case WITCH_BOSS -> this.rigPose.rootSin() * 0.008F;
+            case ROOTED_HUSK -> this.rigPose.rootSin() * 0.004F;
+            case OCTOPUS -> this.rigPose.rootSin()
+                    * (this.rigPose.inWater() ? 0.019F : 0.006F);
+            default -> 0.0F;
+        };
+    }
+
+    private float exactModelScale() {
+        return switch (this.variant) {
+            case OCTOPUS -> 1.40F;
+            case ROOTED_HUSK -> 1.10F;
+            default -> 1.0F;
+        };
     }
 }

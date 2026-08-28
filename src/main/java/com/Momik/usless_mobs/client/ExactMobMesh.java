@@ -33,6 +33,10 @@ final class ExactMobMesh {
 
     private final ResourceLocation resource;
     private final Map<String, MeshPart> parts;
+    // Entity rendering is serialized on Minecraft's render thread. Reusing this
+    // scratch state avoids allocating 3-7 temporary vectors for every animated
+    // mesh region on every frame.
+    private final RenderScratch renderScratch = new RenderScratch();
 
     private ExactMobMesh(ResourceLocation resource, Map<String, MeshPart> parts) {
         this.resource = resource;
@@ -97,7 +101,7 @@ final class ExactMobMesh {
         if (part == null) {
             throw new IllegalArgumentException("Unknown exact Tripo bone " + boneName + " in " + this.resource);
         }
-        return new Vector3f(part.pivot());
+        return part.pivot();
     }
 
     void renderBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
@@ -110,7 +114,7 @@ final class ExactMobMesh {
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
         int cursor = 0;
-        Vector3f normal = new Vector3f();
+        Vector3f normal = this.renderScratch.normal;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
             int normalStart = cursor + 15;
@@ -138,13 +142,14 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
-        Vector3f original = new Vector3f();
-        Vector3f temporary = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
+        Vector3f original = scratch.original;
+        Vector3f temporary = scratch.temporary;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -179,11 +184,12 @@ final class ExactMobMesh {
         float strength = inWater ? 1.0F : 0.18F;
         float waveSin = Mth.sin(ageInTicks * 0.18F);
         float waveCos = Mth.cos(ageInTicks * 0.145F);
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -214,11 +220,12 @@ final class ExactMobMesh {
         float strength = inWater ? 1.0F : 0.18F;
         float waveSin = Mth.sin(ageInTicks * 0.20F);
         float waveCos = Mth.cos(ageInTicks * 0.155F);
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -246,11 +253,12 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -281,11 +289,12 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -317,11 +326,12 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -351,11 +361,12 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -387,11 +398,12 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -421,13 +433,14 @@ final class ExactMobMesh {
         Matrix4f matrix = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
-        Vector3f original = new Vector3f();
-        Vector3f temporary = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
+        Vector3f original = scratch.original;
+        Vector3f temporary = scratch.temporary;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -453,7 +466,7 @@ final class ExactMobMesh {
                             int packedLight, int packedOverlay, float limbSwing,
                             float limbSwingAmount, float ageInTicks, float netHeadYaw,
                             float headPitch, boolean swimming, boolean aimingBow,
-                            boolean aggressiveMelee) {
+                            boolean aggressiveMelee, ExactRigPose rigPose) {
         MeshPart part = this.parts.get(boneName);
         if (part == null || part.faceCount() == 0) {
             return;
@@ -461,25 +474,26 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
-        Vector3f original = new Vector3f();
-        Vector3f temporary = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
+        Vector3f original = scratch.original;
+        Vector3f temporary = scratch.temporary;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
             deformHumanoidVertex(data, verticesStart, limbSwing, limbSwingAmount,
                     ageInTicks, netHeadYaw, headPitch, swimming, aimingBow, aggressiveMelee,
-                    first, original, temporary);
+                    rigPose, first, original, temporary);
             deformHumanoidVertex(data, verticesStart + 5, limbSwing, limbSwingAmount,
                     ageInTicks, netHeadYaw, headPitch, swimming, aimingBow, aggressiveMelee,
-                    second, original, temporary);
+                    rigPose, second, original, temporary);
             deformHumanoidVertex(data, verticesStart + 10, limbSwing, limbSwingAmount,
                     ageInTicks, netHeadYaw, headPitch, swimming, aimingBow, aggressiveMelee,
-                    third, original, temporary);
+                    rigPose, third, original, temporary);
             calculateFaceNormal(first, second, third, normal, edge);
             normalMatrix.transform(normal);
             emitVertex(data, verticesStart, first, pose, normal, buffer, packedLight, packedOverlay);
@@ -505,13 +519,14 @@ final class ExactMobMesh {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
         float[] data = part.data();
-        Vector3f normal = new Vector3f();
-        Vector3f edge = new Vector3f();
-        Vector3f first = new Vector3f();
-        Vector3f second = new Vector3f();
-        Vector3f third = new Vector3f();
-        Vector3f original = new Vector3f();
-        Vector3f temporary = new Vector3f();
+        RenderScratch scratch = this.renderScratch;
+        Vector3f normal = scratch.normal;
+        Vector3f edge = scratch.edge;
+        Vector3f first = scratch.first;
+        Vector3f second = scratch.second;
+        Vector3f third = scratch.third;
+        Vector3f original = scratch.original;
+        Vector3f temporary = scratch.temporary;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
@@ -636,39 +651,30 @@ final class ExactMobMesh {
                                              float limbSwingAmount, float ageInTicks,
                                              float netHeadYaw, float headPitch,
                                              boolean swimming, boolean aimingBow,
-                                             boolean aggressiveMelee, Vector3f output,
+                                             boolean aggressiveMelee, ExactRigPose rigPose,
+                                             Vector3f output,
                                              Vector3f original, Vector3f temporary) {
         original.set(data[offset], data[offset + 1], data[offset + 2]);
         output.set(original);
         float x = original.x();
         float y = original.y();
-        float walk = limbSwing * 0.6662F;
-
         float armSide = Mth.clamp((Math.abs(x) - 0.24F) / 0.20F, 0.0F, 1.0F);
         float armVertical = Mth.clamp((0.92F - y) / 0.34F, 0.0F, 1.0F)
                 * Mth.clamp((y + 0.08F) / 0.30F, 0.0F, 1.0F);
         float armWeight = armSide * armVertical;
-        float armPhase = x < 0.0F ? Mth.PI : 0.0F;
-        float armAngle = aimingBow ? -1.18F : aggressiveMelee ?
-                -1.28F + Mth.sin(ageInTicks * 0.18F + armPhase) * 0.08F : swimming
-                ? -1.05F + Mth.sin(ageInTicks * 0.12F + armPhase) * 0.18F
-                : Mth.cos(walk + armPhase) * 0.82F * limbSwingAmount;
+        float armAngle = rigPose.humanoidArmAngle(x < 0.0F);
         rotateAroundX(original, 0.18F, 0.0F, armAngle, temporary);
         output.lerp(temporary, armWeight);
 
         float legWeight = Mth.clamp((y - 0.62F) / 0.66F, 0.0F, 1.0F)
                 * Mth.clamp((Math.abs(x) - 0.02F) / 0.13F, 0.0F, 1.0F);
-        float legPhase = x < 0.0F ? 0.0F : Mth.PI;
-        float legAngle = swimming
-                ? Mth.sin(ageInTicks * 0.16F + legPhase) * 0.34F
-                : Mth.cos(walk + legPhase) * 0.88F * limbSwingAmount;
+        float legAngle = rigPose.humanoidLegAngle(x < 0.0F);
         rotateAroundX(original, 0.70F, 0.0F, legAngle, temporary);
         output.lerp(temporary, legWeight);
 
         float headWeight = Mth.clamp((0.20F - y) / 0.32F, 0.0F, 1.0F);
-        rotateHead(original,
-                Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD, -0.55F, 0.55F),
-                Mth.clamp(headPitch * Mth.DEG_TO_RAD, -0.42F, 0.42F), temporary);
+        rotateHead(original, rigPose.humanoidHeadYaw(),
+                rigPose.humanoidHeadPitch(), temporary);
         output.lerp(temporary, headWeight * headWeight);
         if (swimming) {
             float bodyWeight = 1.0F - Math.max(armWeight, legWeight);
@@ -1128,6 +1134,16 @@ final class ExactMobMesh {
             throw new IOException("Exact Tripo mesh contains a non-finite value");
         }
         return value;
+    }
+
+    private static final class RenderScratch {
+        private final Vector3f normal = new Vector3f();
+        private final Vector3f edge = new Vector3f();
+        private final Vector3f first = new Vector3f();
+        private final Vector3f second = new Vector3f();
+        private final Vector3f third = new Vector3f();
+        private final Vector3f original = new Vector3f();
+        private final Vector3f temporary = new Vector3f();
     }
 
     private record MeshPart(Vector3f pivot, float[] data, int faceCount) {}

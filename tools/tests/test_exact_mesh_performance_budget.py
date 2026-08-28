@@ -40,3 +40,25 @@ def test_performance_meshes_keep_4k_sources_but_ship_2k_runtime_textures():
     assert all(report["source_texture_height"] == 4096 for report in reports)
     assert all(report["runtime_texture_width"] == 2048 for report in reports)
     assert all(report["runtime_texture_height"] == 2048 for report in reports)
+
+
+def test_exact_mesh_render_hot_path_reuses_vector_scratch_space():
+    source = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text(
+        encoding="utf-8"
+    )
+    render_hot_path = source[
+        source.index("void renderBone(") : source.index("private static void deformBatVertex(")
+    ]
+
+    assert "private final RenderScratch renderScratch = new RenderScratch();" in source
+    assert "new Vector3f" not in render_hot_path
+
+
+def test_exact_mesh_bone_pivot_lookup_does_not_copy_per_frame():
+    source = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text(
+        encoding="utf-8"
+    )
+    pivot_lookup = source[source.index("Vector3f pivot(") : source.index("void renderBone(")]
+
+    assert "return part.pivot();" in pivot_lookup
+    assert "new Vector3f" not in pivot_lookup

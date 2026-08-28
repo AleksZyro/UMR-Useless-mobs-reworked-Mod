@@ -10,6 +10,8 @@ public class OctopusRenderer extends MobRenderer<OctopusEntity, OctopusModel<Oct
     public OctopusRenderer(EntityRendererProvider.Context context) {
         super(context, new OctopusModel<>(context.bakeLayer(ModelLayers.SQUID)), 0.58F);
         this.layers.clear();
+        this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer(),
+                CustomMob3DModel.Variant.OCTOPUS));
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.OCTOPUS, CustomMobModelLayers.OCTOPUS_EXACT_TEXTURE));
     }

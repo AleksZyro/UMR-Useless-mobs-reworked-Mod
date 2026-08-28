@@ -190,8 +190,12 @@ public class OctopusEntity extends Squid {
         }
 
         if (actionTicks == 0 && tentacleGrabWarmup == 0 && ambushWarmup == 0) {
-            setActionState(this.getDeltaMovement().horizontalDistanceSqr() > 0.002D
-                    ? ACTION_SWIM : ACTION_IDLE);
+            if (!this.getMainHandItem().isEmpty()) {
+                setActionState(ACTION_OBJECT);
+            } else {
+                setActionState(this.getDeltaMovement().horizontalDistanceSqr() > 0.002D
+                        ? ACTION_SWIM : ACTION_IDLE);
+            }
         }
     }
 

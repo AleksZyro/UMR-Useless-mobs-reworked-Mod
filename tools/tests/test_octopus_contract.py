@@ -75,6 +75,12 @@ class OctopusContract(unittest.TestCase):
         for index in range(8):
             self.assertIn(f'"tentacle{index}"', layer)
 
+    def test_carried_object_keeps_the_visible_holding_pose_until_it_is_dropped(self):
+        entity = ENTITY.read_text(encoding="utf-8")
+
+        self.assertIn("if (!this.getMainHandItem().isEmpty()) {\n                setActionState(ACTION_OBJECT);", entity)
+        self.assertIn("new ExactHeldItemLayer<>(", RENDERER.read_text(encoding="utf-8"))
+
     def test_octopus_has_distinct_registered_sound_events_and_files(self):
         registry = SOUNDS_JAVA.read_text(encoding="utf-8")
         manifest = json.loads(SOUNDS_JSON.read_text(encoding="utf-8"))

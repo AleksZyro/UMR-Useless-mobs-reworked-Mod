@@ -78,14 +78,46 @@ class RemainingMobRendererContract(unittest.TestCase):
         self.assertNotIn("ItemInHandLayer", source)
         self.assertIn("CustomMob3DModel.Variant.FROST_STRAY", source[held_item:exact_mesh])
 
-    def test_coral_drowned_keeps_held_items_after_replacing_vanilla_layers(self):
+    def test_coral_drowned_uses_exact_visible_item_anchor_before_exact_mesh(self):
         source = (CLIENT / "CoralDrownedRenderer.java").read_text(encoding="utf-8")
         clear = source.index("this.layers.clear();")
-        held_item = source.index("new ItemInHandLayer<>(")
+        held_item = source.index("new ExactHeldItemLayer<>(")
         exact_mesh = source.index("new ExactMobMeshLayer<>(")
 
         self.assertLess(clear, held_item)
         self.assertLess(held_item, exact_mesh)
+        self.assertNotIn("ItemInHandLayer", source)
+        self.assertIn("CustomMob3DModel.Variant.CORAL_DROWNED", source[held_item:exact_mesh])
+
+    def test_witch_boss_keeps_its_drinking_item_on_the_visible_mesh_arm(self):
+        source = (CLIENT / "WitchBossRenderer.java").read_text(encoding="utf-8")
+        clear = source.index("this.layers.clear();")
+        held_item = source.index("new ExactHeldItemLayer<>(")
+        exact_mesh = source.index("new ExactMobMeshLayer<>(")
+
+        self.assertLess(clear, held_item)
+        self.assertLess(held_item, exact_mesh)
+        self.assertIn("CustomMob3DModel.Variant.WITCH_BOSS", source[held_item:exact_mesh])
+
+    def test_rooted_husk_keeps_spawned_or_picked_up_weapons_on_its_visible_arm(self):
+        source = (CLIENT / "RootedHuskRenderer.java").read_text(encoding="utf-8")
+        clear = source.index("this.layers.clear();")
+        held_item = source.index("new ExactHeldItemLayer<>(")
+        exact_mesh = source.index("new ExactMobMeshLayer<>(")
+
+        self.assertLess(clear, held_item)
+        self.assertLess(held_item, exact_mesh)
+        self.assertIn("CustomMob3DModel.Variant.ROOTED_HUSK", source[held_item:exact_mesh])
+
+    def test_octopus_renders_carried_object_from_its_visible_tentacle_anchor(self):
+        source = (CLIENT / "OctopusRenderer.java").read_text(encoding="utf-8")
+        clear = source.index("this.layers.clear();")
+        held_item = source.index("new ExactHeldItemLayer<>(")
+        exact_mesh = source.index("new ExactMobMeshLayer<>(")
+
+        self.assertLess(clear, held_item)
+        self.assertLess(held_item, exact_mesh)
+        self.assertIn("CustomMob3DModel.Variant.OCTOPUS", source[held_item:exact_mesh])
 
     def test_base_model_suppression_uses_a_real_fully_transparent_png(self):
         layers = (CLIENT / "CustomMobModelLayers.java").read_text(encoding="utf-8")

@@ -11,6 +11,8 @@ public class WitchBossRenderer extends WitchRenderer {
         super(context);
         this.model = new WitchBossModel<>(context.bakeLayer(ModelLayers.WITCH));
         this.layers.clear();
+        this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer(),
+                CustomMob3DModel.Variant.WITCH_BOSS));
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.WITCH_BOSS, CustomMobModelLayers.WITCH_BOSS_EXACT_TEXTURE));
     }

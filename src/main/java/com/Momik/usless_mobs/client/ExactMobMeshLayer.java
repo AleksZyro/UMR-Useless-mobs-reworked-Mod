@@ -162,7 +162,7 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
                             || entity instanceof RootedHuskEntity husk && husk.isAggressive();
                     this.mesh.renderHumanoidBone(bone, poseStack, buffer, materialLight, overlay,
                             limbSwing, limbSwingAmount, lodAgeInTicks, netHeadYaw, headPitch,
-                            this.rigPose.inWater(), aimingBow, aggressiveMelee);
+                            this.rigPose.inWater(), aimingBow, aggressiveMelee, this.rigPose);
                 } else {
                     this.mesh.renderBone(bone, poseStack, buffer, materialLight, overlay);
                 }

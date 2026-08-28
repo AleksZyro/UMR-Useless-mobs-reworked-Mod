@@ -250,6 +250,31 @@ def test_frost_stray_pose_precomputes_segmented_limb_and_smooth_bow_values():
     assert "upperBodyYaw" in frost and "upperBodyPitch" in frost
 
 
+def test_frost_stray_bow_pose_does_not_depend_on_player_item_use_ticks():
+    pose = _source("ExactRigPose.java")
+    update = _method_body(pose, "void updateFor(CustomMob3DModel.Variant variant, LivingEntity entity,")
+    frost = _method_body(pose, "private void updateFrostStray(")
+
+    assert "getTicksUsingItem" not in update
+    assert "itemUseTicks" not in frost
+    assert "this.bowBlend = aimingBow ? 1.0F : 0.0F;" in frost
+
+
+def test_exact_humanoid_item_anchors_cover_witch_drinking_and_rooted_husk_weapons():
+    layer = _source("ExactHeldItemLayer.java")
+    pose = _source("ExactRigPose.java")
+    update = _method_body(pose, "void updateFor(CustomMob3DModel.Variant variant, LivingEntity entity,")
+
+    assert "variant != CustomMob3DModel.Variant.WITCH_BOSS" in layer
+    assert "variant != CustomMob3DModel.Variant.ROOTED_HUSK" in layer
+    assert "case WITCH_BOSS -> this.rigPose.coralDrownedMainHand(" in layer
+    assert "case ROOTED_HUSK -> this.rigPose.coralDrownedMainHand(" in layer
+    assert "entity.getMainHandItem().isEmpty()" in update
+    assert "entity.getMainArm()" in update
+    assert "case ROOTED_HUSK -> 1.10F" in layer
+    assert "1.5F / floorScaleY - 1.5F" in layer
+
+
 def test_frost_stray_surface_uses_soft_overlapping_segments_and_precomputed_pose():
     mesh = _source("ExactMobMesh.java")
     render = _method_body(mesh, "void renderFrostStrayBone(")
@@ -290,21 +315,58 @@ def test_frost_stray_mesh_and_item_anchor_share_exact_pose_definition_and_lod_ag
 
     assert "private final ExactRigPose rigPose = new ExactRigPose();" in item_layer
     assert "entity.getMainHandItem()" in item_render
-    assert item_render.index("if (item.isEmpty())") < item_render.index("poseStack.pushPose();")
+    assert item_render.index("if (item.isEmpty())") < item_render.index("renderHeldItem(")
     assert "ExactAnimationLod.at(entity.distanceToSqr(cameraPosition))" in item_render
     assert "animationLod.quantizedAge(ageInTicks)" in item_render
     assert "animationLod == ExactAnimationLod.FAR ? 0.0F" in item_render
     assert "this.rigPose.updateFor(" in item_render
-    assert "this.rigPose.frostStrayMainHand(poseStack, mainArm);" in item_render
-    assert "ItemDisplayContext.THIRD_PERSON_RIGHT_HAND" in item_render
-    assert "ItemDisplayContext.THIRD_PERSON_LEFT_HAND" in item_render
+    assert "this.rigPose.frostStrayMainHand(poseStack, arm);" in item_layer
+    assert "ItemDisplayContext.THIRD_PERSON_RIGHT_HAND" in item_layer
+    assert "ItemDisplayContext.THIRD_PERSON_LEFT_HAND" in item_layer
     assert "mainArm == HumanoidArm.LEFT" in item_render
-    assert "Axis.XP.rotationDegrees(-90.0F)" in item_render
-    assert "Axis.YP.rotationDegrees(180.0F)" in item_render
-    assert "leftHand ? -1.0F : 1.0F" in item_render
-    assert "0.125F, -0.625F" in item_render
-    assert "throw new IllegalStateException" in item_render
+    assert "Axis.XP.rotationDegrees(-90.0F)" in item_layer
+    assert "Axis.YP.rotationDegrees(180.0F)" in item_layer
+    assert "leftHand ? -1.0F : 1.0F" in item_layer
+    assert "0.125F, -0.625F" in item_layer
+    assert "throw new IllegalStateException" in item_layer
     assert "void frostStrayMainHand(PoseStack poseStack, HumanoidArm arm)" in pose
+
+
+def test_coral_drowned_mesh_and_item_anchor_share_humanoid_arm_pose():
+    layer = _source("ExactMobMeshLayer.java")
+    item_layer = _source("ExactHeldItemLayer.java")
+    pose = _source("ExactRigPose.java")
+
+    assert "this.rigPose.updateFor(" in layer
+    assert "renderHumanoidBone(" in layer
+    assert "this.rigPose" in _call(_render_loop(layer), "renderHumanoidBone(")
+    assert "case CORAL_DROWNED -> this.rigPose.coralDrownedMainHand(" in item_layer
+    assert "case WITCH_BOSS, CORAL_DROWNED, ROOTED_HUSK -> updateHumanoid(" in pose
+    assert "void coralDrownedMainHand(PoseStack poseStack, HumanoidArm arm)" in pose
+
+
+def test_octopus_item_anchor_follows_object_action_and_exact_model_scale():
+    item_layer = _source("ExactHeldItemLayer.java")
+    pose = _source("ExactRigPose.java")
+
+    assert "entity instanceof OctopusEntity octopus" in item_layer
+    assert "octopus.getActionState()" in item_layer
+    assert "octopus.isSqueezing()" in item_layer
+    assert "case OCTOPUS -> this.rigPose.octopusMainHand(" in item_layer
+    assert "1.40F" in item_layer
+    assert "void updateOctopus(" in pose
+    assert "void octopusMainHand(PoseStack poseStack)" in pose
+
+
+def test_exact_item_layer_keeps_both_hands_and_root_motion_attached_to_mesh():
+    item_layer = _source("ExactHeldItemLayer.java")
+
+    assert "entity.getMainHandItem()" in item_layer
+    assert "entity.getOffhandItem()" in item_layer
+    assert "renderHeldItem(" in item_layer
+    assert "oppositeArm" in item_layer
+    assert "exactRootYOffset(" in item_layer
+    assert "Mth.sin(poseAge * 0.12F) * 0.012F" in item_layer
 
 
 def test_web_cave_spider_pose_precomputes_alternating_eight_leg_gait():

@@ -9,6 +9,8 @@ public class RootedHuskRenderer extends HuskRenderer {
     public RootedHuskRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.layers.clear();
+        this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer(),
+                CustomMob3DModel.Variant.ROOTED_HUSK));
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.ROOTED_HUSK, CustomMobModelLayers.ROOTED_HUSK_EXACT_TEXTURE));
     }

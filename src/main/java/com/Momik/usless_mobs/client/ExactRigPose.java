@@ -1,6 +1,8 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
+import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.util.Mth;
@@ -71,6 +73,15 @@ final class ExactRigPose {
     private float allayHeadYaw;
     private float allayHeadPitch;
     private float allayCorePulse;
+    private float rightHumanoidArmAngle;
+    private float leftHumanoidArmAngle;
+    private float rightHumanoidLegAngle;
+    private float leftHumanoidLegAngle;
+    private float humanoidHeadYaw;
+    private float humanoidHeadPitch;
+    private float octopusItemX;
+    private float octopusItemY;
+    private float octopusItemZ;
     private float rightWingRootCos;
     private float rightWingRootSin;
     private float leftWingRootCos;
@@ -114,11 +125,97 @@ final class ExactRigPose {
             case WEB_CAVE_SPIDER -> updateWebCaveSpider(limbSwing, limbSwingAmount);
             case FROST_STRAY -> updateFrostStray(limbSwing, limbSwingAmount, ageInTicks,
                     netHeadYaw, headPitch,
+                    entity instanceof AbstractSkeleton skeleton && skeleton.isAggressive());
+            case WITCH_BOSS, CORAL_DROWNED, ROOTED_HUSK -> updateHumanoid(
+                    limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                     entity instanceof AbstractSkeleton skeleton && skeleton.isAggressive(),
-                    entity.getTicksUsingItem());
+                    entity instanceof CoralDrownedEntity drowned && drowned.isAggressive()
+                            || entity instanceof RootedHuskEntity husk && husk.isAggressive(),
+                    variant == CustomMob3DModel.Variant.WITCH_BOSS
+                            && !entity.getMainHandItem().isEmpty(), entity.getMainArm());
             default -> {
             }
         }
+    }
+
+    private void updateHumanoid(float limbSwing, float limbSwingAmount, float ageInTicks,
+                                float netHeadYaw, float headPitch, boolean aimingBow,
+                                boolean aggressiveMelee, boolean drinking,
+                                HumanoidArm mainArm) {
+        float walk = limbSwing * 0.6662F;
+        this.rightHumanoidArmAngle = humanoidArmAngle(walk, limbSwingAmount, ageInTicks,
+                this.inWater, aimingBow, aggressiveMelee, 0.0F);
+        this.leftHumanoidArmAngle = humanoidArmAngle(walk, limbSwingAmount, ageInTicks,
+                this.inWater, aimingBow, aggressiveMelee, Mth.PI);
+        this.rightHumanoidLegAngle = humanoidLegAngle(walk, limbSwingAmount, ageInTicks,
+                this.inWater, Mth.PI);
+        this.leftHumanoidLegAngle = humanoidLegAngle(walk, limbSwingAmount, ageInTicks,
+                this.inWater, 0.0F);
+        if (drinking) {
+            if (mainArm == HumanoidArm.LEFT) {
+                this.leftHumanoidArmAngle = -1.36F;
+            } else {
+                this.rightHumanoidArmAngle = -1.36F;
+            }
+        }
+        this.humanoidHeadYaw = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD, -0.55F, 0.55F);
+        this.humanoidHeadPitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -0.42F, 0.42F);
+    }
+
+    private static float humanoidArmAngle(float walk, float limbSwingAmount,
+                                          float ageInTicks, boolean swimming,
+                                          boolean aimingBow, boolean aggressiveMelee,
+                                          float phase) {
+        return aimingBow ? -1.18F : aggressiveMelee
+                ? -1.28F + Mth.sin(ageInTicks * 0.18F + phase) * 0.08F
+                : swimming ? -1.05F + Mth.sin(ageInTicks * 0.12F + phase) * 0.18F
+                : Mth.cos(walk + phase) * 0.82F * limbSwingAmount;
+    }
+
+    private static float humanoidLegAngle(float walk, float limbSwingAmount,
+                                          float ageInTicks, boolean swimming,
+                                          float phase) {
+        return swimming ? Mth.sin(ageInTicks * 0.16F + phase) * 0.34F
+                : Mth.cos(walk + phase) * 0.88F * limbSwingAmount;
+    }
+
+    void updateOctopus(float ageInTicks, boolean inWater, byte actionState,
+                       boolean squeezing) {
+        float x = -0.35F;
+        float y = 1.42F;
+        float z = -0.30F;
+        float radius = Mth.sqrt(x * x + z * z);
+        float verticalWeight = Mth.clamp((y - 0.98F) / 0.46F, 0.0F, 1.0F);
+        float radialWeight = Mth.clamp((radius - 0.10F) / 0.35F, 0.0F, 1.0F);
+        float tipWeight = verticalWeight * radialWeight;
+        tipWeight *= tipWeight;
+        float strength = inWater ? 1.0F : 0.28F;
+        float speed = actionState == com.Momik.usless_mobs.entity.OctopusEntity.ACTION_OBJECT
+                ? 0.16F : 0.18F;
+        float amplitude = actionState == com.Momik.usless_mobs.entity.OctopusEntity.ACTION_OBJECT
+                ? 0.85F : 0.72F;
+        float phase = (float) Math.atan2(z, x);
+        float wave = Mth.sin(ageInTicks * speed + phase * 2.0F);
+        float curl = Mth.cos(ageInTicks * speed * 0.73F - phase * 3.0F);
+        float motion = tipWeight * strength * amplitude;
+        float radialScale = 1.0F + wave * 0.075F * motion;
+        if (squeezing) radialScale -= 0.10F * tipWeight;
+        float tangent = curl * 0.060F * motion;
+        float directionX = x / radius;
+        float directionZ = z / radius;
+        x = x * radialScale - directionZ * tangent;
+        z = z * radialScale + directionX * tangent;
+        y += Mth.abs(wave) * 0.035F * motion;
+        if (actionState == com.Momik.usless_mobs.entity.OctopusEntity.ACTION_OBJECT) {
+            float holdingWeight = Mth.clamp((-x - 0.05F) / 0.30F, 0.0F, 1.0F)
+                    * Mth.clamp((-z - 0.02F) / 0.30F, 0.0F, 1.0F) * tipWeight;
+            x += 0.10F * holdingWeight;
+            z += 0.08F * holdingWeight;
+            y -= 0.10F * holdingWeight;
+        }
+        this.octopusItemX = x;
+        this.octopusItemY = y;
+        this.octopusItemZ = z;
     }
 
     private void updateWebCaveSpider(float limbSwing, float limbSwingAmount) {
@@ -190,14 +287,14 @@ final class ExactRigPose {
     }
 
     private void updateFrostStray(float limbSwing, float limbSwingAmount, float ageInTicks,
-                                  float netHeadYaw, float headPitch, boolean aimingBow,
-                                  int itemUseTicks) {
+                                  float netHeadYaw, float headPitch, boolean aimingBow) {
         float walk = limbSwing * 0.6662F;
         float rightWalkPhase = Mth.cos(walk + Mth.PI);
         float leftWalkPhase = Mth.cos(walk);
-        float drawProgress = aimingBow
-                ? Mth.clamp((itemUseTicks + 1.0F) / 6.0F, 0.0F, 1.0F) : 0.0F;
-        this.bowBlend = drawProgress * drawProgress * (3.0F - 2.0F * drawProgress);
+        // AbstractSkeleton's bow goal toggles the aggressive flag but does not use
+        // LivingEntity's player-style item-use timer. Depending on getTicksUsingItem()
+        // therefore left the visible arms almost entirely in their walking pose.
+        this.bowBlend = aimingBow ? 1.0F : 0.0F;
 
         this.targetYaw = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD, -0.70F, 0.70F);
         this.targetPitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -0.55F, 0.55F);
@@ -278,6 +375,20 @@ final class ExactRigPose {
         poseStack.translate(left ? 0.185F : -0.185F, 1.285F, 0.035F);
     }
 
+    void coralDrownedMainHand(PoseStack poseStack, HumanoidArm arm) {
+        boolean left = arm == HumanoidArm.LEFT;
+        float side = left ? -1.0F : 1.0F;
+        poseStack.translate(0.0F, 0.18F, 0.0F);
+        poseStack.mulPose(Axis.XP.rotation(left
+                ? this.leftHumanoidArmAngle : this.rightHumanoidArmAngle));
+        poseStack.translate(0.0F, -0.18F, 0.0F);
+        poseStack.translate(side * 0.385F, 0.86F, 0.0F);
+    }
+
+    void octopusMainHand(PoseStack poseStack) {
+        poseStack.translate(this.octopusItemX, this.octopusItemY, this.octopusItemZ);
+    }
+
     float walkCos() {
         return this.walkCos;
     }
@@ -347,4 +458,12 @@ final class ExactRigPose {
     float allayHeadPitchCos() { return this.allayHeadPitchCos; }
     float allayHeadPitchSin() { return this.allayHeadPitchSin; }
     float allayCorePulse() { return this.allayCorePulse; }
+    float humanoidArmAngle(boolean left) {
+        return left ? this.leftHumanoidArmAngle : this.rightHumanoidArmAngle;
+    }
+    float humanoidLegAngle(boolean left) {
+        return left ? this.leftHumanoidLegAngle : this.rightHumanoidLegAngle;
+    }
+    float humanoidHeadYaw() { return this.humanoidHeadYaw; }
+    float humanoidHeadPitch() { return this.humanoidHeadPitch; }
 }
