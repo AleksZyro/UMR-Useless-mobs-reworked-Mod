@@ -319,6 +319,14 @@ def markdown_text(report: dict) -> str:
         "",
         "`review` bedeutet, dass eine echte Client- oder Gameplay-Abnahme fehlt; es ist kein automatischer Fehler.",
         "",
+        "Dieser Bericht prüft ausschliesslich Basis-UMR. Further-Endgame-Rüstungen, Kronen, Altäre, "
+        "Quests und Arena-Dimensionen sind bewusst pausiert.",
+        "",
+        "Verifizierte Basis: `UMR_PROJECT_TRUTH_PASS` · 89 fokussierte Mob-Qualitätstests · "
+        "`SLIME_EQUIPMENT_SIM_PASS`.",
+        "",
+        "Balancing-Evidenz: `Modelle/Exports/model_qa/slime_equipment_distribution.json`.",
+        "",
     ]
     for mob in report["mobs"]:
         lines.extend([f"## {mob['id']}", "", f"Track: `{mob['track']}` · Rolle: `{mob['base_role']}`", ""])

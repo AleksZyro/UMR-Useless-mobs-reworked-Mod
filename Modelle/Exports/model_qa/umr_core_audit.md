@@ -4,6 +4,12 @@ Mobs: 22 · Pass: 203 · Review: 83 · Fail: 0
 
 `review` bedeutet, dass eine echte Client- oder Gameplay-Abnahme fehlt; es ist kein automatischer Fehler.
 
+Dieser Bericht prüft ausschliesslich Basis-UMR. Further-Endgame-Rüstungen, Kronen, Altäre, Quests und Arena-Dimensionen sind bewusst pausiert.
+
+Verifizierte Basis: `UMR_PROJECT_TRUTH_PASS` · 89 fokussierte Mob-Qualitätstests · `SLIME_EQUIPMENT_SIM_PASS`.
+
+Balancing-Evidenz: `Modelle/Exports/model_qa/slime_equipment_distribution.json`.
+
 ## blauer_schleim
 
 Track: `slime` · Rolle: `hostile`

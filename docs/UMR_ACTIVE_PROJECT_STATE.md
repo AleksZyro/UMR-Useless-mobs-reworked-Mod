@@ -1,6 +1,34 @@
 # UMR – aktive Projekt-Wahrheit
 
-Stand: 28. August 2026. Diese Datei verhindert, dass ein alter Worktree oder ein komprimierter Chatverlauf mit dem aktiven Spielstand verwechselt wird.
+Stand: 29. August 2026. Diese Datei verhindert, dass ein alter Worktree oder ein komprimierter Chatverlauf mit dem aktiven Spielstand verwechselt wird.
+
+## Aktiver Entwicklungsfokus: Basis-UMR
+
+UMR reworkt zuerst alle Mobs als eigenständig interessante, ausgewogene Minecraft-Mobs mit Animationen, Angriffen, Geräuschen, Effekten und normalem Loot. Dieses Basis-Spiel funktioniert ohne zusätzliche Quest-, Loyalitäts- oder Endgame-Systeme.
+
+Der spätere Weltmodus **Further Endgame** ist spezifiziert, aber noch nicht aktiviert. True-Rüstungen, Pfadkronen, Tripo-Ausrüstung, Altarquests, NPC-Questlinien, Arena-Dimensionen, eigene Endgame-Advancements und der Weltwahl-Schalter bleiben pausiert. Die verbindliche Trennung steht in `docs/superpowers/specs/2026-08-29-umr-core-further-endgame-separation-design.md`.
+
+Aktuell verifizierte Basis:
+
+- `python tools/verify_umr_project_truth.py`: `UMR_PROJECT_TRUTH_PASS`
+- 89 fokussierte Mob-Qualitätstests: bestanden
+- `python tools/umr_core/audit.py --write`: `UMR_CORE_AUDIT_PASS mobs=22 pass=203 review=83 fail=0`
+- `python tools/umr_core/slime_equipment_sim.py --seed 90641 --spawns-per-case 100000 --write`: `SLIME_EQUIPMENT_SIM_PASS`
+- Vollständige Ausgangssuite: 557 bestanden, 4 bewusst übersprungen
+
+Die aktuelle Slime-Ausrüstung gehört zur Basis-UMR: gewöhnliche grosse Slimes können Leder-, Ketten- oder Eisenausrüstung tragen; die seltene goldene Variante nur Gold oder Diamant. Erlaubte Waffen sind Schwert, Axt und Hacke. Material-Enchantability und lokale Schwierigkeit bestimmen die Verzauberung, und ausgerüstete Gegenstände bleiben seltene Drops. Die statistische Evidenz liegt in `Modelle/Exports/model_qa/slime_equipment_distribution.json`.
+
+Verbindliche Reihenfolge der nächsten, separat geplanten Pakete:
+
+1. Slime-Familie: Verhalten, Drops, Animationen und Geräusche
+2. Land-Mobs vollständig reworken
+3. Wasser-Mobs vollständig reworken
+4. Helping Allay und weitere Utility-Mobs abschliessen
+5. Corrupted Silverfish, Soul Endermite und Void-Inhalte ordnen
+6. Boss-Kandidaten zwischen Basis-UMR und Further Endgame klassifizieren
+7. Basis-Advancements, Loot und Release-Abnahme
+
+Jedes Folgepaket startet aus konkreten `review`- oder `fail`-Einträgen in `Modelle/Exports/model_qa/umr_core_audit.json`. Ein Modell wird nicht nur aufgrund eines alten Screenshots erneut generiert.
 
 ## Wahrheitsreihenfolge
 
