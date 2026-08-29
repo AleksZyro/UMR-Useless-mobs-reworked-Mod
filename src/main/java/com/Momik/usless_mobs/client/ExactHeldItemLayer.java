@@ -108,6 +108,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             float modelScale = 1.35F;
             poseStack.scale(modelScale, modelScale, modelScale);
             poseStack.translate(0F, 1.5F / modelScale - 1.5F, 0F);
+            ExactHurtPose.applyHelpingAllay(poseStack, entity, partialTicks);
             ExactDeathPose.applyHelpingAllay(poseStack, entity, partialTicks);
             poseStack.translate(0F, Mth.sin(poseAge * 0.12F) * 0.012F, 0F);
             this.rigPose.helpingAllayMainHand(poseStack, arm);
@@ -122,6 +123,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                 floorScaleY *= 0.55F;
             }
             poseStack.translate(0F, 1.5F / floorScaleY - 1.5F, 0F);
+            ExactHurtPose.apply(poseStack, this.variant, entity, partialTicks);
             ExactDeathPose.apply(poseStack, this.variant, entity, partialTicks);
             poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
             switch (this.variant) {

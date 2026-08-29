@@ -91,6 +91,7 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
             floorScaleY *= 0.55F;
         }
         poseStack.translate(0F, 1.5F / floorScaleY - 1.5F, 0F);
+        ExactHurtPose.apply(poseStack, this.variant, entity, partialTicks);
         ExactDeathPose.apply(poseStack, this.variant, entity, partialTicks);
         if (usesRigidRootAnimation()) {
             // These Tripo assets are continuous surfaces. Their exported regions

@@ -32,6 +32,8 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.silverfish.CorruptedSilverfishEntity;
+import net.mysith.entity.SoulEndermite;
+import net.mysith.entity.VoidReaperEntity;
 
 /** One bounded, family-specific audiovisual burst when a base UMR mob dies. */
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
@@ -61,6 +63,12 @@ public final class BaseMobDeathEffects {
         } else if (entity instanceof CorruptedSilverfishEntity) {
             emit(level, entity, ParticleTypes.SCULK_SOUL, ParticleTypes.ASH,
                     SoundEvents.SCULK_SHRIEKER_SHRIEK, 1.28F);
+        } else if (entity instanceof SoulEndermite) {
+            emit(level, entity, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.SCULK_SOUL,
+                    SoundEvents.SOUL_ESCAPE, 1.34F);
+        } else if (entity instanceof VoidReaperEntity) {
+            emit(level, entity, ParticleTypes.REVERSE_PORTAL, ParticleTypes.SCULK_SOUL,
+                    SoundEvents.WITHER_DEATH, 0.52F);
         } else if (entity instanceof GiantSquidEntity) {
             emit(level, entity, ParticleTypes.SQUID_INK, ParticleTypes.BUBBLE_COLUMN_UP,
                     SoundEvents.ELDER_GUARDIAN_DEATH, 0.58F);

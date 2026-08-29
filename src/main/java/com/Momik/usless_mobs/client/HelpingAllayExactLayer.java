@@ -71,6 +71,7 @@ public final class HelpingAllayExactLayer extends RenderLayer<Allay, AllayModel>
         float modelScale = 1.35F;
         poseStack.scale(modelScale, modelScale, modelScale);
         poseStack.translate(0F, 1.5F / modelScale - 1.5F, 0F);
+        ExactHurtPose.applyHelpingAllay(poseStack, helpingAllay, partialTicks);
         ExactDeathPose.applyHelpingAllay(poseStack, helpingAllay, partialTicks);
         if (animationLod != ExactAnimationLod.FAR) {
             poseStack.translate(0F, Mth.sin(lodAgeInTicks * 0.12F) * 0.012F, 0F);

@@ -29,6 +29,7 @@ def test_every_exact_mesh_family_has_a_distinct_effect_route():
         "HelpingAllayEntity", "LivingSquidEntity", "LivingGlowSquidEntity",
         "LivingPolarBearEntity", "LivingAxolotlEntity", "LivingOcelotEntity",
         "LivingBatEntity", "RootedHuskEntity",
+        "SoulEndermite", "VoidReaperEntity",
     ):
         assert family in source
 
