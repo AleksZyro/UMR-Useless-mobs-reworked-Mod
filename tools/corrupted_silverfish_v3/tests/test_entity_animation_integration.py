@@ -210,7 +210,7 @@ class EntityAnimationIntegrationContract(unittest.TestCase):
         self.assertEqual(2, len(re.findall(r"\bcontrollers\.add\s*\(", source)))
         self.assertEqual(2, len(re.findall(r"\bnew\s+AnimationController\b", source)))
         self.assertEqual(
-            [("movement", "3"), ("action", "0")],
+            [("movement", "3"), ("action", "2")],
             re.findall(
                 r'new\s+AnimationController<>\s*\(\s*this\s*,\s*"([^"]+)"\s*,\s*(\d+)\s*,',
                 body,

@@ -62,7 +62,7 @@ public final class HelpingAllayExactLayer extends RenderLayer<Allay, AllayModel>
         int overlay = LivingEntityRenderer.getOverlayCoords(helpingAllay, 0.0F);
         var cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         ExactAnimationLod animationLod = ExactAnimationLod.at(entity.distanceToSqr(cameraPosition));
-        float lodAgeInTicks = animationLod.quantizedAge(ageInTicks);
+        float lodAgeInTicks = animationLod.continuousAge(ageInTicks);
         if (animationLod != ExactAnimationLod.FAR) {
             this.rigPose.updateHelpingAllay(lodAgeInTicks, netHeadYaw,
                     headPitch, helpingAllay.action());

@@ -68,13 +68,11 @@ def test_exact_animation_lod_has_ordered_boundaries_and_rejects_invalid_distance
     assert _compact(at_body).endswith("return FAR;")
 
 
-def test_quantized_age_changes_only_mid_and_preserves_near_and_far_age():
+def test_animation_age_remains_continuous_for_every_animated_lod():
     lod = _source("ExactAnimationLod.java")
-    body = _compact(_method_body(lod, "float quantizedAge(float ageInTicks)"))
+    body = _compact(_method_body(lod, "float continuousAge(float ageInTicks)"))
 
-    assert body == (
-        "return this == MID ? Mth.floor(ageInTicks * 0.5F) * 2.0F : ageInTicks;"
-    )
+    assert body == "return ageInTicks;"
 
 
 def test_rig_pose_preserves_every_variant_root_frequency():
@@ -115,18 +113,19 @@ def test_rig_pose_preserves_every_variant_root_frequency():
     assert "this.rootSin = Mth.sin(ageInTicks * rootSpeed);" in update
 
 
-def test_mid_quantizes_age_while_near_keeps_it_and_far_is_static_in_layers():
+def test_near_and_mid_keep_continuous_age_while_far_is_static_in_layers():
     lod = _source("ExactAnimationLod.java")
     exact_layer = _source("ExactMobMeshLayer.java")
     allay_layer = _source("HelpingAllayExactLayer.java")
 
-    assert "this == MID ? Mth.floor(ageInTicks * 0.5F) * 2.0F : ageInTicks" in lod
+    assert "return ageInTicks;" in lod
+    assert "Mth.floor" not in lod
     for layer in (exact_layer, allay_layer):
         render = _method_body(layer, "public void render(")
         lod_selection = "ExactAnimationLod.at(entity.distanceToSqr(cameraPosition))"
         assert render.count(lod_selection) == 1
-        assert render.count("animationLod.quantizedAge(ageInTicks)") == 1
-        assert render.index(lod_selection) < render.index("animationLod.quantizedAge(ageInTicks)")
+        assert render.count("animationLod.continuousAge(ageInTicks)") == 1
+        assert render.index(lod_selection) < render.index("animationLod.continuousAge(ageInTicks)")
 
     assert "boolean animateSurface = animationLod != ExactAnimationLod.FAR;" in exact_layer
     exact_loop = _render_loop(exact_layer)
@@ -334,7 +333,7 @@ def test_frost_stray_mesh_and_item_anchor_share_exact_pose_definition_and_lod_ag
     assert "entity.getMainHandItem()" in item_render
     assert item_render.index("if (item.isEmpty())") < item_render.index("renderHeldItem(")
     assert "ExactAnimationLod.at(entity.distanceToSqr(cameraPosition))" in item_render
-    assert "animationLod.quantizedAge(ageInTicks)" in item_render
+    assert "animationLod.continuousAge(ageInTicks)" in item_render
     assert "animationLod == ExactAnimationLod.FAR ? 0.0F" in item_render
     assert "this.rigPose.updateFor(" in item_render
     assert "this.rigPose.frostStrayMainHand(poseStack, arm);" in item_layer

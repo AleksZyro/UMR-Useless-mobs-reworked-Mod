@@ -61,7 +61,7 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
         var cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         ExactAnimationLod animationLod = ExactAnimationLod.at(entity.distanceToSqr(cameraPosition));
         boolean animateSurface = animationLod != ExactAnimationLod.FAR;
-        float lodAgeInTicks = animationLod.quantizedAge(ageInTicks);
+        float lodAgeInTicks = animationLod.continuousAge(ageInTicks);
         if (animateSurface) {
             this.rigPose.updateFor(this.variant, entity, limbSwing, limbSwingAmount,
                     lodAgeInTicks, netHeadYaw, headPitch);

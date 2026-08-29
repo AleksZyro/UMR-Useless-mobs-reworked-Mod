@@ -64,7 +64,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         var cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         ExactAnimationLod animationLod = ExactAnimationLod.at(entity.distanceToSqr(cameraPosition));
         float poseAge = animationLod == ExactAnimationLod.FAR
-                ? 0.0F : animationLod.quantizedAge(ageInTicks);
+                ? 0.0F : animationLod.continuousAge(ageInTicks);
         float poseLimbSwing = animationLod == ExactAnimationLod.FAR ? 0.0F : limbSwing;
         float poseLimbAmount = animationLod == ExactAnimationLod.FAR ? 0.0F : limbSwingAmount;
         if (this.helpingAllay) {

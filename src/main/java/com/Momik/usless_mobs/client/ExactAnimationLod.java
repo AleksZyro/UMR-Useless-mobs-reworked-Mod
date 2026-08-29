@@ -1,7 +1,5 @@
 package com.Momik.usless_mobs.client;
 
-import net.minecraft.util.Mth;
-
 enum ExactAnimationLod {
     NEAR,
     MID,
@@ -23,7 +21,7 @@ enum ExactAnimationLod {
         return FAR;
     }
 
-    float quantizedAge(float ageInTicks) {
-        return this == MID ? Mth.floor(ageInTicks * 0.5F) * 2.0F : ageInTicks;
+    float continuousAge(float ageInTicks) {
+        return ageInTicks;
     }
 }
