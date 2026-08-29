@@ -20,6 +20,13 @@ def test_complete_release_jar_passes(tmp_path):
     verify_release_jar.verify(jar, "1.0.0-alpha.3")
 
 
+def test_release_contract_requires_slime_equipment_rules_class():
+    assert (
+        "com/Momik/usless_mobs/entity/SlimeEquipmentRules.class"
+        in verify_release_jar.required_entries()
+    )
+
+
 def test_missing_exact_texture_fails_with_its_path(tmp_path):
     jar = tmp_path / "usless_mobs-1.0.0-alpha.3.jar"
     missing = "assets/usless_mobs/textures/entity/custom3d/exact/frost_stray.png"

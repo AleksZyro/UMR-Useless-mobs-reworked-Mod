@@ -33,6 +33,7 @@ def required_entries() -> set[str]:
         "usless_mobs.mixins.json",
         "com/Momik/usless_mobs/Usless_mobs.class",
         "com/Momik/usless_mobs/client/ExactMobMesh.class",
+        "com/Momik/usless_mobs/entity/SlimeEquipmentRules.class",
         "assets/usless_mobs/geo/corrupted_silverfish.geo.json",
         "assets/usless_mobs/animations/corrupted_silverfish.animation.json",
         "assets/usless_mobs/meshes/entity/corrupted_silverfish.mesh",

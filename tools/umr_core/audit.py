@@ -322,7 +322,7 @@ def markdown_text(report: dict) -> str:
         "Dieser Bericht prüft ausschliesslich Basis-UMR. Further-Endgame-Rüstungen, Kronen, Altäre, "
         "Quests und Arena-Dimensionen sind bewusst pausiert.",
         "",
-        "Verifizierte Basis: `UMR_PROJECT_TRUTH_PASS` · 89 fokussierte Mob-Qualitätstests · "
+        "Verifizierte Basis: `UMR_PROJECT_TRUTH_PASS` · 90 fokussierte Basis-UMR-, Mob-Qualitäts- und Release-Vertragstests · "
         "`SLIME_EQUIPMENT_SIM_PASS`.",
         "",
         "Balancing-Evidenz: `Modelle/Exports/model_qa/slime_equipment_distribution.json`.",

@@ -11,10 +11,10 @@ Der spätere Weltmodus **Further Endgame** ist spezifiziert, aber noch nicht akt
 Aktuell verifizierte Basis:
 
 - `python tools/verify_umr_project_truth.py`: `UMR_PROJECT_TRUTH_PASS`
-- 89 fokussierte Mob-Qualitätstests: bestanden
+- 90 fokussierte Basis-UMR-, Mob-Qualitäts- und Release-Vertragstests: bestanden
 - `python tools/umr_core/audit.py --write`: `UMR_CORE_AUDIT_PASS mobs=22 pass=203 review=83 fail=0`
 - `python tools/umr_core/slime_equipment_sim.py --seed 90641 --spawns-per-case 100000 --write`: `SLIME_EQUIPMENT_SIM_PASS`
-- Vollständige Ausgangssuite: 557 bestanden, 4 bewusst übersprungen
+- Vollständige aktuelle Suite: 577 bestanden, 4 bewusst übersprungen, 0 Fehler
 
 Die aktuelle Slime-Ausrüstung gehört zur Basis-UMR: gewöhnliche grosse Slimes können Leder-, Ketten- oder Eisenausrüstung tragen; die seltene goldene Variante nur Gold oder Diamant. Erlaubte Waffen sind Schwert, Axt und Hacke. Material-Enchantability und lokale Schwierigkeit bestimmen die Verzauberung, und ausgerüstete Gegenstände bleiben seltene Drops. Die statistische Evidenz liegt in `Modelle/Exports/model_qa/slime_equipment_distribution.json`.
 
