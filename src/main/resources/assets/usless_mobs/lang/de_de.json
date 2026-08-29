@@ -733,5 +733,7 @@
   "lore.usless_mobs.allegiance.page1": "§8Altar-Inschrift, dreimal wiederholt:\n\n§0Void nimmt. Celestial gibt. Living bewahrt. Drei Altäre, eine Wahl, kein Weg zurück. Die Ausbalancierte Krone stellt die Frage - die Altäre sind die Antwort.",
   "jei.usless_mobs.lore_tome.info": "Rechtsklick zum Lesen. Hergestellt aus einem Buch und den drei Schleim-Essenzen. Enthält die gesamte Lore aller Pfade, inklusive des kompletten Kodex.",
   "item.usless_mobs.living_ocelot_spawn_egg": "Spawn-Ei des lebenden Ozelots",
-  "entity.usless_mobs.living_ocelot": "Lebender Ozelot"
+  "entity.usless_mobs.living_ocelot": "Lebender Ozelot",
+  "item.usless_mobs.web_gland": "Webdrüse",
+  "item.usless_mobs.pressurized_ink_sac": "Drucktintenbeutel"
 }

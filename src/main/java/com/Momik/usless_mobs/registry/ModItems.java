@@ -6,6 +6,8 @@ import com.Momik.usless_mobs.item.BearclawNecklaceItem;
 import com.Momik.usless_mobs.item.CrystalToolTier;
 import com.Momik.usless_mobs.item.CrystalUpgradeTemplateItem;
 import com.Momik.usless_mobs.item.CrownForm;
+import com.Momik.usless_mobs.item.CoralScaleItem;
+import com.Momik.usless_mobs.item.FrostCoreItem;
 import com.Momik.usless_mobs.item.GlowbaitFishingRodItem;
 import com.Momik.usless_mobs.item.GlowFlareItem;
 import com.Momik.usless_mobs.item.GoldenSlimeSpawnEggItem;
@@ -15,6 +17,7 @@ import com.Momik.usless_mobs.item.KingSlimeSpawnerItem;
 import com.Momik.usless_mobs.item.KingSlimeTrophyItem;
 import com.Momik.usless_mobs.item.LivingCrystalHelmetItem;
 import com.Momik.usless_mobs.item.LivingCrystalItem;
+import com.Momik.usless_mobs.item.LivingCoreItem;
 import com.Momik.usless_mobs.item.LivingRootBootsItem;
 import com.Momik.usless_mobs.item.NatureCrystalItem;
 import com.Momik.usless_mobs.item.NatureRelicItem;
@@ -26,6 +29,7 @@ import com.Momik.usless_mobs.item.TrueLivingAxeItem;
 import com.Momik.usless_mobs.item.NetheriteSlimeCoreItem;
 import com.Momik.usless_mobs.item.NetheriteSlimeCoreSwordItem;
 import com.Momik.usless_mobs.item.PotionOfLifeItem;
+import com.Momik.usless_mobs.item.PressurizedInkSacItem;
 import com.Momik.usless_mobs.item.SlimeCompassItem;
 import com.Momik.usless_mobs.item.SlimeCoreItem;
 import com.Momik.usless_mobs.item.SlimeCoreSwordItem;
@@ -35,6 +39,8 @@ import com.Momik.usless_mobs.item.TrueCrownItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.Momik.usless_mobs.item.UpgradedSlimeCoreSwordItem;
 import com.Momik.usless_mobs.item.VoidCrystalHelmetItem;
+import com.Momik.usless_mobs.item.VoidSlimeballItem;
+import com.Momik.usless_mobs.item.WebGlandItem;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -151,7 +157,7 @@ public final class ModItems {
             () -> new PotionOfLifeItem(new Item.Properties().stacksTo(8).rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> CORAL_SCALE = ITEMS.register("coral_scale",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new CoralScaleItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> NATURE_CRYSTAL = ITEMS.register("nature_crystal",
             () -> new NatureCrystalItem(new Item.Properties().rarity(Rarity.RARE)));
@@ -160,20 +166,16 @@ public final class ModItems {
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> FROST_CORE = ITEMS.register("frost_core",
-            () -> new Item(new Item.Properties().rarity(Rarity.RARE)) {
-                @Override
-                public boolean isFoil(ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new FrostCoreItem(new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_CORE = ITEMS.register("living_core",
-            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)) {
-                @Override
-                public boolean isFoil(ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new LivingCoreItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> WEB_GLAND = ITEMS.register("web_gland",
+            () -> new WebGlandItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<Item> PRESSURIZED_INK_SAC = ITEMS.register("pressurized_ink_sac",
+            () -> new PressurizedInkSacItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> LIVING_CRYSTAL = ITEMS.register("living_crystal",
             () -> new LivingCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
@@ -465,12 +467,7 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.KING_SCHLEIM, 0x6A1FAE, 0xC8A2E0, new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> VOID_SCHLEIMBALL = ITEMS.register("void_schleimball",
-            () -> new Item(new Item.Properties().rarity(Rarity.RARE)) {
-                @Override
-                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new VoidSlimeballItem(new Item.Properties().rarity(Rarity.RARE)));
 
     // Chronik aller Pfade: buendelt die komplette Lore (7 alte Lore-Buecher,
     // neue Kapitel und den vollstaendigen Kodex) in einem lesbaren Buch.

@@ -121,5 +121,8 @@ public class WebCaveSpiderEntity extends CaveSpider {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.max(0, looting);
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(1 + Math.max(1, safeLooting + 1))));
+        if (recentlyHit && this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.08F)) {
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.WEB_GLAND.get()));
+        }
     }
 }

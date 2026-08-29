@@ -733,5 +733,7 @@
   "lore.usless_mobs.allegiance.page1": "§8Altar inscription, thrice repeated:\n\n§0Void takes. Celestial gives. Living keeps. Three altars, one choice, no way back. The Balanced Crown asks the question - the altars are the answer.",
   "jei.usless_mobs.lore_tome.info": "Right-click to read. Crafted from a book and the three slime essences. Contains the complete lore of all paths, including the full Codex.",
   "item.usless_mobs.living_ocelot_spawn_egg": "Living Ocelot Spawn Egg",
-  "entity.usless_mobs.living_ocelot": "Living Ocelot"
+  "entity.usless_mobs.living_ocelot": "Living Ocelot",
+  "item.usless_mobs.web_gland": "Web Gland",
+  "item.usless_mobs.pressurized_ink_sac": "Pressurized Ink Sac"
 }
