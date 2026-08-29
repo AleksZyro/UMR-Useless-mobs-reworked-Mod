@@ -75,6 +75,8 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     private static final RawAnimation SNARE_ANIM = RawAnimation.begin().thenPlay("animation.void_reaper.snare");
     private static final RawAnimation SIPHON_ANIM = RawAnimation.begin().thenPlay("animation.void_reaper.siphon");
     private static final RawAnimation SHADOW_STEP_ANIM = RawAnimation.begin().thenPlay("animation.void_reaper.shadow_step");
+    private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.void_reaper.hurt");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.void_reaper.death");
 
     private int shadowStepCooldown = 45;
     private int voidCleaveCooldown = 35;
@@ -611,7 +613,11 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 5, state -> {
             int action = this.entityData.get(REAPER_ACTION);
-            if (action == ACTION_CLEAVE) {
+            if (this.isDeadOrDying()) {
+                state.setAnimation(DEATH_ANIM);
+            } else if (this.hurtTime > 0) {
+                state.setAnimation(HURT_ANIM);
+            } else if (action == ACTION_CLEAVE) {
                 state.setAnimation(CLEAVE_ANIM);
             } else if (action == ACTION_RIFT) {
                 state.setAnimation(RIFT_ANIM);

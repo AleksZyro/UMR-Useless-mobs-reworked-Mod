@@ -39,7 +39,11 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     private static final DustParticleOptions DARK_DUST =
             new DustParticleOptions(new Vector3f(0.4F, 0.0F, 0.05F), 1.2F);
 
-    private static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("animation");
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.idle");
+    private static final RawAnimation MOVE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.move");
+    private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.attack");
+    private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.hurt");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.death");
     private static final double VOID_RESCUE_Y = -40.0D;
     private static final int VOID_RESCUE_RADIUS = 192;
     private boolean loggedVoidRescueFailure;
@@ -359,7 +363,17 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "controller", 2, state -> {
-            state.setAnimation(WALK_ANIM);
+            if (this.isDeadOrDying()) {
+                state.setAnimation(DEATH_ANIM);
+            } else if (this.hurtTime > 0) {
+                state.setAnimation(HURT_ANIM);
+            } else if (this.swinging) {
+                state.setAnimation(ATTACK_ANIM);
+            } else if (state.isMoving()) {
+                state.setAnimation(MOVE_ANIM);
+            } else {
+                state.setAnimation(IDLE_ANIM);
+            }
             return PlayState.CONTINUE;
         }));
     }

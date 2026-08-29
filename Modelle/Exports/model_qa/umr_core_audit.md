@@ -1,6 +1,6 @@
 # Base-UMR-Mob-Audit
 
-Mobs: 22 · Pass: 203 · Review: 83 · Fail: 0
+Mobs: 22 · Pass: 208 · Review: 78 · Fail: 0
 
 `review` bedeutet, dass eine echte Client- oder Gameplay-Abnahme fehlt; es ist kein automatischer Fehler.
 
@@ -241,7 +241,7 @@ Track: `water` · Rolle: `passive`
 - **animation: PASS** — real-client motion review required
 - **combat: REVIEW** — no explicit combat token found
 - **sounds: REVIEW** — no explicit sound token found
-- **drops: REVIEW** — no explicit drop token found
+- **drops: PASS** — src/main/java/com/Momik/usless_mobs/entity/LivingSquidEntity.java
 - **performance: REVIEW** — client render and server tick budget review required
 
 ## giant_squid
@@ -259,7 +259,7 @@ Track: `boss_candidate` · Rolle: `boss_candidate`
 - **animation: PASS** — src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java
 - **combat: PASS** — src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java
 - **sounds: PASS** — src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java
-- **drops: REVIEW** — no explicit drop token found
+- **drops: PASS** — src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java
 - **performance: PASS** — src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java
 
 ## living_glow_squid
@@ -277,7 +277,7 @@ Track: `water` · Rolle: `passive`
 - **animation: PASS** — real-client motion review required
 - **combat: REVIEW** — no explicit combat token found
 - **sounds: REVIEW** — no explicit sound token found
-- **drops: REVIEW** — no explicit drop token found
+- **drops: PASS** — src/main/java/com/Momik/usless_mobs/entity/LivingGlowSquidEntity.java
 - **performance: REVIEW** — client render and server tick budget review required
 
 ## living_polar_bear
@@ -349,7 +349,7 @@ Track: `land` · Rolle: `passive`
 - **animation: PASS** — real-client motion review required
 - **combat: PASS** — src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java
 - **sounds: PASS** — src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java
-- **drops: REVIEW** — no explicit drop token found
+- **drops: PASS** — src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java
 - **performance: REVIEW** — client render and server tick budget review required
 
 ## rooted_husk
@@ -367,7 +367,7 @@ Track: `land` · Rolle: `hostile`
 - **animation: PASS** — real-client motion review required
 - **combat: PASS** — src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java
 - **sounds: PASS** — src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java
-- **drops: REVIEW** — no explicit drop token found
+- **drops: PASS** — src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java
 - **performance: REVIEW** — client render and server tick budget review required
 
 ## soul_endermite

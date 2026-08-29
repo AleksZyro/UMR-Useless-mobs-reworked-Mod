@@ -1,8 +1,8 @@
 {
   "check_counts": {
     "fail": 0,
-    "pass": 203,
-    "review": 83
+    "pass": 208,
+    "review": 78
   },
   "mob_count": 22,
   "mobs": [
@@ -116,7 +116,11 @@
       "track": "slime"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "netherite_schleimkern",
+        "schleimreaktor_schmiedevorlage",
+        "king_slime_trophy"
+      ],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -334,7 +338,9 @@
       "track": "slime"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "celestial_crystal"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -562,7 +568,11 @@
       "track": "endermite"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "living_core",
+        "living_tissue",
+        "living_boss_trophy"
+      ],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -785,7 +795,10 @@
       "track": "land"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "web_gland",
+        "living_tissue"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -1119,7 +1132,10 @@
       "track": "water"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "potion_of_life",
+        "witch_sigil"
+      ],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -1345,7 +1361,9 @@
       "track": "utility"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "pressurized_ink_sac"
+      ],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -1381,13 +1399,11 @@
           "status": "pass"
         },
         "drops": {
-          "blockers": [
-            "no explicit drop token found"
-          ],
+          "blockers": [],
           "evidence": [
             "src/main/java/com/Momik/usless_mobs/entity/LivingSquidEntity.java"
           ],
-          "status": "review"
+          "status": "pass"
         },
         "localization": {
           "blockers": [],
@@ -1461,7 +1477,11 @@
       "track": "water"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "giant_ink_heart",
+        "giant_squid_trophy",
+        "pressurized_ink_sac"
+      ],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -1493,13 +1513,11 @@
           "status": "pass"
         },
         "drops": {
-          "blockers": [
-            "no explicit drop token found"
-          ],
+          "blockers": [],
           "evidence": [
             "src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java"
           ],
-          "status": "review"
+          "status": "pass"
         },
         "localization": {
           "blockers": [],
@@ -1602,13 +1620,11 @@
           "status": "pass"
         },
         "drops": {
-          "blockers": [
-            "no explicit drop token found"
-          ],
+          "blockers": [],
           "evidence": [
             "src/main/java/com/Momik/usless_mobs/entity/LivingGlowSquidEntity.java"
           ],
-          "status": "review"
+          "status": "pass"
         },
         "localization": {
           "blockers": [],
@@ -2070,13 +2086,11 @@
           "status": "pass"
         },
         "drops": {
-          "blockers": [
-            "no explicit drop token found"
-          ],
+          "blockers": [],
           "evidence": [
             "src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java"
           ],
-          "status": "review"
+          "status": "pass"
         },
         "localization": {
           "blockers": [],
@@ -2185,13 +2199,11 @@
           "status": "pass"
         },
         "drops": {
-          "blockers": [
-            "no explicit drop token found"
-          ],
+          "blockers": [],
           "evidence": [
             "src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java"
           ],
-          "status": "review"
+          "status": "pass"
         },
         "localization": {
           "blockers": [],
@@ -2376,7 +2388,12 @@
       "track": "endermite"
     },
     {
-      "base_drops": [],
+      "base_drops": [
+        "void_core",
+        "void_crystal",
+        "soul_fragment",
+        "void_reaper_trophy"
+      ],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
