@@ -12,6 +12,15 @@ ENDGAME_ONLY = {
     "royal_celestial_crown",
     "royal_living_crown",
     "royal_balance_crown",
+    "void_vitality_template",
+    "celestial_vitality_template",
+    "balance_upgrade_template",
+    "true_void_template",
+    "true_celestial_template",
+    "true_living_template",
+    "void_talisman",
+    "celestial_talisman",
+    "living_talisman",
 }
 
 

@@ -1,18 +1,18 @@
 [
   {"id": "blauer_schleim", "source_set": "main", "track": "slime", "base_role": "hostile", "base_drops": ["blauer_schleimball", "goldener_schleimball"]},
-  {"id": "king_schleim", "source_set": "main", "track": "slime", "base_role": "boss_candidate", "base_drops": []},
+  {"id": "king_schleim", "source_set": "main", "track": "slime", "base_role": "boss_candidate", "base_drops": ["netherite_schleimkern", "schleimreaktor_schmiedevorlage", "king_slime_trophy"]},
   {"id": "ender_schleim", "source_set": "main", "track": "slime", "base_role": "hostile", "base_drops": ["void_schleimball"]},
-  {"id": "celestial_slime", "source_set": "main", "track": "slime", "base_role": "hostile", "base_drops": []},
+  {"id": "celestial_slime", "source_set": "main", "track": "slime", "base_role": "hostile", "base_drops": ["celestial_crystal"]},
   {"id": "corrupted_silverfish", "source_set": "main", "track": "endermite", "base_role": "hostile", "base_drops": ["corrupted_chitin", "silver_dust", "infested_stone_fragment", "corrupted_shard"]},
-  {"id": "living_boss", "source_set": "main", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": []},
+  {"id": "living_boss", "source_set": "main", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": ["living_core", "living_tissue", "living_boss_trophy"]},
   {"id": "frost_stray", "source_set": "main", "track": "land", "base_role": "hostile", "base_drops": ["frost_core", "ice_arrow"]},
-  {"id": "web_cave_spider", "source_set": "main", "track": "land", "base_role": "hostile", "base_drops": []},
+  {"id": "web_cave_spider", "source_set": "main", "track": "land", "base_role": "hostile", "base_drops": ["web_gland", "living_tissue"]},
   {"id": "coral_drowned", "source_set": "main", "track": "water", "base_role": "hostile", "base_drops": ["coral_scale"]},
   {"id": "octopus", "source_set": "main", "track": "water", "base_role": "hostile", "base_drops": ["tentacle"]},
-  {"id": "witch_boss", "source_set": "main", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": []},
+  {"id": "witch_boss", "source_set": "main", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": ["potion_of_life", "witch_sigil"]},
   {"id": "helping_allay", "source_set": "main", "track": "utility", "base_role": "utility", "base_drops": ["helping_amethyst"]},
-  {"id": "living_squid", "source_set": "main", "track": "water", "base_role": "passive", "base_drops": []},
-  {"id": "giant_squid", "source_set": "main", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": []},
+  {"id": "living_squid", "source_set": "main", "track": "water", "base_role": "passive", "base_drops": ["pressurized_ink_sac"]},
+  {"id": "giant_squid", "source_set": "main", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": ["giant_ink_heart", "giant_squid_trophy", "pressurized_ink_sac"]},
   {"id": "living_glow_squid", "source_set": "main", "track": "water", "base_role": "passive", "base_drops": ["glow_flare"]},
   {"id": "living_polar_bear", "source_set": "main", "track": "land", "base_role": "passive", "base_drops": ["bear_claw"]},
   {"id": "living_axolotl", "source_set": "main", "track": "water", "base_role": "passive", "base_drops": ["axolotl_gills"]},
@@ -20,5 +20,5 @@
   {"id": "living_bat", "source_set": "main", "track": "land", "base_role": "passive", "base_drops": ["bat_wing"]},
   {"id": "rooted_husk", "source_set": "main", "track": "land", "base_role": "hostile", "base_drops": ["nature_crystal", "living_tissue"]},
   {"id": "soul_endermite", "source_set": "embedded_endermite", "track": "endermite", "base_role": "hostile", "base_drops": ["soul_fragment"]},
-  {"id": "void_reaper", "source_set": "embedded_endermite", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": []}
+  {"id": "void_reaper", "source_set": "embedded_endermite", "track": "boss_candidate", "base_role": "boss_candidate", "base_drops": ["void_core", "void_crystal", "soul_fragment", "void_reaper_trophy"]}
 ]
