@@ -30,7 +30,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -134,135 +133,8 @@ public class BlueSlimeEntity extends Slime {
         boolean canRollGolden = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION || spawnType == MobSpawnType.REINFORCEMENT;
         this.setGolden(canRollGolden && level.getRandom().nextFloat() < GOLDEN_VARIANT_CHANCE);
         this.setSize(MIN_SIZE + level.getRandom().nextInt(MAX_SIZE), true);
-        this.rollEquipment(level.getRandom(), difficulty);
+        SlimeEquipmentRules.equip(this, level.getRandom(), difficulty);
         return data;
-    }
-
-    private void rollEquipment(RandomSource random, DifficultyInstance difficulty) {
-        if (this.getSize() < 3) {
-            return;
-        }
-
-        float difficultyMult = difficulty.getSpecialMultiplier();
-        boolean golden = this.isGolden();
-        int size = this.getSize();
-        float weaponChance = golden ? 0.30F : 0.20F;
-        float armorBaseChance = (golden ? 0.35F : 0.22F) * difficultyMult;
-
-        // Drop chances bumped from 0.06-0.08 to 0.40-0.50 so kills actually yield gear.
-        float weaponDropChance = 0.50F;
-        float armorDropChance = 0.40F;
-
-        // Enchantment chance: 30% for golden+large, 15% otherwise.
-        float enchantChance = (golden && size >= 5) ? 0.30F : 0.15F;
-
-        if (random.nextFloat() < weaponChance) {
-            ItemStack weapon = pickWeapon(random, golden);
-            if (random.nextFloat() < enchantChance) {
-                weapon = EnchantmentHelper.enchantItem(random, weapon, 10 + random.nextInt(15), false);
-            }
-            this.setItemSlot(EquipmentSlot.MAINHAND, weapon);
-            this.setDropChance(EquipmentSlot.MAINHAND, weaponDropChance);
-        }
-
-        // Each armor slot rolled independently with tapered chance,
-        // but no longer ridiculously low for legs/feet so all 4 tiers get tested.
-        rollArmorPiece(random, golden, size, armorBaseChance,        EquipmentSlot.HEAD,  armorDropChance, enchantChance);
-        rollArmorPiece(random, golden, size, armorBaseChance * 0.7F, EquipmentSlot.CHEST, armorDropChance, enchantChance);
-        rollArmorPiece(random, golden, size, armorBaseChance * 0.5F, EquipmentSlot.LEGS,  armorDropChance, enchantChance);
-        rollArmorPiece(random, golden, size, armorBaseChance * 0.3F, EquipmentSlot.FEET,  armorDropChance, enchantChance);
-    }
-
-    private void rollArmorPiece(RandomSource random, boolean golden, int size, float chance,
-                                EquipmentSlot slot, float dropChance, float enchantChance) {
-        if (random.nextFloat() >= chance) {
-            return;
-        }
-        ItemStack armor = pickArmor(random, golden, size, slot);
-        if (armor.isEmpty()) {
-            return;
-        }
-        if (random.nextFloat() < enchantChance) {
-            armor = EnchantmentHelper.enchantItem(random, armor, 5 + random.nextInt(15), false);
-        }
-        this.setItemSlot(slot, armor);
-        this.setDropChance(slot, dropChance);
-    }
-
-    private static ItemStack pickWeapon(RandomSource random, boolean golden) {
-        if (golden) {
-            // Golden slimes only carry diamond + gold gear.
-            float roll = random.nextFloat();
-            if (roll < 0.30F) return new ItemStack(Items.DIAMOND_SWORD);
-            if (roll < 0.65F) return new ItemStack(Items.GOLDEN_SWORD);
-            return new ItemStack(Items.GOLDEN_AXE);
-        }
-        float roll = random.nextFloat();
-        if (roll < 0.55F) return new ItemStack(Items.IRON_SWORD);
-        if (roll < 0.80F) return new ItemStack(Items.IRON_AXE);
-        return new ItemStack(Items.STONE_SWORD);
-    }
-
-    /**
-     * Tiered armor pick — smaller slimes get weaker tiers, large + golden may get netherite.
-     * Non-golden: chainmail → iron (size 3-6).
-     * Golden:     gold → diamond → netherite (size 3-6).
-     */
-    private static ItemStack pickArmor(RandomSource random, boolean golden, int size, EquipmentSlot slot) {
-        if (golden) {
-            // Golden slimes only wear diamond + gold armor. Larger ones get diamond more often.
-            float roll = random.nextFloat();
-            float diamondChance = size >= 5 ? 0.35F : size >= 4 ? 0.25F : 0.15F;
-            if (roll < diamondChance) {
-                return diamondArmor(slot);
-            }
-            return goldenArmor(slot);
-        }
-        float roll = random.nextFloat();
-        if (size <= 3 && roll < 0.40F) {
-            return chainmailArmor(slot);
-        }
-        return ironArmor(slot);
-    }
-
-    private static ItemStack chainmailArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.CHAINMAIL_HELMET);
-            case CHEST: return new ItemStack(Items.CHAINMAIL_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.CHAINMAIL_LEGGINGS);
-            case FEET:  return new ItemStack(Items.CHAINMAIL_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
-    }
-
-    private static ItemStack ironArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.IRON_HELMET);
-            case CHEST: return new ItemStack(Items.IRON_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.IRON_LEGGINGS);
-            case FEET:  return new ItemStack(Items.IRON_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
-    }
-
-    private static ItemStack goldenArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.GOLDEN_HELMET);
-            case CHEST: return new ItemStack(Items.GOLDEN_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.GOLDEN_LEGGINGS);
-            case FEET:  return new ItemStack(Items.GOLDEN_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
-    }
-
-    private static ItemStack diamondArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.DIAMOND_HELMET);
-            case CHEST: return new ItemStack(Items.DIAMOND_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.DIAMOND_LEGGINGS);
-            case FEET:  return new ItemStack(Items.DIAMOND_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
     }
 
     @Override
@@ -405,6 +277,10 @@ public class BlueSlimeEntity extends Slime {
 
     public boolean isGolden() {
         return this.entityData.get(GOLDEN);
+    }
+
+    boolean isGoldenVariant() {
+        return this.isGolden();
     }
 
     private void applyScaledStats(int size, boolean heal) {
