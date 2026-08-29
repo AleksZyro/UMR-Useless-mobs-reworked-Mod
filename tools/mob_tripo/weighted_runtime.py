@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass
 from functools import lru_cache
+import hashlib
+import json
+import math
+import os
 from pathlib import Path
+import struct
+import tempfile
 from typing import Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -14,6 +21,11 @@ from tools.mob_tripo.exact_runtime import transform_positions
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MAGIC = b"UMSKIN1\0"
+MAX_BONES = 64
+MAX_VERTICES = 2_000_000
+MAX_TRIANGLES = 2_000_000
+VERTEX_STRUCT = struct.Struct("<5f4B4f")
 
 
 @dataclass(frozen=True)
@@ -51,12 +63,26 @@ class RigSpec:
 class WeightedRig:
     name: str
     bone_names: Tuple[str, ...]
+    parents: Tuple[int, ...]
+    pivots: np.ndarray
     positions: np.ndarray
     uvs: np.ndarray
     triangles: np.ndarray
     bone_indices: np.ndarray
     weights: np.ndarray
     source_triangles: int
+
+
+@dataclass(frozen=True)
+class DecodedWeightedRig:
+    bone_names: Tuple[str, ...]
+    parents: Tuple[int, ...]
+    pivots: np.ndarray
+    positions: np.ndarray
+    uvs: np.ndarray
+    triangles: np.ndarray
+    bone_indices: np.ndarray
+    weights: np.ndarray
 
 
 def _smoothstep(values: np.ndarray) -> np.ndarray:
@@ -117,6 +143,206 @@ def _weld_weight_vectors(
     )
     bone_indices[:] = bone_indices[first[inverse]]
     weights[:] = weights[first[inverse]]
+
+
+def _runtime_pivots(spec: RigSpec, positions: np.ndarray) -> np.ndarray:
+    lower = positions.min(axis=0)
+    upper = positions.max(axis=0)
+    spans = upper - lower
+    result = np.empty((len(spec.bones), 3), dtype=np.float32)
+    for bone_index, bone in enumerate(spec.bones):
+        result[bone_index] = (
+            lower[0] + bone.pivot[0] * spans[0],
+            upper[1] - bone.pivot[1] * spans[1],
+            lower[2] + bone.pivot[2] * spans[2],
+        )
+    return result
+
+
+def _parent_indices(spec: RigSpec) -> Tuple[int, ...]:
+    indices = {bone.name: index for index, bone in enumerate(spec.bones)}
+    return tuple(-1 if bone.parent is None else indices[bone.parent] for bone in spec.bones)
+
+
+def encode_umskin1(rig: WeightedRig) -> bytes:
+    bone_count = len(rig.bone_names)
+    vertex_count = len(rig.positions)
+    triangle_count = len(rig.triangles)
+    if not 0 < bone_count <= MAX_BONES:
+        raise ValueError("Weighted rig bone count is outside the supported range")
+    if not 0 < vertex_count <= MAX_VERTICES:
+        raise ValueError("Weighted rig vertex count is outside the supported range")
+    if not 0 < triangle_count <= MAX_TRIANGLES:
+        raise ValueError("Weighted rig triangle count is outside the supported range")
+    payload = bytearray(MAGIC)
+    payload.extend(struct.pack("<H", bone_count))
+    for index, name in enumerate(rig.bone_names):
+        encoded = name.encode("utf-8")
+        if not encoded or len(encoded) > 128:
+            raise ValueError(f"Invalid weighted bone name: {name!r}")
+        payload.extend(struct.pack("<H", len(encoded)))
+        payload.extend(encoded)
+        payload.extend(struct.pack("<h3f", rig.parents[index], *rig.pivots[index]))
+    payload.extend(struct.pack("<I", vertex_count))
+    for vertex in range(vertex_count):
+        values = (
+            *rig.positions[vertex],
+            *rig.uvs[vertex],
+            *rig.bone_indices[vertex],
+            *rig.weights[vertex],
+        )
+        if not all(math.isfinite(float(value)) for value in values):
+            raise ValueError("Weighted runtime vertex contains a non-finite value")
+        payload.extend(VERTEX_STRUCT.pack(*values))
+    payload.extend(struct.pack("<I", triangle_count))
+    for triangle in rig.triangles:
+        payload.extend(struct.pack("<3I", *(int(vertex) for vertex in triangle)))
+    return bytes(payload)
+
+
+def decode_umskin1(payload: bytes) -> DecodedWeightedRig:
+    view = memoryview(payload)
+    if len(view) < len(MAGIC) + 2 or bytes(view[: len(MAGIC)]) != MAGIC:
+        raise ValueError("Weighted runtime mesh has an invalid header")
+    offset = len(MAGIC)
+
+    def take(fmt: str) -> Tuple[object, ...]:
+        nonlocal offset
+        size = struct.calcsize(fmt)
+        if offset + size > len(view):
+            raise ValueError("Weighted runtime mesh is truncated")
+        values = struct.unpack_from(fmt, view, offset)
+        offset += size
+        return values
+
+    bone_count = int(take("<H")[0])
+    if not 0 < bone_count <= MAX_BONES:
+        raise ValueError("Weighted runtime mesh has an invalid bone count")
+    names = []
+    parents = []
+    pivots = np.empty((bone_count, 3), dtype=np.float32)
+    for bone in range(bone_count):
+        name_length = int(take("<H")[0])
+        if not 0 < name_length <= 128 or offset + name_length > len(view):
+            raise ValueError("Weighted runtime mesh has an invalid bone name")
+        name = bytes(view[offset : offset + name_length]).decode("utf-8")
+        offset += name_length
+        parent, pivot_x, pivot_y, pivot_z = take("<h3f")
+        if name in names or int(parent) >= bone or int(parent) < -1:
+            raise ValueError("Weighted runtime mesh has an invalid bone hierarchy")
+        if not all(math.isfinite(value) for value in (pivot_x, pivot_y, pivot_z)):
+            raise ValueError("Weighted runtime mesh has a non-finite pivot")
+        names.append(name)
+        parents.append(int(parent))
+        pivots[bone] = (pivot_x, pivot_y, pivot_z)
+    vertex_count = int(take("<I")[0])
+    if not 0 < vertex_count <= MAX_VERTICES:
+        raise ValueError("Weighted runtime mesh has an invalid vertex count")
+    positions = np.empty((vertex_count, 3), dtype=np.float32)
+    uvs = np.empty((vertex_count, 2), dtype=np.float32)
+    bone_indices = np.empty((vertex_count, 4), dtype=np.uint8)
+    weights = np.empty((vertex_count, 4), dtype=np.float32)
+    for vertex in range(vertex_count):
+        values = take(VERTEX_STRUCT.format)
+        positions[vertex] = values[0:3]
+        uvs[vertex] = values[3:5]
+        bone_indices[vertex] = values[5:9]
+        weights[vertex] = values[9:13]
+        if np.any(bone_indices[vertex] >= bone_count):
+            raise ValueError("Weighted runtime vertex references an unknown bone")
+        if not np.isfinite(positions[vertex]).all() or not np.isfinite(uvs[vertex]).all():
+            raise ValueError("Weighted runtime vertex contains non-finite geometry")
+        if not np.isfinite(weights[vertex]).all() or np.any(weights[vertex] < 0.0):
+            raise ValueError("Weighted runtime vertex contains invalid weights")
+        if abs(float(weights[vertex].sum()) - 1.0) > 0.0001:
+            raise ValueError("Weighted runtime vertex weights are not normalized")
+    triangle_count = int(take("<I")[0])
+    if not 0 < triangle_count <= MAX_TRIANGLES:
+        raise ValueError("Weighted runtime mesh has an invalid triangle count")
+    triangles = np.empty((triangle_count, 3), dtype=np.int32)
+    for triangle in range(triangle_count):
+        values = take("<3I")
+        if any(int(vertex) >= vertex_count for vertex in values):
+            raise ValueError("Weighted runtime triangle references an unknown vertex")
+        triangles[triangle] = values
+    if offset != len(view):
+        raise ValueError("Weighted runtime mesh contains trailing bytes")
+    return DecodedWeightedRig(
+        bone_names=tuple(names),
+        parents=tuple(parents),
+        pivots=pivots,
+        positions=positions,
+        uvs=uvs,
+        triangles=triangles,
+        bone_indices=bone_indices,
+        weights=weights,
+    )
+
+
+def build_report(rig: WeightedRig) -> dict:
+    return {
+        "mob": rig.name,
+        "format": "UMSKIN1",
+        "bones": list(rig.bone_names),
+        "vertices": len(rig.positions),
+        "source_triangles": rig.source_triangles,
+        "output_triangles": len(rig.triangles),
+        "discarded_triangles": rig.source_triangles - len(rig.triangles),
+        "uv_sha256": hashlib.sha256(rig.uvs.tobytes()).hexdigest(),
+        "weights_sha256": hashlib.sha256(rig.weights.tobytes()).hexdigest(),
+        "skeleton_sha256": hashlib.sha256(
+            "\n".join(
+                f"{name}:{parent}:{','.join(map(str, rig.pivots[index]))}"
+                for index, (name, parent) in enumerate(zip(rig.bone_names, rig.parents))
+            ).encode("utf-8")
+        ).hexdigest(),
+    }
+
+
+def _atomic_write(path: Path, payload: bytes) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def export_weighted(name: str, mesh_path: Path, report_path: Path) -> dict:
+    rig = build_weighted_rig(name)
+    report = build_report(rig)
+    _atomic_write(Path(mesh_path), encode_umskin1(rig))
+    _atomic_write(
+        Path(report_path),
+        (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return report
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mob", choices=tuple(RIG_SPECS))
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        report = export_weighted(args.mob, args.output, args.report)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"WEIGHTED_RUNTIME_EXPORT_FAILED: {exc}\n")
+    print(
+        "WEIGHTED_RUNTIME_EXPORT_PASS "
+        f"MOB={args.mob} BONES={len(report['bones'])} "
+        f"TRIANGLES={report['output_triangles']} OUTPUT={args.output}"
+    )
+    return 0
 
 
 def _husk_raw_weights(units: np.ndarray, names: Tuple[str, ...]) -> np.ndarray:
@@ -262,6 +488,8 @@ def build_weighted_rig(name: str) -> WeightedRig:
     return WeightedRig(
         name=name,
         bone_names=names,
+        parents=_parent_indices(spec),
+        pivots=_runtime_pivots(spec, positions),
         positions=positions,
         uvs=uvs,
         triangles=triangles,
@@ -336,7 +564,7 @@ RIG_SPECS: Mapping[str, RigSpec] = {
     "rooted_husk": RigSpec(
         source=Path(
             "Modelle/Exports/rooted_husk_v1/tripo_export/"
-            "rooted_husk_tripo_textured_4k_20260821.glb"
+            "rooted_husk_tripo_retopo50k_textured_4k_20260821.glb"
         ),
         front_axis="-Z",
         fit_axis=1,
@@ -353,3 +581,7 @@ RIG_SPECS: Mapping[str, RigSpec] = {
         bones=OCELOT_BONES,
     ),
 }
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -89,7 +89,7 @@ class RigSpec:
 
 RIG_SPECS = {
     "rooted_husk": RigSpec(
-        Path("Modelle/Exports/rooted_husk_v1/tripo_export/rooted_husk_tripo_textured_4k_20260821.glb"),
+        Path("Modelle/Exports/rooted_husk_v1/tripo_export/rooted_husk_tripo_retopo50k_textured_4k_20260821.glb"),
         "-Z", 1, 31.2, ROOTED_HUSK_BONES,
     ),
     "ocelot": RigSpec(
