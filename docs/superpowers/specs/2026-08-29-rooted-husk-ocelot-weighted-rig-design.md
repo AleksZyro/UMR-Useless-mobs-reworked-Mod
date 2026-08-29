@@ -40,7 +40,7 @@ root
          └─ foot_right
 ```
 
-Der Kopf enthält keine Nacken- oder Brustgeometrie. Der Nacken ist ein eigener Übergangs-Bone mit weichen Gewichten zur Brust; er übernimmt nur einen kleinen Teil der Kopfdrehung. Beide Hände sind von den Unterarmen getrennt. Die sichtbare Axt wird ausschliesslich an `axe_anchor` unter `hand_right` befestigt und verwendet dieselbe Pose wie die Hand.
+Der Kopf enthält keine Nacken- oder Brustgeometrie. Der Nacken ist ein eigener Übergangs-Bone mit weichen Gewichten zur Brust; er übernimmt nur einen kleinen Teil der Kopfdrehung. Linker und rechter Arm sowie linkes und rechtes Bein sind – analog zu den getrennten Ohren des Ozelots – vollständig voneinander unabhängige Bone-Ketten. Kein Pivot oder Vertexbesitz wird zwischen den Seiten geteilt. Beide Hände sind zusätzlich von den Unterarmen getrennt. Die sichtbare Axt wird ausschliesslich an `axe_anchor` unter `hand_right` befestigt und verwendet dieselbe Pose wie die Hand.
 
 ## Living-Ocelot-Hierarchie
 
@@ -51,7 +51,9 @@ root
    │  └─ chest
    │     ├─ neck
    │     │  └─ head
-   │     │     └─ jaw
+   │     │     ├─ jaw
+   │     │     ├─ ear_left
+   │     │     └─ ear_right
    │     ├─ front_upper_left → front_lower_left → front_paw_left
    │     └─ front_upper_right → front_lower_right → front_paw_right
    ├─ hind_thigh_left → hind_shin_left → hind_paw_left
@@ -59,7 +61,9 @@ root
    └─ tail_base → tail_mid → tail_tip
 ```
 
-Jede Pfote bleibt ein geschlossenes Stück. Lagegleiche Vertices an Schulter, Hüfte, Knie, Hals und Schwanz erhalten identische Gewichte. Die Gewichte überblenden nur innerhalb der anatomischen Gelenkhüllen; Körpermitte, Pfoten und Gesicht bleiben überwiegend starr an ihrem jeweiligen Bone.
+Jedes der vier Beine besitzt – analog zu den beiden getrennten Ohren – eine vollständig eigene Bone-Kette und einen eigenen Ansatz am Körper. Die Vorderbeine bestehen jeweils aus Oberbein, Unterbein und Vorderpfote; die Hinterbeine jeweils aus Oberschenkel, Unterschenkel und Hinterpfote. Kein Bone, Pivot oder Vertexbesitz wird zwischen linker und rechter Seite oder zwischen Vorder- und Hinterbeinen geteilt. Jede Pfote bleibt ein geschlossenes Stück und dreht nur um ihr eigenes Fussgelenk, damit weder Zehen noch Fussflächen beim Laufen auseinandergezogen werden.
+
+Beide Ohren besitzen je einen eigenen Bone und erhalten ausschliesslich die Geometrie ihres jeweiligen Ohrs; Gesicht und Schädel bleiben am Kopf. Lagegleiche Vertices an Schulter, Hüfte, Knie, Fussgelenk, Hals, Ohransatz und Schwanz erhalten identische Gewichte. Die Gewichte überblenden nur innerhalb der anatomischen Gelenkhüllen; Körpermitte, Pfoten und Gesicht bleiben überwiegend starr an ihrem jeweiligen Bone.
 
 ## Animationen
 
@@ -76,7 +80,7 @@ Jede Pfote bleibt ein geschlossenes Stück. Lagegleiche Vertices an Schulter, H�
 - **Idle/Walk/Sprint:** natürliche Katzenwirbelsäule, diagonale Schrittfolge, gebeugte Gelenke und gepflanzte Pfoten.
 - **Pounce Bite:** Hinterbeine stossen ab, Wirbelsäule streckt sich, Vorderpfoten gehen vor, Kopf und Kiefer schliessen am Trefferzeitpunkt.
 - **Rear Scratch:** Ozelot richtet Brust und Wirbelsäule auf die Hinterbeine auf; beide Vorderbeine schlagen zeitversetzt nach vorn, danach landet er wieder auf allen Pfoten.
-- **Tail/Look:** Schwanz gleicht Körperdrehungen über drei Segmente aus; Kopf und Kiefer bleiben unabhängig.
+- **Tail/Look:** Schwanz gleicht Körperdrehungen über drei Segmente aus; Kopf und Kiefer bleiben unabhängig. Die beiden Ohren zucken zeitversetzt, richten sich auf Geräusche aus und legen sich bei Sprung- und Kratzangriffen kontrolliert nach hinten.
 
 Die Ozelot-Entität erhält einen synchronisierten Angriffsstatus. Distanz und aktueller Zustand wählen `POUNCE_BITE` oder `REAR_SCRATCH`. Schaden wird am sichtbaren Kontaktbild ausgelöst, nicht beim Start der Animation.
 
@@ -95,7 +99,10 @@ Die Ozelot-Entität erhält einen synchronisierten Angriffsstatus. Distanz und a
 - Jeder Vertex besitzt ein bis vier endliche, nichtnegative Gewichte mit Summe 1,0.
 - Lagegleiche Vertices besitzen identische Gewichtsvektoren.
 - Kopfgewicht des Husk umfasst keine Brust; Handgewichte umfassen keine Unterarmmitte.
-- Jede Ozelotpfote besitzt einen eigenen Bone; kein Beinvertex wird gleichzeitig der gegenüberliegenden Seite zugeordnet.
+- Jeder Husk-Arm und jedes Husk-Bein besitzt eine eigene Bone-Kette; Gewichte und Pivots dürfen nicht auf die gegenüberliegende Seite übergreifen.
+- Jedes Ozelotbein besitzt seine eigene dreiteilige Bone-Kette; kein Beinvertex wird gleichzeitig der gegenüberliegenden Seite oder einem anderen Bein zugeordnet.
+- Jede Ozelotpfote bleibt eine geschlossene Vertexgruppe auf einem eigenen Bone; innerhalb einer Pfote dürfen keine Animationsnähte entstehen.
+- Jedes Ozelotohr besitzt einen eigenen Bone; Ohrgewichte dürfen weder Gesicht noch gegenüberliegendes Ohr beeinflussen.
 - Geschlossene Laufzyklen, begrenzte Winkelschritte und Bodenkontakt werden mechanisch geprüft.
 - Axtposition und Ozelot-Schadenszeitpunkt werden durch Regressionstests abgesichert.
 - Blockbench-Prüfung erfolgt vor Animation; danach folgen Clientprüfung mit `F3+B`, Lauf, Blick und echte Angriffe.
