@@ -811,8 +811,9 @@ final class ExactMobMesh {
         float pawWeight = lowerBody * lowerBody * lateral;
         float phase = x * z >= 0.0F ? 0.0F : Mth.PI;
         float step = Mth.cos(limbSwing * 0.6662F + phase) * limbSwingAmount;
+        float footLift = Math.max(0.0F, step);
         z += step * 0.20F * pawWeight;
-        y -= Math.abs(step) * 0.045F * pawWeight;
+        y -= footLift * 0.090F * pawWeight;
 
         // Breathing only affects the central upper torso. The lower-body and paw
         // weights remain untouched, so idle motion cannot lift the mesh off the floor.
@@ -846,8 +847,9 @@ final class ExactMobMesh {
         boolean phaseA = stationParity == sideParity;
         float step = phaseA ? pose.spiderStepCosA() : pose.spiderStepCosB();
         float sweep = phaseA ? pose.spiderSweepSinA() : pose.spiderSweepSinB();
+        float footLift = Math.max(0.0F, step);
         z += step * 0.115F * legTipWeight;
-        y -= Math.abs(step) * 0.042F * legTipWeight;
+        y -= footLift * 0.084F * legTipWeight;
         x += Math.signum(x) * sweep * 0.022F * legTipWeight;
         output.set(x, y, z);
     }
@@ -985,8 +987,9 @@ final class ExactMobMesh {
                 * Mth.clamp((Math.abs(x) - 0.17F) / 0.24F, 0.0F, 1.0F);
         float legPhase = x * z >= 0.0F ? 0.0F : Mth.PI;
         float step = Mth.cos(limbSwing * 1.15F + legPhase) * limbSwingAmount;
+        float footLift = Math.max(0.0F, step);
         z += step * (inWater ? 0.055F : 0.13F) * legWeight;
-        y -= Math.abs(step) * 0.035F * legWeight;
+        y -= footLift * 0.070F * legWeight;
 
         // The regenerated model carries its external gill/frond silhouette on
         // the upper lateral rear of the body. A continuous positional field
@@ -1018,8 +1021,9 @@ final class ExactMobMesh {
         float legPhase = x * z >= 0.0F ? 0.0F : Mth.PI;
         float strideScale = sprinting ? 1.32F : 1.0F;
         float step = Mth.cos(limbSwing * 0.92F + legPhase) * limbSwingAmount * strideScale;
+        float footLift = Math.max(0.0F, step);
         z += step * 0.58F * legWeight;
-        y -= Math.abs(step) * 0.16F * legWeight;
+        y -= footLift * 0.32F * legWeight;
 
         // Running and airborne movement stretches the silhouette into a clear
         // feline pounce while keeping every coincident seam vertex identical.

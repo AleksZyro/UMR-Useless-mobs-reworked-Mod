@@ -201,6 +201,45 @@ def test_quadruped_idle_breath_is_precomputed_and_keeps_feet_grounded():
     assert "this.rigPose" in _call(_render_loop(layer), "renderQuadrupedBone(")
 
 
+def test_grounded_exact_mobs_alternate_swing_and_planted_foot_phases():
+    mesh = _source("ExactMobMesh.java")
+
+    for signature in (
+        "private static void deformQuadrupedVertex(",
+        "private static void deformSpiderVertex(",
+        "private static void deformAxolotlVertex(",
+        "private static void deformOcelotVertex(",
+    ):
+        deform = _method_body(mesh, signature)
+        assert "float footLift = Math.max(0.0F, step);" in deform
+        assert "Math.abs(step)" not in deform
+
+
+def test_grounded_root_motion_requires_actual_locomotion():
+    layer = _source("ExactMobMeshLayer.java")
+    root_offset = _method_body(layer, "private float rigidRootYOffset(")
+    grounded_bob = "Mth.abs(this.rigPose.walkCos())"
+
+    assert f"case WEB_CAVE_SPIDER -> {grounded_bob} * 0.011F * amount;" in root_offset
+    assert f"case WITCH_BOSS -> {grounded_bob} * 0.008F * amount;" in root_offset
+    assert f"case ROOTED_HUSK -> {grounded_bob} * 0.004F * amount;" in root_offset
+    assert (
+        "case OCTOPUS -> this.rigPose.inWater()\n"
+        "                    ? this.rigPose.rootSin() * 0.019F\n"
+        f"                    : {grounded_bob} * 0.006F * amount;"
+    ) in root_offset
+    assert (
+        "case CORAL_DROWNED -> this.rigPose.inWater()\n"
+        "                    ? this.rigPose.rootSin() * 0.018F\n"
+        f"                    : {grounded_bob} * 0.006F * amount;"
+    ) in root_offset
+    assert (
+        "case AXOLOTL -> this.rigPose.inWater()\n"
+        "                    ? this.rigPose.rootSin() * 0.012F\n"
+        f"                    : {grounded_bob} * 0.004F * amount;"
+    ) in root_offset
+
+
 def test_pose_update_happens_only_for_near_or_mid_before_the_render_loop():
     layer = _source("ExactMobMeshLayer.java")
     render = _method_body(layer, "public void render(")

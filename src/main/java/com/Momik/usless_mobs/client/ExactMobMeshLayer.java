@@ -187,17 +187,23 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
     private float rigidRootYOffset(float amount) {
         return switch (this.variant) {
             case LIVING_BOSS -> Mth.abs(this.rigPose.walkCos()) * 0.030F * amount;
-            case WEB_CAVE_SPIDER -> this.rigPose.rootSin() * 0.011F;
-            case OCTOPUS -> this.rigPose.rootSin() * (this.rigPose.inWater() ? 0.019F : 0.006F);
+            case WEB_CAVE_SPIDER -> Mth.abs(this.rigPose.walkCos()) * 0.011F * amount;
+            case OCTOPUS -> this.rigPose.inWater()
+                    ? this.rigPose.rootSin() * 0.019F
+                    : Mth.abs(this.rigPose.walkCos()) * 0.006F * amount;
             case SQUID -> this.rigPose.rootSin() * 0.012F;
             case GLOW_SQUID -> this.rigPose.rootSin() * 0.018F;
-            case WITCH_BOSS -> this.rigPose.rootSin() * 0.008F;
+            case WITCH_BOSS -> Mth.abs(this.rigPose.walkCos()) * 0.008F * amount;
             case LIVING_BAT -> this.rigPose.rootSin() * 0.015F;
-            case ROOTED_HUSK -> this.rigPose.rootSin() * 0.004F;
+            case ROOTED_HUSK -> Mth.abs(this.rigPose.walkCos()) * 0.004F * amount;
             case POLAR_BEAR -> Mth.abs(this.rigPose.walkCos()) * 0.018F * amount;
             case FROST_STRAY -> Mth.abs(this.rigPose.walkCos()) * 0.014F * amount;
-            case CORAL_DROWNED -> this.rigPose.rootSin() * (this.rigPose.inWater() ? 0.018F : 0.006F);
-            case AXOLOTL -> this.rigPose.rootSin() * (this.rigPose.inWater() ? 0.012F : 0.004F);
+            case CORAL_DROWNED -> this.rigPose.inWater()
+                    ? this.rigPose.rootSin() * 0.018F
+                    : Mth.abs(this.rigPose.walkCos()) * 0.006F * amount;
+            case AXOLOTL -> this.rigPose.inWater()
+                    ? this.rigPose.rootSin() * 0.012F
+                    : Mth.abs(this.rigPose.walkCos()) * 0.004F * amount;
             case OCELOT -> Mth.abs(this.rigPose.walkCos()) * 0.012F * amount;
             default -> 0F;
         };
