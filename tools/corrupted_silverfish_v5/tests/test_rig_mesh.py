@@ -157,22 +157,15 @@ class RegionClassificationTests(unittest.TestCase):
         self.assertEqual(report["regions"], {"body": 2})
         self.assertEqual(canonical_faces(rigged), canonical_faces(source))
 
-    def test_committed_rig_never_splits_one_visible_seam_between_two_leg_bones(self):
+    def test_committed_rig_keeps_every_mesh_region_on_the_cohesive_body_bone(self):
         document = json.loads(DEFAULT_OUTPUT.read_text(encoding="utf-8-sig"))
-        regions_by_position = {}
-        for element in document["elements"]:
-            region = element["name"].removesuffix("_mesh")
-            for point in element["vertices"].values():
-                position = tuple(round(float(value), 5) for value in point)
-                regions_by_position.setdefault(position, set()).add(region)
+        _, element_owners = BoneHierarchyTests._parent_maps(document)
 
-        unsafe = {
-            tuple(sorted(regions))
-            for regions in regions_by_position.values()
-            if len(regions) > 1
-            and "body" not in regions
-        }
-        self.assertEqual(unsafe, set())
+        self.assertTrue(document["elements"])
+        self.assertEqual(
+            {element_owners[element["uuid"]] for element in document["elements"]},
+            {"body"},
+        )
 
     def test_serialized_rig_bytes_are_deterministic(self):
         source = make_two_triangle_fixture()
@@ -224,8 +217,7 @@ class BoneHierarchyTests(unittest.TestCase):
         self.assertEqual(set(groups), {"root", *self.EXPECTED_PARENTS})
         self.assertEqual(group_parents, self.EXPECTED_PARENTS)
         for element in rigged["elements"]:
-            region = element["name"].removesuffix("_mesh")
-            self.assertEqual(element_owners[element["uuid"]], region)
+            self.assertEqual(element_owners[element["uuid"]], "body")
 
     def test_pivots_are_finite_and_rest_rotations_are_zero(self):
         rigged, _ = build_rig_document(make_two_triangle_fixture())

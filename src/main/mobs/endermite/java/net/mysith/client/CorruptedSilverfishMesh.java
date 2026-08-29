@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -33,6 +34,13 @@ final class CorruptedSilverfishMesh {
             "leg_middle_right", "leg_rear_left", "leg_rear_right");
 
     private final Map<String, MeshPart> parts;
+    private final Vector3f first = new Vector3f();
+    private final Vector3f second = new Vector3f();
+    private final Vector3f third = new Vector3f();
+    private final Vector3f edgeOne = new Vector3f();
+    private final Vector3f edgeTwo = new Vector3f();
+    private final Vector3f transformedNormal = new Vector3f();
+    private final Vector4f transformedPosition = new Vector4f();
 
     private CorruptedSilverfishMesh(Map<String, MeshPart> parts) {
         this.parts = Map.copyOf(parts);
@@ -119,40 +127,79 @@ final class CorruptedSilverfishMesh {
         return new MeshPart(data, faceCount);
     }
 
-    void renderBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
-                    int packedLight, int packedOverlay,
-                    float red, float green, float blue, float alpha) {
-        MeshPart part = this.parts.get(boneName);
-        if (part == null) {
-            return;
-        }
+    void renderCohesive(PoseStack poseStack, VertexConsumer buffer,
+                        int packedLight, int packedOverlay,
+                        float red, float green, float blue, float alpha,
+                        float limbSwing, float limbSwingAmount) {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normalMatrix = poseStack.last().normal();
-        float[] data = part.data();
-        int cursor = 0;
-        for (int face = 0; face < part.faceCount(); face++) {
-            int verticesStart = cursor;
-            int normalStart = cursor + 15;
-            Vector3f transformedNormal = normalMatrix.transform(new Vector3f(
-                    data[normalStart], data[normalStart + 1], data[normalStart + 2]));
-            emitVertex(data, verticesStart, pose, transformedNormal, buffer,
-                    packedLight, packedOverlay, red, green, blue, alpha);
-            emitVertex(data, verticesStart + 5, pose, transformedNormal, buffer,
-                    packedLight, packedOverlay, red, green, blue, alpha);
-            emitVertex(data, verticesStart + 10, pose, transformedNormal, buffer,
-                    packedLight, packedOverlay, red, green, blue, alpha);
-            emitVertex(data, verticesStart + 10, pose, transformedNormal, buffer,
-                    packedLight, packedOverlay, red, green, blue, alpha);
-            cursor += 18;
+        float gait = limbSwing * 1.45F;
+        float stepA = Mth.cos(gait) * limbSwingAmount;
+        float stepB = -stepA;
+        float sweepA = Mth.sin(gait) * limbSwingAmount;
+        float sweepB = -sweepA;
+
+        for (MeshPart part : this.parts.values()) {
+            float[] data = part.data();
+            int cursor = 0;
+            for (int face = 0; face < part.faceCount(); face++) {
+                int verticesStart = cursor;
+                deformCohesiveVertex(data, verticesStart, stepA, stepB, sweepA, sweepB, this.first);
+                deformCohesiveVertex(data, verticesStart + 5, stepA, stepB, sweepA, sweepB, this.second);
+                deformCohesiveVertex(data, verticesStart + 10, stepA, stepB, sweepA, sweepB, this.third);
+
+                this.edgeOne.set(this.second).sub(this.first);
+                this.edgeTwo.set(this.third).sub(this.first);
+                this.edgeOne.cross(this.edgeTwo, this.transformedNormal);
+                if (this.transformedNormal.lengthSquared() < 1.0E-12F) {
+                    this.transformedNormal.set(0.0F, 1.0F, 0.0F);
+                } else {
+                    this.transformedNormal.normalize();
+                }
+                normalMatrix.transform(this.transformedNormal);
+
+                emitVertex(data, verticesStart, this.first, pose, this.transformedNormal, buffer,
+                        packedLight, packedOverlay, red, green, blue, alpha);
+                emitVertex(data, verticesStart + 5, this.second, pose, this.transformedNormal, buffer,
+                        packedLight, packedOverlay, red, green, blue, alpha);
+                emitVertex(data, verticesStart + 10, this.third, pose, this.transformedNormal, buffer,
+                        packedLight, packedOverlay, red, green, blue, alpha);
+                emitVertex(data, verticesStart + 10, this.third, pose, this.transformedNormal, buffer,
+                        packedLight, packedOverlay, red, green, blue, alpha);
+                cursor += 18;
+            }
         }
     }
 
-    private static void emitVertex(float[] data, int offset, Matrix4f pose, Vector3f normal,
-                                   VertexConsumer buffer, int packedLight, int packedOverlay,
-                                   float red, float green, float blue, float alpha) {
-        Vector4f position = pose.transform(new Vector4f(
-                data[offset], data[offset + 1], data[offset + 2], 1));
-        buffer.vertex(position.x(), position.y(), position.z(), red, green, blue, alpha,
+    private static void deformCohesiveVertex(float[] data, int offset,
+                                             float stepA, float stepB,
+                                             float sweepA, float sweepB,
+                                             Vector3f output) {
+        float x = data[offset];
+        float y = data[offset + 1];
+        float z = data[offset + 2];
+        float lowerLeg = Mth.clamp((0.30F - y) / 0.28F, 0.0F, 1.0F);
+        float lateral = Mth.clamp((Math.abs(x) - 0.20F) / 0.32F, 0.0F, 1.0F);
+        float legWeight = lowerLeg * lowerLeg * lateral * lateral;
+        boolean outerStation = Math.abs(z) > 0.15625F;
+        boolean phaseA = outerStation == (x >= 0.0F);
+        float step = phaseA ? stepA : stepB;
+        float sweep = phaseA ? sweepA : sweepB;
+        float footLift = Math.max(0.0F, step);
+        x += Math.signum(x) * sweep * 0.030F * legWeight;
+        y -= footLift * 0.080F * legWeight;
+        z += step * 0.120F * legWeight;
+        output.set(x, y, z);
+    }
+
+    private void emitVertex(float[] data, int offset, Vector3f deformed,
+                            Matrix4f pose, Vector3f normal,
+                            VertexConsumer buffer, int packedLight, int packedOverlay,
+                            float red, float green, float blue, float alpha) {
+        this.transformedPosition.set(deformed.x(), deformed.y(), deformed.z(), 1.0F);
+        pose.transform(this.transformedPosition);
+        buffer.vertex(this.transformedPosition.x(), this.transformedPosition.y(),
+                this.transformedPosition.z(), red, green, blue, alpha,
                 data[offset + 3], data[offset + 4], packedOverlay, packedLight,
                 normal.x(), normal.y(), normal.z());
     }

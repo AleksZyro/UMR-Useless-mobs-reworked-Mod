@@ -19,11 +19,12 @@ def _pair(value: str) -> tuple[str, str]:
 def _owners(document: dict[str, Any]) -> dict[str, str]:
     result: dict[str, str] = {}
     names_by_uuid = {
-        element["uuid"]: element["name"]
-        for element in document.get("elements", [])
-        if isinstance(element, dict)
-        and isinstance(element.get("uuid"), str)
-        and isinstance(element.get("name"), str)
+        record["uuid"]: record["name"]
+        for collection in ("groups", "elements")
+        for record in document.get(collection, [])
+        if isinstance(record, dict)
+        and isinstance(record.get("uuid"), str)
+        and isinstance(record.get("name"), str)
     }
 
     def visit(node: Any, owner: str | None = None) -> None:

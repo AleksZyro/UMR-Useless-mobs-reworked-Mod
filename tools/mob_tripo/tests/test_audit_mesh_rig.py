@@ -44,6 +44,34 @@ def test_nested_blockbench_groups_assign_one_owner_and_require_explicit_seams():
         assert safe == []
 
 
+def test_uuid_only_outliner_nodes_resolve_names_from_blockbench_groups():
+    document = {
+        "elements": [
+            _mesh("body_surface", "body-element", (0, 0, 0)),
+            _mesh("leg_surface", "leg-element", (0, 0, 0)),
+        ],
+        "groups": [
+            {"name": "root", "uuid": "root-group"},
+            {"name": "body", "uuid": "body-group"},
+            {"name": "leg_front_left", "uuid": "leg-group"},
+        ],
+        "outliner": [{
+            "uuid": "root-group", "children": [{
+                "uuid": "body-group", "children": [
+                    "body-element",
+                    {"uuid": "leg-group", "children": ["leg-element"]},
+                ],
+            }],
+        }],
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "uuid-groups.bbmodel"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        unsafe, faces = MODULE.audit(path, set())
+        assert faces == 2
+        assert unsafe == [("body", "leg_front_left", 3)]
+
+
 def test_weighted_armature_mesh_is_audited_by_vertex_weights():
     mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
     prefix = "mesh-u:"

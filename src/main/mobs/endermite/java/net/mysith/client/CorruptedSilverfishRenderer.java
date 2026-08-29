@@ -54,9 +54,11 @@ public class CorruptedSilverfishRenderer extends GeoEntityRenderer<CorruptedSilv
                                   int packedOverlay, float red, float green, float blue, float alpha) {
         poseStack.pushPose();
         RenderUtils.prepMatrixForBone(poseStack, bone);
-        if (!bone.isHidden()) {
-            this.exactMesh.renderBone(bone.getName(), poseStack, buffer, packedLight,
-                    packedOverlay, red, green, blue, alpha);
+        if (!bone.isHidden() && bone.getName().equals("body")) {
+            this.exactMesh.renderCohesive(poseStack, buffer, packedLight,
+                    packedOverlay, red, green, blue, alpha,
+                    animatable.walkAnimation.position(partialTick),
+                    animatable.walkAnimation.speed(partialTick));
         }
         if (!isReRender) {
             applyRenderLayersForBone(poseStack, animatable, bone, renderType, bufferSource,

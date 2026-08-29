@@ -260,8 +260,13 @@ def _groups_and_outliner(region_elements: Dict[str, JsonObject]) -> Tuple[List[J
         name: {"uuid": group["uuid"], "isOpen": True, "children": []}
         for name, group in groups_by_name.items()
     }
-    for region, element in region_elements.items():
-        nodes[region]["children"].append(element["uuid"])
+    # The approved Tripo surface is one connected shell. Keep every named
+    # runtime region on the body bone in Blockbench; assigning those regions to
+    # independently rotating leg bones duplicates 1,162 attachment vertices and
+    # opens visible cracks. The empty leg bones remain animation helpers while
+    # the client applies one continuous positional gait to the complete shell.
+    for element in region_elements.values():
+        nodes["body"]["children"].append(element["uuid"])
     for region in REGION_ORDER:
         nodes[PARENTS[region]]["children"].append(nodes[region])
 

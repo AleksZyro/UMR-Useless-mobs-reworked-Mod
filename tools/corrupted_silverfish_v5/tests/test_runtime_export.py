@@ -169,7 +169,7 @@ class ProductionIntegrationContractTests(unittest.TestCase):
             self.assertTrue(target.is_file(), f"runtime asset missing: {target}")
             self.assertEqual(target.read_bytes(), expected, f"runtime asset is stale: {target}")
 
-    def test_renderer_uses_the_custom_mesh_inside_geckolib_bone_transforms(self):
+    def test_renderer_uses_one_cohesive_surface_with_continuous_leg_deformation(self):
         self.assertTrue(MESH_CLASS.is_file(), f"custom mesh loader is missing: {MESH_CLASS}")
         renderer = RENDERER.read_text(encoding="utf-8")
         mesh_class = MESH_CLASS.read_text(encoding="utf-8")
@@ -177,7 +177,12 @@ class ProductionIntegrationContractTests(unittest.TestCase):
         self.assertIn("CorruptedSilverfishMesh", renderer)
         self.assertIn("renderRecursively", renderer)
         self.assertIn("RenderUtils.prepMatrixForBone", renderer)
+        self.assertIn('bone.getName().equals("body")', renderer)
+        self.assertIn("renderCohesive(", renderer)
         self.assertIn("meshes/entity/corrupted_silverfish.mesh", mesh_class)
+        self.assertIn("deformCohesiveVertex(", mesh_class)
+        self.assertIn("walkAnimation.position(partialTick)", renderer)
+        self.assertIn("walkAnimation.speed(partialTick)", renderer)
         self.assertNotIn("Minecraft.getInstance()", mesh_class)
 
     def test_renderer_faces_the_tripo_mesh_along_entity_forward(self):
