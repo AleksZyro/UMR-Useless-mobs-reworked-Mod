@@ -1,0 +1,306 @@
+{
+  "cases": {
+    "golden_size_3_easy": {
+      "any_equipment": 23549,
+      "any_equipment_rate": 0.23549,
+      "enchanted_items": 6606,
+      "equipped_slots": 26034,
+      "equipped_slots_per_spawn": 0.26034,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "golden_size_3_hard": {
+      "any_equipment": 42018,
+      "any_equipment_rate": 0.42018,
+      "enchanted_items": 15914,
+      "equipped_slots": 51170,
+      "equipped_slots_per_spawn": 0.5117,
+      "full_set": 8,
+      "full_set_rate": 8e-05,
+      "spawns": 100000
+    },
+    "golden_size_3_normal": {
+      "any_equipment": 30210,
+      "any_equipment_rate": 0.3021,
+      "enchanted_items": 9346,
+      "equipped_slots": 34453,
+      "equipped_slots_per_spawn": 0.34453,
+      "full_set": 4,
+      "full_set_rate": 4e-05,
+      "spawns": 100000
+    },
+    "golden_size_4_easy": {
+      "any_equipment": 25696,
+      "any_equipment_rate": 0.25696,
+      "enchanted_items": 7075,
+      "equipped_slots": 28677,
+      "equipped_slots_per_spawn": 0.28677,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "golden_size_4_hard": {
+      "any_equipment": 46037,
+      "any_equipment_rate": 0.46037,
+      "enchanted_items": 17325,
+      "equipped_slots": 57375,
+      "equipped_slots_per_spawn": 0.57375,
+      "full_set": 8,
+      "full_set_rate": 8e-05,
+      "spawns": 100000
+    },
+    "golden_size_4_normal": {
+      "any_equipment": 33070,
+      "any_equipment_rate": 0.3307,
+      "enchanted_items": 10417,
+      "equipped_slots": 38420,
+      "equipped_slots_per_spawn": 0.3842,
+      "full_set": 1,
+      "full_set_rate": 1e-05,
+      "spawns": 100000
+    },
+    "golden_size_5_easy": {
+      "any_equipment": 28401,
+      "any_equipment_rate": 0.28401,
+      "enchanted_items": 7534,
+      "equipped_slots": 32114,
+      "equipped_slots_per_spawn": 0.32114,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "golden_size_5_hard": {
+      "any_equipment": 49687,
+      "any_equipment_rate": 0.49687,
+      "enchanted_items": 18591,
+      "equipped_slots": 63605,
+      "equipped_slots_per_spawn": 0.63605,
+      "full_set": 13,
+      "full_set_rate": 0.00013,
+      "spawns": 100000
+    },
+    "golden_size_5_normal": {
+      "any_equipment": 35956,
+      "any_equipment_rate": 0.35956,
+      "enchanted_items": 10843,
+      "equipped_slots": 42342,
+      "equipped_slots_per_spawn": 0.42342,
+      "full_set": 2,
+      "full_set_rate": 2e-05,
+      "spawns": 100000
+    },
+    "golden_size_6_easy": {
+      "any_equipment": 30405,
+      "any_equipment_rate": 0.30405,
+      "enchanted_items": 8204,
+      "equipped_slots": 34852,
+      "equipped_slots_per_spawn": 0.34852,
+      "full_set": 2,
+      "full_set_rate": 2e-05,
+      "spawns": 100000
+    },
+    "golden_size_6_hard": {
+      "any_equipment": 53211,
+      "any_equipment_rate": 0.53211,
+      "enchanted_items": 20586,
+      "equipped_slots": 69704,
+      "equipped_slots_per_spawn": 0.69704,
+      "full_set": 11,
+      "full_set_rate": 0.00011,
+      "spawns": 100000
+    },
+    "golden_size_6_normal": {
+      "any_equipment": 38979,
+      "any_equipment_rate": 0.38979,
+      "enchanted_items": 11898,
+      "equipped_slots": 46569,
+      "equipped_slots_per_spawn": 0.46569,
+      "full_set": 7,
+      "full_set_rate": 7e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_3_easy": {
+      "any_equipment": 20899,
+      "any_equipment_rate": 0.20899,
+      "enchanted_items": 4258,
+      "equipped_slots": 22745,
+      "equipped_slots_per_spawn": 0.22745,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "ordinary_size_3_hard": {
+      "any_equipment": 37759,
+      "any_equipment_rate": 0.37759,
+      "enchanted_items": 11227,
+      "equipped_slots": 44704,
+      "equipped_slots_per_spawn": 0.44704,
+      "full_set": 4,
+      "full_set_rate": 4e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_3_normal": {
+      "any_equipment": 26734,
+      "any_equipment_rate": 0.26734,
+      "enchanted_items": 6183,
+      "equipped_slots": 29947,
+      "equipped_slots_per_spawn": 0.29947,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "ordinary_size_4_easy": {
+      "any_equipment": 23117,
+      "any_equipment_rate": 0.23117,
+      "enchanted_items": 4650,
+      "equipped_slots": 25459,
+      "equipped_slots_per_spawn": 0.25459,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "ordinary_size_4_hard": {
+      "any_equipment": 41359,
+      "any_equipment_rate": 0.41359,
+      "enchanted_items": 12158,
+      "equipped_slots": 50189,
+      "equipped_slots_per_spawn": 0.50189,
+      "full_set": 4,
+      "full_set_rate": 4e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_4_normal": {
+      "any_equipment": 29565,
+      "any_equipment_rate": 0.29565,
+      "enchanted_items": 6914,
+      "equipped_slots": 33667,
+      "equipped_slots_per_spawn": 0.33667,
+      "full_set": 2,
+      "full_set_rate": 2e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_5_easy": {
+      "any_equipment": 25405,
+      "any_equipment_rate": 0.25405,
+      "enchanted_items": 5258,
+      "equipped_slots": 28276,
+      "equipped_slots_per_spawn": 0.28276,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "ordinary_size_5_hard": {
+      "any_equipment": 44957,
+      "any_equipment_rate": 0.44957,
+      "enchanted_items": 13657,
+      "equipped_slots": 55599,
+      "equipped_slots_per_spawn": 0.55599,
+      "full_set": 2,
+      "full_set_rate": 2e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_5_normal": {
+      "any_equipment": 32447,
+      "any_equipment_rate": 0.32447,
+      "enchanted_items": 7816,
+      "equipped_slots": 37567,
+      "equipped_slots_per_spawn": 0.37567,
+      "full_set": 1,
+      "full_set_rate": 1e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_6_easy": {
+      "any_equipment": 27191,
+      "any_equipment_rate": 0.27191,
+      "enchanted_items": 5631,
+      "equipped_slots": 30533,
+      "equipped_slots_per_spawn": 0.30533,
+      "full_set": 0,
+      "full_set_rate": 0.0,
+      "spawns": 100000
+    },
+    "ordinary_size_6_hard": {
+      "any_equipment": 48362,
+      "any_equipment_rate": 0.48362,
+      "enchanted_items": 14865,
+      "equipped_slots": 61131,
+      "equipped_slots_per_spawn": 0.61131,
+      "full_set": 4,
+      "full_set_rate": 4e-05,
+      "spawns": 100000
+    },
+    "ordinary_size_6_normal": {
+      "any_equipment": 35041,
+      "any_equipment_rate": 0.35041,
+      "enchanted_items": 8333,
+      "equipped_slots": 41055,
+      "equipped_slots_per_spawn": 0.41055,
+      "full_set": 3,
+      "full_set_rate": 3e-05,
+      "spawns": 100000
+    }
+  },
+  "constants": {
+    "base_armor_chance": 0.12,
+    "base_weapon_chance": 0.08,
+    "equipment_drop_chance": 0.085
+  },
+  "diamond_weapon": {
+    "enchanted": 5736,
+    "enchanted_rate": 0.184752,
+    "total": 31047
+  },
+  "gold_weapon": {
+    "enchanted": 33126,
+    "enchanted_rate": 0.304403,
+    "total": 108823
+  },
+  "golden_max": {
+    "any_equipment": 53211,
+    "any_equipment_rate": 0.53211,
+    "enchanted_items": 20586,
+    "equipped_slots": 69704,
+    "equipped_slots_per_spawn": 0.69704,
+    "full_set": 11,
+    "full_set_rate": 0.00011,
+    "spawns": 100000
+  },
+  "material_counts": {
+    "chainmail": 150367,
+    "diamond": 128497,
+    "gold": 396818,
+    "iron": 287303,
+    "leather": 23202
+  },
+  "materials": [
+    "chainmail",
+    "diamond",
+    "gold",
+    "iron",
+    "leather"
+  ],
+  "ordinary_size_3": {
+    "any_equipment": 26734,
+    "any_equipment_rate": 0.26734,
+    "enchanted_items": 6183,
+    "equipped_slots": 29947,
+    "equipped_slots_per_spawn": 0.29947,
+    "full_set": 0,
+    "full_set_rate": 0.0,
+    "spawns": 100000
+  },
+  "schema": 1,
+  "seed": 90641,
+  "spawns_per_case": 100000,
+  "weapon_type_counts": {
+    "axe": 93099,
+    "hoe": 93025,
+    "sword": 93199
+  },
+  "weapon_types": [
+    "axe",
+    "hoe",
+    "sword"
+  ]
+}

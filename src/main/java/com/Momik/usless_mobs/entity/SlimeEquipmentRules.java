@@ -51,7 +51,8 @@ final class SlimeEquipmentRules {
                                   boolean golden, int size, float localDifficulty, float sizeFactor,
                                   EquipmentSlot slot, float slotFactor) {
         float variantFactor = golden ? 1.20F : 1.0F;
-        float chance = BASE_ARMOR_CHANCE * sizeFactor * (0.55F + localDifficulty)
+        float armorDifficulty = 0.35F + localDifficulty * 0.75F;
+        float chance = BASE_ARMOR_CHANCE * sizeFactor * armorDifficulty
                 * slotFactor * variantFactor;
         if (random.nextFloat() >= chance) {
             return;
