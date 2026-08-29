@@ -18,7 +18,7 @@ MAIN_PATTERN = re.compile(
 )
 EMBEDDED_PATTERN = re.compile(r'ENTITIES\.register\("([^"]+)"')
 NON_GAMEPLAY = {"slime_spike", "scythe_item"}
-REQUIRED_KEYS = {"id", "source_set", "track", "base_role"}
+REQUIRED_KEYS = {"id", "source_set", "track", "base_role", "base_drops"}
 TRACKS = {"slime", "land", "water", "utility", "endermite", "boss_candidate"}
 BASE_ROLES = {"hostile", "passive", "utility", "boss_candidate"}
 SOURCE_SETS = {"main", "embedded_endermite"}
@@ -32,7 +32,7 @@ def parse_registered_mobs(root: Path = ROOT) -> set[str]:
     return (main | embedded) - NON_GAMEPLAY
 
 
-def _validate_entry(entry: Any, index: int) -> dict[str, str]:
+def _validate_entry(entry: Any, index: int) -> dict[str, Any]:
     if not isinstance(entry, dict):
         raise ValueError(f"catalogue entry {index} must be an object")
     keys = set(entry)
@@ -48,10 +48,21 @@ def _validate_entry(entry: Any, index: int) -> dict[str, str]:
         raise ValueError(f"catalogue entry {entry['id']} has unknown base_role {entry['base_role']}")
     if entry["source_set"] not in SOURCE_SETS:
         raise ValueError(f"catalogue entry {entry['id']} has unknown source_set {entry['source_set']}")
-    return {key: str(entry[key]) for key in REQUIRED_KEYS}
+    drops = entry["base_drops"]
+    if not isinstance(drops, list) or not all(isinstance(drop, str) and drop for drop in drops):
+        raise ValueError(f"catalogue entry {entry['id']} has invalid base_drops")
+    if len(drops) != len(set(drops)):
+        raise ValueError(f"catalogue entry {entry['id']} has duplicate base_drops")
+    return {
+        "id": entry["id"],
+        "source_set": entry["source_set"],
+        "track": entry["track"],
+        "base_role": entry["base_role"],
+        "base_drops": list(drops),
+    }
 
 
-def load_catalog(path: Path = CATALOG_PATH, root: Path = ROOT) -> list[dict[str, str]]:
+def load_catalog(path: Path = CATALOG_PATH, root: Path = ROOT) -> list[dict[str, Any]]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, list):
         raise ValueError("mob catalogue root must be an array")

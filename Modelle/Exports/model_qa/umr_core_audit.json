@@ -7,6 +7,10 @@
   "mob_count": 22,
   "mobs": [
     {
+      "base_drops": [
+        "blauer_schleimball",
+        "goldener_schleimball"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -112,6 +116,7 @@
       "track": "slime"
     },
     {
+      "base_drops": [],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -222,6 +227,9 @@
       "track": "slime"
     },
     {
+      "base_drops": [
+        "void_schleimball"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -326,6 +334,7 @@
       "track": "slime"
     },
     {
+      "base_drops": [],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -436,6 +445,12 @@
       "track": "slime"
     },
     {
+      "base_drops": [
+        "corrupted_chitin",
+        "silver_dust",
+        "infested_stone_fragment",
+        "corrupted_shard"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -547,6 +562,7 @@
       "track": "endermite"
     },
     {
+      "base_drops": [],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -656,6 +672,10 @@
       "track": "boss_candidate"
     },
     {
+      "base_drops": [
+        "frost_core",
+        "ice_arrow"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -765,6 +785,7 @@
       "track": "land"
     },
     {
+      "base_drops": [],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -874,6 +895,9 @@
       "track": "land"
     },
     {
+      "base_drops": [
+        "coral_scale"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -983,6 +1007,9 @@
       "track": "water"
     },
     {
+      "base_drops": [
+        "tentacle"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -1092,6 +1119,7 @@
       "track": "water"
     },
     {
+      "base_drops": [],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -1201,6 +1229,9 @@
       "track": "boss_candidate"
     },
     {
+      "base_drops": [
+        "helping_amethyst"
+      ],
       "base_role": "utility",
       "checks": {
         "animation": {
@@ -1314,6 +1345,7 @@
       "track": "utility"
     },
     {
+      "base_drops": [],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -1429,6 +1461,7 @@
       "track": "water"
     },
     {
+      "base_drops": [],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
@@ -1531,6 +1564,9 @@
       "track": "boss_candidate"
     },
     {
+      "base_drops": [
+        "glow_flare"
+      ],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -1646,6 +1682,9 @@
       "track": "water"
     },
     {
+      "base_drops": [
+        "bear_claw"
+      ],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -1759,6 +1798,9 @@
       "track": "land"
     },
     {
+      "base_drops": [
+        "axolotl_gills"
+      ],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -1874,6 +1916,9 @@
       "track": "water"
     },
     {
+      "base_drops": [
+        "shadowtooth"
+      ],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -1989,6 +2034,9 @@
       "track": "land"
     },
     {
+      "base_drops": [
+        "bat_wing"
+      ],
       "base_role": "passive",
       "checks": {
         "animation": {
@@ -2100,6 +2148,10 @@
       "track": "land"
     },
     {
+      "base_drops": [
+        "nature_crystal",
+        "living_tissue"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -2211,6 +2263,9 @@
       "track": "land"
     },
     {
+      "base_drops": [
+        "soul_fragment"
+      ],
       "base_role": "hostile",
       "checks": {
         "animation": {
@@ -2321,6 +2376,7 @@
       "track": "endermite"
     },
     {
+      "base_drops": [],
       "base_role": "boss_candidate",
       "checks": {
         "animation": {
