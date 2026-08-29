@@ -1,7 +1,10 @@
 package com.Momik.usless_mobs.event;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.entity.BlueSlimeEntity;
+import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.entity.EnderSlimeEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
@@ -12,6 +15,7 @@ import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
 import com.Momik.usless_mobs.entity.LivingSquidEntity;
+import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
@@ -27,6 +31,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.mysith.silverfish.CorruptedSilverfishEntity;
 
 /** One bounded, family-specific audiovisual burst when a base UMR mob dies. */
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
@@ -41,7 +46,22 @@ public final class BaseMobDeathEffects {
             return;
         }
 
-        if (entity instanceof GiantSquidEntity) {
+        if (entity instanceof CelestialSlimeEntity) {
+            emit(level, entity, ParticleTypes.END_ROD, ParticleTypes.GLOW,
+                    SoundEvents.BEACON_DEACTIVATE, 1.35F);
+        } else if (entity instanceof EnderSlimeEntity) {
+            emit(level, entity, ParticleTypes.PORTAL, ParticleTypes.REVERSE_PORTAL,
+                    SoundEvents.ENDERMAN_TELEPORT, 0.72F);
+        } else if (entity instanceof BlueSlimeEntity) {
+            emit(level, entity, ParticleTypes.ITEM_SLIME, ParticleTypes.SPLASH,
+                    SoundEvents.SLIME_SQUISH, 0.68F);
+        } else if (entity instanceof KingSlimeEntity) {
+            emit(level, entity, ParticleTypes.ITEM_SLIME, ParticleTypes.EXPLOSION,
+                    SoundEvents.SLIME_DEATH, 0.48F);
+        } else if (entity instanceof CorruptedSilverfishEntity) {
+            emit(level, entity, ParticleTypes.SCULK_SOUL, ParticleTypes.ASH,
+                    SoundEvents.SCULK_SHRIEKER_SHRIEK, 1.28F);
+        } else if (entity instanceof GiantSquidEntity) {
             emit(level, entity, ParticleTypes.SQUID_INK, ParticleTypes.BUBBLE_COLUMN_UP,
                     SoundEvents.ELDER_GUARDIAN_DEATH, 0.58F);
         } else if (entity instanceof LivingBossEntity) {

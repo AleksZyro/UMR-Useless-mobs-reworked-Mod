@@ -21,6 +21,8 @@ def test_every_exact_mesh_family_has_a_distinct_effect_route():
     source = EVENT.read_text(encoding="utf-8")
 
     for family in (
+        "BlueSlimeEntity", "KingSlimeEntity", "EnderSlimeEntity",
+        "CelestialSlimeEntity", "CorruptedSilverfishEntity",
         "LivingBossEntity", "FrostStrayEntity", "WebCaveSpiderEntity",
         "GiantSquidEntity",
         "CoralDrownedEntity", "OctopusEntity", "WitchBossEntity",

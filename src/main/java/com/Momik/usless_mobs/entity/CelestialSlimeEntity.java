@@ -45,6 +45,8 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     public static final String STAR_MINION_TAG = "UslessMobs_CelestialStarMinion";
     private static final String STAR_SLIMES_SUMMONED_TAG = "StarSlimesSummoned";
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.celestial_slime.idle");
+    private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.celestial_slime.jump");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private boolean wasAirborne = false;
     private boolean starSlimesSummoned = false;
@@ -364,7 +366,9 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 5, state -> {
-            state.setAnimation(IDLE_ANIM);
+            state.setAnimation(this.isDeadOrDying()
+                    ? DEATH_ANIM
+                    : this.onGround() ? IDLE_ANIM : JUMP_ANIM);
             return PlayState.CONTINUE;
         }));
     }

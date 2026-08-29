@@ -138,6 +138,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private java.util.UUID[] finalShieldGoldenIds = new java.util.UUID[0];
 
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.king_slime.idle");
+    private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.king_slime.jump");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
@@ -2216,7 +2218,9 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 5, state -> {
-            state.setAnimation(IDLE_ANIM);
+            state.setAnimation(this.isDeadOrDying()
+                    ? DEATH_ANIM
+                    : this.onGround() ? IDLE_ANIM : JUMP_ANIM);
             return PlayState.CONTINUE;
         }));
     }
