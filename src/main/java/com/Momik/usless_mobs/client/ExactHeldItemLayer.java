@@ -86,14 +86,15 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         HumanoidArm oppositeArm = mainArm == HumanoidArm.LEFT
                 ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
         renderHeldItem(poseStack, bufferSource, packedLight, entity, item, mainArm,
-                poseAge, poseLimbAmount);
+                poseAge, poseLimbAmount, partialTicks);
         renderHeldItem(poseStack, bufferSource, packedLight, entity, offhandItem, oppositeArm,
-                poseAge, poseLimbAmount);
+                poseAge, poseLimbAmount, partialTicks);
     }
 
     private void renderHeldItem(PoseStack poseStack, MultiBufferSource bufferSource,
                                 int packedLight, T entity, ItemStack item,
-                                HumanoidArm arm, float poseAge, float poseLimbAmount) {
+                                HumanoidArm arm, float poseAge, float poseLimbAmount,
+                                float partialTicks) {
         if (item.isEmpty()) {
             return;
         }
@@ -107,6 +108,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             float modelScale = 1.35F;
             poseStack.scale(modelScale, modelScale, modelScale);
             poseStack.translate(0F, 1.5F / modelScale - 1.5F, 0F);
+            ExactDeathPose.applyHelpingAllay(poseStack, entity, partialTicks);
             poseStack.translate(0F, Mth.sin(poseAge * 0.12F) * 0.012F, 0F);
             this.rigPose.helpingAllayMainHand(poseStack, arm);
             float itemScale = 0.7F / modelScale;
@@ -120,6 +122,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                 floorScaleY *= 0.55F;
             }
             poseStack.translate(0F, 1.5F / floorScaleY - 1.5F, 0F);
+            ExactDeathPose.apply(poseStack, this.variant, entity, partialTicks);
             poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
             switch (this.variant) {
                 case FROST_STRAY -> this.rigPose.frostStrayMainHand(poseStack, arm);
