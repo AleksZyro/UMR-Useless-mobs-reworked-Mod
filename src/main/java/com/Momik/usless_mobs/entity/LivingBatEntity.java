@@ -87,4 +87,14 @@ public final class LivingBatEntity extends Bat {
     protected SoundEvent getDeathSound() {
         return ModSounds.LIVING_BAT_DEATH.get();
     }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+        int safeLooting = Math.max(0, looting);
+        if (recentlyHit && this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
+            this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
+                    com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()));
+        }
+    }
 }

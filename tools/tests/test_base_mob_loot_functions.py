@@ -5,6 +5,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "tools/umr_core/core_mob_catalog.json"
 ITEM_ROOT = ROOT / "src/main/java/com/Momik/usless_mobs/item"
+ENTITY_ROOT = ROOT / "src/main/java/com/Momik/usless_mobs/entity"
+COMBAT_DROP_ENTITIES = (
+    "WebCaveSpiderEntity.java",
+    "LivingSquidEntity.java",
+    "GiantSquidEntity.java",
+    "OctopusEntity.java",
+    "RootedHuskEntity.java",
+    "LivingGlowSquidEntity.java",
+    "LivingBatEntity.java",
+)
 
 
 def _catalogue() -> list[dict[str, object]]:
@@ -52,3 +62,11 @@ def test_active_loot_has_cooldowns_and_server_guards():
         assert "level.isClientSide" in source, name
         assert "addCooldown" in source, name
         assert "instabuild" in source, name
+
+
+def test_combat_drops_require_player_credit_and_clamp_looting():
+    for name in COMBAT_DROP_ENTITIES:
+        source = (ENTITY_ROOT / name).read_text(encoding="utf-8")
+        assert "recentlyHit" in source, name
+        assert "Math.max(0, looting)" in source, name
+        assert "spawnAtLocation" in source, name

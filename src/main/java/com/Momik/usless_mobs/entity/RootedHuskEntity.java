@@ -72,4 +72,17 @@ public final class RootedHuskEntity extends Husk {
     protected SoundEvent getDeathSound() {
         return ModSounds.ROOTED_HUSK_DEATH.get();
     }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+        int safeLooting = Math.max(0, looting);
+        if (!recentlyHit) return;
+        this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
+                com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+        if (this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
+            this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
+                    com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get()));
+        }
+    }
 }

@@ -177,6 +177,12 @@ public final class ModItems {
     public static final RegistryObject<Item> PRESSURIZED_INK_SAC = ITEMS.register("pressurized_ink_sac",
             () -> new PressurizedInkSacItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
+    public static final RegistryObject<Item> GIANT_INK_HEART = ITEMS.register("giant_ink_heart",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> GIANT_SQUID_TROPHY = ITEMS.register("giant_squid_trophy",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> LIVING_CRYSTAL = ITEMS.register("living_crystal",
             () -> new LivingCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 

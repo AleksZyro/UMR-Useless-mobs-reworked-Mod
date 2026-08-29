@@ -424,6 +424,9 @@ public class OctopusEntity extends Squid {
         dropCarriedObject();
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+        if (recentlyHit) {
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+            this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.INK_SAC, 1 + this.random.nextInt(2 + safeLooting)));
+        }
     }
 }

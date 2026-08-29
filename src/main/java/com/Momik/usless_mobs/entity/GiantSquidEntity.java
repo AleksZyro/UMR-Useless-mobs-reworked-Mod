@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Squid;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -293,6 +294,17 @@ public final class GiantSquidEntity extends Squid {
         if (hasCustomName()) {
             bossEvent.setName(getDisplayName());
         }
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+        int safeLooting = Math.max(0, looting);
+        if (!recentlyHit) return;
+        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GIANT_INK_HEART.get()));
+        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GIANT_SQUID_TROPHY.get()));
+        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.PRESSURIZED_INK_SAC.get(),
+                4 + this.random.nextInt(4 + safeLooting)));
     }
 
     private enum Phase {

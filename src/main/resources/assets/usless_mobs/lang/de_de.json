@@ -735,5 +735,7 @@
   "item.usless_mobs.living_ocelot_spawn_egg": "Spawn-Ei des lebenden Ozelots",
   "entity.usless_mobs.living_ocelot": "Lebender Ozelot",
   "item.usless_mobs.web_gland": "Webdrüse",
-  "item.usless_mobs.pressurized_ink_sac": "Drucktintenbeutel"
+  "item.usless_mobs.pressurized_ink_sac": "Drucktintenbeutel",
+  "item.usless_mobs.giant_ink_heart": "Riesentintenherz",
+  "item.usless_mobs.giant_squid_trophy": "Riesenkalmar-Trophäe"
 }
