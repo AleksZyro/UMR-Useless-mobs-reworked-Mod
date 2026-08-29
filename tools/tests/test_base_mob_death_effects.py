@@ -22,6 +22,7 @@ def test_every_exact_mesh_family_has_a_distinct_effect_route():
 
     for family in (
         "LivingBossEntity", "FrostStrayEntity", "WebCaveSpiderEntity",
+        "GiantSquidEntity",
         "CoralDrownedEntity", "OctopusEntity", "WitchBossEntity",
         "HelpingAllayEntity", "LivingSquidEntity", "LivingGlowSquidEntity",
         "LivingPolarBearEntity", "LivingAxolotlEntity", "LivingOcelotEntity",

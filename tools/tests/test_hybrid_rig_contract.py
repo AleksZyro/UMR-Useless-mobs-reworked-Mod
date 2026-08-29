@@ -185,6 +185,23 @@ def test_exact_rig_pose_is_a_reusable_mutable_primitive_pose_object():
     assert not re.search(r"\b(Float|Double|Integer|Boolean|Vector3f)\s+\w+\s*[;=]", source)
 
 
+def test_quadruped_idle_breath_is_precomputed_and_keeps_feet_grounded():
+    pose = _source("ExactRigPose.java")
+    mesh = _source("ExactMobMesh.java")
+    deform = _method_body(mesh, "private static void deformQuadrupedVertex(")
+    layer = _source("ExactMobMeshLayer.java")
+
+    assert "this.breathSin = Mth.sin(ageInTicks * 0.075F);" in pose
+    assert "float breathSin()" in pose
+    assert "ExactRigPose poseState" in mesh[mesh.index("private static void deformQuadrupedVertex("):]
+    assert "torsoWeight" in deform
+    assert "poseState.breathSin()" in deform
+    assert "poseState.quadrupedHeadYawCos()" in deform
+    assert "poseState.quadrupedHeadPitchSin()" in deform
+    assert "Mth.sin(" not in deform and "Mth.cos(" in deform
+    assert "this.rigPose" in _call(_render_loop(layer), "renderQuadrupedBone(")
+
+
 def test_pose_update_happens_only_for_near_or_mid_before_the_render_loop():
     layer = _source("ExactMobMeshLayer.java")
     render = _method_body(layer, "public void render(")

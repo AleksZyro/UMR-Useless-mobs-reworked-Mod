@@ -151,7 +151,7 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
                 } else if (this.variant == CustomMob3DModel.Variant.LIVING_BOSS
                         || this.variant == CustomMob3DModel.Variant.POLAR_BEAR) {
                     this.mesh.renderQuadrupedBone(bone, poseStack, buffer, materialLight, overlay,
-                            limbSwing, limbSwingAmount, netHeadYaw, headPitch);
+                            limbSwing, limbSwingAmount, netHeadYaw, headPitch, this.rigPose);
                 } else if (this.variant == CustomMob3DModel.Variant.FROST_STRAY) {
                     this.mesh.renderFrostStrayBone(bone, poseStack, buffer,
                             materialLight, overlay, this.rigPose);

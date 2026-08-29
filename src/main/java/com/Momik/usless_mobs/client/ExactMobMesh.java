@@ -390,7 +390,8 @@ final class ExactMobMesh {
      */
     void renderQuadrupedBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
                              int packedLight, int packedOverlay, float limbSwing,
-                             float limbSwingAmount, float netHeadYaw, float headPitch) {
+                             float limbSwingAmount, float netHeadYaw, float headPitch,
+                             ExactRigPose poseState) {
         MeshPart part = this.parts.get(boneName);
         if (part == null || part.faceCount() == 0) {
             return;
@@ -404,15 +405,16 @@ final class ExactMobMesh {
         Vector3f first = scratch.first;
         Vector3f second = scratch.second;
         Vector3f third = scratch.third;
+        Vector3f temporary = scratch.temporary;
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
             deformQuadrupedVertex(data, verticesStart, limbSwing, limbSwingAmount,
-                    netHeadYaw, headPitch, first);
+                    netHeadYaw, headPitch, poseState, first, temporary);
             deformQuadrupedVertex(data, verticesStart + 5, limbSwing, limbSwingAmount,
-                    netHeadYaw, headPitch, second);
+                    netHeadYaw, headPitch, poseState, second, temporary);
             deformQuadrupedVertex(data, verticesStart + 10, limbSwing, limbSwingAmount,
-                    netHeadYaw, headPitch, third);
+                    netHeadYaw, headPitch, poseState, third, temporary);
             calculateFaceNormal(first, second, third, normal, edge);
             normalMatrix.transform(normal);
             emitVertex(data, verticesStart, first, pose, normal, buffer, packedLight, packedOverlay);
@@ -798,7 +800,8 @@ final class ExactMobMesh {
 
     private static void deformQuadrupedVertex(float[] data, int offset, float limbSwing,
                                               float limbSwingAmount, float netHeadYaw,
-                                              float headPitch, Vector3f output) {
+                                              float headPitch, ExactRigPose poseState,
+                                              Vector3f output, Vector3f temporary) {
         float x = data[offset];
         float y = data[offset + 1];
         float z = data[offset + 2];
@@ -811,19 +814,23 @@ final class ExactMobMesh {
         z += step * 0.20F * pawWeight;
         y -= Math.abs(step) * 0.045F * pawWeight;
 
+        // Breathing only affects the central upper torso. The lower-body and paw
+        // weights remain untouched, so idle motion cannot lift the mesh off the floor.
+        float torsoHeight = 1.0F - Mth.clamp((y - 0.72F) / 0.42F, 0.0F, 1.0F);
+        float torsoCenter = 1.0F - Mth.clamp((Math.abs(x) - 0.22F) / 0.28F, 0.0F, 1.0F);
+        float torsoWeight = torsoHeight * torsoCenter * (1.0F - pawWeight);
+        y += poseState.breathSin() * 0.010F * torsoWeight;
+        z += poseState.breathSin() * 0.006F * torsoWeight;
+
         float headWeight = Mth.clamp((-z - 0.18F) / 0.42F, 0.0F, 1.0F);
         headWeight *= headWeight;
-        float yaw = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD, -0.45F, 0.45F) * headWeight;
-        float pitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -0.32F, 0.32F) * headWeight;
         float pivotY = 0.64F;
         float pivotZ = -0.43F;
-        float relativeZ = z - pivotZ;
-        float rotatedX = x * Mth.cos(yaw) + relativeZ * Mth.sin(yaw);
-        float yawedZ = -x * Mth.sin(yaw) + relativeZ * Mth.cos(yaw);
-        float relativeY = y - pivotY;
-        float rotatedY = relativeY * Mth.cos(pitch) - yawedZ * Mth.sin(pitch);
-        float rotatedZ = relativeY * Mth.sin(pitch) + yawedZ * Mth.cos(pitch);
-        output.set(rotatedX, rotatedY + pivotY, rotatedZ + pivotZ);
+        output.set(x, y, z);
+        rotateYawPitchPrecomputed(output, pivotY, pivotZ,
+                poseState.quadrupedHeadYawCos(), poseState.quadrupedHeadYawSin(),
+                poseState.quadrupedHeadPitchCos(), poseState.quadrupedHeadPitchSin(), temporary);
+        output.lerp(temporary, headWeight * headWeight);
     }
 
     private static void deformSpiderVertex(float[] data, int offset, ExactRigPose pose,

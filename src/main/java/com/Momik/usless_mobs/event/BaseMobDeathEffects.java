@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.event;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
+import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
 import com.Momik.usless_mobs.entity.LivingBatEntity;
@@ -40,7 +41,10 @@ public final class BaseMobDeathEffects {
             return;
         }
 
-        if (entity instanceof LivingBossEntity) {
+        if (entity instanceof GiantSquidEntity) {
+            emit(level, entity, ParticleTypes.SQUID_INK, ParticleTypes.BUBBLE_COLUMN_UP,
+                    SoundEvents.ELDER_GUARDIAN_DEATH, 0.58F);
+        } else if (entity instanceof LivingBossEntity) {
             emit(level, entity, ParticleTypes.SPORE_BLOSSOM_AIR, ParticleTypes.COMPOSTER,
                     SoundEvents.ROOTED_DIRT_BREAK, 0.58F);
         } else if (entity instanceof FrostStrayEntity) {

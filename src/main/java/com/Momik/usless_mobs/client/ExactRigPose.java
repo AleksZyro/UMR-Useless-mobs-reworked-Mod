@@ -14,6 +14,7 @@ import net.minecraft.world.entity.monster.AbstractSkeleton;
 final class ExactRigPose {
     private float walkCos;
     private float rootSin;
+    private float breathSin;
     private boolean inWater;
     private boolean onGround;
     private boolean sprinting;
@@ -79,6 +80,10 @@ final class ExactRigPose {
     private float leftHumanoidLegAngle;
     private float humanoidHeadYaw;
     private float humanoidHeadPitch;
+    private float quadrupedHeadYawCos;
+    private float quadrupedHeadYawSin;
+    private float quadrupedHeadPitchCos;
+    private float quadrupedHeadPitchSin;
     private float octopusItemX;
     private float octopusItemY;
     private float octopusItemZ;
@@ -118,6 +123,13 @@ final class ExactRigPose {
         };
         this.walkCos = Mth.cos(walk);
         this.rootSin = Mth.sin(ageInTicks * rootSpeed);
+        this.breathSin = Mth.sin(ageInTicks * 0.075F);
+        float quadrupedHeadYaw = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD, -0.45F, 0.45F);
+        float quadrupedHeadPitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -0.32F, 0.32F);
+        this.quadrupedHeadYawCos = Mth.cos(quadrupedHeadYaw);
+        this.quadrupedHeadYawSin = Mth.sin(quadrupedHeadYaw);
+        this.quadrupedHeadPitchCos = Mth.cos(quadrupedHeadPitch);
+        this.quadrupedHeadPitchSin = Mth.sin(quadrupedHeadPitch);
         this.inWater = entity.isInWater();
         this.onGround = entity.onGround();
         this.sprinting = entity.isSprinting();
@@ -397,6 +409,10 @@ final class ExactRigPose {
         return this.rootSin;
     }
 
+    float breathSin() {
+        return this.breathSin;
+    }
+
     boolean inWater() {
         return this.inWater;
     }
@@ -466,4 +482,8 @@ final class ExactRigPose {
     }
     float humanoidHeadYaw() { return this.humanoidHeadYaw; }
     float humanoidHeadPitch() { return this.humanoidHeadPitch; }
+    float quadrupedHeadYawCos() { return this.quadrupedHeadYawCos; }
+    float quadrupedHeadYawSin() { return this.quadrupedHeadYawSin; }
+    float quadrupedHeadPitchCos() { return this.quadrupedHeadPitchCos; }
+    float quadrupedHeadPitchSin() { return this.quadrupedHeadPitchSin; }
 }
