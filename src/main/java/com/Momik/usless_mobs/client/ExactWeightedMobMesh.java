@@ -167,6 +167,15 @@ final class ExactWeightedMobMesh {
         return this.parents[bone];
     }
 
+    int boneIndex(String boneName) {
+        for (int index = 0; index < this.boneNames.length; index++) {
+            if (this.boneNames[index].equals(boneName)) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
     float pivotX(int bone) {
         return this.pivots[bone * 3];
     }
