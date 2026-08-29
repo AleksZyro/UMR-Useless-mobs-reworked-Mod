@@ -25,3 +25,13 @@ def test_visual_scale_accounts_for_slime_size_without_growing_unbounded():
     assert "equipmentScale(Slime slime)" in source
     assert "Mth.clamp" in source
     assert "slime.getSize()" in source
+
+
+def test_vertical_anchors_follow_the_inverted_entity_render_axis():
+    source = LAYER.read_text(encoding="utf-8")
+    assert "helmet, 0.0F, 0.92F, -0.25F" in source
+    assert "chest, 0.0F, 1.08F, -0.25F" in source
+    assert "legs, 0.0F, 1.24F, -0.25F" in source
+    assert "feet, 0.0F, 1.40F, -0.25F" in source
+    assert "mainhand, 0.54F, 1.12F, -0.20F" in source
+    assert "0.32F, 0.38F" in source

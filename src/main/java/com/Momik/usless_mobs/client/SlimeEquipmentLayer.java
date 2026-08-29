@@ -49,19 +49,19 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
         // Die Rüstung liegt als lesbare, feste Silhouette auf der Vorderseite.
         // Keine zeitabhängige Rotation: Ausrüstung bewegt sich mit dem Slime statt um ihn herum.
         renderArmorBadge(poseStack, bufferSource, packedLight, itemRenderer, slime,
-                helmet, 0.0F, 0.72F, -0.43F, scale);
+                helmet, 0.0F, 0.92F, -0.25F, scale);
         renderArmorBadge(poseStack, bufferSource, packedLight, itemRenderer, slime,
-                chest, 0.0F, 0.42F, -0.47F, scale);
+                chest, 0.0F, 1.08F, -0.25F, scale);
         renderArmorBadge(poseStack, bufferSource, packedLight, itemRenderer, slime,
-                legs, 0.0F, 0.12F, -0.47F, scale);
+                legs, 0.0F, 1.24F, -0.25F, scale);
         renderArmorBadge(poseStack, bufferSource, packedLight, itemRenderer, slime,
-                feet, 0.0F, -0.18F, -0.43F, scale);
+                feet, 0.0F, 1.40F, -0.25F, scale);
         renderHeldWeapon(poseStack, bufferSource, packedLight, itemRenderer, slime,
-                mainhand, 0.54F, 0.32F, -0.12F, scale * 1.12F);
+                mainhand, 0.54F, 1.12F, -0.20F, scale * 1.12F);
     }
 
     private static float equipmentScale(Slime slime) {
-        return Mth.clamp(0.48F + slime.getSize() * 0.025F, 0.55F, 0.64F);
+        return Mth.clamp(0.28F + slime.getSize() * 0.015F, 0.32F, 0.38F);
     }
 
     private void renderArmorBadge(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight,

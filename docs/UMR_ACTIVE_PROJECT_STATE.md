@@ -14,9 +14,11 @@ Aktuell verifizierte Basis:
 - 90 fokussierte Basis-UMR-, Mob-Qualitäts- und Release-Vertragstests: bestanden
 - `python tools/umr_core/audit.py --write`: `UMR_CORE_AUDIT_PASS mobs=22 pass=203 review=83 fail=0`
 - `python tools/umr_core/slime_equipment_sim.py --seed 90641 --spawns-per-case 100000 --write`: `SLIME_EQUIPMENT_SIM_PASS`
-- Vollständige aktuelle Suite: 577 bestanden, 4 bewusst übersprungen, 0 Fehler
+- Vollständige aktuelle Suite: 578 bestanden, 4 bewusst übersprungen, 0 Fehler
 
 Die aktuelle Slime-Ausrüstung gehört zur Basis-UMR: gewöhnliche grosse Slimes können Leder-, Ketten- oder Eisenausrüstung tragen; die seltene goldene Variante nur Gold oder Diamant. Erlaubte Waffen sind Schwert, Axt und Hacke. Material-Enchantability und lokale Schwierigkeit bestimmen die Verzauberung, und ausgerüstete Gegenstände bleiben seltene Drops. Die statistische Evidenz liegt in `Modelle/Exports/model_qa/slime_equipment_distribution.json`.
+
+Die Ausrüstungsdarstellung wurde zusätzlich im echten Forge-Client mit einem vollständigen Eisen-Set und einer Eisenaxt geprüft. Die fünf verkleinerten Anzeigen liegen als feste vertikale Körperanker an der transparenten Slime-Oberfläche, folgen Blickrichtung und Sprungbewegung und verwenden keine zeitabhängige Rotation mehr. Der Clientlauf deckte zuvor schwebende Y-Anker und zu grosse beziehungsweise zu tiefe Z-Anker auf; beide Abweichungen besitzen nun automatisierte Regressionstests.
 
 Verbindliche Reihenfolge der nächsten, separat geplanten Pakete:
 
