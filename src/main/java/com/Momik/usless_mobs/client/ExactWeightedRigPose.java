@@ -52,6 +52,16 @@ final class ExactWeightedRigPose {
     private final int OCELOT_TAIL_MID;
     private final int OCELOT_TAIL_TIP;
 
+    private final int SPIDER_BODY;
+    private final int SPIDER_LEG_0;
+    private final int SPIDER_LEG_1;
+    private final int SPIDER_LEG_2;
+    private final int SPIDER_LEG_3;
+    private final int SPIDER_LEG_4;
+    private final int SPIDER_LEG_5;
+    private final int SPIDER_LEG_6;
+    private final int SPIDER_LEG_7;
+
     ExactWeightedRigPose(ExactWeightedMobMesh mesh) {
         this.mesh = mesh;
         this.local = new Matrix4f[mesh.boneCount()];
@@ -96,6 +106,15 @@ final class ExactWeightedRigPose {
         this.OCELOT_TAIL_BASE = mesh.boneIndex("tail_base");
         this.OCELOT_TAIL_MID = mesh.boneIndex("tail_mid");
         this.OCELOT_TAIL_TIP = mesh.boneIndex("tail_tip");
+        this.SPIDER_BODY = mesh.boneIndex("body");
+        this.SPIDER_LEG_0 = mesh.boneIndex("web_leg_0");
+        this.SPIDER_LEG_1 = mesh.boneIndex("web_leg_1");
+        this.SPIDER_LEG_2 = mesh.boneIndex("web_leg_2");
+        this.SPIDER_LEG_3 = mesh.boneIndex("web_leg_3");
+        this.SPIDER_LEG_4 = mesh.boneIndex("web_leg_4");
+        this.SPIDER_LEG_5 = mesh.boneIndex("web_leg_5");
+        this.SPIDER_LEG_6 = mesh.boneIndex("web_leg_6");
+        this.SPIDER_LEG_7 = mesh.boneIndex("web_leg_7");
         resetLocalTransforms();
         buildWorldMatrices();
     }
@@ -139,6 +158,26 @@ final class ExactWeightedRigPose {
         setOcelotEars(ageInTicks, attackState, attackProgress);
         setOcelotTail(ageInTicks, amount, sprinting);
         rotateHead(this.OCELOT_HEAD, headYaw, headPitch, 0.55F, 0.38F);
+        buildWorldMatrices();
+    }
+
+    void updateWebCaveSpider(float limbSwing, float amount, float ageInTicks,
+                             float attackProgress) {
+        require(this.SPIDER_BODY, "web_cave_spider");
+        resetLocalTransforms();
+        float gait = limbSwing * 1.45F;
+        float cast = Mth.sin(Mth.clamp(attackProgress, 0.0F, 1.0F) * Mth.PI);
+        float idle = Mth.sin(ageInTicks * 0.09F) * 0.018F;
+        rotateX(this.SPIDER_BODY, idle - cast * 0.12F);
+
+        setSpiderLeg(this.SPIDER_LEG_0, Mth.cos(gait), Mth.sin(gait), amount, -1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_1, Mth.cos(gait + Mth.PI), Mth.sin(gait + Mth.PI), amount, -1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_2, Mth.cos(gait), Mth.sin(gait), amount, -1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_3, Mth.cos(gait + Mth.PI), Mth.sin(gait + Mth.PI), amount, -1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_4, Mth.cos(gait + Mth.PI), Mth.sin(gait + Mth.PI), amount, 1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_5, Mth.cos(gait), Mth.sin(gait), amount, 1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_6, Mth.cos(gait + Mth.PI), Mth.sin(gait + Mth.PI), amount, 1.0F, cast);
+        setSpiderLeg(this.SPIDER_LEG_7, Mth.cos(gait), Mth.sin(gait), amount, 1.0F, cast);
         buildWorldMatrices();
     }
 
@@ -188,6 +227,14 @@ final class ExactWeightedRigPose {
         rotateX(upper, step * 0.72F);
         rotateX(lower, lift * 0.58F - step * 0.16F);
         rotateX(paw, -lift * 0.42F - step * 0.12F);
+    }
+
+    private void setSpiderLeg(int leg, float stridePhase, float liftPhase,
+                              float amount, float side, float cast) {
+        float stride = stridePhase * amount * 0.34F;
+        float lift = Math.max(0.0F, liftPhase) * amount * 0.16F;
+        rotateY(leg, stride);
+        rotateZ(leg, side * (lift + cast * 0.10F));
     }
 
     private void setOcelotAttack(byte state, float progress) {

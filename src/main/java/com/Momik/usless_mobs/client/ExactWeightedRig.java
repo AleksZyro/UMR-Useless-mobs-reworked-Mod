@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
+import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -26,6 +27,10 @@ final class ExactWeightedRig {
             "hind_thigh_left", "hind_shin_left", "hind_paw_left",
             "hind_thigh_right", "hind_shin_right", "hind_paw_right",
             "tail_base", "tail_mid", "tail_tip");
+    private static final List<String> WEB_CAVE_SPIDER_BONES = List.of(
+            "root", "body",
+            "web_leg_0", "web_leg_1", "web_leg_2", "web_leg_3",
+            "web_leg_4", "web_leg_5", "web_leg_6", "web_leg_7");
 
     private final CustomMob3DModel.Variant variant;
     private final ExactWeightedMobMesh mesh;
@@ -49,6 +54,10 @@ final class ExactWeightedRig {
             case OCELOT -> {
                 mobName = "ocelot";
                 bones = OCELOT_BONES;
+            }
+            case WEB_CAVE_SPIDER -> {
+                mobName = "web_cave_spider";
+                bones = WEB_CAVE_SPIDER_BONES;
             }
             default -> throw new IllegalArgumentException(
                     "Variant has no approved weighted Tripo rig: " + variant);
@@ -80,6 +89,13 @@ final class ExactWeightedRig {
                 this.pose.updateOcelot(limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, ocelot.isSprinting(), !ocelot.onGround(),
                         ocelot.getActionState(), ocelot.getAttackProgress(partialTicks));
+            }
+            case WEB_CAVE_SPIDER -> {
+                if (!(entity instanceof WebCaveSpiderEntity spider)) {
+                    throw new IllegalStateException("Web Cave Spider rig used by " + entity.getType());
+                }
+                this.pose.updateWebCaveSpider(limbSwing, limbSwingAmount, ageInTicks,
+                        Math.max(attackProgress, spider.getWebCastProgress(partialTicks)));
             }
             default -> throw new IllegalStateException(
                     "Missing weighted pose update for " + this.variant);

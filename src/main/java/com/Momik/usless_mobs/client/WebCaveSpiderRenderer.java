@@ -13,9 +13,11 @@ public class WebCaveSpiderRenderer extends CaveSpiderRenderer {
         this.model = new WebCaveSpiderModel<>(context.bakeLayer(ModelLayers.CAVE_SPIDER));
         this.layers.clear();
         this.shadowRadius = 0.65F;
+        ExactWeightedRig weightedRig = ExactWeightedRig.load(
+                context.getResourceManager(), CustomMob3DModel.Variant.WEB_CAVE_SPIDER);
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.WEB_CAVE_SPIDER,
-                CustomMobModelLayers.WEB_CAVE_SPIDER_EXACT_TEXTURE));
+                CustomMobModelLayers.WEB_CAVE_SPIDER_EXACT_TEXTURE, weightedRig));
     }
 
     @Override
