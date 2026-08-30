@@ -2,6 +2,9 @@ package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -19,11 +22,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class WebCaveSpiderEntity extends CaveSpider {
-    private static final byte WEB_CAST_EVENT = 61;
     private static final int WEB_CAST_ANIMATION_TICKS = 12;
+    private static final EntityDataAccessor<Integer> WEB_CAST_SEQUENCE =
+            SynchedEntityData.defineId(WebCaveSpiderEntity.class, EntityDataSerializers.INT);
     private int webShotCooldown = 50;
     private int webTrapCooldown = 95;
     private int webCastAnimationTicks;
+    private int observedWebCastSequence;
 
     public WebCaveSpiderEntity(EntityType<? extends CaveSpider> entityType, Level level) {
         super(entityType, level);
@@ -38,8 +43,17 @@ public class WebCaveSpiderEntity extends CaveSpider {
     }
 
     @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(WEB_CAST_SEQUENCE, 0);
+    }
+
+    @Override
     public void aiStep() {
         super.aiStep();
+        if (this.level().isClientSide) {
+            syncClientWebCast();
+        }
         if (this.webCastAnimationTicks > 0) {
             this.webCastAnimationTicks--;
         }
@@ -111,16 +125,15 @@ public class WebCaveSpiderEntity extends CaveSpider {
 
     private void triggerWebCastAnimation() {
         this.webCastAnimationTicks = WEB_CAST_ANIMATION_TICKS;
-        this.level().broadcastEntityEvent(this, WEB_CAST_EVENT);
+        this.entityData.set(WEB_CAST_SEQUENCE, this.entityData.get(WEB_CAST_SEQUENCE) + 1);
     }
 
-    @Override
-    public void handleEntityEvent(byte event) {
-        if (event == WEB_CAST_EVENT) {
+    private void syncClientWebCast() {
+        int sequence = this.entityData.get(WEB_CAST_SEQUENCE);
+        if (sequence != this.observedWebCastSequence) {
+            this.observedWebCastSequence = sequence;
             this.webCastAnimationTicks = WEB_CAST_ANIMATION_TICKS;
-            return;
         }
-        super.handleEntityEvent(event);
     }
 
     public float getWebCastProgress(float partialTicks) {

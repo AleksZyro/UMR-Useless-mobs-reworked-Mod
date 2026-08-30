@@ -32,12 +32,19 @@ class BossExpansionContractTests(unittest.TestCase):
         source = LIVING.read_text(encoding="utf-8")
         layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text(encoding="utf-8")
 
-        for event in ("ROOT_WAVE_EVENT", "GROUND_RUPTURE_EVENT", "ROOT_CAGE_EVENT"):
-            self.assertIn(event, source)
+        self.assertIn("ROOT_ATTACK_KIND", source)
+        self.assertIn("ROOT_ATTACK_SEQUENCE", source)
+        self.assertIn("defineSynchedData()", source)
         self.assertIn("triggerRootAttackAnimation(", source)
-        self.assertIn("handleEntityEvent(byte event)", source)
+        self.assertIn("syncClientRootAttack()", source)
         self.assertIn("getRootAttackProgress(float partialTicks)", source)
         self.assertIn("boss.getRootAttackProgress(partialTicks)", layer)
+
+    def test_root_telegraphs_do_not_reuse_vanilla_entity_event_ids(self):
+        source = LIVING.read_text(encoding="utf-8")
+
+        self.assertNotIn("broadcastEntityEvent(this", source)
+        self.assertNotIn("handleEntityEvent(byte event)", source)
 
     def test_boss_rewards_are_explicitly_difficulty_tiered(self):
         living = LIVING.read_text(encoding="utf-8")

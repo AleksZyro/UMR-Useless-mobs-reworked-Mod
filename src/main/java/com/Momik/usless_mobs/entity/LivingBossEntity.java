@@ -4,6 +4,9 @@ import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,9 +30,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class LivingBossEntity extends Ravager {
-    private static final byte ROOT_WAVE_EVENT = 62;
-    private static final byte GROUND_RUPTURE_EVENT = 63;
-    private static final byte ROOT_CAGE_EVENT = 64;
+    private static final byte ROOT_WAVE_ATTACK = 1;
+    private static final byte GROUND_RUPTURE_ATTACK = 2;
+    private static final byte ROOT_CAGE_ATTACK = 3;
+    private static final EntityDataAccessor<Byte> ROOT_ATTACK_KIND =
+            SynchedEntityData.defineId(LivingBossEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> ROOT_ATTACK_SEQUENCE =
+            SynchedEntityData.defineId(LivingBossEntity.class, EntityDataSerializers.INT);
     private static final double ROOT_RADIUS = 7.0D;
     private static final double SUMMON_RADIUS = 9.0D;
     private static final int ROOT_CAGE_COOLDOWN = 155;
@@ -62,6 +69,7 @@ public class LivingBossEntity extends Ravager {
     private boolean awakenedRoots = false;
     private int rootAttackAnimationTicks;
     private int rootAttackAnimationDuration;
+    private int observedRootAttackSequence;
 
     public LivingBossEntity(EntityType<? extends Ravager> entityType, Level level) {
         super(entityType, level);
@@ -78,6 +86,13 @@ public class LivingBossEntity extends Ravager {
                 .add(Attributes.FOLLOW_RANGE, 42.0D);
     }
 
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ROOT_ATTACK_KIND, (byte) 0);
+        this.entityData.define(ROOT_ATTACK_SEQUENCE, 0);
+    }
+
     private BossDifficultyProfile difficultyProfile() {
         return BossDifficultyProfile.forDifficulty(this.level().getDifficulty());
     }
@@ -86,6 +101,9 @@ public class LivingBossEntity extends Ravager {
     public void aiStep() {
         super.aiStep();
 
+        if (this.level().isClientSide) {
+            syncClientRootAttack();
+        }
         if (this.rootAttackAnimationTicks > 0) {
             this.rootAttackAnimationTicks--;
         }
@@ -190,7 +208,7 @@ public class LivingBossEntity extends Ravager {
 
     private void startRootWave(LivingEntity target) {
         this.rootWaveWarmup = ROOT_WAVE_WARMUP_TICKS;
-        triggerRootAttackAnimation(ROOT_WAVE_EVENT, ROOT_WAVE_WARMUP_TICKS);
+        triggerRootAttackAnimation(ROOT_WAVE_ATTACK, ROOT_WAVE_WARMUP_TICKS);
         this.rootWaveSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.playSound(null, this.blockPosition(), SoundEvents.BEACON_ACTIVATE,
@@ -244,7 +262,7 @@ public class LivingBossEntity extends Ravager {
 
     private void startGroundRupture(LivingEntity target) {
         this.groundRuptureWarmup = GROUND_RUPTURE_WARMUP_TICKS;
-        triggerRootAttackAnimation(GROUND_RUPTURE_EVENT, GROUND_RUPTURE_WARMUP_TICKS);
+        triggerRootAttackAnimation(GROUND_RUPTURE_ATTACK, GROUND_RUPTURE_WARMUP_TICKS);
         this.groundRuptureCenter = target.position();
         this.groundRuptureSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
@@ -305,7 +323,7 @@ public class LivingBossEntity extends Ravager {
     private void startRootCage(LivingEntity target) {
         this.rootCageTargetId = target.getUUID();
         this.rootCageWarmup = ROOT_CAGE_WARMUP_TICKS;
-        triggerRootAttackAnimation(ROOT_CAGE_EVENT, ROOT_CAGE_WARMUP_TICKS);
+        triggerRootAttackAnimation(ROOT_CAGE_ATTACK, ROOT_CAGE_WARMUP_TICKS);
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
                     target.getX(), target.getY(0.12D), target.getZ(),
@@ -508,30 +526,25 @@ public class LivingBossEntity extends Ravager {
         }
     }
 
-    private void triggerRootAttackAnimation(byte event, int duration) {
+    private void triggerRootAttackAnimation(byte attackKind, int duration) {
         this.rootAttackAnimationDuration = duration;
         this.rootAttackAnimationTicks = duration;
-        this.level().broadcastEntityEvent(this, event);
+        this.entityData.set(ROOT_ATTACK_KIND, attackKind);
+        this.entityData.set(ROOT_ATTACK_SEQUENCE, this.entityData.get(ROOT_ATTACK_SEQUENCE) + 1);
     }
 
-    @Override
-    public void handleEntityEvent(byte event) {
-        if (event == ROOT_WAVE_EVENT) {
-            beginClientRootAttack(ROOT_WAVE_WARMUP_TICKS);
+    private void syncClientRootAttack() {
+        int sequence = this.entityData.get(ROOT_ATTACK_SEQUENCE);
+        if (sequence == this.observedRootAttackSequence) {
             return;
         }
-        if (event == GROUND_RUPTURE_EVENT) {
-            beginClientRootAttack(GROUND_RUPTURE_WARMUP_TICKS);
-            return;
-        }
-        if (event == ROOT_CAGE_EVENT) {
-            beginClientRootAttack(ROOT_CAGE_WARMUP_TICKS);
-            return;
-        }
-        super.handleEntityEvent(event);
-    }
-
-    private void beginClientRootAttack(int duration) {
+        this.observedRootAttackSequence = sequence;
+        int duration = switch (this.entityData.get(ROOT_ATTACK_KIND)) {
+            case ROOT_WAVE_ATTACK -> ROOT_WAVE_WARMUP_TICKS;
+            case GROUND_RUPTURE_ATTACK -> GROUND_RUPTURE_WARMUP_TICKS;
+            case ROOT_CAGE_ATTACK -> ROOT_CAGE_WARMUP_TICKS;
+            default -> 0;
+        };
         this.rootAttackAnimationDuration = duration;
         this.rootAttackAnimationTicks = duration;
     }
