@@ -35,6 +35,7 @@ final class ExactWeightedMobMesh {
     private final byte[] boneIndices;
     private final float[] weights;
     private final int[] triangles;
+    private final float[] restVertices;
     private final float[] skinnedVertices;
     private final RenderScratch scratch = new RenderScratch();
 
@@ -49,7 +50,16 @@ final class ExactWeightedMobMesh {
         this.boneIndices = boneIndices;
         this.weights = weights;
         this.triangles = triangles;
-        this.skinnedVertices = new float[Math.multiplyExact(vertices.length / VERTEX_STRIDE, 3)];
+        int vertexCount = vertices.length / VERTEX_STRIDE;
+        this.restVertices = new float[Math.multiplyExact(vertexCount, 3)];
+        this.skinnedVertices = new float[this.restVertices.length];
+        for (int vertex = 0; vertex < vertexCount; vertex++) {
+            int sourceOffset = vertex * VERTEX_STRIDE;
+            int positionOffset = vertex * 3;
+            this.restVertices[positionOffset] = vertices[sourceOffset];
+            this.restVertices[positionOffset + 1] = vertices[sourceOffset + 1];
+            this.restVertices[positionOffset + 2] = vertices[sourceOffset + 2];
+        }
     }
 
     static ExactWeightedMobMesh load(ResourceManager resourceManager, String mobName,
@@ -203,18 +213,28 @@ final class ExactWeightedMobMesh {
         if (boneMatrices.length < this.boneNames.length) {
             throw new IllegalArgumentException("Weighted pose does not contain every mesh bone");
         }
+        skinAllVertices(boneMatrices);
+        renderPositions(poseStack, buffer, packedLight, packedOverlay, this.skinnedVertices);
+    }
+
+    void renderRestPose(PoseStack poseStack, VertexConsumer buffer,
+                        int packedLight, int packedOverlay) {
+        renderPositions(poseStack, buffer, packedLight, packedOverlay, this.restVertices);
+    }
+
+    private void renderPositions(PoseStack poseStack, VertexConsumer buffer,
+                                 int packedLight, int packedOverlay, float[] positions) {
         Matrix4f entityPose = poseStack.last().pose();
         Matrix3f entityNormal = poseStack.last().normal();
         RenderScratch work = this.scratch;
-        skinAllVertices(boneMatrices);
         for (int triangle = 0; triangle < this.triangles.length; triangle += 3) {
             // Runtime Y is reflected relative to the GLB. Reverse winding once.
             int firstVertex = this.triangles[triangle];
             int secondVertex = this.triangles[triangle + 2];
             int thirdVertex = this.triangles[triangle + 1];
-            readSkinnedVertex(firstVertex, work.first);
-            readSkinnedVertex(secondVertex, work.second);
-            readSkinnedVertex(thirdVertex, work.third);
+            readPosition(positions, firstVertex, work.first);
+            readPosition(positions, secondVertex, work.second);
+            readPosition(positions, thirdVertex, work.third);
             calculateFaceNormal(work.first, work.second, work.third, work.normal, work.edge);
             entityNormal.transform(work.normal);
             emitVertex(firstVertex, work.first, entityPose, work.normal,
@@ -264,10 +284,9 @@ final class ExactWeightedMobMesh {
         this.skinnedVertices[outputOffset + 2] = resultZ;
     }
 
-    private void readSkinnedVertex(int vertex, Vector3f output) {
+    private static void readPosition(float[] positions, int vertex, Vector3f output) {
         int offset = vertex * 3;
-        output.set(this.skinnedVertices[offset],
-                this.skinnedVertices[offset + 1], this.skinnedVertices[offset + 2]);
+        output.set(positions[offset], positions[offset + 1], positions[offset + 2]);
     }
 
     private void emitVertex(int vertex, Vector3f modelPosition, Matrix4f pose,

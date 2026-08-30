@@ -62,3 +62,32 @@ def test_exact_mesh_bone_pivot_lookup_does_not_copy_per_frame():
 
     assert "return part.pivot();" in pivot_lookup
     assert "new Vector3f" not in pivot_lookup
+
+
+def test_weighted_far_lod_reuses_the_rest_pose_without_cpu_skinning():
+    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedMobMesh.java").read_text(
+        encoding="utf-8"
+    )
+    rig = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java").read_text(
+        encoding="utf-8"
+    )
+    layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text(
+        encoding="utf-8"
+    )
+
+    assert "private final float[] restVertices;" in mesh
+    assert "void renderRestPose(" in mesh
+    rest_render = mesh[
+        mesh.index("void renderRestPose(") : mesh.index("private void renderPositions(")
+    ]
+    assert "skinAllVertices" not in rest_render
+    assert "this.restVertices" in rest_render
+    assert "void renderRestPose(" in rig
+    assert "this.mesh.renderRestPose(" in rig
+    assert "this.weightedRig.renderRestPose(" in layer
+    far_branch = layer[
+        layer.index("if (this.weightedRig != null)") : layer.index("if (usesRigidRootAnimation())")
+    ]
+    assert "this.weightedRig.reset();" not in far_branch
+    assert "this.weightedRig.renderRestPose(" in far_branch
+    assert "this.weightedRig.render(" in far_branch

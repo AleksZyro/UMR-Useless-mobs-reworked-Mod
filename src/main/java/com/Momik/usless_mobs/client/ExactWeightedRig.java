@@ -95,6 +95,11 @@ final class ExactWeightedRig {
         this.mesh.render(poseStack, buffer, packedLight, packedOverlay, this.pose.matrices());
     }
 
+    void renderRestPose(PoseStack poseStack, VertexConsumer buffer,
+                        int packedLight, int packedOverlay) {
+        this.mesh.renderRestPose(poseStack, buffer, packedLight, packedOverlay);
+    }
+
     void applyAnchor(PoseStack poseStack, String boneName) {
         int bone = this.mesh.boneIndex(boneName);
         if (bone < 0) {

@@ -125,10 +125,10 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
             if (animateSurface) {
                 this.weightedRig.update(entity, limbSwing, limbSwingAmount,
                         lodAgeInTicks, netHeadYaw, headPitch, attackProgress, partialTicks);
+                this.weightedRig.render(poseStack, buffer, materialLight, overlay);
             } else {
-                this.weightedRig.reset();
+                this.weightedRig.renderRestPose(poseStack, buffer, materialLight, overlay);
             }
-            this.weightedRig.render(poseStack, buffer, materialLight, overlay);
             poseStack.popPose();
             return;
         }
