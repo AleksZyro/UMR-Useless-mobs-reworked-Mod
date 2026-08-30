@@ -28,3 +28,14 @@ def test_web_cave_spider_owns_its_sound_identity_and_cast_sound():
     ):
         assert name in sounds
         assert len(sounds[name]["sounds"]) >= 2
+
+
+def test_web_cast_has_a_client_synchronised_exact_mesh_recoil():
+    entity = (ROOT / "src/main/java/com/Momik/usless_mobs/entity/WebCaveSpiderEntity.java").read_text()
+    layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+
+    assert "WEB_CAST_EVENT" in entity
+    assert "triggerWebCastAnimation();" in entity
+    assert "handleEntityEvent(byte event)" in entity
+    assert "getWebCastProgress(float partialTicks)" in entity
+    assert "spider.getWebCastProgress(partialTicks)" in layer

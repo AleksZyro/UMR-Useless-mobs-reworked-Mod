@@ -28,6 +28,17 @@ class BossExpansionContractTests(unittest.TestCase):
         self.assertIn("isInsideSafeCorridor", source)
         self.assertIn("ParticleTypes.HAPPY_VILLAGER", source)
 
+    def test_root_attack_warmups_drive_a_client_mesh_telegraph(self):
+        source = LIVING.read_text(encoding="utf-8")
+        layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text(encoding="utf-8")
+
+        for event in ("ROOT_WAVE_EVENT", "GROUND_RUPTURE_EVENT", "ROOT_CAGE_EVENT"):
+            self.assertIn(event, source)
+        self.assertIn("triggerRootAttackAnimation(", source)
+        self.assertIn("handleEntityEvent(byte event)", source)
+        self.assertIn("getRootAttackProgress(float partialTicks)", source)
+        self.assertIn("boss.getRootAttackProgress(partialTicks)", layer)
+
     def test_boss_rewards_are_explicitly_difficulty_tiered(self):
         living = LIVING.read_text(encoding="utf-8")
         witch = WITCH.read_text(encoding="utf-8")

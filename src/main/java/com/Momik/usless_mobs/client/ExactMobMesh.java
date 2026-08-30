@@ -281,7 +281,8 @@ final class ExactMobMesh {
     /** Seam-safe swimming field for the complete unweighted Axolotl surface. */
     void renderAxolotlBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
                            int packedLight, int packedOverlay, float ageInTicks,
-                           float limbSwing, float limbSwingAmount, boolean inWater) {
+                           float limbSwing, float limbSwingAmount, boolean inWater,
+                           float attackProgress) {
         MeshPart part = this.parts.get(boneName);
         if (part == null || part.faceCount() == 0) {
             return;
@@ -295,15 +296,16 @@ final class ExactMobMesh {
         Vector3f first = scratch.first;
         Vector3f second = scratch.second;
         Vector3f third = scratch.third;
+        float attackLunge = Mth.sin(Mth.sqrt(attackProgress) * Mth.PI);
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
             deformAxolotlVertex(data, verticesStart, ageInTicks,
-                    limbSwing, limbSwingAmount, inWater, first);
+                    limbSwing, limbSwingAmount, inWater, attackLunge, first);
             deformAxolotlVertex(data, verticesStart + 5, ageInTicks,
-                    limbSwing, limbSwingAmount, inWater, second);
+                    limbSwing, limbSwingAmount, inWater, attackLunge, second);
             deformAxolotlVertex(data, verticesStart + 10, ageInTicks,
-                    limbSwing, limbSwingAmount, inWater, third);
+                    limbSwing, limbSwingAmount, inWater, attackLunge, third);
             calculateFaceNormal(first, second, third, normal, edge);
             normalMatrix.transform(normal);
             emitVertex(data, verticesStart, first, pose, normal, buffer, packedLight, packedOverlay);
@@ -318,7 +320,8 @@ final class ExactMobMesh {
     void renderOcelotBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
                           int packedLight, int packedOverlay, float ageInTicks,
                           float limbSwing, float limbSwingAmount, float netHeadYaw,
-                          float headPitch, boolean sprinting, boolean airborne) {
+                          float headPitch, boolean sprinting, boolean airborne,
+                          float attackProgress) {
         MeshPart part = this.parts.get(boneName);
         if (part == null || part.faceCount() == 0) {
             return;
@@ -332,15 +335,16 @@ final class ExactMobMesh {
         Vector3f first = scratch.first;
         Vector3f second = scratch.second;
         Vector3f third = scratch.third;
+        float attackLunge = Mth.sin(Mth.sqrt(attackProgress) * Mth.PI);
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
             deformOcelotVertex(data, verticesStart, ageInTicks, limbSwing,
-                    limbSwingAmount, netHeadYaw, headPitch, sprinting, airborne, first);
+                    limbSwingAmount, netHeadYaw, headPitch, sprinting, airborne, attackLunge, first);
             deformOcelotVertex(data, verticesStart + 5, ageInTicks, limbSwing,
-                    limbSwingAmount, netHeadYaw, headPitch, sprinting, airborne, second);
+                    limbSwingAmount, netHeadYaw, headPitch, sprinting, airborne, attackLunge, second);
             deformOcelotVertex(data, verticesStart + 10, ageInTicks, limbSwing,
-                    limbSwingAmount, netHeadYaw, headPitch, sprinting, airborne, third);
+                    limbSwingAmount, netHeadYaw, headPitch, sprinting, airborne, attackLunge, third);
             calculateFaceNormal(first, second, third, normal, edge);
             normalMatrix.transform(normal);
             emitVertex(data, verticesStart, first, pose, normal, buffer, packedLight, packedOverlay);
@@ -353,7 +357,8 @@ final class ExactMobMesh {
 
     /** Seam-safe diagonal gait for the complete unweighted spider surface. */
     void renderSpiderBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
-                          int packedLight, int packedOverlay, ExactRigPose poseState) {
+                          int packedLight, int packedOverlay, ExactRigPose poseState,
+                          float attackProgress) {
         MeshPart part = this.parts.get(boneName);
         if (part == null || part.faceCount() == 0) {
             return;
@@ -367,12 +372,13 @@ final class ExactMobMesh {
         Vector3f first = scratch.first;
         Vector3f second = scratch.second;
         Vector3f third = scratch.third;
+        float attackLunge = Mth.sin(Mth.sqrt(attackProgress) * Mth.PI);
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
-            deformSpiderVertex(data, verticesStart, poseState, first);
-            deformSpiderVertex(data, verticesStart + 5, poseState, second);
-            deformSpiderVertex(data, verticesStart + 10, poseState, third);
+            deformSpiderVertex(data, verticesStart, poseState, attackLunge, first);
+            deformSpiderVertex(data, verticesStart + 5, poseState, attackLunge, second);
+            deformSpiderVertex(data, verticesStart + 10, poseState, attackLunge, third);
             calculateFaceNormal(first, second, third, normal, edge);
             normalMatrix.transform(normal);
             emitVertex(data, verticesStart, first, pose, normal, buffer, packedLight, packedOverlay);
@@ -391,7 +397,7 @@ final class ExactMobMesh {
     void renderQuadrupedBone(String boneName, PoseStack poseStack, VertexConsumer buffer,
                              int packedLight, int packedOverlay, float limbSwing,
                              float limbSwingAmount, float netHeadYaw, float headPitch,
-                             ExactRigPose poseState) {
+                             float attackProgress, ExactRigPose poseState) {
         MeshPart part = this.parts.get(boneName);
         if (part == null || part.faceCount() == 0) {
             return;
@@ -406,15 +412,16 @@ final class ExactMobMesh {
         Vector3f second = scratch.second;
         Vector3f third = scratch.third;
         Vector3f temporary = scratch.temporary;
+        float attackLunge = Mth.sin(Mth.sqrt(attackProgress) * Mth.PI);
         int cursor = 0;
         for (int face = 0; face < part.faceCount(); face++) {
             int verticesStart = cursor;
             deformQuadrupedVertex(data, verticesStart, limbSwing, limbSwingAmount,
-                    netHeadYaw, headPitch, poseState, first, temporary);
+                    netHeadYaw, headPitch, attackLunge, poseState, first, temporary);
             deformQuadrupedVertex(data, verticesStart + 5, limbSwing, limbSwingAmount,
-                    netHeadYaw, headPitch, poseState, second, temporary);
+                    netHeadYaw, headPitch, attackLunge, poseState, second, temporary);
             deformQuadrupedVertex(data, verticesStart + 10, limbSwing, limbSwingAmount,
-                    netHeadYaw, headPitch, poseState, third, temporary);
+                    netHeadYaw, headPitch, attackLunge, poseState, third, temporary);
             calculateFaceNormal(first, second, third, normal, edge);
             normalMatrix.transform(normal);
             emitVertex(data, verticesStart, first, pose, normal, buffer, packedLight, packedOverlay);
@@ -800,7 +807,8 @@ final class ExactMobMesh {
 
     private static void deformQuadrupedVertex(float[] data, int offset, float limbSwing,
                                               float limbSwingAmount, float netHeadYaw,
-                                              float headPitch, ExactRigPose poseState,
+                                              float headPitch, float attackLunge,
+                                              ExactRigPose poseState,
                                               Vector3f output, Vector3f temporary) {
         float x = data[offset];
         float y = data[offset + 1];
@@ -823,6 +831,14 @@ final class ExactMobMesh {
         y += poseState.breathSin() * 0.010F * torsoWeight;
         z += poseState.breathSin() * 0.006F * torsoWeight;
 
+        // Keep the paws planted while the front half drives into a readable bite.
+        // A position field, rather than per-region rotations, keeps shared Tripo
+        // vertices welded and avoids the split feet seen with rigid mesh pieces.
+        float bossLungeWeight = Mth.clamp((-z + 0.02F) / 0.62F, 0.0F, 1.0F)
+                * (1.0F - pawWeight);
+        z -= attackLunge * 0.145F * bossLungeWeight;
+        y += attackLunge * 0.032F * bossLungeWeight;
+
         float headWeight = Mth.clamp((-z - 0.18F) / 0.42F, 0.0F, 1.0F);
         headWeight *= headWeight;
         float pivotY = 0.64F;
@@ -835,6 +851,7 @@ final class ExactMobMesh {
     }
 
     private static void deformSpiderVertex(float[] data, int offset, ExactRigPose pose,
+                                           float attackLunge,
                                            Vector3f output) {
         float x = data[offset];
         float y = data[offset + 1];
@@ -851,6 +868,14 @@ final class ExactMobMesh {
         z += step * 0.115F * legTipWeight;
         y -= footLift * 0.084F * legTipWeight;
         x += Math.signum(x) * sweep * 0.022F * legTipWeight;
+
+        // The accepted spider source faces +Z and is rotated once by its renderer.
+        // Compress the body before a short forward bite while the leg roots blend
+        // continuously to zero, so the silhouette lunges without detached cubes.
+        float biteWeight = Mth.clamp((z + 0.12F) / 0.42F, 0.0F, 1.0F)
+                * (1.0F - legTipWeight);
+        z += attackLunge * 0.125F * biteWeight;
+        y += attackLunge * 0.026F * biteWeight;
         output.set(x, y, z);
     }
 
@@ -968,7 +993,8 @@ final class ExactMobMesh {
 
     private static void deformAxolotlVertex(float[] data, int offset, float ageInTicks,
                                             float limbSwing, float limbSwingAmount,
-                                            boolean inWater, Vector3f output) {
+                                            boolean inWater, float attackLunge,
+                                            Vector3f output) {
         float x = data[offset];
         float y = data[offset + 1];
         float z = data[offset + 2];
@@ -991,6 +1017,11 @@ final class ExactMobMesh {
         z += step * (inWater ? 0.055F : 0.13F) * legWeight;
         y -= footLift * 0.070F * legWeight;
 
+        float axolotlBiteWeight = Mth.clamp((-z - 0.02F) / 0.48F, 0.0F, 1.0F)
+                * (1.0F - legWeight);
+        z -= attackLunge * 0.090F * axolotlBiteWeight;
+        y += attackLunge * 0.014F * axolotlBiteWeight;
+
         // The regenerated model carries its external gill/frond silhouette on
         // the upper lateral rear of the body. A continuous positional field
         // reaches those surfaces without moving the face or opening seams.
@@ -1006,9 +1037,10 @@ final class ExactMobMesh {
 
     private static void deformOcelotVertex(float[] data, int offset, float ageInTicks,
                                            float limbSwing, float limbSwingAmount,
-                                           float netHeadYaw, float headPitch,
-                                           boolean sprinting, boolean airborne,
-                                           Vector3f output) {
+                                            float netHeadYaw, float headPitch,
+                                            boolean sprinting, boolean airborne,
+                                            float attackLunge,
+                                            Vector3f output) {
         float x = data[offset];
         float y = data[offset + 1];
         float z = data[offset + 2];
@@ -1032,6 +1064,11 @@ final class ExactMobMesh {
         float bodyArc = Mth.sin(Mth.clamp((z + 11.6F) / 23.2F, 0.0F, 1.0F) * Mth.PI);
         z *= 1.0F + pounceStretch * 0.045F;
         y -= bodyArc * pounceStretch * 0.22F;
+
+        float ocelotBiteWeight = Mth.clamp((-z - 3.80F) / 5.20F, 0.0F, 1.0F)
+                * (1.0F - legWeight);
+        z -= attackLunge * 0.55F * ocelotBiteWeight;
+        y += attackLunge * 0.10F * ocelotBiteWeight;
 
         // The long tail counterbalances walking and pouncing with a soft wave.
         float tailWeight = Mth.clamp((z - 4.70F) / 6.90F, 0.0F, 1.0F);

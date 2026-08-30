@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -137,7 +138,8 @@ final class ExactRigPose {
             case WEB_CAVE_SPIDER -> updateWebCaveSpider(limbSwing, limbSwingAmount);
             case FROST_STRAY -> updateFrostStray(limbSwing, limbSwingAmount, ageInTicks,
                     netHeadYaw, headPitch,
-                    entity instanceof AbstractSkeleton skeleton && skeleton.isAggressive());
+                    entity instanceof AbstractSkeleton skeleton && skeleton.isAggressive()
+                            || entity instanceof FrostStrayEntity frost && frost.isIceVolleyCharging());
             case WITCH_BOSS, CORAL_DROWNED, ROOTED_HUSK -> updateHumanoid(
                     limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                     entity instanceof AbstractSkeleton skeleton && skeleton.isAggressive(),
@@ -395,6 +397,18 @@ final class ExactRigPose {
                 ? this.leftHumanoidArmAngle : this.rightHumanoidArmAngle));
         poseStack.translate(0.0F, -0.18F, 0.0F);
         poseStack.translate(side * 0.385F, 0.86F, 0.0F);
+    }
+
+    void rootedHuskMainHand(PoseStack poseStack, HumanoidArm arm) {
+        boolean left = arm == HumanoidArm.LEFT;
+        float side = left ? -1.0F : 1.0F;
+        poseStack.translate(0.0F, 0.18F, 0.0F);
+        poseStack.mulPose(Axis.XP.rotation(left
+                ? this.leftHumanoidArmAngle : this.rightHumanoidArmAngle));
+        poseStack.translate(0.0F, -0.18F, 0.0F);
+        // Rooted Husk's exact mesh has broader bark forearms than Coral Drowned.
+        // Place the held item at the measured outside hand edge instead of inside it.
+        poseStack.translate(side * 0.50F, 0.91F, 0.0F);
     }
 
     void octopusMainHand(PoseStack poseStack) {

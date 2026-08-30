@@ -27,6 +27,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class LivingBossEntity extends Ravager {
+    private static final byte ROOT_WAVE_EVENT = 62;
+    private static final byte GROUND_RUPTURE_EVENT = 63;
+    private static final byte ROOT_CAGE_EVENT = 64;
     private static final double ROOT_RADIUS = 7.0D;
     private static final double SUMMON_RADIUS = 9.0D;
     private static final int ROOT_CAGE_COOLDOWN = 155;
@@ -57,6 +60,8 @@ public class LivingBossEntity extends Ravager {
     private Vec3 groundRuptureCenter;
     private double groundRuptureSafeAngle;
     private boolean awakenedRoots = false;
+    private int rootAttackAnimationTicks;
+    private int rootAttackAnimationDuration;
 
     public LivingBossEntity(EntityType<? extends Ravager> entityType, Level level) {
         super(entityType, level);
@@ -80,6 +85,10 @@ public class LivingBossEntity extends Ravager {
     @Override
     public void aiStep() {
         super.aiStep();
+
+        if (this.rootAttackAnimationTicks > 0) {
+            this.rootAttackAnimationTicks--;
+        }
 
         if (this.level().isClientSide) {
             return;
@@ -181,6 +190,7 @@ public class LivingBossEntity extends Ravager {
 
     private void startRootWave(LivingEntity target) {
         this.rootWaveWarmup = ROOT_WAVE_WARMUP_TICKS;
+        triggerRootAttackAnimation(ROOT_WAVE_EVENT, ROOT_WAVE_WARMUP_TICKS);
         this.rootWaveSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.playSound(null, this.blockPosition(), SoundEvents.BEACON_ACTIVATE,
@@ -234,6 +244,7 @@ public class LivingBossEntity extends Ravager {
 
     private void startGroundRupture(LivingEntity target) {
         this.groundRuptureWarmup = GROUND_RUPTURE_WARMUP_TICKS;
+        triggerRootAttackAnimation(GROUND_RUPTURE_EVENT, GROUND_RUPTURE_WARMUP_TICKS);
         this.groundRuptureCenter = target.position();
         this.groundRuptureSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
@@ -294,6 +305,7 @@ public class LivingBossEntity extends Ravager {
     private void startRootCage(LivingEntity target) {
         this.rootCageTargetId = target.getUUID();
         this.rootCageWarmup = ROOT_CAGE_WARMUP_TICKS;
+        triggerRootAttackAnimation(ROOT_CAGE_EVENT, ROOT_CAGE_WARMUP_TICKS);
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
                     target.getX(), target.getY(0.12D), target.getZ(),
@@ -494,6 +506,43 @@ public class LivingBossEntity extends Ravager {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_CRYSTAL_BLOCK_ITEM.get(),
                     1 + this.random.nextInt(2)));
         }
+    }
+
+    private void triggerRootAttackAnimation(byte event, int duration) {
+        this.rootAttackAnimationDuration = duration;
+        this.rootAttackAnimationTicks = duration;
+        this.level().broadcastEntityEvent(this, event);
+    }
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event == ROOT_WAVE_EVENT) {
+            beginClientRootAttack(ROOT_WAVE_WARMUP_TICKS);
+            return;
+        }
+        if (event == GROUND_RUPTURE_EVENT) {
+            beginClientRootAttack(GROUND_RUPTURE_WARMUP_TICKS);
+            return;
+        }
+        if (event == ROOT_CAGE_EVENT) {
+            beginClientRootAttack(ROOT_CAGE_WARMUP_TICKS);
+            return;
+        }
+        super.handleEntityEvent(event);
+    }
+
+    private void beginClientRootAttack(int duration) {
+        this.rootAttackAnimationDuration = duration;
+        this.rootAttackAnimationTicks = duration;
+    }
+
+    public float getRootAttackProgress(float partialTicks) {
+        if (this.rootAttackAnimationTicks <= 0 || this.rootAttackAnimationDuration <= 0) {
+            return 0.0F;
+        }
+        return net.minecraft.util.Mth.clamp(
+                1.0F - (this.rootAttackAnimationTicks - partialTicks) / this.rootAttackAnimationDuration,
+                0.0F, 1.0F);
     }
 
     @Override

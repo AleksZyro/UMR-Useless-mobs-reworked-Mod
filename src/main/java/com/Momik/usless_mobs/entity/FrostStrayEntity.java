@@ -4,6 +4,9 @@ import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class FrostStrayEntity extends Stray {
     private static final int ICE_VOLLEY_WARMUP_TICKS = 18;
+    private static final EntityDataAccessor<Boolean> ICE_VOLLEY_CHARGING =
+            SynchedEntityData.defineId(FrostStrayEntity.class, EntityDataSerializers.BOOLEAN);
     private int iceVolleyCooldown = 110;
     private int iceVolleyWarmup = 0;
     private UUID iceVolleyTargetId = null;
@@ -31,6 +36,16 @@ public class FrostStrayEntity extends Stray {
     public FrostStrayEntity(EntityType<? extends Stray> entityType, Level level) {
         super(entityType, level);
         this.xpReward = 12;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ICE_VOLLEY_CHARGING, false);
+    }
+
+    public boolean isIceVolleyCharging() {
+        return this.entityData.get(ICE_VOLLEY_CHARGING);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -83,6 +98,7 @@ public class FrostStrayEntity extends Stray {
     private void startIceVolley(LivingEntity target, ServerLevel serverLevel) {
         this.iceVolleyTargetId = target.getUUID();
         this.iceVolleyWarmup = ICE_VOLLEY_WARMUP_TICKS;
+        this.entityData.set(ICE_VOLLEY_CHARGING, true);
         this.iceVolleyCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 150 : 195;
         serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 0.85F, 0.72F);
     }
@@ -90,6 +106,7 @@ public class FrostStrayEntity extends Stray {
     private void tickIceVolley(ServerLevel serverLevel) {
         if (this.iceVolleyTargetId == null) {
             this.iceVolleyWarmup = 0;
+            this.entityData.set(ICE_VOLLEY_CHARGING, false);
             return;
         }
 
@@ -97,6 +114,7 @@ public class FrostStrayEntity extends Stray {
         if (!(entity instanceof LivingEntity target) || !target.isAlive() || this.distanceToSqr(target) > 28.0D * 28.0D) {
             this.iceVolleyWarmup = 0;
             this.iceVolleyTargetId = null;
+            this.entityData.set(ICE_VOLLEY_CHARGING, false);
             return;
         }
 
@@ -113,6 +131,7 @@ public class FrostStrayEntity extends Stray {
         if (this.iceVolleyWarmup <= 0) {
             shootIceVolley(target, serverLevel);
             this.iceVolleyTargetId = null;
+            this.entityData.set(ICE_VOLLEY_CHARGING, false);
         }
     }
 

@@ -19,8 +19,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class WebCaveSpiderEntity extends CaveSpider {
+    private static final byte WEB_CAST_EVENT = 61;
+    private static final int WEB_CAST_ANIMATION_TICKS = 12;
     private int webShotCooldown = 50;
     private int webTrapCooldown = 95;
+    private int webCastAnimationTicks;
 
     public WebCaveSpiderEntity(EntityType<? extends CaveSpider> entityType, Level level) {
         super(entityType, level);
@@ -37,6 +40,9 @@ public class WebCaveSpiderEntity extends CaveSpider {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (this.webCastAnimationTicks > 0) {
+            this.webCastAnimationTicks--;
+        }
         if (this.level().isClientSide) {
             return;
         }
@@ -71,6 +77,7 @@ public class WebCaveSpiderEntity extends CaveSpider {
         if (target instanceof Player player) {
             player.setSprinting(false);
         }
+        triggerWebCastAnimation();
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.ITEM_SLIME,
                     target.getX(), target.getY(0.6D), target.getZ(),
@@ -81,6 +88,7 @@ public class WebCaveSpiderEntity extends CaveSpider {
     }
 
     private void createWebTrap(LivingEntity target) {
+        triggerWebCastAnimation();
         AreaEffectCloud cloud = new AreaEffectCloud(this.level(), target.getX(), target.getY(), target.getZ());
         cloud.setOwner(this);
         cloud.setRadius(2.45F);
@@ -99,6 +107,29 @@ public class WebCaveSpiderEntity extends CaveSpider {
                     30, 1.05D, 0.08D, 1.05D, 0.02D);
             serverLevel.playSound(null, target.blockPosition(), ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
         }
+    }
+
+    private void triggerWebCastAnimation() {
+        this.webCastAnimationTicks = WEB_CAST_ANIMATION_TICKS;
+        this.level().broadcastEntityEvent(this, WEB_CAST_EVENT);
+    }
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event == WEB_CAST_EVENT) {
+            this.webCastAnimationTicks = WEB_CAST_ANIMATION_TICKS;
+            return;
+        }
+        super.handleEntityEvent(event);
+    }
+
+    public float getWebCastProgress(float partialTicks) {
+        if (this.webCastAnimationTicks <= 0) {
+            return 0.0F;
+        }
+        return net.minecraft.util.Mth.clamp(
+                1.0F - (this.webCastAnimationTicks - partialTicks) / WEB_CAST_ANIMATION_TICKS,
+                0.0F, 1.0F);
     }
 
     @Override
