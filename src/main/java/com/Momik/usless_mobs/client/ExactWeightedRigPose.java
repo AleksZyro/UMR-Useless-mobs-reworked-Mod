@@ -196,9 +196,29 @@ final class ExactWeightedRigPose {
             rotateX(this.OCELOT_JAW, contact * 0.42F);
             rotateX(this.OCELOT_SPINE_MID, -contact * 0.18F);
         } else if (state == ATTACK_REAR_SCRATCH) {
+            float scratchPhase = Mth.clamp(progress, 0.0F, 1.0F) * Mth.TWO_PI;
+            float leftScratch = Math.max(0.0F, Mth.sin(scratchPhase)) * contact;
+            float rightScratch = Math.max(0.0F, -Mth.sin(scratchPhase)) * contact;
+
+            // Rise onto a broad, flexed hind-leg base while the two front paws
+            // strike on opposite halves of the attack. Every rotation is
+            // multiplied by contact so the pose closes cleanly at both ends.
+            rotateX(this.OCELOT_SPINE_MID, -contact * 0.24F);
             rotateX(this.OCELOT_CHEST, -contact * 0.68F);
-            rotateX(this.OCELOT_FRONT_UPPER_LEFT, -contact * 0.92F);
-            rotateX(this.OCELOT_FRONT_UPPER_RIGHT, -contact * 0.76F);
+
+            rotateX(this.OCELOT_HIND_THIGH_LEFT, contact * 0.46F);
+            rotateX(this.OCELOT_HIND_SHIN_LEFT, -contact * 0.62F);
+            rotateX(this.OCELOT_HIND_PAW_LEFT, contact * 0.24F);
+            rotateX(this.OCELOT_HIND_THIGH_RIGHT, contact * 0.46F);
+            rotateX(this.OCELOT_HIND_SHIN_RIGHT, -contact * 0.62F);
+            rotateX(this.OCELOT_HIND_PAW_RIGHT, contact * 0.24F);
+
+            rotateX(this.OCELOT_FRONT_UPPER_LEFT, -contact * 0.58F - leftScratch * 0.52F);
+            rotateX(this.OCELOT_FRONT_LOWER_LEFT, -contact * 0.18F + leftScratch * 0.72F);
+            rotateX(this.OCELOT_FRONT_PAW_LEFT, -leftScratch * 0.48F);
+            rotateX(this.OCELOT_FRONT_UPPER_RIGHT, -contact * 0.58F - rightScratch * 0.52F);
+            rotateX(this.OCELOT_FRONT_LOWER_RIGHT, -contact * 0.18F + rightScratch * 0.72F);
+            rotateX(this.OCELOT_FRONT_PAW_RIGHT, -rightScratch * 0.48F);
         }
     }
 

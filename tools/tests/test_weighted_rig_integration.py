@@ -109,3 +109,20 @@ def test_ocelot_exposes_synced_pounce_bite_and_rear_scratch_animation():
     assert "remaining == 9 || remaining == 4" in entity
     assert "ocelot.getActionState()" in rig
     assert "ocelot.getAttackProgress(partialTicks)" in rig
+
+
+def test_ocelot_rear_scratch_braces_both_hind_legs_and_alternates_complete_front_paws():
+    pose = _source("ExactWeightedRigPose.java")
+    scratch = pose[pose.index("else if (state == ATTACK_REAR_SCRATCH)") : pose.index("private void setOcelotEars")]
+
+    assert "scratchPhase" in scratch
+    assert "leftScratch" in scratch
+    assert "rightScratch" in scratch
+    for bone in (
+        "OCELOT_SPINE_MID",
+        "OCELOT_FRONT_UPPER_LEFT", "OCELOT_FRONT_LOWER_LEFT", "OCELOT_FRONT_PAW_LEFT",
+        "OCELOT_FRONT_UPPER_RIGHT", "OCELOT_FRONT_LOWER_RIGHT", "OCELOT_FRONT_PAW_RIGHT",
+        "OCELOT_HIND_THIGH_LEFT", "OCELOT_HIND_SHIN_LEFT", "OCELOT_HIND_PAW_LEFT",
+        "OCELOT_HIND_THIGH_RIGHT", "OCELOT_HIND_SHIN_RIGHT", "OCELOT_HIND_PAW_RIGHT",
+    ):
+        assert bone in scratch
