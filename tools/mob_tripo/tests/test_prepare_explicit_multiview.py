@@ -4,7 +4,11 @@ import unittest
 
 from PIL import Image, ImageDraw
 
-from tools.mob_tripo.prepare_explicit_multiview import prepare_explicit_views
+from tools.mob_tripo.prepare_explicit_multiview import (
+    normalize_individual_views,
+    normalize_studio_views,
+    prepare_explicit_views,
+)
 
 
 class PrepareExplicitMultiviewTests(unittest.TestCase):
@@ -54,6 +58,71 @@ class PrepareExplicitMultiviewTests(unittest.TestCase):
             # Every view receives exactly the same scale factor.
             self.assertAlmostEqual(visible_sizes["front"][1] / 200, visible_sizes["left"][1] / 180, delta=0.02)
             self.assertAlmostEqual(visible_sizes["left"][0] / 330, visible_sizes["right"][0] / 350, delta=0.02)
+
+    def test_normalizes_individual_views_with_one_canvas_scale_and_centre(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs = {}
+            for name, size, box in (
+                ("front", (200, 300), (60, 50, 140, 250)),
+                ("back", (300, 220), (100, 40, 200, 180)),
+            ):
+                image = Image.new("RGB", size, (240, 240, 240))
+                ImageDraw.Draw(image).rectangle(box, fill=(40, 90, 30))
+                path = root / f"{name}.png"
+                image.save(path)
+                inputs[name] = path
+
+            outputs = normalize_individual_views(
+                inputs,
+                root / "normalized",
+                canvas_size=512,
+                padding=32,
+            )
+
+            boxes = {}
+            for name, path in outputs.items():
+                with Image.open(path) as image:
+                    self.assertEqual(image.mode, "RGBA")
+                    self.assertEqual(image.size, (512, 512))
+                    boxes[name] = image.getchannel("A").getbbox()
+            for box in boxes.values():
+                self.assertLessEqual(abs((box[0] + box[2]) / 2.0 - 256.0), 1.0)
+                self.assertLessEqual(abs((box[1] + box[3]) / 2.0 - 256.0), 1.0)
+            front_height = boxes["front"][3] - boxes["front"][1]
+            back_height = boxes["back"][3] - boxes["back"][1]
+            self.assertAlmostEqual(front_height / back_height, 200 / 140, delta=0.03)
+
+    def test_normalizes_studio_views_without_background_mask_artifacts_and_can_mirror(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs = {}
+            for name, size, box in (
+                ("front", (160, 240), (55, 35, 105, 205)),
+                ("left", (320, 240), (20, 75, 300, 175)),
+                ("right", (320, 240), (0, 75, 180, 175)),
+            ):
+                image = Image.new("RGB", size, (238, 239, 241))
+                ImageDraw.Draw(image).rectangle(box, fill=(205, 125, 20))
+                path = root / f"{name}.png"
+                image.save(path)
+                inputs[name] = path
+
+            outputs = normalize_studio_views(
+                inputs,
+                root / "normalized_studio",
+                canvas_size=512,
+                padding=16,
+                mirror_from={"right": "left"},
+            )
+
+            with Image.open(outputs["front"]) as front, Image.open(outputs["left"]) as left, Image.open(
+                outputs["right"]
+            ) as right:
+                self.assertEqual(front.mode, "RGBA")
+                self.assertEqual(front.size, (512, 512))
+                self.assertEqual(front.getpixel((0, 0)), (238, 239, 241, 255))
+                self.assertEqual(left.tobytes(), right.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes())
 
 
 if __name__ == "__main__":

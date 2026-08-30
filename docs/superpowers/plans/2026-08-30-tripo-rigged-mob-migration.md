@@ -39,11 +39,11 @@
 - Create: `tools/mob_tripo/tests/test_tripo_migration_manifest.py`
 - Create: `Modelle/Exports/model_qa/tripo_migration_manifest.json`
 
-- [ ] Zuerst Tests schreiben: eindeutige Mob-ID, Modellklasse, Referenzbilder, Tripo-Task-ID, Exportpfad, SHA-256, Status und aktive Zielressourcen sind Pflichtfelder.
-- [ ] Test ausführen und erwarteten Fehlschlag bestätigen: `python -m pytest tools/mob_tripo/tests/test_tripo_migration_manifest.py -q`.
-- [ ] Parser/Validator implementieren; unbekannte Felder tolerieren, aber fehlende Pflichtfelder, doppelte IDs, fehlende Dateien und ungültige Statuswerte ablehnen.
-- [ ] Initiales Manifest mit Rooted Husk und Ozelot als `references_ready` sowie allen übrigen aktiven Mobs als `not_started` erzeugen.
-- [ ] Test erneut ausführen und grünes Ergebnis sichern.
+- [x] Zuerst Tests schreiben: eindeutige Mob-ID, Modellklasse, Referenzbilder, Tripo-Task-ID, Exportpfad, SHA-256, Status und aktive Zielressourcen sind Pflichtfelder.
+- [x] Test ausführen und erwarteten Fehlschlag bestätigen: `python -m pytest tools/mob_tripo/tests/test_tripo_migration_manifest.py -q`.
+- [x] Parser/Validator implementieren; unbekannte Felder tolerieren, aber fehlende Pflichtfelder, doppelte IDs, fehlende Dateien und ungültige Statuswerte ablehnen.
+- [x] Initiales Manifest mit Rooted Husk und Ozelot als `references_ready` sowie allen übrigen aktiven Mobs als `not_started` erzeugen.
+- [x] Test erneut ausführen und grünes Ergebnis sichern.
 
 ## Task 2: Rigged-GLB-Preflight statt heuristischer Blindzuordnung
 
@@ -78,11 +78,11 @@
 - Create: `Modelle/Exports/rooted_husk_v2/tripo_upload_manifest.json`
 - Create: `Modelle/Exports/ocelot_v2/tripo_upload_manifest.json`
 
-- [ ] Front/Rückseite/links/rechts mechanisch auf gleiche Leinwand, Massstab, Mittelpunkt, Hintergrund und Blickhöhe prüfen.
-- [ ] Rooted Husk: alte organische Gestaltung bewahren; T-Pose, sauberer Hals, getrennte Hände und Beinabschnitte, keine Axt im Ausgangsmesh.
-- [ ] Ozelot: alte orange-goldene Gestaltung bewahren; neutrale Pose, getrennte Beine und Ohren, gerader Schwanz, keine Sprungpose.
-- [ ] Upload-Manifeste mit genauen vier Eingaben, QA-Ansichten, Prompt, Segmentierungsstufe, Retopo-Budget und Exportoptionen erzeugen.
-- [ ] Alle zehn vorhandenen Referenzbilder als QA-Set behalten; nicht als zehn Multi-View-Eingaben missverstehen.
+- [x] Front/Rückseite/links/rechts mechanisch auf gleiche Leinwand, Massstab, Mittelpunkt, Hintergrund und Blickhöhe prüfen.
+- [x] Rooted Husk: alte organische Gestaltung bewahren; T-Pose, sauberer Hals, getrennte Hände und Beinabschnitte, keine Axt im Ausgangsmesh.
+- [x] Ozelot: alte orange-goldene Gestaltung bewahren; neutrale Pose, getrennte Beine und Ohren, gerader Schwanz, keine Sprungpose.
+- [x] Upload-Manifeste mit genauen vier Eingaben, QA-Ansichten, Prompt, Segmentierungsstufe, Retopo-Budget und Exportoptionen erzeugen.
+- [x] Alle zehn vorhandenen Referenzbilder als QA-Set behalten; nicht als zehn Multi-View-Eingaben missverstehen.
 
 ## Task 5: Tripo-Piloten erzeugen und exportieren
 

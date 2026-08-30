@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from typing import Mapping
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -47,18 +47,112 @@ def prepare_explicit_views(
             raise ValueError(f"view {name} contains no visible subject")
         subjects[name] = isolated.crop(alpha_box)
 
+    return _write_normalized_subjects(
+        subjects,
+        output_dir,
+        canvas_size=canvas_size,
+        padding=padding,
+    )
+
+
+def _write_normalized_subjects(
+    subjects: Mapping[str, Image.Image],
+    output_dir: Path,
+    *,
+    canvas_size: int,
+    padding: int,
+) -> dict[str, Path]:
+    if not subjects:
+        raise ValueError("at least one visible subject is required")
     usable = canvas_size - padding * 2
     scale = min(
         usable / max(subject.width for subject in subjects.values()),
         usable / max(subject.height for subject in subjects.values()),
     )
-
     output_dir.mkdir(parents=True, exist_ok=True)
     outputs: dict[str, Path] = {}
     for name, subject in subjects.items():
         size = (max(1, round(subject.width * scale)), max(1, round(subject.height * scale)))
         resized = subject.resize(size, Image.Resampling.LANCZOS)
         canvas = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+        canvas.alpha_composite(resized, ((canvas_size - resized.width) // 2, (canvas_size - resized.height) // 2))
+        target = output_dir / f"{name}.png"
+        canvas.save(target, format="PNG", optimize=True)
+        outputs[name] = target
+    return outputs
+
+
+def normalize_individual_views(
+    inputs: Mapping[str, Path],
+    output_dir: Path,
+    *,
+    canvas_size: int = 1024,
+    padding: int = 48,
+) -> dict[str, Path]:
+    """Remove each view background and place all subjects on one shared scale."""
+    if canvas_size <= padding * 2:
+        raise ValueError("canvas must be larger than twice the padding")
+    subjects: dict[str, Image.Image] = {}
+    for name, path in inputs.items():
+        with Image.open(path) as opened:
+            isolated = _remove_connected_background(opened.convert("RGBA"))
+        alpha_box = isolated.getchannel("A").getbbox()
+        if alpha_box is None:
+            raise ValueError(f"view {name} contains no visible subject")
+        subjects[name] = isolated.crop(alpha_box)
+    return _write_normalized_subjects(
+        subjects,
+        output_dir,
+        canvas_size=canvas_size,
+        padding=padding,
+    )
+
+
+def normalize_studio_views(
+    inputs: Mapping[str, Path],
+    output_dir: Path,
+    *,
+    canvas_size: int = 1024,
+    padding: int = 24,
+    mirror_from: Mapping[str, str] | None = None,
+) -> dict[str, Path]:
+    """Normalize complete studio renders without attempting destructive masking.
+
+    All source canvases use one scale factor. A damaged opposite-side render can
+    be replaced with a mirrored complete view, which is safer than uploading a
+    reference with cropped anatomy.
+    """
+    if not inputs:
+        raise ValueError("at least one studio view is required")
+    if canvas_size <= padding * 2:
+        raise ValueError("canvas must be larger than twice the padding")
+    mirror_from = dict(mirror_from or {})
+    unknown_sources = set(mirror_from.values()) - set(inputs)
+    if unknown_sources:
+        raise ValueError(f"unknown mirror sources: {sorted(unknown_sources)}")
+
+    images: dict[str, Image.Image] = {}
+    for name, path in inputs.items():
+        source_name = mirror_from.get(name, name)
+        with Image.open(inputs[source_name]) as opened:
+            image = opened.convert("RGBA")
+        if name in mirror_from:
+            image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        images[name] = image
+
+    usable = canvas_size - padding * 2
+    scale = min(
+        usable / max(image.width for image in images.values()),
+        usable / max(image.height for image in images.values()),
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    outputs: dict[str, Path] = {}
+    for name, image in images.items():
+        size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
+        resized = image.resize(size, Image.Resampling.LANCZOS)
+        corner_patch = image.crop((0, 0, max(1, min(16, image.width)), max(1, min(16, image.height))))
+        mean = tuple(round(value) for value in ImageStat.Stat(corner_patch.convert("RGB")).mean)
+        canvas = Image.new("RGBA", (canvas_size, canvas_size), (*mean, 255))
         canvas.alpha_composite(resized, ((canvas_size - resized.width) // 2, (canvas_size - resized.height) // 2))
         target = output_dir / f"{name}.png"
         canvas.save(target, format="PNG", optimize=True)

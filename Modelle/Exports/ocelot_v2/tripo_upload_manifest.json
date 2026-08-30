@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "mob_id": "ocelot",
+  "pose": "neutral_quadruped_bind_pose",
+  "input_views": [
+    {"view": "front", "path": "Modelle/Exports/ocelot_v2/tripo_upload/front.png", "sha256": "132d6363a24fd43c68d27a48ed3fba89592b605a7276706dad89a0fcddb4393b"},
+    {"view": "back", "path": "Modelle/Exports/ocelot_v2/tripo_upload/back.png", "sha256": "d7dd8014f3bac59e87c89ec13cf90360f72b75a1ec6e8cb58977a197c375d51e"},
+    {"view": "left", "path": "Modelle/Exports/ocelot_v2/tripo_upload/left.png", "sha256": "4d8f52eb7c7e29954771d9a3e4115ef81c2b3f67486b34a3ba749914b29095f6"},
+    {"view": "right", "path": "Modelle/Exports/ocelot_v2/tripo_upload/right.png", "sha256": "10d5b4075dd8718e9a6101b2015433f6fce822e765f87ec7ee61adda080bca3a"}
+  ],
+  "qa_views": [
+    {"view": "front", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_01_front.png", "sha256": "22b547d83039f8385226244ee51da9b7e4519ed21575509238f2c6b187d4c620"},
+    {"view": "front_left", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_02_front_left.png", "sha256": "411c92d71a6fff75344a3e734fde7b7328f1d9a0b53718ed59e42ca17bcfaf62"},
+    {"view": "left", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_03_left.png", "sha256": "0b77dd8368aceefe424ea1c56316afd4a049da71f2e323254b6c1c5fe337d038"},
+    {"view": "back_left", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_04_back_left.png", "sha256": "c2c8325726fc8a5a2e0b18407116ff03491b70bd28cdacd8d75b7deab88be38e"},
+    {"view": "back", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_05_back.png", "sha256": "06fb8c6cfa6435710966925ed59b475362b4ed4b782d5c74551e232581191d12"},
+    {"view": "back_right", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_06_back_right.png", "sha256": "d9aac0233a6b8b8ccc2d4f1403dd0d59b366ac42da48cc75a9f3586ef40d1a9a"},
+    {"view": "right", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_07_right.png", "sha256": "67ca90e693f520ff899d5fb880a90c3b8633ccd2d42f045539c30feabcdf8dd8"},
+    {"view": "front_right", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_08_front_right.png", "sha256": "a9c2aefafa7d6465db9a1e316473c040a3bb6586f51743d11e1feb373086ccd0"},
+    {"view": "top", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_09_top.png", "sha256": "fe6d5dbd83f5f68b06e952cbb63cf9bfa78be987a11dd643bb519202c31cb408"},
+    {"view": "bottom", "path": "Modelle/Exports/ocelot_v2/tripo_multiview/ocelot_10_bottom.png", "sha256": "f8d719f47b889e99916c971d792635577b51fada65bd789a92f0e28f3bfb7dfb"}
+  ],
+  "generation": {
+    "prompt": "Preserve the approved Living Ocelot design exactly: orange-gold coat, dark natural spots, cream muzzle and underside, green eyes and long striped tail in a readable Minecraft-style silhouette. Neutral symmetrical quadruped bind pose with straight spine, level head and flat paws. Four complete independent three-part legs, two independent ears, separate jaw and one straight tail. No jumping pose, fused paws, duplicate limbs, twisted head, stretched geometry or floating foreign parts.",
+    "segmentation": "balanced_anatomical_parts",
+    "part_completion": true,
+    "quad_retopology": true,
+    "target_quads": 24000,
+    "texture_after_final_geometry": true,
+    "geometry_change_after_rig_forbidden": true
+  },
+  "export": {
+    "primary_format": "glb",
+    "secondary_format": "fbx_animation_transfer_only",
+    "pivot": "bottom_center",
+    "forward_axis": "-Z",
+    "embedded_textures": true,
+    "include_skin": true,
+    "include_inverse_bind_matrices": true,
+    "include_animations": ["idle", "walk", "run", "hurt", "pounce_bite", "rear_claw", "death"],
+    "in_place_animations": true
+  }
+}

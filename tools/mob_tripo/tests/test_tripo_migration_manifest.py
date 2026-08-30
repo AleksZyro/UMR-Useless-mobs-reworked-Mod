@@ -7,6 +7,7 @@ import pytest
 from tools.mob_tripo.tripo_migration_manifest import (
     ManifestError,
     load_manifest,
+    load_upload_manifest,
     validate_manifest,
 )
 
@@ -103,3 +104,22 @@ def test_rejects_missing_reference_file(tmp_path: Path):
 
     with pytest.raises(ManifestError, match="does not exist"):
         validate_manifest({"schema_version": 1, "mobs": [entry]}, tmp_path)
+
+
+@pytest.mark.parametrize("mob_id", ["rooted_husk", "ocelot"])
+def test_production_upload_manifest_uses_four_inputs_and_ten_qa_views(mob_id: str):
+    path = Path("Modelle/Exports") / f"{mob_id}_v2" / "tripo_upload_manifest.json"
+
+    manifest = load_upload_manifest(path)
+
+    assert [entry["view"] for entry in manifest["input_views"]] == [
+        "front",
+        "back",
+        "left",
+        "right",
+    ]
+    assert len(manifest["qa_views"]) == 10
+    assert manifest["generation"]["target_quads"] <= 30_000
+    assert manifest["export"]["primary_format"] == "glb"
+    assert manifest["export"]["pivot"] == "bottom_center"
+    assert manifest["export"]["in_place_animations"] is True

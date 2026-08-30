@@ -115,3 +115,51 @@ def load_manifest(path: Path, project_root: Path = PROJECT_ROOT) -> dict:
         raise ManifestError("manifest root must be an object")
     validate_manifest(document, project_root)
     return document
+
+
+def load_upload_manifest(path: Path, project_root: Path = PROJECT_ROOT) -> dict:
+    """Validate one immutable four-view generator upload package."""
+
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(document, dict) or document.get("schema_version") != 1:
+        raise ManifestError("upload schema_version must be 1")
+    if not isinstance(document.get("mob_id"), str) or not document["mob_id"]:
+        raise ManifestError("upload mob_id must be a non-empty string")
+    root = Path(project_root)
+    inputs = document.get("input_views")
+    if not isinstance(inputs, list) or [entry.get("view") for entry in inputs if isinstance(entry, Mapping)] != [
+        "front",
+        "back",
+        "left",
+        "right",
+    ]:
+        raise ManifestError("upload input_views must be exactly front, back, left, right")
+    for index, entry in enumerate(inputs):
+        _validate_file(entry, root, f"input_views[{index}]")
+    qa_views = document.get("qa_views")
+    if not isinstance(qa_views, list) or len(qa_views) != 10:
+        raise ManifestError("upload qa_views must contain exactly ten images")
+    for index, entry in enumerate(qa_views):
+        if not isinstance(entry, Mapping) or not isinstance(entry.get("view"), str):
+            raise ManifestError(f"qa_views[{index}] must contain a view")
+        _validate_file(entry, root, f"qa_views[{index}]")
+    generation = document.get("generation")
+    if not isinstance(generation, Mapping):
+        raise ManifestError("upload generation must be an object")
+    if not isinstance(generation.get("prompt"), str) or not generation["prompt"]:
+        raise ManifestError("upload generation.prompt must be non-empty")
+    target_quads = generation.get("target_quads")
+    if not isinstance(target_quads, int) or not 1_000 <= target_quads <= 50_000:
+        raise ManifestError("upload target_quads must be between 1000 and 50000")
+    export = document.get("export")
+    if not isinstance(export, Mapping):
+        raise ManifestError("upload export must be an object")
+    if export.get("primary_format") != "glb":
+        raise ManifestError("upload primary export must be glb")
+    if export.get("pivot") != "bottom_center":
+        raise ManifestError("upload pivot must be bottom_center")
+    if export.get("forward_axis") not in {"+Z", "-Z", "+X", "-X"}:
+        raise ManifestError("upload forward_axis is invalid")
+    if export.get("in_place_animations") is not True:
+        raise ManifestError("upload animations must be in-place")
+    return document
