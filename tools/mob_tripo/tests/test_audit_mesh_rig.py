@@ -85,6 +85,7 @@ def test_weighted_armature_mesh_is_audited_by_vertex_weights():
             {
                 "name": "body", "uuid": "body-bone", "type": "armature_bone",
                 "children": ["arm-bone"],
+                "origin": [0, 0, 0],
                 "vertex_weights": {
                     prefix + "a": 0.5,
                     prefix + "b": 1.0,
@@ -94,6 +95,7 @@ def test_weighted_armature_mesh_is_audited_by_vertex_weights():
             {
                 "name": "right_arm", "uuid": "arm-bone", "type": "armature_bone",
                 "children": [],
+                "origin": [0.5, 0, 0],
                 "vertex_weights": {prefix + "a": 0.5},
             },
         ],
@@ -121,6 +123,7 @@ def test_weighted_armature_rejects_unnormalized_vertex_weights():
             {"name": "rig", "uuid": "armature-uuid", "type": "armature", "children": ["mesh-uuid", "body-bone"]},
             {
                 "name": "body", "uuid": "body-bone", "type": "armature_bone", "children": [],
+                "origin": [0, 0, 0],
                 "vertex_weights": {"mesh-u:a": 0.25, "mesh-u:b": 1.0, "mesh-u:c": 1.0},
             },
         ],
@@ -135,3 +138,35 @@ def test_weighted_armature_rejects_unnormalized_vertex_weights():
             assert "normalized armature weights" in str(exc)
         else:
             raise AssertionError("unnormalized weighted mesh was accepted")
+
+
+def test_weighted_armature_rejects_parent_accumulated_pivot_outside_mesh_bounds():
+    mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
+    document = {
+        "elements": [
+            mesh,
+            {
+                "name": "rig", "uuid": "armature-uuid", "type": "armature",
+                "children": ["mesh-uuid", "root-bone"],
+            },
+            {
+                "name": "root", "uuid": "root-bone", "type": "armature_bone",
+                "children": ["child-bone"], "origin": [0, 0, 0],
+                "vertex_weights": {"mesh-u:a": 1.0, "mesh-u:b": 1.0, "mesh-u:c": 1.0},
+            },
+            {
+                "name": "floating_child", "uuid": "child-bone", "type": "armature_bone",
+                "children": [], "origin": [20, 0, 0], "vertex_weights": {},
+            },
+        ],
+        "outliner": [],
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "floating-pivot.bbmodel"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        try:
+            MODULE.audit(path, set())
+        except ValueError as exc:
+            assert "pivot outside mesh bounds" in str(exc)
+        else:
+            raise AssertionError("floating armature pivot was accepted")

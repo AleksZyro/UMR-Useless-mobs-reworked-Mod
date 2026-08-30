@@ -87,6 +87,73 @@ def _validate_weighted_mesh(
             raise ValueError(f"coincident vertices at {position} have mismatched armature weights")
 
 
+def _validate_armature_pivots(
+    mesh: dict[str, Any],
+    bones: list[dict[str, Any]],
+) -> None:
+    by_id = {
+        bone["uuid"]: bone
+        for bone in bones
+        if isinstance(bone.get("uuid"), str)
+    }
+    if not by_id:
+        raise ValueError("weighted mesh has no armature bones")
+
+    local_origins: dict[str, tuple[float, float, float]] = {}
+    parents: dict[str, str] = {}
+    for bone_id, bone in by_id.items():
+        raw = bone.get("origin")
+        if not isinstance(raw, list) or len(raw) != 3 or not all(
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+            for value in raw
+        ):
+            raise ValueError(f"armature bone has invalid origin: {bone.get('name')}")
+        local_origins[bone_id] = tuple(float(value) for value in raw)
+        for child in bone.get("children", []):
+            if child not in by_id:
+                continue
+            if child in parents:
+                raise ValueError(f"armature bone has multiple parents: {by_id[child].get('name')}")
+            parents[child] = bone_id
+
+    absolute: dict[str, tuple[float, float, float]] = {}
+    visiting: set[str] = set()
+
+    def resolve(bone_id: str) -> tuple[float, float, float]:
+        if bone_id in absolute:
+            return absolute[bone_id]
+        if bone_id in visiting:
+            raise ValueError("armature bone hierarchy contains a cycle")
+        visiting.add(bone_id)
+        local = local_origins[bone_id]
+        parent_id = parents.get(bone_id)
+        if parent_id is None:
+            result = local
+        else:
+            parent = resolve(parent_id)
+            result = tuple(parent[axis] + local[axis] for axis in range(3))
+        visiting.remove(bone_id)
+        absolute[bone_id] = result
+        return result
+
+    mesh_positions = [tuple(float(value) for value in raw) for raw in mesh.get("vertices", {}).values()]
+    if not mesh_positions:
+        raise ValueError("weighted mesh has no vertices")
+    lower = tuple(min(position[axis] for position in mesh_positions) for axis in range(3))
+    upper = tuple(max(position[axis] for position in mesh_positions) for axis in range(3))
+    largest_span = max(upper[axis] - lower[axis] for axis in range(3))
+    margin = largest_span * 0.35 + 0.5
+    for bone_id, bone in by_id.items():
+        pivot = resolve(bone_id)
+        if any(
+            pivot[axis] < lower[axis] - margin or pivot[axis] > upper[axis] + margin
+            for axis in range(3)
+        ):
+            raise ValueError(f"armature bone pivot outside mesh bounds: {bone.get('name')}")
+
+
 def audit(path: Path, allowed: set[tuple[str, str]]) -> tuple[list[tuple[str, str, int]], int]:
     document = json.loads(path.read_text(encoding="utf-8-sig"))
     owners = _owners(document)
@@ -109,6 +176,7 @@ def audit(path: Path, allowed: set[tuple[str, str]]) -> tuple[list[tuple[str, st
             continue
         if element.get("uuid") in weighted_mesh_ids:
             _validate_weighted_mesh(element, bones)
+            _validate_armature_pivots(element, bones)
             face_count += len(element.get("faces", {}))
             continue
         owner = owners.get(element.get("uuid"))
