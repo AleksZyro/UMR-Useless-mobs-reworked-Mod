@@ -69,6 +69,21 @@ def test_renderers_share_one_weighted_rig_and_husk_item_uses_axe_anchor():
     assert "void reset()" in pose
 
 
+def test_rooted_husk_equips_an_axe_and_uses_swing_progress_for_the_attack_pose():
+    entity = (ENTITY_ROOT / "RootedHuskEntity.java").read_text(encoding="utf-8")
+    rig = _source("ExactWeightedRig.java")
+    pose = _source("ExactWeightedRigPose.java")
+
+    assert "populateDefaultEquipmentSlots(" in entity
+    assert "this.setLeftHanded(false);" in entity
+    assert "EquipmentSlot.MAINHAND" in entity
+    assert "Items.IRON_AXE" in entity
+    assert "husk.isAggressive()" not in rig
+    assert "attackProgress, husk.getMainArm()" in rig
+    assert "float attackProgress" in pose
+    assert "Mth.sin(Mth.clamp(attackProgress, 0.0F, 1.0F) * Mth.PI)" in pose
+
+
 def test_ocelot_exposes_synced_pounce_bite_and_rear_scratch_animation():
     entity = (ENTITY_ROOT / "LivingOcelotEntity.java").read_text(encoding="utf-8")
     rig = _source("ExactWeightedRig.java")

@@ -71,7 +71,7 @@ final class ExactWeightedRig {
                     throw new IllegalStateException("Rooted Husk rig used by " + entity.getType());
                 }
                 this.pose.updateRootedHusk(limbSwing, limbSwingAmount, ageInTicks,
-                        netHeadYaw, headPitch, husk.isAggressive(), husk.getMainArm());
+                        netHeadYaw, headPitch, attackProgress, husk.getMainArm());
             }
             case OCELOT -> {
                 if (!(entity instanceof LivingOcelotEntity ocelot)) {

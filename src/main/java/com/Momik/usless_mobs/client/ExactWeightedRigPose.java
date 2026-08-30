@@ -101,7 +101,7 @@ final class ExactWeightedRigPose {
     }
 
     void updateRootedHusk(float limbSwing, float amount, float ageInTicks,
-                          float headYaw, float headPitch, boolean attacking,
+                          float headYaw, float headPitch, float attackProgress,
                           HumanoidArm mainArm) {
         require(this.HUSK_HEAD, "rooted_husk");
         resetLocalTransforms();
@@ -112,10 +112,10 @@ final class ExactWeightedRigPose {
                 Mth.cos(phase + Mth.PI) * amount);
         setHuskArm(this.HUSK_UPPER_ARM_LEFT, this.HUSK_LOWER_ARM_LEFT, this.HUSK_HAND_LEFT,
                 Mth.cos(phase + Mth.PI) * amount,
-                attacking && mainArm == HumanoidArm.LEFT, ageInTicks);
+                mainArm == HumanoidArm.LEFT ? attackProgress : 0.0F);
         setHuskArm(this.HUSK_UPPER_ARM_RIGHT, this.HUSK_LOWER_ARM_RIGHT, this.HUSK_HAND_RIGHT,
                 Mth.cos(phase) * amount,
-                attacking && mainArm == HumanoidArm.RIGHT, ageInTicks);
+                mainArm == HumanoidArm.RIGHT ? attackProgress : 0.0F);
         rotateX(this.HUSK_CHEST, Mth.sin(ageInTicks * 0.075F) * 0.015F);
         rotateHead(this.HUSK_HEAD, headYaw, headPitch, 0.55F, 0.42F);
         buildWorldMatrices();
@@ -172,13 +172,13 @@ final class ExactWeightedRigPose {
     }
 
     private void setHuskArm(int upper, int lower, int hand, float step,
-                            boolean attacking, float ageInTicks) {
-        float attackPulse = attacking ? Mth.sin(ageInTicks * 0.36F) * 0.08F : 0.0F;
-        float upperAngle = attacking ? -1.25F + attackPulse : step * 0.82F;
-        float elbowAngle = attacking ? -0.65F : Math.max(0.0F, -step) * 0.25F;
+                            float attackProgress) {
+        float strike = Mth.sin(Mth.clamp(attackProgress, 0.0F, 1.0F) * Mth.PI);
+        float upperAngle = Mth.lerp(strike, step * 0.82F, -1.35F);
+        float elbowAngle = Mth.lerp(strike, Math.max(0.0F, -step) * 0.25F, -0.72F);
         rotateX(upper, upperAngle);
         rotateX(lower, elbowAngle);
-        rotateX(hand, attacking ? -0.18F : -elbowAngle * 0.35F);
+        rotateX(hand, Mth.lerp(strike, -elbowAngle * 0.35F, 0.22F));
     }
 
     private void setOcelotLeg(int upper, int lower, int paw,
