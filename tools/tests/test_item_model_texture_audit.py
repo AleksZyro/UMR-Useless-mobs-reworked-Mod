@@ -8,6 +8,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/usless_mobs"
 MODELS = ASSETS / "models/item"
+
+
+def test_runtime_discovered_mob_loot_items_have_inventory_models():
+    for item_id in ("web_gland", "pressurized_ink_sac"):
+        model = MODELS / f"{item_id}.json"
+        assert model.is_file(), f"missing inventory model for {item_id}"
+        data = json.loads(model.read_text(encoding="utf-8"))
+        assert data["parent"] == "minecraft:item/generated"
+        assert data["textures"]["layer0"]
 TEXTURES = ASSETS / "textures/item"
 
 ALLOWED_PRIMARY_ALIASES = {
