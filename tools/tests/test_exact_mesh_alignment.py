@@ -215,6 +215,8 @@ def test_frost_stray_visible_arms_follow_its_aggressive_bow_pose():
     assert "this.bowBlend = aimingBow ? 1.0F : 0.0F;" in pose
     assert "entity.getTicksUsingItem()" not in pose
     assert "frostStrayMainHand(" in pose
+    assert "FROST_STRAY_HAND_X = 0.18F" in pose
+    assert "side * FROST_STRAY_HAND_X, 0.78F" in pose
 
 
 def test_frost_stray_ice_volley_keeps_the_visible_mesh_and_bow_in_the_aiming_pose():

@@ -13,6 +13,8 @@ import net.minecraft.world.entity.monster.AbstractSkeleton;
 
 /** Reusable primitive scratch state shared by exact-mesh pose calculations. */
 final class ExactRigPose {
+    private static final float FROST_STRAY_HAND_X = 0.18F;
+
     private float walkCos;
     private float rootSin;
     private float breathSin;
@@ -377,7 +379,7 @@ final class ExactRigPose {
         poseStack.translate(side * 0.375F, 0.54F, 0.0F);
         poseStack.mulPose(Axis.XP.rotation(left ? this.leftElbowAngle : this.rightElbowAngle));
         poseStack.translate(-side * 0.375F, -0.54F, 0.0F);
-        poseStack.translate(side * 0.46F, 0.78F, 0.0F);
+        poseStack.translate(side * FROST_STRAY_HAND_X, 0.78F, 0.0F);
     }
 
     void helpingAllayMainHand(PoseStack poseStack, HumanoidArm arm) {
