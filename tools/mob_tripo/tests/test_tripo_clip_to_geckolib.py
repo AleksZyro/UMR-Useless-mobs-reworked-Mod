@@ -10,7 +10,9 @@ from tools.mob_tripo.tripo_clip_to_geckolib import (
     convert_glb_clip,
     load_attachment_contracts,
     quaternion_to_euler_xyz_degrees,
+    validate_attachment_hierarchies,
 )
+from tools.mob_tripo.weighted_runtime import RIG_SPECS
 from tools.mob_tripo.tests.test_rigged_glb import _write_glb
 
 
@@ -160,6 +162,52 @@ def test_attachment_loader_rejects_duplicates_and_invalid_vectors(tmp_path: Path
 
     with pytest.raises(ClipConversionError, match="translation|duplicate"):
         load_attachment_contracts(path)
+
+
+def test_pilot_attachment_contracts_match_the_authored_rig_hierarchies():
+    document = load_attachment_contracts(
+        Path("Modelle/Exports/model_qa/attachment_contracts.json")
+    )
+    hierarchies = {
+        "rooted_husk": {
+            bone.name: bone.parent for bone in RIG_SPECS["rooted_husk"].bones
+        },
+        "living_ocelot": {
+            bone.name: bone.parent for bone in RIG_SPECS["ocelot"].bones
+        },
+    }
+
+    validate_attachment_hierarchies(document, hierarchies)
+
+
+def test_attachment_hierarchy_rejects_missing_bones_and_wrong_parents():
+    document = {
+        "schema_version": 1,
+        "contracts": {
+            "mob": {
+                "attachments": [
+                    {
+                        "id": "weapon",
+                        "kind": "held_item",
+                        "bone": "axe_anchor",
+                        "parent": "wrong_hand",
+                        "translation": [0.0, 0.0, 0.0],
+                        "rotation": [0.0, 0.0, 0.0],
+                    }
+                ]
+            }
+        },
+    }
+    hierarchy = {
+        "mob": {"root": None, "hand_right": "root", "axe_anchor": "hand_right"}
+    }
+
+    with pytest.raises(ClipConversionError, match="parent mismatch"):
+        validate_attachment_hierarchies(document, hierarchy)
+
+    document["contracts"]["mob"]["attachments"][0]["bone"] = "missing_anchor"
+    with pytest.raises(ClipConversionError, match="missing bone"):
+        validate_attachment_hierarchies(document, hierarchy)
 
 
 def test_reads_validated_glb_clip_and_maps_it_to_geckolib(tmp_path: Path):

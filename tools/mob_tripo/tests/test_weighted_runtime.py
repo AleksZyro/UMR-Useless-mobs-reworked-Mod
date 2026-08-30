@@ -8,6 +8,7 @@ import sys
 import numpy as np
 import pytest
 
+from tools.mob_tripo.exact_mesh_to_bbmodel import validate_document
 from tools.mob_tripo.weighted_runtime import (
     RIG_SPECS,
     RigSpec,
@@ -32,7 +33,19 @@ def test_weighted_bbmodel_converter_is_directly_invokable_from_project_root():
     )
     assert result.returncode == 0, result.stderr
     assert "rooted_husk" in result.stdout
-from tools.mob_tripo.exact_mesh_to_bbmodel import validate_document
+
+
+def test_weighted_runtime_exporter_is_directly_invokable_from_project_root():
+    script = Path("tools/mob_tripo/weighted_runtime.py")
+    result = subprocess.run(
+        [sys.executable, str(script), "--help"],
+        cwd=Path(__file__).resolve().parents[3],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "rooted_husk" in result.stdout
 
 
 @pytest.fixture(scope="module")
@@ -143,6 +156,18 @@ def test_ocelot_limbs_ears_and_paws_do_not_cross_ownership(ocelot_rig):
         "hind_paw_right",
     ):
         _assert_single_owner(ocelot_rig, paw)
+
+
+def test_ocelot_jaw_ears_and_tail_are_effective_independent_bones(ocelot_rig):
+    assert np.count_nonzero(_influence(ocelot_rig, "jaw")) >= 100
+    _assert_single_owner(ocelot_rig, "jaw")
+    _assert_disjoint(ocelot_rig, "jaw", "head")
+    for bone_name in ("ear_left", "ear_right", "tail_base", "tail_mid", "tail_tip"):
+        assert np.any(_influence(ocelot_rig, bone_name)), bone_name
+
+
+def test_husk_axe_anchor_has_no_body_geometry(rooted_husk_rig):
+    assert not np.any(_influence(rooted_husk_rig, "axe_anchor"))
 
 
 def test_husk_limbs_hands_and_head_do_not_cross_ownership(rooted_husk_rig):

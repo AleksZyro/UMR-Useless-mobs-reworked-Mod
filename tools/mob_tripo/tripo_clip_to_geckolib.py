@@ -196,3 +196,43 @@ def load_attachment_contracts(path: Path) -> dict[str, Any]:
             _finite_vector(attachment.get("translation"), 3, f"{mob_id}.{attachment_id} translation")
             _finite_vector(attachment.get("rotation"), 3, f"{mob_id}.{attachment_id} rotation")
     return document
+
+
+def validate_attachment_hierarchies(
+    document: Mapping[str, Any],
+    hierarchies: Mapping[str, Mapping[str, str | None]],
+) -> None:
+    """Cross-check attachment bones and parents against authored rig hierarchies.
+
+    ``load_attachment_contracts`` validates the JSON shape. This second pass is
+    deliberately separate because not every contract is migrated to a weighted
+    rig yet. Callers provide the authoritative hierarchies that are available;
+    every supplied mob must have a matching contract.
+    """
+
+    contracts = document.get("contracts")
+    if not isinstance(contracts, Mapping):
+        raise ClipConversionError("attachment contracts must be an object")
+    for mob_id, hierarchy in hierarchies.items():
+        contract = contracts.get(mob_id)
+        if not isinstance(contract, Mapping):
+            raise ClipConversionError(f"missing attachment contract for rig: {mob_id}")
+        attachments = contract.get("attachments")
+        if not isinstance(attachments, list):
+            raise ClipConversionError(f"{mob_id} attachments must be a list")
+        for attachment in attachments:
+            if not isinstance(attachment, Mapping):
+                raise ClipConversionError(f"{mob_id} attachment must be an object")
+            attachment_id = attachment.get("id", "<unknown>")
+            bone = attachment.get("bone")
+            if bone not in hierarchy:
+                raise ClipConversionError(
+                    f"{mob_id}.{attachment_id} references missing bone: {bone}"
+                )
+            expected_parent = attachment.get("parent")
+            actual_parent = hierarchy[bone]
+            if actual_parent != expected_parent:
+                raise ClipConversionError(
+                    f"{mob_id}.{attachment_id} parent mismatch for {bone}: "
+                    f"contract={expected_parent!r}, rig={actual_parent!r}"
+                )

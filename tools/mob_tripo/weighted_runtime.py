@@ -11,10 +11,14 @@ import math
 import os
 from pathlib import Path
 import struct
+import sys
 import tempfile
 from typing import Mapping, Optional, Sequence, Tuple
 
 import numpy as np
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.corrupted_silverfish_v5.tripo_voxel import load_glb
 from tools.mob_tripo.exact_runtime import transform_positions
@@ -401,7 +405,18 @@ def _ocelot_raw_weights(units: np.ndarray, names: Tuple[str, ...]) -> np.ndarray
     y = units[:, 1]
     z = units[:, 2]
     ear = (y > 0.74) & (z < 0.31) & (np.abs(x) > 0.05)
-    jaw = (~ear) & (z < 0.18) & (y < 0.60) & (y > 0.35)
+    # The approved ocelot source starts its lower muzzle near normalized Z=.20;
+    # the former Z<.18 cut selected no vertices and left the jaw bone inert.
+    # Keep this central and below the eyes so the jaw can open without pulling
+    # cheeks, ears, front legs, or the neck along with it.
+    jaw = (
+        (~ear)
+        & (np.abs(x) < 0.25)
+        & (z > 0.19)
+        & (z < 0.35)
+        & (y > 0.34)
+        & (y < 0.52)
+    )
     leg = (~ear) & (~jaw) & (y < 0.46) & (np.abs(x) > 0.12)
     tail = (~ear) & (~jaw) & (~leg) & (z > 0.72) & (y > 0.25)
     body = ~(ear | jaw | leg | tail)
