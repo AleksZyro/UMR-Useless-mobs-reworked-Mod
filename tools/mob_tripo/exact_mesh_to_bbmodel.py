@@ -46,12 +46,87 @@ def _blockbench_position(position: tuple[float, float, float] | list[float]) -> 
     ]
 
 
+def _part_positions(part: Mapping[str, Any]) -> list[tuple[float, float, float]]:
+    return [tuple(map(float, position)) for face in part["faces"] for position, _uv in face]
+
+
+def _nearest_cross_section(part: Mapping[str, Any], target_y: float) -> tuple[float, float, float]:
+    positions = _part_positions(part)
+    sample_size = max(3, len(positions) // 20)
+    nearest = sorted(positions, key=lambda position: abs(position[1] - target_y))[:sample_size]
+    return (
+        sum(position[0] for position in nearest) / len(nearest),
+        target_y,
+        sum(position[2] for position in nearest) / len(nearest),
+    )
+
+
+def _limb_joints(part: Mapping[str, Any]) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    positions = _part_positions(part)
+    lower_y = min(position[1] for position in positions)
+    upper_y = max(position[1] for position in positions)
+    span = max(upper_y - lower_y, 1.0e-6)
+    return (
+        _nearest_cross_section(part, lower_y + span * 0.45),
+        _nearest_cross_section(part, lower_y + span * 0.78),
+    )
+
+
+def _frost_bow_anchor(parts: Mapping[str, Mapping[str, Any]]) -> tuple[float, float, float]:
+    arm = parts["right_arm"]
+    positions = _part_positions(arm)
+    lower_y = min(position[1] for position in positions)
+    upper_y = max(position[1] for position in positions)
+    return _nearest_cross_section(arm, lower_y + (upper_y - lower_y) * 0.92)
+
+
+def _chain_influences(
+    y: float,
+    y_bounds: tuple[float, float],
+    names: tuple[str, str, str],
+) -> dict[str, float]:
+    lower_y, upper_y = y_bounds
+    span = max(upper_y - lower_y, 1.0e-6)
+    first = lower_y + span * 0.45
+    second = lower_y + span * 0.78
+    blend = span * 0.055
+
+    def transition(before: str, after: str, center: float) -> dict[str, float]:
+        after_weight = (y - (center - blend)) / (2.0 * blend)
+        after_weight = min(max(after_weight, 0.0), 1.0)
+        return {before: 1.0 - after_weight, after: after_weight}
+
+    if y < first - blend:
+        return {names[0]: 1.0}
+    if y <= first + blend:
+        return transition(names[0], names[1], first)
+    if y < second - blend:
+        return {names[1]: 1.0}
+    if y <= second + blend:
+        return transition(names[1], names[2], second)
+    return {names[2]: 1.0}
+
+
+def _owner_influences(
+    name: str,
+    owner: str,
+    position: tuple[float, float, float],
+    frost_chains: Mapping[str, tuple[tuple[float, float], tuple[str, str, str]]],
+) -> dict[str, float]:
+    if name != "frost_stray":
+        return {owner: 1.0}
+    chain = frost_chains.get(owner)
+    if chain is None:
+        return {owner: 1.0}
+    return _chain_influences(position[1], chain[0], chain[1])
+
+
 def _combined_mesh_element(
     name: str,
     parts: Mapping[str, Mapping[str, Any]],
     texture_width: int,
     texture_height: int,
-) -> tuple[dict[str, Any], dict[str, set[str]]]:
+) -> tuple[dict[str, Any], dict[str, dict[str, float]]]:
     vertices: dict[str, list[float]] = {}
     vertex_lookup: dict[tuple[float, float, float, float, float], str] = {}
     position_owners: dict[tuple[float, float, float], set[str]] = {}
@@ -112,8 +187,30 @@ def _combined_mesh_element(
         "type": "mesh",
         "uuid": element_id,
     }
-    vertex_owners = {vertex_id: position_owners[position] for vertex_id, position in vertex_positions.items()}
-    return element, vertex_owners
+    vertex_influences: dict[str, dict[str, float]] = {}
+    frost_chain_names = {
+        "right_arm": ("upper_arm_right", "lower_arm_right", "hand_right"),
+        "left_arm": ("upper_arm_left", "lower_arm_left", "hand_left"),
+        "right_leg": ("thigh_right", "shin_right", "foot_right"),
+        "left_leg": ("thigh_left", "shin_left", "foot_left"),
+    }
+    frost_chains = {}
+    if name == "frost_stray":
+        for owner, chain_names in frost_chain_names.items():
+            positions = _part_positions(parts[owner])
+            frost_chains[owner] = (
+                (min(point[1] for point in positions), max(point[1] for point in positions)),
+                chain_names,
+            )
+    for vertex_id, position in vertex_positions.items():
+        owners = {owner for owner in position_owners[position] if owner in parts}
+        owner_share = 1.0 / len(owners)
+        influences: dict[str, float] = {}
+        for owner in owners:
+            for bone, weight in _owner_influences(name, owner, position, frost_chains).items():
+                influences[bone] = influences.get(bone, 0.0) + weight * owner_share
+        vertex_influences[vertex_id] = influences
+    return element, vertex_influences
 
 
 def _allay_item_anchor(parts: Mapping[str, Mapping[str, Any]]) -> tuple[float, float, float]:
@@ -133,8 +230,25 @@ def _bone_layout(name: str, parts: Mapping[str, Mapping[str, Any]]) -> list[tupl
     root = ("root", None, (0.0, 24.0, 0.0))
     if name == "frost_stray":
         order = [root, ("body", "root", tuple(parts["body"]["pivot"]))]
-        order.extend((part, "body", tuple(parts[part]["pivot"])) for part in ("head", "right_arm", "left_arm", "right_leg", "left_leg"))
-        order.append(("bow_anchor", "right_arm", tuple(parts["right_arm"]["pivot"])))
+        order.append(("head", "body", tuple(parts["head"]["pivot"])))
+        for side in ("right", "left"):
+            owner = f"{side}_arm"
+            elbow, wrist = _limb_joints(parts[owner])
+            order.extend([
+                (f"upper_arm_{side}", "body", tuple(parts[owner]["pivot"])),
+                (f"lower_arm_{side}", f"upper_arm_{side}", elbow),
+                (f"hand_{side}", f"lower_arm_{side}", wrist),
+            ])
+            if side == "right":
+                order.append(("bow_anchor", "hand_right", _frost_bow_anchor(parts)))
+        for side in ("right", "left"):
+            owner = f"{side}_leg"
+            knee, ankle = _limb_joints(parts[owner])
+            order.extend([
+                (f"thigh_{side}", "body", tuple(parts[owner]["pivot"])),
+                (f"shin_{side}", f"thigh_{side}", knee),
+                (f"foot_{side}", f"shin_{side}", ankle),
+            ])
     elif name == "web_cave_spider":
         order = [root, ("body", "root", tuple(parts["body"]["pivot"]))]
         order.extend((f"web_leg_{index}", "body", tuple(parts[f"web_leg_{index}"]["pivot"])) for index in range(8))
@@ -156,7 +270,7 @@ def _armature_elements(
     name: str,
     parts: Mapping[str, Mapping[str, Any]],
     mesh_id: str,
-    vertex_owners: Mapping[str, set[str]],
+    vertex_influences: Mapping[str, Mapping[str, float]],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     layout = _bone_layout(name, parts)
     bone_ids = {bone_name: _uuid("armature_bone", name, bone_name) for bone_name, _, _ in layout}
@@ -167,13 +281,11 @@ def _armature_elements(
 
     weight_key_prefix = mesh_id[:6] + ":"
     weights: dict[str, dict[str, float]] = {bone_name: {} for bone_name in bone_ids}
-    for vertex_id, owners in vertex_owners.items():
-        owners = {owner for owner in owners if owner in parts}
-        if not owners:
+    for vertex_id, influences in vertex_influences.items():
+        if not influences:
             continue
-        weight = round(1.0 / len(owners), 7)
-        for owner in owners:
-            weights[owner][weight_key_prefix + vertex_id] = weight
+        for bone_name, weight in influences.items():
+            weights[bone_name][weight_key_prefix + vertex_id] = round(weight, 7)
 
     bones = []
     for color, (bone_name, _parent, pivot) in enumerate(layout):
@@ -229,8 +341,8 @@ def _outliner_tree(armature: Mapping[str, Any], bones: list[Mapping[str, Any]], 
 
 def build_document(name: str, parts: Mapping[str, Mapping[str, Any]], texture_path: Path) -> dict[str, Any]:
     source, width, height = _texture_source(texture_path)
-    mesh, vertex_owners = _combined_mesh_element(name, parts, width, height)
-    armature, bones = _armature_elements(name, parts, mesh["uuid"], vertex_owners)
+    mesh, vertex_influences = _combined_mesh_element(name, parts, width, height)
+    armature, bones = _armature_elements(name, parts, mesh["uuid"], vertex_influences)
     document = {
         "meta": {"format_version": "5.0", "model_format": "free", "box_uv": False},
         "name": f"{name} Exact Rig QA",

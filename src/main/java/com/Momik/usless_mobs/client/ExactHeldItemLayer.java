@@ -44,7 +44,8 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
     ExactHeldItemLayer(RenderLayerParent<T, M> parent, ItemInHandRenderer itemRenderer,
                        CustomMob3DModel.Variant variant, ExactWeightedRig weightedRig) {
         super(parent);
-        if (variant != CustomMob3DModel.Variant.ROOTED_HUSK) {
+        if (variant != CustomMob3DModel.Variant.ROOTED_HUSK
+                && variant != CustomMob3DModel.Variant.FROST_STRAY) {
             throw new IllegalArgumentException("Missing weighted item anchor for " + variant);
         }
         this.itemRenderer = itemRenderer;
@@ -182,7 +183,6 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                 poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
             }
             switch (this.variant) {
-                case FROST_STRAY -> this.rigPose.frostStrayMainHand(poseStack, arm);
                 case CORAL_DROWNED -> this.rigPose.coralDrownedMainHand(poseStack, arm);
                 case WITCH_BOSS -> this.rigPose.coralDrownedMainHand(poseStack, arm);
                 case ROOTED_HUSK -> {
@@ -190,6 +190,13 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                         this.weightedRig.applyAnchor(poseStack, "axe_anchor");
                     } else {
                         this.rigPose.rootedHuskMainHand(poseStack, arm);
+                    }
+                }
+                case FROST_STRAY -> {
+                    if (this.weightedRig != null) {
+                        this.weightedRig.applyAnchor(poseStack, "bow_anchor");
+                    } else {
+                        this.rigPose.frostStrayMainHand(poseStack, arm);
                     }
                 }
                 case OCTOPUS -> this.rigPose.octopusMainHand(poseStack);

@@ -47,11 +47,24 @@ def test_exact_preview_preserves_faces_uvs_and_has_no_cubes():
     assert [0.0, 24.0, 0.0] in first_vertices
     assert [0.0, 23.0, 0.0] in first_vertices
     names = [bone["name"] for bone in bones]
-    assert names == ["root", "body", "head", "right_arm", "left_arm", "right_leg", "left_leg", "bow_anchor"]
+    assert names == [
+        "root", "body", "head",
+        "upper_arm_right", "lower_arm_right", "hand_right", "bow_anchor",
+        "upper_arm_left", "lower_arm_left", "hand_left",
+        "thigh_right", "shin_right", "foot_right",
+        "thigh_left", "shin_left", "foot_left",
+    ]
     assert document["outliner"][0]["uuid"] == armatures[0]["uuid"]
     assert document["outliner"][0]["children"][0] == meshes[0]["uuid"]
     assert meshes[0]["uuid"] in armatures[0]["children"]
-    assert all(bone["vertex_weights"] or bone["name"] in {"root", "bow_anchor"} for bone in bones)
+    by_name = {bone["name"]: bone for bone in bones}
+    assert by_name["body"]["vertex_weights"]
+    assert by_name["head"]["vertex_weights"]
+    assert by_name["upper_arm_right"]["vertex_weights"]
+    assert by_name["lower_arm_right"]["uuid"] in by_name["upper_arm_right"]["children"]
+    assert by_name["hand_right"]["uuid"] in by_name["lower_arm_right"]["children"]
+    assert by_name["bow_anchor"]["uuid"] in by_name["hand_right"]["children"]
+    assert by_name["bow_anchor"]["origin"] != by_name["upper_arm_right"]["origin"]
     assert document["animations"] == []
 
 
@@ -93,7 +106,7 @@ def test_coincident_seam_vertices_receive_identical_blended_weights():
     arm["faces"][0] = (
         ((0.0, 0.0, 0.0), (0.5, 0.5)),
         ((-1.0, 0.0, 0.0), (0.0, 0.5)),
-        ((0.0, -1.0, 0.0), (0.5, 0.0)),
+        ((0.0, 1.0, 0.0), (0.5, 0.0)),
     )
     parts = {
         "body": body, "head": translated(10), "right_arm": arm,
@@ -113,4 +126,35 @@ def test_coincident_seam_vertices_receive_identical_blended_weights():
         suffix = f":{vertex}"
         vector = {bone["name"]: weight for bone in bones for key, weight in bone["vertex_weights"].items() if key.endswith(suffix)}
         weight_vectors.append(vector)
-    assert weight_vectors == [{"body": 0.5, "right_arm": 0.5}] * 2
+    assert weight_vectors == [{"body": 0.5, "upper_arm_right": 0.5}] * 2
+
+
+def test_frost_stray_limb_weights_flow_across_independent_joint_chains():
+    def vertical_part(x):
+        return {
+            "pivot": (x, 2.0, 0.0),
+            "faces": [
+                (((x, 0.0, 0.0), (0.0, 0.0)), ((x + 1.0, 0.0, 0.0), (1.0, 0.0)), ((x, 1.0, 0.0), (0.0, 1.0))),
+                (((x, 5.0, 0.0), (0.0, 0.0)), ((x + 1.0, 5.0, 0.0), (1.0, 0.0)), ((x, 6.0, 0.0), (0.0, 1.0))),
+                (((x, 10.0, 0.0), (0.0, 0.0)), ((x + 1.0, 10.0, 0.0), (1.0, 0.0)), ((x, 11.0, 0.0), (0.0, 1.0))),
+            ],
+        }
+
+    parts = {
+        "body": _part(), "head": _part(),
+        "right_arm": vertical_part(10.0), "left_arm": vertical_part(-10.0),
+        "right_leg": vertical_part(20.0), "left_leg": vertical_part(-20.0),
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        texture = Path(temp) / "texture.png"
+        Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(texture)
+        document = build_document("frost_stray", parts, texture)
+
+    bones = _elements_by_type(document, "armature_bone")
+    by_name = {bone["name"]: bone for bone in bones}
+    assert by_name["upper_arm_right"]["vertex_weights"]
+    assert by_name["lower_arm_right"]["vertex_weights"]
+    assert by_name["hand_right"]["vertex_weights"]
+    assert by_name["thigh_left"]["vertex_weights"]
+    assert by_name["shin_left"]["vertex_weights"]
+    assert by_name["foot_left"]["vertex_weights"]

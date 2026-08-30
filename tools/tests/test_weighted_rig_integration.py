@@ -179,3 +179,32 @@ def test_helping_allay_uses_reviewed_weighted_mesh_with_independent_action_bones
     assert "this.weightedRig.update(" in layer
     assert "this.weightedRig.render(" in layer
     assert 'this.weightedRig.applyAnchor(poseStack, "item_anchor")' in item_layer
+
+
+def test_frost_stray_uses_segmented_weighted_limbs_and_shared_bow_anchor():
+    rig = _source("ExactWeightedRig.java")
+    pose = _source("ExactWeightedRigPose.java")
+    renderer = _source("FrostStrayRenderer.java")
+    item_layer = _source("ExactHeldItemLayer.java")
+    skin = ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/weighted/frost_stray.skinmesh"
+
+    assert skin.read_bytes().startswith(b"UMSKIN1\0")
+    for bone in (
+        '"root"', '"body"', '"head"',
+        '"upper_arm_right"', '"lower_arm_right"', '"hand_right"',
+        '"upper_arm_left"', '"lower_arm_left"', '"hand_left"',
+        '"thigh_right"', '"shin_right"', '"foot_right"',
+        '"thigh_left"', '"shin_left"', '"foot_left"', '"bow_anchor"',
+    ):
+        assert bone in rig
+    for field in (
+        "FROST_HEAD", "FROST_UPPER_ARM_RIGHT", "FROST_LOWER_ARM_RIGHT",
+        "FROST_HAND_RIGHT", "FROST_UPPER_ARM_LEFT", "FROST_LOWER_ARM_LEFT",
+        "FROST_HAND_LEFT", "FROST_THIGH_RIGHT", "FROST_SHIN_RIGHT",
+        "FROST_FOOT_RIGHT", "FROST_THIGH_LEFT", "FROST_SHIN_LEFT", "FROST_FOOT_LEFT",
+    ):
+        assert field in pose
+    assert "void updateFrostStray(" in pose
+    assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in renderer
+    assert renderer.count("weightedRig));") == 2
+    assert 'this.weightedRig.applyAnchor(poseStack, "bow_anchor")' in item_layer

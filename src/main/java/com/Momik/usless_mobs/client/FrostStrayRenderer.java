@@ -12,10 +12,13 @@ public class FrostStrayRenderer extends StrayRenderer {
         super(context);
         this.model = new FrostStrayModel<>(context.bakeLayer(ModelLayers.STRAY));
         this.layers.clear();
+        ExactWeightedRig weightedRig = ExactWeightedRig.load(
+                context.getResourceManager(), CustomMob3DModel.Variant.FROST_STRAY);
         this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer(),
-                CustomMob3DModel.Variant.FROST_STRAY));
+                CustomMob3DModel.Variant.FROST_STRAY, weightedRig));
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
-                CustomMob3DModel.Variant.FROST_STRAY, CustomMobModelLayers.FROST_STRAY_EXACT_TEXTURE));
+                CustomMob3DModel.Variant.FROST_STRAY,
+                CustomMobModelLayers.FROST_STRAY_EXACT_TEXTURE, weightedRig));
     }
 
     @Override

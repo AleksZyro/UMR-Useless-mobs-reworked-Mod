@@ -4,6 +4,7 @@ import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
+import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -18,7 +19,8 @@ final class ExactWeightedRig {
         ROOTED_HUSK,
         OCELOT,
         WEB_CAVE_SPIDER,
-        HELPING_ALLAY
+        HELPING_ALLAY,
+        FROST_STRAY
     }
 
     private static final List<String> ROOTED_HUSK_BONES = List.of(
@@ -42,6 +44,12 @@ final class ExactWeightedRig {
     private static final List<String> HELPING_ALLAY_BONES = List.of(
             "root", "body", "head", "right_arm", "item_anchor", "left_arm",
             "right_wing", "right_wing_tip", "left_wing", "left_wing_tip", "soul_core");
+    private static final List<String> FROST_STRAY_BONES = List.of(
+            "root", "body", "head",
+            "upper_arm_right", "lower_arm_right", "hand_right", "bow_anchor",
+            "upper_arm_left", "lower_arm_left", "hand_left",
+            "thigh_right", "shin_right", "foot_right",
+            "thigh_left", "shin_left", "foot_left");
 
     private final RigVariant variant;
     private final ExactWeightedMobMesh mesh;
@@ -59,6 +67,7 @@ final class ExactWeightedRig {
             case ROOTED_HUSK -> RigVariant.ROOTED_HUSK;
             case OCELOT -> RigVariant.OCELOT;
             case WEB_CAVE_SPIDER -> RigVariant.WEB_CAVE_SPIDER;
+            case FROST_STRAY -> RigVariant.FROST_STRAY;
             default -> throw new IllegalArgumentException(
                     "Variant has no approved weighted Tripo rig: " + variant);
         };
@@ -89,6 +98,10 @@ final class ExactWeightedRig {
             case HELPING_ALLAY -> {
                 mobName = "helping_allay";
                 bones = HELPING_ALLAY_BONES;
+            }
+            case FROST_STRAY -> {
+                mobName = "frost_stray";
+                bones = FROST_STRAY_BONES;
             }
             default -> throw new IllegalStateException(
                     "Missing weighted rig resource for " + variant);
@@ -133,6 +146,14 @@ final class ExactWeightedRig {
                     throw new IllegalStateException("Helping Allay rig used by " + entity.getType());
                 }
                 this.pose.updateHelpingAllay(ageInTicks, netHeadYaw, headPitch, allay.action());
+            }
+            case FROST_STRAY -> {
+                if (!(entity instanceof FrostStrayEntity stray)) {
+                    throw new IllegalStateException("Frost Stray rig used by " + entity.getType());
+                }
+                this.pose.updateFrostStray(limbSwing, limbSwingAmount,
+                        netHeadYaw, headPitch,
+                        stray.isAggressive() || stray.isIceVolleyCharging());
             }
         }
     }

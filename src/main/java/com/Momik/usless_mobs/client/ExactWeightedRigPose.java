@@ -72,6 +72,20 @@ final class ExactWeightedRigPose {
     private final int ALLAY_LEFT_WING_TIP;
     private final int ALLAY_SOUL_CORE;
 
+    private final int FROST_HEAD;
+    private final int FROST_UPPER_ARM_RIGHT;
+    private final int FROST_LOWER_ARM_RIGHT;
+    private final int FROST_HAND_RIGHT;
+    private final int FROST_UPPER_ARM_LEFT;
+    private final int FROST_LOWER_ARM_LEFT;
+    private final int FROST_HAND_LEFT;
+    private final int FROST_THIGH_RIGHT;
+    private final int FROST_SHIN_RIGHT;
+    private final int FROST_FOOT_RIGHT;
+    private final int FROST_THIGH_LEFT;
+    private final int FROST_SHIN_LEFT;
+    private final int FROST_FOOT_LEFT;
+
     ExactWeightedRigPose(ExactWeightedMobMesh mesh) {
         this.mesh = mesh;
         this.local = new Matrix4f[mesh.boneCount()];
@@ -133,6 +147,19 @@ final class ExactWeightedRigPose {
         this.ALLAY_LEFT_WING = mesh.boneIndex("left_wing");
         this.ALLAY_LEFT_WING_TIP = mesh.boneIndex("left_wing_tip");
         this.ALLAY_SOUL_CORE = mesh.boneIndex("soul_core");
+        this.FROST_HEAD = mesh.boneIndex("head");
+        this.FROST_UPPER_ARM_RIGHT = mesh.boneIndex("upper_arm_right");
+        this.FROST_LOWER_ARM_RIGHT = mesh.boneIndex("lower_arm_right");
+        this.FROST_HAND_RIGHT = mesh.boneIndex("hand_right");
+        this.FROST_UPPER_ARM_LEFT = mesh.boneIndex("upper_arm_left");
+        this.FROST_LOWER_ARM_LEFT = mesh.boneIndex("lower_arm_left");
+        this.FROST_HAND_LEFT = mesh.boneIndex("hand_left");
+        this.FROST_THIGH_RIGHT = mesh.boneIndex("thigh_right");
+        this.FROST_SHIN_RIGHT = mesh.boneIndex("shin_right");
+        this.FROST_FOOT_RIGHT = mesh.boneIndex("foot_right");
+        this.FROST_THIGH_LEFT = mesh.boneIndex("thigh_left");
+        this.FROST_SHIN_LEFT = mesh.boneIndex("shin_left");
+        this.FROST_FOOT_LEFT = mesh.boneIndex("foot_left");
         resetLocalTransforms();
         buildWorldMatrices();
     }
@@ -249,6 +276,39 @@ final class ExactWeightedRigPose {
         buildWorldMatrices();
     }
 
+    void updateFrostStray(float limbSwing, float amount,
+                          float headYaw, float headPitch, boolean aimingBow) {
+        require(this.FROST_HEAD, "frost_stray");
+        resetLocalTransforms();
+        float phase = limbSwing * 0.6662F;
+        float rightStep = Mth.cos(phase + Mth.PI) * amount;
+        float leftStep = Mth.cos(phase) * amount;
+        setHumanoidLeg(this.FROST_THIGH_RIGHT, this.FROST_SHIN_RIGHT,
+                this.FROST_FOOT_RIGHT, rightStep);
+        setHumanoidLeg(this.FROST_THIGH_LEFT, this.FROST_SHIN_LEFT,
+                this.FROST_FOOT_LEFT, leftStep);
+
+        float targetYaw = Mth.clamp(headYaw * Mth.DEG_TO_RAD, -0.70F, 0.70F);
+        float targetPitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -0.55F, 0.55F);
+        if (aimingBow) {
+            setFrostBowArm(this.FROST_UPPER_ARM_RIGHT, this.FROST_LOWER_ARM_RIGHT,
+                    this.FROST_HAND_RIGHT, -1.47F + targetPitch * 0.72F,
+                    targetYaw - 0.18F, -0.16F, 0.10F);
+            setFrostBowArm(this.FROST_UPPER_ARM_LEFT, this.FROST_LOWER_ARM_LEFT,
+                    this.FROST_HAND_LEFT, -1.30F + targetPitch * 0.72F,
+                    targetYaw + 0.52F, 0.48F, -0.16F);
+        } else {
+            setFrostBowArm(this.FROST_UPPER_ARM_RIGHT, this.FROST_LOWER_ARM_RIGHT,
+                    this.FROST_HAND_RIGHT, leftStep * 0.82F, 0.0F,
+                    Math.max(0.0F, -leftStep) * 0.20F, 0.0F);
+            setFrostBowArm(this.FROST_UPPER_ARM_LEFT, this.FROST_LOWER_ARM_LEFT,
+                    this.FROST_HAND_LEFT, rightStep * 0.82F, 0.0F,
+                    Math.max(0.0F, -rightStep) * 0.20F, 0.0F);
+        }
+        rotateHead(this.FROST_HEAD, headYaw, headPitch, 0.70F, 0.55F);
+        buildWorldMatrices();
+    }
+
     Matrix4f[] matrices() {
         return this.world;
     }
@@ -286,6 +346,15 @@ final class ExactWeightedRigPose {
         rotateX(upper, upperAngle);
         rotateX(lower, elbowAngle);
         rotateX(hand, Mth.lerp(strike, -elbowAngle * 0.35F, 0.22F));
+    }
+
+    private void setFrostBowArm(int upper, int lower, int hand,
+                                float shoulderPitch, float shoulderYaw,
+                                float elbowPitch, float wristPitch) {
+        rotateY(upper, shoulderYaw);
+        rotateX(upper, shoulderPitch);
+        rotateX(lower, elbowPitch);
+        rotateX(hand, wristPitch);
     }
 
     private void setOcelotLeg(int upper, int lower, int paw,
