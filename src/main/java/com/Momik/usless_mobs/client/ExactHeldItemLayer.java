@@ -124,6 +124,8 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             return;
         }
         boolean leftHand = arm == HumanoidArm.LEFT;
+        boolean weightedHuskGrip = this.variant == CustomMob3DModel.Variant.ROOTED_HUSK
+                && this.weightedRig != null;
         ItemDisplayContext displayContext = leftHand
                 ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
@@ -171,7 +173,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                 case OCTOPUS -> this.rigPose.octopusMainHand(poseStack);
                 default -> throw new IllegalStateException("Missing exact held-item transform for " + this.variant);
             }
-            if (modelYaw != 0F) {
+            if (modelYaw != 0F && this.weightedRig == null) {
                 // Keep the rotated hand endpoint, but restore Minecraft's local item-forward
                 // frame so the generic third-person offset does not move the weapon behind
                 // source meshes whose exported front axis needed a 180-degree correction.
@@ -181,6 +183,12 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.translate((leftHand ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
+        if (weightedHuskGrip) {
+            // The Tripo source faces the opposite model axis. Keep the weighted
+            // hand endpoint, then turn Minecraft's flat item plane towards the
+            // same visible front so axes do not appear as a one-pixel edge.
+            poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+        }
         this.itemRenderer.renderItem(entity, item, displayContext, leftHand,
                 poseStack, bufferSource, packedLight);
         poseStack.popPose();

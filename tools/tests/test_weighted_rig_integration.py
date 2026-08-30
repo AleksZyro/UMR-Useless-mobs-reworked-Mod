@@ -69,6 +69,16 @@ def test_renderers_share_one_weighted_rig_and_husk_item_uses_axe_anchor():
     assert "void reset()" in pose
 
 
+def test_weighted_husk_axe_keeps_the_same_forward_frame_as_the_visible_mesh():
+    item_layer = _source("ExactHeldItemLayer.java")
+
+    assert "if (modelYaw != 0F && this.weightedRig == null)" in item_layer
+    assert 'this.weightedRig.applyAnchor(poseStack, "axe_anchor")' in item_layer
+    assert "boolean weightedHuskGrip" in item_layer
+    assert "if (weightedHuskGrip)" in item_layer
+    assert "poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));" in item_layer
+
+
 def test_rooted_husk_equips_an_axe_and_uses_swing_progress_for_the_attack_pose():
     entity = (ENTITY_ROOT / "RootedHuskEntity.java").read_text(encoding="utf-8")
     rig = _source("ExactWeightedRig.java")

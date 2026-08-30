@@ -155,6 +155,7 @@ def test_rooted_husk_runtime_front_and_held_weapon_share_the_correct_forward_axi
     assert "case ROOTED_HUSK -> 180F;" in mesh_layer
     assert "case ROOTED_HUSK -> 180F;" in item_layer
     assert "poseStack.mulPose(Axis.YP.rotationDegrees(modelYaw));" in item_layer
+    assert "if (modelYaw != 0F && this.weightedRig == null)" in item_layer
     assert "poseStack.mulPose(Axis.YP.rotationDegrees(-modelYaw));" in item_layer
     assert 'this.weightedRig.applyAnchor(poseStack, "axe_anchor")' in item_layer
     assert "this.rigPose.rootedHuskMainHand(poseStack, arm)" in item_layer
