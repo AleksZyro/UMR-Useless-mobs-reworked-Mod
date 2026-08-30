@@ -476,3 +476,42 @@ def load_verified_skin(
         bone_indices=np.concatenate(joint_parts).astype(np.uint8),
         weights=np.concatenate(weight_parts).astype(np.float32),
     )
+
+
+def load_animation_clips(path: Path) -> dict[str, dict[str, Any]]:
+    """Extract linear/step animation channels from a candidate that passed preflight."""
+
+    inspect_rigged_glb(path)
+    document, binary, _ = _load_glb(Path(path))
+    nodes = document["nodes"]
+    clips: dict[str, dict[str, Any]] = {}
+    for animation_index, animation in enumerate(document.get("animations", [])):
+        name = animation.get("name") or f"animation_{animation_index}"
+        if name in clips:
+            raise PreflightError(f"duplicate animation clip name: {name}")
+        samplers = animation.get("samplers", [])
+        channels = []
+        for channel in animation.get("channels", []):
+            sampler = samplers[channel["sampler"]]
+            interpolation = sampler.get("interpolation", "LINEAR")
+            if interpolation not in {"LINEAR", "STEP"}:
+                raise PreflightError(
+                    f"animation {name!r} uses unsupported {interpolation} interpolation"
+                )
+            node_index = channel["target"]["node"]
+            bone_name = nodes[node_index].get("name")
+            if not isinstance(bone_name, str) or not bone_name:
+                raise PreflightError(f"animation {name!r} targets an unnamed bone")
+            times = [row[0] for row in _accessor(document, binary, sampler["input"])]
+            values = [list(row) for row in _accessor(document, binary, sampler["output"])]
+            channels.append(
+                {
+                    "bone": bone_name,
+                    "path": channel["target"]["path"],
+                    "interpolation": interpolation.lower(),
+                    "times": times,
+                    "values": values,
+                }
+            )
+        clips[name] = {"name": name, "channels": channels}
+    return clips

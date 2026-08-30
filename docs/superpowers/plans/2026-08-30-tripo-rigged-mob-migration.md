@@ -65,10 +65,10 @@
 - Create: `tools/mob_tripo/tests/test_tripo_clip_to_geckolib.py`
 - Create: `Modelle/Exports/model_qa/attachment_contracts.json`
 
-- [ ] Tests für Quaternion-/Euler-Konvertierung, Zeitskalierung, In-Place-Root, Looping, Bone-Namensmapping und fehlende Bones schreiben.
-- [ ] Konverter für Idle/Walk/Run/Hurt/Death und mob-spezifische Angriffe implementieren.
-- [ ] Attachment-Verträge für Bogen, Axt, Hände, Mund/Biss, Partikelursprung und Projektilursprung definieren.
-- [ ] Sicherstellen, dass Waffenanker sichtbare Geometrie nicht besitzen und Waffen der Hand folgen.
+- [x] Tests für Quaternion-/Euler-Konvertierung, Zeitskalierung, In-Place-Root, Looping, Bone-Namensmapping und fehlende Bones schreiben.
+- [x] Konverter für Idle/Walk/Run/Hurt/Death und mob-spezifische Angriffe implementieren.
+- [x] Attachment-Verträge für Bogen, Axt, Hände, Mund/Biss, Partikelursprung und Projektilursprung definieren.
+- [x] Sicherstellen, dass Waffenanker sichtbare Geometrie nicht besitzen und Waffen der Hand folgen.
 
 ## Task 4: Rooted-Husk- und Ozelot-Pilotpakete
 
