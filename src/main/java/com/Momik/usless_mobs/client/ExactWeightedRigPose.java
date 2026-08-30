@@ -86,6 +86,21 @@ final class ExactWeightedRigPose {
     private final int FROST_SHIN_LEFT;
     private final int FROST_FOOT_LEFT;
 
+    private final int CORAL_BODY;
+    private final int CORAL_HEAD;
+    private final int CORAL_UPPER_ARM_RIGHT;
+    private final int CORAL_LOWER_ARM_RIGHT;
+    private final int CORAL_HAND_RIGHT;
+    private final int CORAL_UPPER_ARM_LEFT;
+    private final int CORAL_LOWER_ARM_LEFT;
+    private final int CORAL_HAND_LEFT;
+    private final int CORAL_THIGH_RIGHT;
+    private final int CORAL_SHIN_RIGHT;
+    private final int CORAL_FOOT_RIGHT;
+    private final int CORAL_THIGH_LEFT;
+    private final int CORAL_SHIN_LEFT;
+    private final int CORAL_FOOT_LEFT;
+
     ExactWeightedRigPose(ExactWeightedMobMesh mesh) {
         this.mesh = mesh;
         this.local = new Matrix4f[mesh.boneCount()];
@@ -160,6 +175,20 @@ final class ExactWeightedRigPose {
         this.FROST_THIGH_LEFT = mesh.boneIndex("thigh_left");
         this.FROST_SHIN_LEFT = mesh.boneIndex("shin_left");
         this.FROST_FOOT_LEFT = mesh.boneIndex("foot_left");
+        this.CORAL_BODY = mesh.boneIndex("body");
+        this.CORAL_HEAD = mesh.boneIndex("head");
+        this.CORAL_UPPER_ARM_RIGHT = mesh.boneIndex("upper_arm_right");
+        this.CORAL_LOWER_ARM_RIGHT = mesh.boneIndex("lower_arm_right");
+        this.CORAL_HAND_RIGHT = mesh.boneIndex("hand_right");
+        this.CORAL_UPPER_ARM_LEFT = mesh.boneIndex("upper_arm_left");
+        this.CORAL_LOWER_ARM_LEFT = mesh.boneIndex("lower_arm_left");
+        this.CORAL_HAND_LEFT = mesh.boneIndex("hand_left");
+        this.CORAL_THIGH_RIGHT = mesh.boneIndex("thigh_right");
+        this.CORAL_SHIN_RIGHT = mesh.boneIndex("shin_right");
+        this.CORAL_FOOT_RIGHT = mesh.boneIndex("foot_right");
+        this.CORAL_THIGH_LEFT = mesh.boneIndex("thigh_left");
+        this.CORAL_SHIN_LEFT = mesh.boneIndex("shin_left");
+        this.CORAL_FOOT_LEFT = mesh.boneIndex("foot_left");
         resetLocalTransforms();
         buildWorldMatrices();
     }
@@ -306,6 +335,40 @@ final class ExactWeightedRigPose {
                     Math.max(0.0F, -rightStep) * 0.20F, 0.0F);
         }
         rotateHead(this.FROST_HEAD, headYaw, headPitch, 0.70F, 0.55F);
+        buildWorldMatrices();
+    }
+
+    void updateCoralDrowned(float limbSwing, float amount, float ageInTicks,
+                            float headYaw, float headPitch,
+                            boolean swimming, boolean aggressive) {
+        require(this.CORAL_HEAD, "coral_drowned");
+        resetLocalTransforms();
+        float phase = limbSwing * 0.6662F;
+        float rightStep = swimming ? Mth.sin(ageInTicks * 0.16F + Mth.PI) * 0.34F
+                : Mth.cos(phase + Mth.PI) * amount;
+        float leftStep = swimming ? Mth.sin(ageInTicks * 0.16F) * 0.34F
+                : Mth.cos(phase) * amount;
+        setHumanoidLeg(this.CORAL_THIGH_RIGHT, this.CORAL_SHIN_RIGHT,
+                this.CORAL_FOOT_RIGHT, rightStep);
+        setHumanoidLeg(this.CORAL_THIGH_LEFT, this.CORAL_SHIN_LEFT,
+                this.CORAL_FOOT_LEFT, leftStep);
+
+        float rightArm = aggressive ? -1.28F + Mth.sin(ageInTicks * 0.18F) * 0.08F
+                : swimming ? -1.05F + Mth.sin(ageInTicks * 0.12F) * 0.18F
+                : leftStep * 0.82F;
+        float leftArm = aggressive ? -1.28F + Mth.sin(ageInTicks * 0.18F + Mth.PI) * 0.08F
+                : swimming ? -1.05F + Mth.sin(ageInTicks * 0.12F + Mth.PI) * 0.18F
+                : rightStep * 0.82F;
+        setFrostBowArm(this.CORAL_UPPER_ARM_RIGHT, this.CORAL_LOWER_ARM_RIGHT,
+                this.CORAL_HAND_RIGHT, rightArm, 0.0F,
+                swimming ? 0.22F : aggressive ? -0.30F : 0.0F, 0.0F);
+        setFrostBowArm(this.CORAL_UPPER_ARM_LEFT, this.CORAL_LOWER_ARM_LEFT,
+                this.CORAL_HAND_LEFT, leftArm, 0.0F,
+                swimming ? 0.22F : aggressive ? -0.30F : 0.0F, 0.0F);
+        if (swimming) {
+            rotateX(this.CORAL_BODY, Mth.sin(ageInTicks * 0.08F) * 0.035F);
+        }
+        rotateHead(this.CORAL_HEAD, headYaw, headPitch, 0.55F, 0.42F);
         buildWorldMatrices();
     }
 

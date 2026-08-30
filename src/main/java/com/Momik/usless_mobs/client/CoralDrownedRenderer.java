@@ -12,10 +12,13 @@ public class CoralDrownedRenderer extends DrownedRenderer {
         super(context);
         this.model = new CoralDrownedModel<>(context.bakeLayer(ModelLayers.DROWNED));
         this.layers.clear();
+        ExactWeightedRig weightedRig = ExactWeightedRig.load(
+                context.getResourceManager(), CustomMob3DModel.Variant.CORAL_DROWNED);
         this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer(),
-                CustomMob3DModel.Variant.CORAL_DROWNED));
+                CustomMob3DModel.Variant.CORAL_DROWNED, weightedRig));
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
-                CustomMob3DModel.Variant.CORAL_DROWNED, CustomMobModelLayers.CORAL_DROWNED_EXACT_TEXTURE));
+                CustomMob3DModel.Variant.CORAL_DROWNED,
+                CustomMobModelLayers.CORAL_DROWNED_EXACT_TEXTURE, weightedRig));
     }
 
     @Override

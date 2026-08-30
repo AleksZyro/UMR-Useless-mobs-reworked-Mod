@@ -194,7 +194,8 @@ def test_frost_stray_uses_segmented_weighted_limbs_and_shared_bow_anchor():
         '"upper_arm_right"', '"lower_arm_right"', '"hand_right"',
         '"upper_arm_left"', '"lower_arm_left"', '"hand_left"',
         '"thigh_right"', '"shin_right"', '"foot_right"',
-        '"thigh_left"', '"shin_left"', '"foot_left"', '"bow_anchor"',
+        '"thigh_left"', '"shin_left"', '"foot_left"',
+        '"bow_anchor_right"', '"bow_anchor_left"',
     ):
         assert bone in rig
     for field in (
@@ -207,4 +208,28 @@ def test_frost_stray_uses_segmented_weighted_limbs_and_shared_bow_anchor():
     assert "void updateFrostStray(" in pose
     assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in renderer
     assert renderer.count("weightedRig));") == 2
-    assert 'this.weightedRig.applyAnchor(poseStack, "bow_anchor")' in item_layer
+    assert 'leftHand ? "bow_anchor_left" : "bow_anchor_right"' in item_layer
+
+
+def test_coral_drowned_uses_segmented_weighted_swim_rig_and_hand_anchor():
+    rig = _source("ExactWeightedRig.java")
+    pose = _source("ExactWeightedRigPose.java")
+    renderer = _source("CoralDrownedRenderer.java")
+    item_layer = _source("ExactHeldItemLayer.java")
+    skin = ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/weighted/coral_drowned.skinmesh"
+
+    assert skin.read_bytes().startswith(b"UMSKIN1\0")
+    assert 'case CORAL_DROWNED -> RigVariant.CORAL_DROWNED;' in rig
+    assert "void updateCoralDrowned(" in pose
+    for field in (
+        "CORAL_HEAD", "CORAL_UPPER_ARM_RIGHT", "CORAL_LOWER_ARM_RIGHT",
+        "CORAL_HAND_RIGHT", "CORAL_UPPER_ARM_LEFT", "CORAL_LOWER_ARM_LEFT",
+        "CORAL_HAND_LEFT", "CORAL_THIGH_RIGHT", "CORAL_SHIN_RIGHT",
+        "CORAL_FOOT_RIGHT", "CORAL_THIGH_LEFT", "CORAL_SHIN_LEFT", "CORAL_FOOT_LEFT",
+    ):
+        assert field in pose
+    assert "drowned.isInWater()" in rig
+    assert "drowned.isAggressive()" in rig
+    assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in renderer
+    assert renderer.count("weightedRig));") == 2
+    assert 'leftHand ? "item_anchor_left" : "item_anchor_right"' in item_layer

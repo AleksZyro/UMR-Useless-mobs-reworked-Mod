@@ -388,7 +388,9 @@ def test_coral_drowned_mesh_and_item_anchor_share_humanoid_arm_pose():
     assert "this.rigPose.updateFor(" in layer
     assert "renderHumanoidBone(" in layer
     assert "this.rigPose" in _call(_render_loop(layer), "renderHumanoidBone(")
-    assert "case CORAL_DROWNED -> this.rigPose.coralDrownedMainHand(" in item_layer
+    assert "case CORAL_DROWNED ->" in item_layer
+    assert 'leftHand ? "item_anchor_left" : "item_anchor_right"' in item_layer
+    assert "this.rigPose.coralDrownedMainHand(" in item_layer
     assert "case WITCH_BOSS, CORAL_DROWNED, ROOTED_HUSK -> updateHumanoid(" in pose
     assert "void coralDrownedMainHand(PoseStack poseStack, HumanoidArm arm)" in pose
 

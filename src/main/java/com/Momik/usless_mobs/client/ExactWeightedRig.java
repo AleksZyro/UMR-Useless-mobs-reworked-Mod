@@ -5,6 +5,7 @@ import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
+import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -20,7 +21,8 @@ final class ExactWeightedRig {
         OCELOT,
         WEB_CAVE_SPIDER,
         HELPING_ALLAY,
-        FROST_STRAY
+        FROST_STRAY,
+        CORAL_DROWNED
     }
 
     private static final List<String> ROOTED_HUSK_BONES = List.of(
@@ -46,8 +48,14 @@ final class ExactWeightedRig {
             "right_wing", "right_wing_tip", "left_wing", "left_wing_tip", "soul_core");
     private static final List<String> FROST_STRAY_BONES = List.of(
             "root", "body", "head",
-            "upper_arm_right", "lower_arm_right", "hand_right", "bow_anchor",
-            "upper_arm_left", "lower_arm_left", "hand_left",
+            "upper_arm_right", "lower_arm_right", "hand_right", "bow_anchor_right",
+            "upper_arm_left", "lower_arm_left", "hand_left", "bow_anchor_left",
+            "thigh_right", "shin_right", "foot_right",
+            "thigh_left", "shin_left", "foot_left");
+    private static final List<String> CORAL_DROWNED_BONES = List.of(
+            "root", "body", "head",
+            "upper_arm_right", "lower_arm_right", "hand_right", "item_anchor_right",
+            "upper_arm_left", "lower_arm_left", "hand_left", "item_anchor_left",
             "thigh_right", "shin_right", "foot_right",
             "thigh_left", "shin_left", "foot_left");
 
@@ -68,6 +76,7 @@ final class ExactWeightedRig {
             case OCELOT -> RigVariant.OCELOT;
             case WEB_CAVE_SPIDER -> RigVariant.WEB_CAVE_SPIDER;
             case FROST_STRAY -> RigVariant.FROST_STRAY;
+            case CORAL_DROWNED -> RigVariant.CORAL_DROWNED;
             default -> throw new IllegalArgumentException(
                     "Variant has no approved weighted Tripo rig: " + variant);
         };
@@ -102,6 +111,10 @@ final class ExactWeightedRig {
             case FROST_STRAY -> {
                 mobName = "frost_stray";
                 bones = FROST_STRAY_BONES;
+            }
+            case CORAL_DROWNED -> {
+                mobName = "coral_drowned";
+                bones = CORAL_DROWNED_BONES;
             }
             default -> throw new IllegalStateException(
                     "Missing weighted rig resource for " + variant);
@@ -154,6 +167,13 @@ final class ExactWeightedRig {
                 this.pose.updateFrostStray(limbSwing, limbSwingAmount,
                         netHeadYaw, headPitch,
                         stray.isAggressive() || stray.isIceVolleyCharging());
+            }
+            case CORAL_DROWNED -> {
+                if (!(entity instanceof CoralDrownedEntity drowned)) {
+                    throw new IllegalStateException("Coral Drowned rig used by " + entity.getType());
+                }
+                this.pose.updateCoralDrowned(limbSwing, limbSwingAmount, ageInTicks,
+                        netHeadYaw, headPitch, drowned.isInWater(), drowned.isAggressive());
             }
         }
     }

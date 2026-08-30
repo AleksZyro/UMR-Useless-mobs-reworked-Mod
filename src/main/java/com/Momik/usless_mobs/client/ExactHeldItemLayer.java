@@ -45,7 +45,8 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                        CustomMob3DModel.Variant variant, ExactWeightedRig weightedRig) {
         super(parent);
         if (variant != CustomMob3DModel.Variant.ROOTED_HUSK
-                && variant != CustomMob3DModel.Variant.FROST_STRAY) {
+                && variant != CustomMob3DModel.Variant.FROST_STRAY
+                && variant != CustomMob3DModel.Variant.CORAL_DROWNED) {
             throw new IllegalArgumentException("Missing weighted item anchor for " + variant);
         }
         this.itemRenderer = itemRenderer;
@@ -183,7 +184,14 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                 poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
             }
             switch (this.variant) {
-                case CORAL_DROWNED -> this.rigPose.coralDrownedMainHand(poseStack, arm);
+                case CORAL_DROWNED -> {
+                    if (this.weightedRig != null) {
+                        this.weightedRig.applyAnchor(poseStack,
+                                leftHand ? "item_anchor_left" : "item_anchor_right");
+                    } else {
+                        this.rigPose.coralDrownedMainHand(poseStack, arm);
+                    }
+                }
                 case WITCH_BOSS -> this.rigPose.coralDrownedMainHand(poseStack, arm);
                 case ROOTED_HUSK -> {
                     if (this.weightedRig != null) {
@@ -194,7 +202,8 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
                 }
                 case FROST_STRAY -> {
                     if (this.weightedRig != null) {
-                        this.weightedRig.applyAnchor(poseStack, "bow_anchor");
+                        this.weightedRig.applyAnchor(poseStack,
+                                leftHand ? "bow_anchor_left" : "bow_anchor_right");
                     } else {
                         this.rigPose.frostStrayMainHand(poseStack, arm);
                     }

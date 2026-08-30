@@ -49,8 +49,8 @@ def test_exact_preview_preserves_faces_uvs_and_has_no_cubes():
     names = [bone["name"] for bone in bones]
     assert names == [
         "root", "body", "head",
-        "upper_arm_right", "lower_arm_right", "hand_right", "bow_anchor",
-        "upper_arm_left", "lower_arm_left", "hand_left",
+        "upper_arm_right", "lower_arm_right", "hand_right", "bow_anchor_right",
+        "upper_arm_left", "lower_arm_left", "hand_left", "bow_anchor_left",
         "thigh_right", "shin_right", "foot_right",
         "thigh_left", "shin_left", "foot_left",
     ]
@@ -63,8 +63,9 @@ def test_exact_preview_preserves_faces_uvs_and_has_no_cubes():
     assert by_name["upper_arm_right"]["vertex_weights"]
     assert by_name["lower_arm_right"]["uuid"] in by_name["upper_arm_right"]["children"]
     assert by_name["hand_right"]["uuid"] in by_name["lower_arm_right"]["children"]
-    assert by_name["bow_anchor"]["uuid"] in by_name["hand_right"]["children"]
-    assert by_name["bow_anchor"]["origin"] != by_name["upper_arm_right"]["origin"]
+    assert by_name["bow_anchor_right"]["uuid"] in by_name["hand_right"]["children"]
+    assert by_name["bow_anchor_left"]["uuid"] in by_name["hand_left"]["children"]
+    assert by_name["bow_anchor_right"]["origin"] != by_name["upper_arm_right"]["origin"]
     assert document["animations"] == []
 
 
@@ -158,3 +159,27 @@ def test_frost_stray_limb_weights_flow_across_independent_joint_chains():
     assert by_name["thigh_left"]["vertex_weights"]
     assert by_name["shin_left"]["vertex_weights"]
     assert by_name["foot_left"]["vertex_weights"]
+
+
+def test_coral_drowned_uses_segmented_humanoid_chains_and_hand_anchor():
+    parts = {
+        "body": _part(), "head": _part(), "right_arm": _part(),
+        "left_arm": _part(), "right_leg": _part(), "left_leg": _part(),
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        texture = Path(temp) / "texture.png"
+        Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(texture)
+        document = build_document("coral_drowned", parts, texture)
+
+    bones = _elements_by_type(document, "armature_bone")
+    by_name = {bone["name"]: bone for bone in bones}
+    for name in (
+        "upper_arm_right", "lower_arm_right", "hand_right",
+        "upper_arm_left", "lower_arm_left", "hand_left",
+        "thigh_right", "shin_right", "foot_right",
+        "thigh_left", "shin_left", "foot_left",
+    ):
+        assert name in by_name
+    assert by_name["item_anchor_right"]["uuid"] in by_name["hand_right"]["children"]
+    assert by_name["item_anchor_left"]["uuid"] in by_name["hand_left"]["children"]
+    assert by_name["item_anchor_right"]["origin"] != by_name["upper_arm_right"]["origin"]

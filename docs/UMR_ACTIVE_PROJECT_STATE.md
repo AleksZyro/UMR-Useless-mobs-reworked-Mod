@@ -286,9 +286,17 @@ Nicht Teil dieser Liste: Slimes, Corrupted Silverfish, Endermite, Rüstungen und
 
 ## Frost-Stray-Weighted-Rig vom 30. August 2026
 
-- Der Frost Stray verwendet nun ein echtes gewichtetes Laufzeit-Rig mit **16 Bones**, **68’288 gewichteten Vertices** und unverändert **98’103 Dreiecken**. Kopf, beide dreiteiligen Arme sowie beide dreiteiligen Beine sind unabhängig animierbar; die Originaloberfläche, UVs und Exact-Textur bleiben erhalten.
+- Der Frost Stray verwendet nun ein echtes gewichtetes Laufzeit-Rig mit **17 Bones**, **68’288 gewichteten Vertices** und unverändert **98’103 Dreiecken**. Kopf, beide dreiteiligen Arme sowie beide dreiteiligen Beine sind unabhängig animierbar; die Originaloberfläche, UVs und Exact-Textur bleiben erhalten.
 - Ellbogen, Handgelenke, Knie und Knöchel werden aus den tatsächlichen Querschnitten der aktiven Meshregionen abgeleitet. Weiche Gewichtsübergänge an diesen Gelenken verhindern die früheren gespaltenen Füsse und aufreissenden Gliedmassen.
-- Der frühere `bow_anchor` lag am rechten Schulterpivot. Er ist jetzt Kind des rechten Hand-Bones und liegt am distalen Handbereich bei ungefähr **(7,646 / 12,950 / 0,219 Modellpixeln)**. Mesh- und Held-Item-Layer teilen dieselbe Rig-/Pose-Instanz; der Bogen folgt dadurch Schulter, Ellbogen, Handgelenk und Zielpose gemeinsam.
+- Der frühere `bow_anchor` lag am rechten Schulterpivot. Getrennte `bow_anchor_right`- und `bow_anchor_left`-Bones sind jetzt Kinder der jeweiligen Hand und liegen im distalen Handbereich. Mesh- und Held-Item-Layer teilen dieselbe Rig-/Pose-Instanz; der Bogen folgt dadurch auch bei seltenen linkshändigen Strays der korrekten Schulter-, Ellbogen-, Handgelenk- und Zielpose.
 - Laufbewegung steuert Oberschenkel, Unterschenkel und Füsse getrennt. Die aggressive Bogenpose beziehungsweise Eis-Salven-Ladepose steuert beide vollständigen Armketten, Handgelenke und den freien Kopf anhand der tatsächlichen Zielrichtung.
 - Das neu erzeugte Blockbench-QA-Projekt wurde mit vollständiger Textur in Blockbench geöffnet. Der mechanische Audit meldet `RIG_AUDIT_PASS`, kohäsive Bones, **0 unzulässige Nähte** und normalisierte Gewichte.
-- Die vollständige Python-Suite besteht mit **676 bestandenen und 4 bewusst übersprungenen Tests**. `verify_umr_project_truth.py` bleibt grün, `compileJava` und der vollständige `clean build` enden mit `BUILD SUCCESSFUL`. Der Release-Audit verlangt nun **14 Exact-Mobs, 5 Weighted-Mobs und 45 verpflichtende Einträge**.
+- Die vollständige Python-Suite besteht mit **676 bestandenen und 4 bewusst übersprungenen Tests**. `verify_umr_project_truth.py` bleibt grün, `compileJava` und der vollständige `clean build` enden mit `BUILD SUCCESSFUL`. Der Release-Audit verlangte an diesem Zwischenstand **14 Exact-Mobs, 5 Weighted-Mobs und 45 verpflichtende Einträge**.
+
+## Coral-Drowned-Weighted-Rig vom 30. August 2026
+
+- Der Coral Drowned verwendet nun ein echtes gewichtetes Laufzeit-Rig mit **17 Bones**, **64’073 gewichteten Vertices** und unverändert **102’563 Dreiecken**. Der Kopf ist vom Körper getrennt steuerbar; beide Arme und Beine besitzen eigene Ober-/Untersegmente sowie Hände beziehungsweise Füsse.
+- Lauf- und Schwimmbewegung steuern die vollständigen Gliedmassenketten. Im Wasser erhalten Körper, Arme, Ellbogen, Beine und Füsse eine gemeinsame kontinuierliche Schwimmphase; aggressive Nahkampfhaltung und freie Zielbewegung des Kopfes bleiben separat.
+- `item_anchor_right` und `item_anchor_left` liegen an den distalen Handbereichen und folgen der tatsächlichen Haupthand. Dadurch sitzt ein Trident oder anderer Vanilla-Drowned-Gegenstand nicht mehr an einer festen Körperposition.
+- Das vollständige Blockbench-QA-Projekt wurde geöffnet. Der mechanische Rig-Audit bestätigt **102’563 Flächen**, kohäsive Bones, **0 unzulässige Nähte** sowie normalisierte Gewichte. Die fokussierte Modell-, Runtime-, Renderer- und Release-Suite besteht mit **329/329 Tests**; Java kompiliert erfolgreich.
+- Der Release-Vertrag verlangt mit Coral Drowned nun **14 Exact-Mobs, 6 Weighted-Mobs und 46 verpflichtende Einträge**.

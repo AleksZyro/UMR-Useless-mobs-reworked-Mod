@@ -72,8 +72,10 @@ def _limb_joints(part: Mapping[str, Any]) -> tuple[tuple[float, float, float], t
     )
 
 
-def _frost_bow_anchor(parts: Mapping[str, Mapping[str, Any]]) -> tuple[float, float, float]:
-    arm = parts["right_arm"]
+def _humanoid_hand_anchor(
+    parts: Mapping[str, Mapping[str, Any]], side: str,
+) -> tuple[float, float, float]:
+    arm = parts[f"{side}_arm"]
     positions = _part_positions(arm)
     lower_y = min(position[1] for position in positions)
     upper_y = max(position[1] for position in positions)
@@ -113,7 +115,7 @@ def _owner_influences(
     position: tuple[float, float, float],
     frost_chains: Mapping[str, tuple[tuple[float, float], tuple[str, str, str]]],
 ) -> dict[str, float]:
-    if name != "frost_stray":
+    if name not in {"frost_stray", "coral_drowned"}:
         return {owner: 1.0}
     chain = frost_chains.get(owner)
     if chain is None:
@@ -195,7 +197,7 @@ def _combined_mesh_element(
         "left_leg": ("thigh_left", "shin_left", "foot_left"),
     }
     frost_chains = {}
-    if name == "frost_stray":
+    if name in {"frost_stray", "coral_drowned"}:
         for owner, chain_names in frost_chain_names.items():
             positions = _part_positions(parts[owner])
             frost_chains[owner] = (
@@ -228,7 +230,7 @@ def _allay_item_anchor(parts: Mapping[str, Mapping[str, Any]]) -> tuple[float, f
 
 def _bone_layout(name: str, parts: Mapping[str, Mapping[str, Any]]) -> list[tuple[str, str | None, tuple[float, float, float]]]:
     root = ("root", None, (0.0, 24.0, 0.0))
-    if name == "frost_stray":
+    if name in {"frost_stray", "coral_drowned"}:
         order = [root, ("body", "root", tuple(parts["body"]["pivot"]))]
         order.append(("head", "body", tuple(parts["head"]["pivot"])))
         for side in ("right", "left"):
@@ -239,8 +241,9 @@ def _bone_layout(name: str, parts: Mapping[str, Mapping[str, Any]]) -> list[tupl
                 (f"lower_arm_{side}", f"upper_arm_{side}", elbow),
                 (f"hand_{side}", f"lower_arm_{side}", wrist),
             ])
-            if side == "right":
-                order.append(("bow_anchor", "hand_right", _frost_bow_anchor(parts)))
+            anchor_prefix = "bow_anchor" if name == "frost_stray" else "item_anchor"
+            order.append((f"{anchor_prefix}_{side}", f"hand_{side}",
+                          _humanoid_hand_anchor(parts, side)))
         for side in ("right", "left"):
             owner = f"{side}_leg"
             knee, ankle = _limb_joints(parts[owner])
