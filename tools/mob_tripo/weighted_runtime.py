@@ -18,6 +18,7 @@ import numpy as np
 
 from tools.corrupted_silverfish_v5.tripo_voxel import load_glb
 from tools.mob_tripo.exact_runtime import transform_positions
+from tools.mob_tripo.rigged_glb import VerifiedSkin, load_verified_skin
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +45,8 @@ class RigSpec:
     fit_axis: int
     fit_span: float
     bones: Tuple[BoneSpec, ...]
+    rigged_source: Optional[Path] = None
+    allow_heuristic_fallback: bool = False
 
     def __post_init__(self) -> None:
         known = set()
@@ -71,6 +74,7 @@ class WeightedRig:
     bone_indices: np.ndarray
     weights: np.ndarray
     source_triangles: int
+    weight_source: str = "heuristic_legacy"
 
 
 @dataclass(frozen=True)
@@ -283,6 +287,7 @@ def build_report(rig: WeightedRig) -> dict:
     return {
         "mob": rig.name,
         "format": "UMSKIN1",
+        "weight_source": rig.weight_source,
         "bones": list(rig.bone_names),
         "vertices": len(rig.positions),
         "source_triangles": rig.source_triangles,
@@ -449,12 +454,75 @@ def _ocelot_raw_weights(units: np.ndarray, names: Tuple[str, ...]) -> np.ndarray
     return raw
 
 
-@lru_cache(maxsize=2)
+def _transform_bind_positions(
+    source_positions: np.ndarray,
+    bind_positions: np.ndarray,
+    spec: RigSpec,
+) -> np.ndarray:
+    source = np.asarray(source_positions, dtype=np.float64)
+    bind = np.asarray(bind_positions, dtype=np.float64)
+    source_lower = source.min(axis=0)
+    source_upper = source.max(axis=0)
+    source_span = float((source_upper - source_lower)[spec.fit_axis])
+    if source_span <= 0.0:
+        raise ValueError("Verified skin source has zero size on its fit axis")
+    scale = spec.fit_span / source_span
+    result = bind * scale
+    result[:, 0] -= (source_lower[0] + source_upper[0]) * scale / 2.0
+    result[:, 2] -= (source_lower[2] + source_upper[2]) * scale / 2.0
+    result[:, 1] -= source_lower[1] * scale
+    result[:, 1] = 24.0 - result[:, 1]
+    if not np.isfinite(result).all():
+        raise ValueError("Verified skin produced non-finite runtime pivots")
+    return result.astype(np.float32)
+
+
+def _build_from_verified_skin(name: str, spec: RigSpec, skin: VerifiedSkin) -> WeightedRig:
+    expected_names = tuple(bone.name for bone in spec.bones)
+    if skin.bone_names != expected_names:
+        raise ValueError(
+            f"Verified skin bones for {name} do not match the approved contract"
+        )
+    expected_parents = _parent_indices(spec)
+    if skin.parents != expected_parents:
+        raise ValueError(
+            f"Verified skin hierarchy for {name} does not match the approved contract"
+        )
+    source_positions = np.asarray(skin.positions, dtype=np.float64)
+    positions = transform_positions(
+        source_positions,
+        longest_span=None,
+        fit_axis=spec.fit_axis,
+        fit_span=spec.fit_span,
+    ).astype(np.float32)
+    return WeightedRig(
+        name=name,
+        bone_names=skin.bone_names,
+        parents=skin.parents,
+        pivots=_transform_bind_positions(source_positions, skin.bind_positions, spec),
+        positions=positions,
+        uvs=np.asarray(skin.uvs, dtype=np.float32),
+        triangles=np.asarray(skin.triangles, dtype=np.int32),
+        bone_indices=np.asarray(skin.bone_indices, dtype=np.uint8),
+        weights=np.asarray(skin.weights, dtype=np.float32),
+        source_triangles=len(skin.triangles),
+        weight_source="verified_glb_skin",
+    )
+
+
+@lru_cache(maxsize=32)
 def build_weighted_rig(name: str) -> WeightedRig:
     try:
         spec = RIG_SPECS[name]
     except KeyError as exc:
         raise ValueError(f"Unknown weighted Tripo mob: {name}") from exc
+    if spec.rigged_source is not None:
+        skin = load_verified_skin(PROJECT_ROOT / spec.rigged_source)
+        return _build_from_verified_skin(name, spec, skin)
+    if not spec.allow_heuristic_fallback:
+        raise ValueError(
+            f"Verified skin is missing and heuristic fallback is not approved for {name}"
+        )
     mesh = load_glb(PROJECT_ROOT / spec.source)
     source_positions = np.asarray(mesh.positions, dtype=np.float64)
     lower = source_positions.min(axis=0)
@@ -496,6 +564,7 @@ def build_weighted_rig(name: str) -> WeightedRig:
         bone_indices=bone_indices,
         weights=weights,
         source_triangles=len(triangles),
+        weight_source="heuristic_legacy",
     )
 
 
@@ -570,6 +639,7 @@ RIG_SPECS: Mapping[str, RigSpec] = {
         fit_axis=1,
         fit_span=31.2,
         bones=ROOTED_HUSK_BONES,
+        allow_heuristic_fallback=True,
     ),
     "ocelot": RigSpec(
         source=Path(
@@ -579,6 +649,7 @@ RIG_SPECS: Mapping[str, RigSpec] = {
         fit_axis=2,
         fit_span=23.2,
         bones=OCELOT_BONES,
+        allow_heuristic_fallback=True,
     ),
 }
 

@@ -52,11 +52,11 @@
 - Create: `tools/mob_tripo/tests/test_rigged_glb.py`
 - Modify: `tools/mob_tripo/weighted_runtime.py`
 
-- [ ] Tests für GLB-Skins, Joint-Hierarchie, inverse Bind-Matrizen, normalisierte Top-4-Gewichte, Animationsclips, Texturauflösung, Bounds, Dreiecksbudget und endliche Werte schreiben.
-- [ ] Erwarteten Fehlschlag ausführen.
-- [ ] GLB-Inspektor implementieren, der einen maschinenlesbaren Bericht erzeugt und beschädigte oder ungeriggte Exporte klar ablehnt.
-- [ ] `weighted_runtime.py` so erweitern, dass ein vorhandenes verifiziertes Skin bevorzugt wird; die bisherige heuristische Gewichtung bleibt nur als expliziter Fallback und darf nicht stillschweigend aktiv werden.
-- [ ] Roundtrip- und bestehende Weighted-Runtime-Tests ausführen.
+- [x] Tests für GLB-Skins, Joint-Hierarchie, inverse Bind-Matrizen, normalisierte Top-4-Gewichte, Animationsclips, Texturauflösung, Bounds, Dreiecksbudget und endliche Werte schreiben.
+- [x] Erwarteten Fehlschlag ausführen.
+- [x] GLB-Inspektor implementieren, der einen maschinenlesbaren Bericht erzeugt und beschädigte oder ungeriggte Exporte klar ablehnt.
+- [x] `weighted_runtime.py` so erweitern, dass ein vorhandenes verifiziertes Skin bevorzugt wird; die bisherige heuristische Gewichtung bleibt nur als expliziter Fallback und darf nicht stillschweigend aktiv werden.
+- [x] Roundtrip- und bestehende Weighted-Runtime-Tests ausführen.
 
 ## Task 3: Animationsclip-Konvertierung und Attachment-Verträge
 

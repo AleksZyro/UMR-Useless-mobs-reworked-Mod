@@ -8,12 +8,14 @@ import pytest
 
 from tools.mob_tripo.weighted_runtime import (
     RIG_SPECS,
+    RigSpec,
     build_report,
     build_weighted_rig,
     decode_umskin1,
     encode_umskin1,
     export_weighted,
 )
+from tools.mob_tripo.rigged_glb import PreflightError, VerifiedSkin
 from tools.mob_tripo.weighted_runtime_to_bbmodel import build_document
 from tools.mob_tripo.exact_mesh_to_bbmodel import validate_document
 
@@ -205,3 +207,101 @@ def test_weighted_export_writes_matching_mesh_and_report(tmp_path, ocelot_rig):
     assert decode_umskin1(mesh_path.read_bytes()).bone_names == ocelot_rig.bone_names
     assert json.loads(report_path.read_text(encoding="utf-8")) == report
     assert report["output_triangles"] == 101058
+
+
+def test_approved_legacy_specs_mark_heuristic_fallback_explicitly():
+    assert RIG_SPECS["rooted_husk"].allow_heuristic_fallback is True
+    assert RIG_SPECS["ocelot"].allow_heuristic_fallback is True
+    assert RIG_SPECS["rooted_husk"].rigged_source is None
+    assert RIG_SPECS["ocelot"].rigged_source is None
+
+
+def test_new_spec_without_verified_skin_or_explicit_fallback_is_rejected(monkeypatch):
+    locked = RigSpec(
+        source=Path("candidate.glb"),
+        front_axis="-Z",
+        fit_axis=1,
+        fit_span=24.0,
+        bones=RIG_SPECS["rooted_husk"].bones,
+    )
+    monkeypatch.setitem(RIG_SPECS, "locked_candidate", locked)
+    build_weighted_rig.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="heuristic fallback is not approved"):
+            build_weighted_rig("locked_candidate")
+    finally:
+        build_weighted_rig.cache_clear()
+
+
+def test_verified_skin_is_preflighted_before_legacy_classifier(monkeypatch):
+    verified = RigSpec(
+        source=Path("visual-source.glb"),
+        rigged_source=Path("rigged-source.glb"),
+        front_axis="-Z",
+        fit_axis=1,
+        fit_span=24.0,
+        bones=RIG_SPECS["rooted_husk"].bones,
+    )
+    monkeypatch.setitem(RIG_SPECS, "verified_candidate", verified)
+    build_weighted_rig.cache_clear()
+
+    def reject_candidate(*args, **kwargs):
+        raise PreflightError("verified skin rejected")
+
+    monkeypatch.setattr(
+        "tools.mob_tripo.weighted_runtime.load_verified_skin", reject_candidate
+    )
+    try:
+        with pytest.raises(PreflightError, match="verified skin rejected"):
+            build_weighted_rig("verified_candidate")
+    finally:
+        build_weighted_rig.cache_clear()
+
+
+def test_verified_skin_weights_are_used_without_loading_legacy_mesh(monkeypatch):
+    contract = RIG_SPECS["rooted_husk"]
+    verified = RigSpec(
+        source=Path("must-not-load.glb"),
+        rigged_source=Path("approved-rig.glb"),
+        front_axis="-Z",
+        fit_axis=1,
+        fit_span=24.0,
+        bones=contract.bones,
+    )
+    monkeypatch.setitem(RIG_SPECS, "verified_success", verified)
+    names = tuple(bone.name for bone in contract.bones)
+    parents = tuple(-1 if bone.parent is None else names.index(bone.parent) for bone in contract.bones)
+    authored = VerifiedSkin(
+        bone_names=names,
+        parents=parents,
+        bind_positions=np.asarray(
+            [[index * 0.01, index * 0.02, index * 0.03] for index in range(len(names))],
+            dtype=np.float32,
+        ),
+        positions=np.asarray(
+            [[0.0, 0.0, 0.0], [1.0, 2.0, 0.5], [-1.0, 1.0, -0.5]],
+            dtype=np.float32,
+        ),
+        uvs=np.asarray([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], dtype=np.float32),
+        triangles=np.asarray([[0, 1, 2]], dtype=np.int32),
+        bone_indices=np.asarray([[0, 1, 0, 0]] * 3, dtype=np.uint8),
+        weights=np.asarray([[0.75, 0.25, 0.0, 0.0]] * 3, dtype=np.float32),
+    )
+    monkeypatch.setattr(
+        "tools.mob_tripo.weighted_runtime.load_verified_skin",
+        lambda path: authored,
+    )
+    monkeypatch.setattr(
+        "tools.mob_tripo.weighted_runtime.load_glb",
+        lambda path: pytest.fail("legacy mesh loader must not run"),
+    )
+    build_weighted_rig.cache_clear()
+    try:
+        rig = build_weighted_rig("verified_success")
+    finally:
+        build_weighted_rig.cache_clear()
+
+    assert rig.weight_source == "verified_glb_skin"
+    np.testing.assert_array_equal(rig.bone_indices, authored.bone_indices)
+    np.testing.assert_array_equal(rig.weights, authored.weights)
+    assert rig.source_triangles == 1
