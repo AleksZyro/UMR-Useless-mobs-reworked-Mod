@@ -28,5 +28,6 @@
   "source_triangles": 95854,
   "uv_sha256": "f18f310d1199b016bcf3826031ab7d92a30e0c9c83d661534069303d22ad4e2a",
   "vertices": 68942,
-  "weights_sha256": "3b68db173428ff77e0efad292d031323e49c55d0f14c7bb0893a84447a54caec"
+  "weight_source": "heuristic_legacy",
+  "weights_sha256": "d961a7c1fa5c86581bd5fd9f481e67ee6e9acbf40c2092f17fc7ce780de5346c"
 }

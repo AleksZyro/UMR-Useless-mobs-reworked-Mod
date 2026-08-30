@@ -370,6 +370,10 @@ def _husk_raw_weights(units: np.ndarray, names: Tuple[str, ...]) -> np.ndarray:
         [index[name] for name in ("pelvis", "spine_lower", "chest", "neck", "head")],
         (0.38, 0.48, 0.67, 0.76, 0.82),
     )
+    # The approved voxel head has a clear lower edge at normalized Y=.76.
+    # Keep it rigid instead of blending thousands of face vertices into the
+    # neck; otherwise head tracking visibly stretches the jaw and collar.
+    _assign_hard(raw, np.flatnonzero(body & (y >= 0.76)), index["head"])
 
     for side, side_mask in (("left", x < 0.0), ("right", x >= 0.0)):
         arm_rows = np.flatnonzero(arm & side_mask)

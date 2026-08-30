@@ -174,6 +174,8 @@ def test_husk_limbs_hands_and_head_do_not_cross_ownership(rooted_husk_rig):
     _assert_disjoint(rooted_husk_rig, "upper_arm_left", "upper_arm_right")
     _assert_disjoint(rooted_husk_rig, "thigh_left", "thigh_right")
     _assert_disjoint(rooted_husk_rig, "head", "chest")
+    _assert_disjoint(rooted_husk_rig, "head", "neck")
+    _assert_single_owner(rooted_husk_rig, "head")
     _assert_single_owner(rooted_husk_rig, "hand_left")
     _assert_single_owner(rooted_husk_rig, "hand_right")
 
