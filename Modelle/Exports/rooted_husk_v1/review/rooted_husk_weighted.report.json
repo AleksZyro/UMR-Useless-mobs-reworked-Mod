@@ -1,0 +1,32 @@
+{
+  "bones": [
+    "root",
+    "pelvis",
+    "spine_lower",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm_left",
+    "lower_arm_left",
+    "hand_left",
+    "upper_arm_right",
+    "lower_arm_right",
+    "hand_right",
+    "axe_anchor",
+    "thigh_left",
+    "shin_left",
+    "foot_left",
+    "thigh_right",
+    "shin_right",
+    "foot_right"
+  ],
+  "discarded_triangles": 0,
+  "format": "UMSKIN1",
+  "mob": "rooted_husk",
+  "output_triangles": 95854,
+  "skeleton_sha256": "37970ff4ed55e373a70dca56f20f10fbabccc3f2843306598c5ab8e0b8fa59b3",
+  "source_triangles": 95854,
+  "uv_sha256": "f18f310d1199b016bcf3826031ab7d92a30e0c9c83d661534069303d22ad4e2a",
+  "vertices": 68942,
+  "weights_sha256": "3b68db173428ff77e0efad292d031323e49c55d0f14c7bb0893a84447a54caec"
+}
