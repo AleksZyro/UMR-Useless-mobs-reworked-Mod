@@ -3,7 +3,9 @@ package com.Momik.usless_mobs.client;
 import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.LivingBatEntity;
+import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
+import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -20,6 +22,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.Ravager;
 import org.joml.Vector3f;
 
 import java.io.IOException;
@@ -29,15 +32,27 @@ import java.util.Set;
 public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityModel<T>>
         extends RenderLayer<T, M> {
     private final ExactMobMesh mesh;
+    private final ExactWeightedRig weightedRig;
     private final CustomMob3DModel.Variant variant;
     private final ResourceLocation texture;
     private final ExactRigPose rigPose = new ExactRigPose();
 
     public ExactMobMeshLayer(RenderLayerParent<T, M> parent, ResourceManager resourceManager,
                              CustomMob3DModel.Variant variant, ResourceLocation texture) {
+        this(parent, resourceManager, variant, texture, null);
+    }
+
+    ExactMobMeshLayer(RenderLayerParent<T, M> parent, ResourceManager resourceManager,
+                      CustomMob3DModel.Variant variant, ResourceLocation texture,
+                      ExactWeightedRig weightedRig) {
         super(parent);
         this.variant = variant;
         this.texture = texture;
+        this.weightedRig = weightedRig;
+        if (weightedRig != null) {
+            this.mesh = null;
+            return;
+        }
         try {
             this.mesh = ExactMobMesh.load(resourceManager, mobName(variant), expectedBones(variant));
         } catch (IOException exception) {
@@ -62,6 +77,18 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
         ExactAnimationLod animationLod = ExactAnimationLod.at(entity.distanceToSqr(cameraPosition));
         boolean animateSurface = animationLod != ExactAnimationLod.FAR;
         float lodAgeInTicks = animationLod.continuousAge(ageInTicks);
+        float attackProgress = entity.getAttackAnim(partialTicks);
+        if (entity instanceof Ravager ravager && ravager.getAttackTick() > 0) {
+            attackProgress = Mth.clamp(
+                    1.0F - (ravager.getAttackTick() - partialTicks) / 10.0F,
+                    0.0F, 1.0F);
+        }
+        if (entity instanceof WebCaveSpiderEntity spider) {
+            attackProgress = Math.max(attackProgress, spider.getWebCastProgress(partialTicks));
+        }
+        if (entity instanceof LivingBossEntity boss) {
+            attackProgress = Math.max(attackProgress, boss.getRootAttackProgress(partialTicks));
+        }
         if (animateSurface) {
             this.rigPose.updateFor(this.variant, entity, limbSwing, limbSwingAmount,
                     lodAgeInTicks, netHeadYaw, headPitch);
@@ -81,6 +108,7 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
         poseStack.scale(modelScale, modelScale, modelScale);
         float modelYaw = switch (this.variant) {
             case WEB_CAVE_SPIDER -> 180F;
+            case ROOTED_HUSK -> 180F;
             default -> 0F;
         };
         if (modelYaw != 0F) {
@@ -93,6 +121,17 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
         poseStack.translate(0F, 1.5F / floorScaleY - 1.5F, 0F);
         ExactHurtPose.apply(poseStack, this.variant, entity, partialTicks);
         ExactDeathPose.apply(poseStack, this.variant, entity, partialTicks);
+        if (this.weightedRig != null) {
+            if (animateSurface) {
+                this.weightedRig.update(entity, limbSwing, limbSwingAmount,
+                        lodAgeInTicks, netHeadYaw, headPitch, attackProgress, partialTicks);
+            } else {
+                this.weightedRig.reset();
+            }
+            this.weightedRig.render(poseStack, buffer, materialLight, overlay);
+            poseStack.popPose();
+            return;
+        }
         if (usesRigidRootAnimation()) {
             // These Tripo assets are continuous surfaces. Their exported regions
             // have no vertex weights, so rotating regions separately tears open
@@ -136,11 +175,11 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
                         lodAgeInTicks, this.rigPose.inWater());
             } else if (this.variant == CustomMob3DModel.Variant.AXOLOTL) {
                 this.mesh.renderAxolotlBone(bone, poseStack, buffer, materialLight, overlay,
-                        lodAgeInTicks, limbSwing, limbSwingAmount, this.rigPose.inWater());
+                        lodAgeInTicks, limbSwing, limbSwingAmount, this.rigPose.inWater(), attackProgress);
             } else if (this.variant == CustomMob3DModel.Variant.OCELOT) {
                 this.mesh.renderOcelotBone(bone, poseStack, buffer, materialLight, overlay,
                         lodAgeInTicks, limbSwing, limbSwingAmount, netHeadYaw, headPitch,
-                        this.rigPose.sprinting(), !this.rigPose.onGround());
+                        this.rigPose.sprinting(), !this.rigPose.onGround(), attackProgress);
             } else if (this.variant == CustomMob3DModel.Variant.LIVING_BAT
                     && entity instanceof LivingBatEntity bat) {
                 this.mesh.renderBatBone(bone, poseStack, buffer, materialLight, overlay,
@@ -148,11 +187,12 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
             } else {
                 if (this.variant == CustomMob3DModel.Variant.WEB_CAVE_SPIDER) {
                     this.mesh.renderSpiderBone(bone, poseStack, buffer, materialLight, overlay,
-                            this.rigPose);
+                            this.rigPose, attackProgress);
                 } else if (this.variant == CustomMob3DModel.Variant.LIVING_BOSS
                         || this.variant == CustomMob3DModel.Variant.POLAR_BEAR) {
                     this.mesh.renderQuadrupedBone(bone, poseStack, buffer, materialLight, overlay,
-                            limbSwing, limbSwingAmount, netHeadYaw, headPitch, this.rigPose);
+                            limbSwing, limbSwingAmount, netHeadYaw, headPitch, attackProgress,
+                            this.rigPose);
                 } else if (this.variant == CustomMob3DModel.Variant.FROST_STRAY) {
                     this.mesh.renderFrostStrayBone(bone, poseStack, buffer,
                             materialLight, overlay, this.rigPose);

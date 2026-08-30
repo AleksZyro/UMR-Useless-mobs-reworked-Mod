@@ -146,6 +146,11 @@ final class ExactWeightedRigPose {
         return this.world;
     }
 
+    void reset() {
+        resetLocalTransforms();
+        buildWorldMatrices();
+    }
+
     void applyTo(PoseStack poseStack, int boneIndex) {
         if (boneIndex < 0 || boneIndex >= this.world.length) {
             throw new IllegalArgumentException("Unknown weighted pose bone index: " + boneIndex);

@@ -22,6 +22,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
     private final ItemInHandRenderer itemRenderer;
     private final CustomMob3DModel.Variant variant;
     private final boolean helpingAllay;
+    private final ExactWeightedRig weightedRig;
     private final ExactRigPose rigPose = new ExactRigPose();
 
     ExactHeldItemLayer(RenderLayerParent<T, M> parent, ItemInHandRenderer itemRenderer,
@@ -30,6 +31,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         this.itemRenderer = itemRenderer;
         this.variant = variant;
         this.helpingAllay = false;
+        this.weightedRig = null;
         if (variant != CustomMob3DModel.Variant.FROST_STRAY
                 && variant != CustomMob3DModel.Variant.CORAL_DROWNED
                 && variant != CustomMob3DModel.Variant.WITCH_BOSS
@@ -39,11 +41,24 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         }
     }
 
+    ExactHeldItemLayer(RenderLayerParent<T, M> parent, ItemInHandRenderer itemRenderer,
+                       CustomMob3DModel.Variant variant, ExactWeightedRig weightedRig) {
+        super(parent);
+        if (variant != CustomMob3DModel.Variant.ROOTED_HUSK) {
+            throw new IllegalArgumentException("Missing weighted item anchor for " + variant);
+        }
+        this.itemRenderer = itemRenderer;
+        this.variant = variant;
+        this.helpingAllay = false;
+        this.weightedRig = weightedRig;
+    }
+
     ExactHeldItemLayer(RenderLayerParent<T, M> parent, ItemInHandRenderer itemRenderer) {
         super(parent);
         this.itemRenderer = itemRenderer;
         this.variant = null;
         this.helpingAllay = true;
+        this.weightedRig = null;
     }
 
     @Override
@@ -73,8 +88,18 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             }
             this.rigPose.updateHelpingAllay(poseAge, netHeadYaw, headPitch, allay.action());
         } else {
-            this.rigPose.updateFor(this.variant, entity, poseLimbSwing, poseLimbAmount,
-                    poseAge, netHeadYaw, headPitch);
+            if (this.weightedRig != null) {
+                if (animationLod == ExactAnimationLod.FAR) {
+                    this.weightedRig.reset();
+                } else {
+                    this.weightedRig.update(entity, poseLimbSwing, poseLimbAmount,
+                            poseAge, netHeadYaw, headPitch,
+                            entity.getAttackAnim(partialTicks), partialTicks);
+                }
+            } else {
+                this.rigPose.updateFor(this.variant, entity, poseLimbSwing, poseLimbAmount,
+                        poseAge, netHeadYaw, headPitch);
+            }
             if (this.variant == CustomMob3DModel.Variant.OCTOPUS
                     && entity instanceof OctopusEntity octopus) {
                 this.rigPose.updateOctopus(poseAge, octopus.isInWater(),
@@ -118,6 +143,10 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             float modelScale = exactModelScale();
             float floorScaleY = modelScale;
             poseStack.scale(modelScale, modelScale, modelScale);
+            float modelYaw = exactModelYaw();
+            if (modelYaw != 0F) {
+                poseStack.mulPose(Axis.YP.rotationDegrees(modelYaw));
+            }
             if (entity instanceof OctopusEntity octopus && octopus.isSqueezing()) {
                 poseStack.scale(0.49F, 0.55F, 0.49F);
                 floorScaleY *= 0.55F;
@@ -125,14 +154,28 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             poseStack.translate(0F, 1.5F / floorScaleY - 1.5F, 0F);
             ExactHurtPose.apply(poseStack, this.variant, entity, partialTicks);
             ExactDeathPose.apply(poseStack, this.variant, entity, partialTicks);
-            poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
+            if (this.weightedRig == null) {
+                poseStack.translate(0F, exactRootYOffset(poseLimbAmount), 0F);
+            }
             switch (this.variant) {
                 case FROST_STRAY -> this.rigPose.frostStrayMainHand(poseStack, arm);
                 case CORAL_DROWNED -> this.rigPose.coralDrownedMainHand(poseStack, arm);
                 case WITCH_BOSS -> this.rigPose.coralDrownedMainHand(poseStack, arm);
-                case ROOTED_HUSK -> this.rigPose.coralDrownedMainHand(poseStack, arm);
+                case ROOTED_HUSK -> {
+                    if (this.weightedRig != null) {
+                        this.weightedRig.applyAnchor(poseStack, "axe_anchor");
+                    } else {
+                        this.rigPose.rootedHuskMainHand(poseStack, arm);
+                    }
+                }
                 case OCTOPUS -> this.rigPose.octopusMainHand(poseStack);
                 default -> throw new IllegalStateException("Missing exact held-item transform for " + this.variant);
+            }
+            if (modelYaw != 0F) {
+                // Keep the rotated hand endpoint, but restore Minecraft's local item-forward
+                // frame so the generic third-person offset does not move the weapon behind
+                // source meshes whose exported front axis needed a 180-degree correction.
+                poseStack.mulPose(Axis.YP.rotationDegrees(-modelYaw));
             }
         }
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
@@ -161,6 +204,13 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             case OCTOPUS -> 1.40F;
             case ROOTED_HUSK -> 1.10F;
             default -> 1.0F;
+        };
+    }
+
+    private float exactModelYaw() {
+        return switch (this.variant) {
+            case ROOTED_HUSK -> 180F;
+            default -> 0F;
         };
     }
 }

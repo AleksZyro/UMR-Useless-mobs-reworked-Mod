@@ -12,8 +12,11 @@ public final class LivingOcelotRenderer extends MobRenderer<LivingOcelotEntity, 
     public LivingOcelotRenderer(EntityRendererProvider.Context context) {
         super(context, new OcelotModel<>(context.bakeLayer(ModelLayers.OCELOT)), 0.50F);
         this.layers.clear();
+        ExactWeightedRig weightedRig = ExactWeightedRig.load(
+                context.getResourceManager(), CustomMob3DModel.Variant.OCELOT);
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
-                CustomMob3DModel.Variant.OCELOT, CustomMobModelLayers.OCELOT_EXACT_TEXTURE));
+                CustomMob3DModel.Variant.OCELOT,
+                CustomMobModelLayers.OCELOT_EXACT_TEXTURE, weightedRig));
     }
 
     @Override

@@ -35,6 +35,7 @@ final class ExactWeightedMobMesh {
     private final byte[] boneIndices;
     private final float[] weights;
     private final int[] triangles;
+    private final float[] skinnedVertices;
     private final RenderScratch scratch = new RenderScratch();
 
     private ExactWeightedMobMesh(ResourceLocation resource, String[] boneNames,
@@ -48,6 +49,7 @@ final class ExactWeightedMobMesh {
         this.boneIndices = boneIndices;
         this.weights = weights;
         this.triangles = triangles;
+        this.skinnedVertices = new float[Math.multiplyExact(vertices.length / VERTEX_STRIDE, 3)];
     }
 
     static ExactWeightedMobMesh load(ResourceManager resourceManager, String mobName,
@@ -204,14 +206,15 @@ final class ExactWeightedMobMesh {
         Matrix4f entityPose = poseStack.last().pose();
         Matrix3f entityNormal = poseStack.last().normal();
         RenderScratch work = this.scratch;
+        skinAllVertices(boneMatrices);
         for (int triangle = 0; triangle < this.triangles.length; triangle += 3) {
             // Runtime Y is reflected relative to the GLB. Reverse winding once.
             int firstVertex = this.triangles[triangle];
             int secondVertex = this.triangles[triangle + 2];
             int thirdVertex = this.triangles[triangle + 1];
-            skinVertex(firstVertex, boneMatrices, work.first);
-            skinVertex(secondVertex, boneMatrices, work.second);
-            skinVertex(thirdVertex, boneMatrices, work.third);
+            readSkinnedVertex(firstVertex, work.first);
+            readSkinnedVertex(secondVertex, work.second);
+            readSkinnedVertex(thirdVertex, work.third);
             calculateFaceNormal(work.first, work.second, work.third, work.normal, work.edge);
             entityNormal.transform(work.normal);
             emitVertex(firstVertex, work.first, entityPose, work.normal,
@@ -225,7 +228,14 @@ final class ExactWeightedMobMesh {
         }
     }
 
-    private void skinVertex(int vertex, Matrix4f[] matrices, Vector3f output) {
+    private void skinAllVertices(Matrix4f[] matrices) {
+        int vertexCount = this.vertices.length / VERTEX_STRIDE;
+        for (int vertex = 0; vertex < vertexCount; vertex++) {
+            writeSkinnedVertex(vertex, matrices);
+        }
+    }
+
+    private void writeSkinnedVertex(int vertex, Matrix4f[] matrices) {
         int vertexOffset = vertex * VERTEX_STRIDE;
         float sourceX = this.vertices[vertexOffset];
         float sourceY = this.vertices[vertexOffset + 1];
@@ -248,7 +258,16 @@ final class ExactWeightedMobMesh {
             resultZ += weight * (matrix.m02() * sourceX + matrix.m12() * sourceY
                     + matrix.m22() * sourceZ + matrix.m32());
         }
-        output.set(resultX, resultY, resultZ);
+        int outputOffset = vertex * 3;
+        this.skinnedVertices[outputOffset] = resultX;
+        this.skinnedVertices[outputOffset + 1] = resultY;
+        this.skinnedVertices[outputOffset + 2] = resultZ;
+    }
+
+    private void readSkinnedVertex(int vertex, Vector3f output) {
+        int offset = vertex * 3;
+        output.set(this.skinnedVertices[offset],
+                this.skinnedVertices[offset + 1], this.skinnedVertices[offset + 2]);
     }
 
     private void emitVertex(int vertex, Vector3f modelPosition, Matrix4f pose,

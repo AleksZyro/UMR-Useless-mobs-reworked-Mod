@@ -19,9 +19,12 @@ def test_weighted_loader_validates_format_and_has_no_inner_loop_allocations():
     assert "static ExactWeightedMobMesh load(" in source
     assert "void render(" in source
     assert "int boneIndex(String boneName)" in source
+    assert "float[] skinnedVertices" in source
+    assert "skinAllVertices(boneMatrices);" in source
     render_loop = source[source.index("for (int triangle = 0;") :]
     assert "new Vector" not in render_loop
     assert "new Matrix" not in render_loop
+    assert "skinVertex(" not in render_loop
 
 
 def test_weighted_pose_has_independent_husk_limbs_ocelot_legs_and_ears():
@@ -44,3 +47,40 @@ def test_weighted_pose_has_independent_husk_limbs_ocelot_legs_and_ears():
     assert "void updateOcelot(" in source
     assert "void applyTo(PoseStack poseStack, int boneIndex)" in source
     assert "Matrix4f[] matrices()" in source
+
+
+def test_renderers_share_one_weighted_rig_and_husk_item_uses_axe_anchor():
+    rig = _source("ExactWeightedRig.java")
+    mesh_layer = _source("ExactMobMeshLayer.java")
+    item_layer = _source("ExactHeldItemLayer.java")
+    husk_renderer = _source("RootedHuskRenderer.java")
+    ocelot_renderer = _source("LivingOcelotRenderer.java")
+    pose = _source("ExactWeightedRigPose.java")
+
+    assert "static ExactWeightedRig load(" in rig
+    assert "void render(" in rig
+    assert "void applyAnchor(PoseStack poseStack, String boneName)" in rig
+    assert "this.weightedRig.render(" in mesh_layer
+    assert 'this.weightedRig.applyAnchor(poseStack, "axe_anchor")' in item_layer
+    assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in husk_renderer
+    assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in ocelot_renderer
+    assert "weightedRig));" in husk_renderer
+    assert "weightedRig));" in ocelot_renderer
+    assert "void reset()" in pose
+
+
+def test_ocelot_exposes_synced_pounce_bite_and_rear_scratch_animation():
+    entity = (ENTITY_ROOT / "LivingOcelotEntity.java").read_text(encoding="utf-8")
+    rig = _source("ExactWeightedRig.java")
+
+    assert "ACTION_POUNCE_BITE" in entity
+    assert "ACTION_REAR_SCRATCH" in entity
+    assert "EntityDataAccessor<Byte> ACTION_STATE" in entity
+    assert "EntityDataAccessor<Integer> ACTION_TICKS" in entity
+    assert "boolean doHurtTarget(Entity target)" in entity
+    assert "float getAttackProgress(float partialTicks)" in entity
+    assert "tickAttackContacts()" in entity
+    assert "remaining == 5" in entity
+    assert "remaining == 9 || remaining == 4" in entity
+    assert "ocelot.getActionState()" in rig
+    assert "ocelot.getAttackProgress(partialTicks)" in rig

@@ -148,6 +148,21 @@ def test_rooted_husk_uses_seam_safe_humanoid_walk_and_attack_deformation():
     assert "entity instanceof RootedHuskEntity husk && husk.isAggressive()" in layer
 
 
+def test_rooted_husk_runtime_front_and_held_weapon_share_the_correct_forward_axis():
+    mesh_layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+    item_layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactHeldItemLayer.java").read_text()
+
+    assert "case ROOTED_HUSK -> 180F;" in mesh_layer
+    assert "case ROOTED_HUSK -> 180F;" in item_layer
+    assert "poseStack.mulPose(Axis.YP.rotationDegrees(modelYaw));" in item_layer
+    assert "poseStack.mulPose(Axis.YP.rotationDegrees(-modelYaw));" in item_layer
+    assert 'this.weightedRig.applyAnchor(poseStack, "axe_anchor")' in item_layer
+    assert "this.rigPose.rootedHuskMainHand(poseStack, arm)" in item_layer
+    assert "void rootedHuskMainHand(PoseStack poseStack, HumanoidArm arm)" in (
+        ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java"
+    ).read_text()
+
+
 def test_glow_squid_uses_vertical_continuous_tentacle_deformation():
     mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
@@ -201,6 +216,18 @@ def test_frost_stray_visible_arms_follow_its_aggressive_bow_pose():
     assert "frostStrayMainHand(" in pose
 
 
+def test_frost_stray_ice_volley_keeps_the_visible_mesh_and_bow_in_the_aiming_pose():
+    entity = (ROOT / "src/main/java/com/Momik/usless_mobs/entity/FrostStrayEntity.java").read_text()
+    pose = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java").read_text()
+
+    assert "EntityDataAccessor<Boolean> ICE_VOLLEY_CHARGING" in entity
+    assert "this.entityData.define(ICE_VOLLEY_CHARGING, false);" in entity
+    assert "this.entityData.set(ICE_VOLLEY_CHARGING, true);" in entity
+    assert "this.entityData.set(ICE_VOLLEY_CHARGING, false);" in entity
+    assert "boolean isIceVolleyCharging()" in entity
+    assert "frost.isIceVolleyCharging()" in pose
+
+
 def test_web_cave_spider_uses_continuous_eight_leg_walk_deformation():
     mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
@@ -210,6 +237,32 @@ def test_web_cave_spider_uses_continuous_eight_leg_walk_deformation():
     assert "float legTipWeight" in mesh
     assert "this.mesh.renderSpiderBone(" in layer
     assert "this.variant == CustomMob3DModel.Variant.WEB_CAVE_SPIDER" in layer
+
+
+def test_living_boss_and_web_cave_spider_expose_seam_safe_melee_telegraphs():
+    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
+    layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+
+    assert "float attackProgress = entity.getAttackAnim(partialTicks);" in layer
+    assert "entity instanceof Ravager ravager && ravager.getAttackTick() > 0" in layer
+    assert "1.0F - (ravager.getAttackTick() - partialTicks) / 10.0F" in layer
+    assert "renderSpiderBone(bone, poseStack, buffer, materialLight, overlay," in layer
+    assert "this.rigPose, attackProgress" in layer
+    assert "limbSwing, limbSwingAmount, netHeadYaw, headPitch, attackProgress," in layer
+    assert "float attackProgress" in mesh
+    assert "float attackLunge = Mth.sin(Mth.sqrt(attackProgress) * Mth.PI);" in mesh
+    assert "float biteWeight" in mesh
+    assert "float bossLungeWeight" in mesh
+
+
+def test_axolotl_and_ocelot_exact_surfaces_show_attacks_without_rigid_seams():
+    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
+    layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+
+    assert "this.rigPose.inWater(), attackProgress" in layer
+    assert "this.rigPose.sprinting(), !this.rigPose.onGround(), attackProgress" in layer
+    assert "float axolotlBiteWeight" in mesh
+    assert "float ocelotBiteWeight" in mesh
 
 
 def test_coral_drowned_uses_continuous_humanoid_swim_deformation():

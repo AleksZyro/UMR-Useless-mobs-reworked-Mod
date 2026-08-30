@@ -323,7 +323,8 @@ def test_exact_humanoid_item_anchors_cover_witch_drinking_and_rooted_husk_weapon
     assert "variant != CustomMob3DModel.Variant.WITCH_BOSS" in layer
     assert "variant != CustomMob3DModel.Variant.ROOTED_HUSK" in layer
     assert "case WITCH_BOSS -> this.rigPose.coralDrownedMainHand(" in layer
-    assert "case ROOTED_HUSK -> this.rigPose.coralDrownedMainHand(" in layer
+    assert 'this.weightedRig.applyAnchor(poseStack, "axe_anchor")' in layer
+    assert "this.rigPose.rootedHuskMainHand(poseStack, arm)" in layer
     assert "entity.getMainHandItem().isEmpty()" in update
     assert "entity.getMainArm()" in update
     assert "case ROOTED_HUSK -> 1.10F" in layer
