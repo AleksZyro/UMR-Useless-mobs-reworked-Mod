@@ -99,7 +99,7 @@ def _validate_armature_pivots(
     if not by_id:
         raise ValueError("weighted mesh has no armature bones")
 
-    local_origins: dict[str, tuple[float, float, float]] = {}
+    absolute_origins: dict[str, tuple[float, float, float]] = {}
     parents: dict[str, str] = {}
     for bone_id, bone in by_id.items():
         raw = bone.get("origin")
@@ -110,7 +110,10 @@ def _validate_armature_pivots(
             for value in raw
         ):
             raise ValueError(f"armature bone has invalid origin: {bone.get('name')}")
-        local_origins[bone_id] = tuple(float(value) for value in raw)
+        # Blockbench stores every armature bone origin in model space, including
+        # nested children. The hierarchy controls inherited transforms; it does
+        # not turn child origins into parent-relative coordinates.
+        absolute_origins[bone_id] = tuple(float(value) for value in raw)
         for child in bone.get("children", []):
             if child not in by_id:
                 continue
@@ -118,25 +121,20 @@ def _validate_armature_pivots(
                 raise ValueError(f"armature bone has multiple parents: {by_id[child].get('name')}")
             parents[child] = bone_id
 
-    absolute: dict[str, tuple[float, float, float]] = {}
+    validated: set[str] = set()
     visiting: set[str] = set()
 
-    def resolve(bone_id: str) -> tuple[float, float, float]:
-        if bone_id in absolute:
-            return absolute[bone_id]
+    def validate_hierarchy(bone_id: str) -> None:
+        if bone_id in validated:
+            return
         if bone_id in visiting:
             raise ValueError("armature bone hierarchy contains a cycle")
         visiting.add(bone_id)
-        local = local_origins[bone_id]
         parent_id = parents.get(bone_id)
-        if parent_id is None:
-            result = local
-        else:
-            parent = resolve(parent_id)
-            result = tuple(parent[axis] + local[axis] for axis in range(3))
+        if parent_id is not None:
+            validate_hierarchy(parent_id)
         visiting.remove(bone_id)
-        absolute[bone_id] = result
-        return result
+        validated.add(bone_id)
 
     mesh_positions = [tuple(float(value) for value in raw) for raw in mesh.get("vertices", {}).values()]
     if not mesh_positions:
@@ -146,7 +144,8 @@ def _validate_armature_pivots(
     largest_span = max(upper[axis] - lower[axis] for axis in range(3))
     margin = largest_span * 0.35 + 0.5
     for bone_id, bone in by_id.items():
-        pivot = resolve(bone_id)
+        validate_hierarchy(bone_id)
+        pivot = absolute_origins[bone_id]
         if any(
             pivot[axis] < lower[axis] - margin or pivot[axis] > upper[axis] + margin
             for axis in range(3)

@@ -77,6 +77,8 @@ def test_spider_and_allay_have_anatomical_hierarchy_before_animation():
         assert by_name["right_wing_tip"]["uuid"] in by_name["right_wing"]["children"]
         assert by_name["left_wing_tip"]["uuid"] in by_name["left_wing"]["children"]
         assert "item_anchor" in by_name
+        assert by_name["item_anchor"]["origin"] == [0.5, 23.13, 0.0]
+        assert by_name["item_anchor"]["origin"] != by_name["right_arm"]["origin"]
         assert allay_doc["animations"] == []
 
 

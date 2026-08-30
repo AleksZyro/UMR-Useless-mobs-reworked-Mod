@@ -116,6 +116,19 @@ def _combined_mesh_element(
     return element, vertex_owners
 
 
+def _allay_item_anchor(parts: Mapping[str, Mapping[str, Any]]) -> tuple[float, float, float]:
+    arm = parts["right_arm"]
+    positions = [position for face in arm["faces"] for position, _uv in face]
+    lower = tuple(min(position[axis] for position in positions) for axis in range(3))
+    upper = tuple(max(position[axis] for position in positions) for axis in range(3))
+    pivot = tuple(float(value) for value in arm["pivot"])
+    return (
+        (lower[0] + upper[0]) * 0.5,
+        upper[1] - (upper[1] - lower[1]) * 0.13,
+        pivot[2] + (upper[2] - lower[2]) * 0.054,
+    )
+
+
 def _bone_layout(name: str, parts: Mapping[str, Mapping[str, Any]]) -> list[tuple[str, str | None, tuple[float, float, float]]]:
     root = ("root", None, (0.0, 24.0, 0.0))
     if name == "frost_stray":
@@ -131,7 +144,7 @@ def _bone_layout(name: str, parts: Mapping[str, Mapping[str, Any]]) -> list[tupl
         order.extend([
             ("right_wing_tip", "right_wing", tuple(parts["right_wing_tip"]["pivot"])),
             ("left_wing_tip", "left_wing", tuple(parts["left_wing_tip"]["pivot"])),
-            ("item_anchor", "right_arm", tuple(parts["right_arm"]["pivot"])),
+            ("item_anchor", "right_arm", _allay_item_anchor(parts)),
         ])
     else:
         order = [root]

@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.client;
 
+import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -62,6 +63,15 @@ final class ExactWeightedRigPose {
     private final int SPIDER_LEG_6;
     private final int SPIDER_LEG_7;
 
+    private final int ALLAY_HEAD;
+    private final int ALLAY_RIGHT_ARM;
+    private final int ALLAY_LEFT_ARM;
+    private final int ALLAY_RIGHT_WING;
+    private final int ALLAY_RIGHT_WING_TIP;
+    private final int ALLAY_LEFT_WING;
+    private final int ALLAY_LEFT_WING_TIP;
+    private final int ALLAY_SOUL_CORE;
+
     ExactWeightedRigPose(ExactWeightedMobMesh mesh) {
         this.mesh = mesh;
         this.local = new Matrix4f[mesh.boneCount()];
@@ -115,6 +125,14 @@ final class ExactWeightedRigPose {
         this.SPIDER_LEG_5 = mesh.boneIndex("web_leg_5");
         this.SPIDER_LEG_6 = mesh.boneIndex("web_leg_6");
         this.SPIDER_LEG_7 = mesh.boneIndex("web_leg_7");
+        this.ALLAY_HEAD = mesh.boneIndex("head");
+        this.ALLAY_RIGHT_ARM = mesh.boneIndex("right_arm");
+        this.ALLAY_LEFT_ARM = mesh.boneIndex("left_arm");
+        this.ALLAY_RIGHT_WING = mesh.boneIndex("right_wing");
+        this.ALLAY_RIGHT_WING_TIP = mesh.boneIndex("right_wing_tip");
+        this.ALLAY_LEFT_WING = mesh.boneIndex("left_wing");
+        this.ALLAY_LEFT_WING_TIP = mesh.boneIndex("left_wing_tip");
+        this.ALLAY_SOUL_CORE = mesh.boneIndex("soul_core");
         resetLocalTransforms();
         buildWorldMatrices();
     }
@@ -178,6 +196,56 @@ final class ExactWeightedRigPose {
         setSpiderLeg(this.SPIDER_LEG_5, Mth.cos(gait), Mth.sin(gait), amount, 1.0F, cast);
         setSpiderLeg(this.SPIDER_LEG_6, Mth.cos(gait + Mth.PI), Mth.sin(gait + Mth.PI), amount, 1.0F, cast);
         setSpiderLeg(this.SPIDER_LEG_7, Mth.cos(gait), Mth.sin(gait), amount, 1.0F, cast);
+        buildWorldMatrices();
+    }
+
+    void updateHelpingAllay(float ageInTicks, float headYaw, float headPitch,
+                            byte actionState) {
+        require(this.ALLAY_HEAD, "helping_allay");
+        resetLocalTransforms();
+        float flapSpeed = actionState == HelpingAllayEntity.ACTION_TELEPORT ? 1.34F
+                : actionState == HelpingAllayEntity.ACTION_SHIELD
+                || actionState == HelpingAllayEntity.ACTION_HEAL ? 1.05F : 0.78F;
+        float flapStrength = actionState == HelpingAllayEntity.ACTION_TELEPORT ? 1.05F
+                : actionState == HelpingAllayEntity.ACTION_SHIELD
+                || actionState == HelpingAllayEntity.ACTION_HEAL ? 0.86F : 0.62F;
+        float rootFlap = Mth.sin(ageInTicks * flapSpeed) * flapStrength;
+        float tipFlap = Mth.sin(ageInTicks * flapSpeed - 0.62F) * flapStrength * 0.54F;
+        rotateY(this.ALLAY_RIGHT_WING, -rootFlap);
+        rotateY(this.ALLAY_LEFT_WING, rootFlap);
+        rotateY(this.ALLAY_RIGHT_WING_TIP, -tipFlap);
+        rotateY(this.ALLAY_LEFT_WING_TIP, tipFlap);
+
+        float rightArm;
+        float leftArm;
+        if (actionState == HelpingAllayEntity.ACTION_REVEAL) {
+            rightArm = -1.08F;
+            leftArm = -0.92F;
+        } else if (actionState == HelpingAllayEntity.ACTION_SHIELD) {
+            rightArm = -1.30F;
+            leftArm = -1.18F;
+        } else if (actionState == HelpingAllayEntity.ACTION_HEAL) {
+            rightArm = -0.78F;
+            leftArm = -0.64F;
+        } else if (actionState == HelpingAllayEntity.ACTION_BOND) {
+            rightArm = -0.62F;
+            leftArm = -0.82F;
+        } else if (actionState == HelpingAllayEntity.ACTION_TELEPORT) {
+            rightArm = 0.34F;
+            leftArm = 0.34F;
+        } else {
+            float idleArm = Mth.sin(ageInTicks * 0.10F) * 0.12F;
+            rightArm = -idleArm;
+            leftArm = idleArm;
+        }
+        rotateX(this.ALLAY_RIGHT_ARM, rightArm);
+        rotateX(this.ALLAY_LEFT_ARM, leftArm);
+        rotateHead(this.ALLAY_HEAD, headYaw, headPitch, 0.55F, 0.42F);
+
+        float coreStrength = actionState == HelpingAllayEntity.ACTION_HEAL ? 0.30F
+                : actionState == HelpingAllayEntity.ACTION_BOND ? 0.20F : 0.08F;
+        float corePulse = Mth.sin(ageInTicks * 0.42F) * coreStrength;
+        translate(this.ALLAY_SOUL_CORE, 0.0F, corePulse, corePulse * 0.35F);
         buildWorldMatrices();
     }
 
@@ -305,6 +373,12 @@ final class ExactWeightedRigPose {
     private void rotateZ(int bone, float radians) {
         if (bone >= 0 && radians != 0.0F) {
             this.local[bone].rotateZ(radians);
+        }
+    }
+
+    private void translate(int bone, float x, float y, float z) {
+        if (bone >= 0 && (x != 0.0F || y != 0.0F || z != 0.0F)) {
+            this.local[bone].translate(x, y, z);
         }
     }
 

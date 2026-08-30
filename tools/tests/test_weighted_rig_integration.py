@@ -150,3 +150,32 @@ def test_ocelot_negative_z_source_is_rotated_into_minecraft_forward_direction():
     yaw_switch = layer[layer.index("float modelYaw = switch") : layer.index("if (modelYaw != 0F)")]
 
     assert "case OCELOT -> 180F;" in yaw_switch
+
+
+def test_helping_allay_uses_reviewed_weighted_mesh_with_independent_action_bones():
+    rig = _source("ExactWeightedRig.java")
+    pose = _source("ExactWeightedRigPose.java")
+    renderer = _source("HelpingAllayRenderer.java")
+    layer = _source("HelpingAllayExactLayer.java")
+    item_layer = _source("ExactHeldItemLayer.java")
+    skin = ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/weighted/helping_allay.skinmesh"
+
+    assert skin.read_bytes().startswith(b"UMSKIN1\0")
+    for bone in (
+        '"root"', '"body"', '"head"', '"right_arm"', '"left_arm"',
+        '"right_wing"', '"right_wing_tip"', '"left_wing"', '"left_wing_tip"',
+        '"soul_core"', '"item_anchor"',
+    ):
+        assert bone in rig
+    for field in (
+        "ALLAY_HEAD", "ALLAY_RIGHT_ARM", "ALLAY_LEFT_ARM",
+        "ALLAY_RIGHT_WING", "ALLAY_RIGHT_WING_TIP",
+        "ALLAY_LEFT_WING", "ALLAY_LEFT_WING_TIP", "ALLAY_SOUL_CORE",
+    ):
+        assert field in pose
+    assert "void updateHelpingAllay(" in pose
+    assert "allay.action()" in rig
+    assert "ExactWeightedRig.loadHelpingAllay(" in renderer
+    assert "this.weightedRig.update(" in layer
+    assert "this.weightedRig.render(" in layer
+    assert 'this.weightedRig.applyAnchor(poseStack, "item_anchor")' in item_layer

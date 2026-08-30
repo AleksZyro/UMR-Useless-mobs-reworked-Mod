@@ -9,8 +9,9 @@ public final class HelpingAllayRenderer extends AllayRenderer {
     public HelpingAllayRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.layers.clear();
-        this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer()));
-        this.addLayer(new HelpingAllayExactLayer(this, context.getResourceManager()));
+        ExactWeightedRig weightedRig = ExactWeightedRig.loadHelpingAllay(context.getResourceManager());
+        this.addLayer(new ExactHeldItemLayer<>(this, context.getItemInHandRenderer(), weightedRig));
+        this.addLayer(new HelpingAllayExactLayer(this, context.getResourceManager(), weightedRig));
         this.shadowRadius = 0.25F;
     }
 

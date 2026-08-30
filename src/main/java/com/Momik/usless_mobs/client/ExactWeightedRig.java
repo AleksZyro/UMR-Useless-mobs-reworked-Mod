@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.client;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
+import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -13,6 +14,13 @@ import java.util.List;
 
 /** One shared mesh and pose instance for a renderer and all of its exact-mesh layers. */
 final class ExactWeightedRig {
+    private enum RigVariant {
+        ROOTED_HUSK,
+        OCELOT,
+        WEB_CAVE_SPIDER,
+        HELPING_ALLAY
+    }
+
     private static final List<String> ROOTED_HUSK_BONES = List.of(
             "root", "pelvis", "spine_lower", "chest", "neck", "head",
             "upper_arm_left", "lower_arm_left", "hand_left",
@@ -31,12 +39,15 @@ final class ExactWeightedRig {
             "root", "body",
             "web_leg_0", "web_leg_1", "web_leg_2", "web_leg_3",
             "web_leg_4", "web_leg_5", "web_leg_6", "web_leg_7");
+    private static final List<String> HELPING_ALLAY_BONES = List.of(
+            "root", "body", "head", "right_arm", "item_anchor", "left_arm",
+            "right_wing", "right_wing_tip", "left_wing", "left_wing_tip", "soul_core");
 
-    private final CustomMob3DModel.Variant variant;
+    private final RigVariant variant;
     private final ExactWeightedMobMesh mesh;
     private final ExactWeightedRigPose pose;
 
-    private ExactWeightedRig(CustomMob3DModel.Variant variant, ExactWeightedMobMesh mesh) {
+    private ExactWeightedRig(RigVariant variant, ExactWeightedMobMesh mesh) {
         this.variant = variant;
         this.mesh = mesh;
         this.pose = new ExactWeightedRigPose(mesh);
@@ -44,6 +55,22 @@ final class ExactWeightedRig {
 
     static ExactWeightedRig load(ResourceManager resourceManager,
                                  CustomMob3DModel.Variant variant) {
+        RigVariant rigVariant = switch (variant) {
+            case ROOTED_HUSK -> RigVariant.ROOTED_HUSK;
+            case OCELOT -> RigVariant.OCELOT;
+            case WEB_CAVE_SPIDER -> RigVariant.WEB_CAVE_SPIDER;
+            default -> throw new IllegalArgumentException(
+                    "Variant has no approved weighted Tripo rig: " + variant);
+        };
+        return load(resourceManager, rigVariant);
+    }
+
+    static ExactWeightedRig loadHelpingAllay(ResourceManager resourceManager) {
+        return load(resourceManager, RigVariant.HELPING_ALLAY);
+    }
+
+    private static ExactWeightedRig load(ResourceManager resourceManager,
+                                         RigVariant variant) {
         String mobName;
         List<String> bones;
         switch (variant) {
@@ -59,8 +86,12 @@ final class ExactWeightedRig {
                 mobName = "web_cave_spider";
                 bones = WEB_CAVE_SPIDER_BONES;
             }
-            default -> throw new IllegalArgumentException(
-                    "Variant has no approved weighted Tripo rig: " + variant);
+            case HELPING_ALLAY -> {
+                mobName = "helping_allay";
+                bones = HELPING_ALLAY_BONES;
+            }
+            default -> throw new IllegalStateException(
+                    "Missing weighted rig resource for " + variant);
         }
         try {
             return new ExactWeightedRig(
@@ -97,8 +128,12 @@ final class ExactWeightedRig {
                 this.pose.updateWebCaveSpider(limbSwing, limbSwingAmount, ageInTicks,
                         Math.max(attackProgress, spider.getWebCastProgress(partialTicks)));
             }
-            default -> throw new IllegalStateException(
-                    "Missing weighted pose update for " + this.variant);
+            case HELPING_ALLAY -> {
+                if (!(entity instanceof HelpingAllayEntity allay)) {
+                    throw new IllegalStateException("Helping Allay rig used by " + entity.getType());
+                }
+                this.pose.updateHelpingAllay(ageInTicks, netHeadYaw, headPitch, allay.action());
+            }
         }
     }
 

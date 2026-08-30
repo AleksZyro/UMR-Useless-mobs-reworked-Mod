@@ -115,6 +115,35 @@ def test_weighted_armature_mesh_is_audited_by_vertex_weights():
         assert unsafe == []
 
 
+def test_weighted_armature_treats_nested_blockbench_origins_as_absolute_coordinates():
+    mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
+    document = {
+        "elements": [
+            mesh,
+            {
+                "name": "rig", "uuid": "armature-uuid", "type": "armature",
+                "children": ["mesh-uuid", "root-bone"],
+            },
+            {
+                "name": "root", "uuid": "root-bone", "type": "armature_bone",
+                "children": ["child-bone"], "origin": [1, 0, 0],
+                "vertex_weights": {"mesh-u:a": 1.0, "mesh-u:b": 1.0, "mesh-u:c": 1.0},
+            },
+            {
+                "name": "wing_tip", "uuid": "child-bone", "type": "armature_bone",
+                "children": [], "origin": [1, 0, 0], "vertex_weights": {},
+            },
+        ],
+        "outliner": [],
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "absolute-pivots.bbmodel"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        unsafe, faces = MODULE.audit(path, set())
+        assert faces == 1
+        assert unsafe == []
+
+
 def test_weighted_armature_rejects_unnormalized_vertex_weights():
     mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
     document = {
@@ -140,7 +169,7 @@ def test_weighted_armature_rejects_unnormalized_vertex_weights():
             raise AssertionError("unnormalized weighted mesh was accepted")
 
 
-def test_weighted_armature_rejects_parent_accumulated_pivot_outside_mesh_bounds():
+def test_weighted_armature_rejects_absolute_pivot_outside_mesh_bounds():
     mesh = _mesh("weighted_surface", "mesh-uuid", (0, 0, 0))
     document = {
         "elements": [

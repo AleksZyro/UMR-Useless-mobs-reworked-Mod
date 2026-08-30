@@ -25,6 +25,12 @@ EXACT_MOBS = {
     "web_cave_spider",
     "witch_boss",
 }
+WEIGHTED_MOBS = {
+    "helping_allay",
+    "ocelot",
+    "rooted_husk",
+    "web_cave_spider",
+}
 
 
 def required_entries() -> set[str]:
@@ -33,6 +39,9 @@ def required_entries() -> set[str]:
         "usless_mobs.mixins.json",
         "com/Momik/usless_mobs/Usless_mobs.class",
         "com/Momik/usless_mobs/client/ExactMobMesh.class",
+        "com/Momik/usless_mobs/client/ExactWeightedMobMesh.class",
+        "com/Momik/usless_mobs/client/ExactWeightedRig.class",
+        "com/Momik/usless_mobs/client/ExactWeightedRigPose.class",
         "com/Momik/usless_mobs/entity/SlimeEquipmentRules.class",
         "assets/usless_mobs/geo/corrupted_silverfish.geo.json",
         "assets/usless_mobs/animations/corrupted_silverfish.animation.json",
@@ -42,6 +51,8 @@ def required_entries() -> set[str]:
     for mob in EXACT_MOBS:
         entries.add(f"assets/usless_mobs/meshes/entity/custom3d/{mob}.mesh")
         entries.add(f"assets/usless_mobs/textures/entity/custom3d/exact/{mob}.png")
+    for mob in WEIGHTED_MOBS:
+        entries.add(f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh")
     return entries
 
 
@@ -84,7 +95,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         f"UMR_RELEASE_JAR_PASS jar={args.jar.name} "
-        f"exact_mobs={len(EXACT_MOBS)} required_entries={len(required_entries())}"
+        f"exact_mobs={len(EXACT_MOBS)} weighted_mobs={len(WEIGHTED_MOBS)} "
+        f"required_entries={len(required_entries())}"
     )
     return 0
 

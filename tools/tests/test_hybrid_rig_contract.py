@@ -259,27 +259,19 @@ def test_pose_update_happens_only_for_near_or_mid_before_the_render_loop():
 
 def test_allay_inner_render_loop_keeps_action_state_without_allocations_or_trig():
     layer = _source("HelpingAllayExactLayer.java")
+    rig = _source("ExactWeightedRig.java")
     render = _method_body(layer, "public void render(")
-    before_loop = render[:render.index("for (String bone :")]
-    loop = _render_loop(layer)
+    weighted_start = render.index("this.weightedRig.update(helpingAllay")
+    far_start = render.index("} else {", weighted_start)
+    animated_branch = render[weighted_start:far_start]
+    far_branch = render[far_start:]
 
-    animated_branch = _block_after(
-        loop, "if (animationLod != ExactAnimationLod.FAR) {"
-    )
-    far_branch = _block_after(loop, "} else {")
-    animated_call = _call(animated_branch, "renderAllayBone(")
-
-    assert "this.rigPose.updateHelpingAllay(lodAgeInTicks" in before_loop
-    assert "helpingAllay.action()" in before_loop
-    assert "Mth.sin(lodAgeInTicks * 0.12F)" in before_loop
-    assert "this.rigPose" in animated_call
-    assert "renderBone(" not in animated_branch
-    assert "this.mesh.renderBone(bone, poseStack, buffer," in far_branch
-    assert "renderAllayBone(" not in far_branch
-    assert loop.index("if (animationLod != ExactAnimationLod.FAR) {") < loop.index("} else {")
-    assert "new Vector3f" not in loop
-    assert "Mth.sin(" not in loop
-    assert "Mth.cos(" not in loop
+    assert "this.weightedRig.update(helpingAllay" in animated_branch
+    assert "this.weightedRig.render(" in animated_branch
+    assert "this.weightedRig.renderRestPose(" in far_branch
+    assert "allay.action()" in rig
+    assert "new Vector3f" not in animated_branch
+    assert "new Matrix" not in animated_branch
 
 
 def test_frost_stray_pose_precomputes_segmented_limb_and_smooth_bow_values():

@@ -27,6 +27,14 @@ def test_release_contract_requires_slime_equipment_rules_class():
     )
 
 
+def test_release_contract_requires_every_weighted_runtime_mesh_and_loader_class():
+    entries = verify_release_jar.required_entries()
+    for mob in ("rooted_husk", "ocelot", "web_cave_spider", "helping_allay"):
+        assert f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh" in entries
+    for class_name in ("ExactWeightedMobMesh", "ExactWeightedRig", "ExactWeightedRigPose"):
+        assert f"com/Momik/usless_mobs/client/{class_name}.class" in entries
+
+
 def test_missing_exact_texture_fails_with_its_path(tmp_path):
     jar = tmp_path / "usless_mobs-1.0.0-alpha.3.jar"
     missing = "assets/usless_mobs/textures/entity/custom3d/exact/frost_stray.png"

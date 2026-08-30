@@ -61,6 +61,15 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         this.weightedRig = null;
     }
 
+    ExactHeldItemLayer(RenderLayerParent<T, M> parent, ItemInHandRenderer itemRenderer,
+                       ExactWeightedRig weightedRig) {
+        super(parent);
+        this.itemRenderer = itemRenderer;
+        this.variant = null;
+        this.helpingAllay = true;
+        this.weightedRig = weightedRig;
+    }
+
     @Override
     public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight,
                        T entity, float limbSwing, float limbSwingAmount, float partialTicks,
@@ -86,7 +95,16 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             if (!(entity instanceof HelpingAllayEntity allay)) {
                 throw new IllegalStateException("Helping Allay item anchor used by " + entity.getType());
             }
-            this.rigPose.updateHelpingAllay(poseAge, netHeadYaw, headPitch, allay.action());
+            if (this.weightedRig != null) {
+                if (animationLod == ExactAnimationLod.FAR) {
+                    this.weightedRig.reset();
+                } else {
+                    this.weightedRig.update(allay, poseLimbSwing, poseLimbAmount,
+                            poseAge, netHeadYaw, headPitch, 0.0F, partialTicks);
+                }
+            } else {
+                this.rigPose.updateHelpingAllay(poseAge, netHeadYaw, headPitch, allay.action());
+            }
         } else {
             if (this.weightedRig != null) {
                 if (animationLod == ExactAnimationLod.FAR) {
@@ -138,7 +156,11 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
             ExactHurtPose.applyHelpingAllay(poseStack, entity, partialTicks);
             ExactDeathPose.applyHelpingAllay(poseStack, entity, partialTicks);
             poseStack.translate(0F, Mth.sin(poseAge * 0.12F) * 0.012F, 0F);
-            this.rigPose.helpingAllayMainHand(poseStack, arm);
+            if (this.weightedRig != null) {
+                this.weightedRig.applyAnchor(poseStack, "item_anchor");
+            } else {
+                this.rigPose.helpingAllayMainHand(poseStack, arm);
+            }
             float itemScale = 0.7F / modelScale;
             poseStack.scale(itemScale, itemScale, itemScale);
         } else {

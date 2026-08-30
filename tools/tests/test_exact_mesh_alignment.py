@@ -76,18 +76,19 @@ def test_continuous_exact_meshes_have_no_unweighted_per_region_rotation():
     assert "poseStack.mulPose(" not in allay
 
 
-def test_helping_allay_uses_continuous_action_wing_arm_head_and_core_deformation():
-    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
+def test_helping_allay_uses_weighted_action_wing_arm_head_and_core_deformation():
+    pose = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRigPose.java").read_text()
+    rig = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayExactLayer.java").read_text()
 
-    assert "void renderAllayBone(" in mesh
-    assert "deformAllayVertex(" in mesh
-    assert "float wingWeight" in mesh
-    assert "float armWeight" in mesh
-    assert "float headWeight" in mesh
-    assert "float coreWeight" in mesh
-    assert "this.mesh.renderAllayBone(" in layer
-    assert "helpingAllay.action()" in layer
+    assert "void updateHelpingAllay(" in pose
+    assert "ALLAY_RIGHT_WING" in pose
+    assert "ALLAY_RIGHT_WING_TIP" in pose
+    assert "ALLAY_RIGHT_ARM" in pose
+    assert "ALLAY_HEAD" in pose
+    assert "ALLAY_SOUL_CORE" in pose
+    assert "allay.action()" in rig
+    assert "this.weightedRig.render(" in layer
     assert "BonePose animation = BonePose.ZERO;" not in layer
 
 

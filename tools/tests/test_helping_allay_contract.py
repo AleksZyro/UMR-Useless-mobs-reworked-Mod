@@ -112,16 +112,17 @@ class HelpingAllayContractTests(unittest.TestCase):
         layer = (
             ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayExactLayer.java"
         ).read_text(encoding="utf-8")
-        mesh = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java"
+        rig = (
+            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java"
         ).read_text(encoding="utf-8")
         pose = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java"
+            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRigPose.java"
         ).read_text(encoding="utf-8")
         self.assertIn("TRANSPARENT_BASE_TEXTURE", renderer)
-        self.assertIn('ExactMobMesh.load(resourceManager, "helping_allay"', layer)
+        self.assertIn("ExactWeightedRig.loadHelpingAllay", renderer)
+        self.assertIn('mobName = "helping_allay"', rig)
         self.assertIn("HELPING_ALLAY_EXACT_TEXTURE", layer)
-        self.assertIn("renderAllayBone", layer)
+        self.assertIn("this.weightedRig.render(", layer)
         self.assertIn("ACTION_SHIELD", pose)
         self.assertIn("ACTION_HEAL", pose)
         self.assertNotIn("CustomMob3DLayer", renderer + layer)
