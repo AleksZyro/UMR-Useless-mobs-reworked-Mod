@@ -2,6 +2,8 @@ import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -17,6 +19,19 @@ from tools.mob_tripo.weighted_runtime import (
 )
 from tools.mob_tripo.rigged_glb import PreflightError, VerifiedSkin
 from tools.mob_tripo.weighted_runtime_to_bbmodel import build_document
+
+
+def test_weighted_bbmodel_converter_is_directly_invokable_from_project_root():
+    script = Path("tools/mob_tripo/weighted_runtime_to_bbmodel.py")
+    result = subprocess.run(
+        [sys.executable, str(script), "--help"],
+        cwd=Path(__file__).resolve().parents[3],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "rooted_husk" in result.stdout
 from tools.mob_tripo.exact_mesh_to_bbmodel import validate_document
 
 
@@ -196,6 +211,26 @@ def test_blockbench_qa_uses_same_hierarchy_pivots_and_vertex_weights(ocelot_rig)
         if element.get("type") == "armature_bone"
     }
     assert bone_names == set(ocelot_rig.bone_names)
+
+    bones = {
+        element["name"]: element
+        for element in document["elements"]
+        if element.get("type") == "armature_bone"
+    }
+    absolute_origins = []
+    for index, name in enumerate(ocelot_rig.bone_names):
+        local = np.asarray(bones[name]["origin"], dtype=np.float64)
+        parent = ocelot_rig.parents[index]
+        absolute = local if parent < 0 else absolute_origins[parent] + local
+        absolute_origins.append(absolute)
+        expected = np.asarray(
+            (
+                ocelot_rig.pivots[index, 0],
+                24.0 - ocelot_rig.pivots[index, 1],
+                ocelot_rig.pivots[index, 2],
+            )
+        )
+        np.testing.assert_allclose(absolute, expected, atol=1.0e-6)
 
 
 def test_weighted_export_writes_matching_mesh_and_report(tmp_path, ocelot_rig):

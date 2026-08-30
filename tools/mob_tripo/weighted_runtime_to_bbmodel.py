@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import sys
 from typing import Any, Mapping, Sequence
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.mob_tripo.exact_mesh_to_bbmodel import (
     _blockbench_position,
@@ -85,8 +89,21 @@ def _armature_elements(rig: WeightedRig, mesh_id: str) -> tuple[dict, list[dict]
             bone_name = rig.bone_names[int(rig.bone_indices[vertex, influence])]
             weights[bone_name][weight_prefix + vertex_id] = round(weight, 7)
 
+    absolute_origins = [
+        _blockbench_position(rig.pivots[index])
+        for index in range(len(rig.bone_names))
+    ]
+
     bones = []
     for index, name in enumerate(rig.bone_names):
+        parent = rig.parents[index]
+        if parent < 0:
+            local_origin = absolute_origins[index]
+        else:
+            local_origin = [
+                round(absolute_origins[index][axis] - absolute_origins[parent][axis], 7)
+                for axis in range(3)
+            ]
         bones.append(
             {
                 "isOpen": True,
@@ -94,7 +111,10 @@ def _armature_elements(rig: WeightedRig, mesh_id: str) -> tuple[dict, list[dict]
                 "type": "armature_bone",
                 "name": name,
                 "children": children[name],
-                "origin": _blockbench_position(rig.pivots[index]),
+                # Armature-bone origins are parent-relative in Blockbench. The
+                # runtime pivots are absolute, so exporting them unchanged makes
+                # every nested joint drift farther away from the mesh.
+                "origin": local_origin,
                 "rotation": [0, 0, 0],
                 "length": 4,
                 "width": 1.5,
