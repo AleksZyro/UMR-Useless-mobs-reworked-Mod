@@ -29,7 +29,15 @@ def test_release_contract_requires_slime_equipment_rules_class():
 
 def test_release_contract_requires_every_weighted_runtime_mesh_and_loader_class():
     entries = verify_release_jar.required_entries()
-    for mob in ("rooted_husk", "ocelot", "web_cave_spider", "helping_allay", "frost_stray", "coral_drowned"):
+    for mob in (
+        "rooted_husk",
+        "ocelot",
+        "web_cave_spider",
+        "helping_allay",
+        "frost_stray",
+        "coral_drowned",
+        "axolotl",
+    ):
         assert f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh" in entries
     for class_name in ("ExactWeightedMobMesh", "ExactWeightedRig", "ExactWeightedRigPose"):
         assert f"com/Momik/usless_mobs/client/{class_name}.class" in entries

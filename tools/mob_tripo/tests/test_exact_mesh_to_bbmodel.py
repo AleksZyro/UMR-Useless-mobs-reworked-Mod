@@ -5,7 +5,10 @@ import tempfile
 
 from PIL import Image
 
-from tools.mob_tripo.exact_mesh_to_bbmodel import build_document
+from tools.mob_tripo import exact_mesh_to_bbmodel as exporter
+
+
+build_document = exporter.build_document
 
 
 def _part(pivot=(0.0, 8.0, 0.0)):
@@ -183,3 +186,53 @@ def test_coral_drowned_uses_segmented_humanoid_chains_and_hand_anchor():
     assert by_name["item_anchor_right"]["uuid"] in by_name["hand_right"]["children"]
     assert by_name["item_anchor_left"]["uuid"] in by_name["hand_left"]["children"]
     assert by_name["item_anchor_right"]["origin"] != by_name["upper_arm_right"]["origin"]
+
+
+def test_axolotl_layout_matches_its_positive_z_head_and_independent_appendages():
+    assert hasattr(exporter, "_axolotl_bone_layout")
+    _axolotl_bone_layout = exporter._axolotl_bone_layout
+    bounds = ((-8.0, 15.0, -10.0), (8.0, 24.0, 10.0))
+    layout = _axolotl_bone_layout(bounds)
+    names = [name for name, _parent, _pivot in layout]
+
+    assert names == [
+        "root", "body", "head",
+        "tail_base", "tail_mid", "tail_tip",
+        "front_upper_left", "front_lower_left", "front_paw_left",
+        "front_upper_right", "front_lower_right", "front_paw_right",
+        "rear_upper_left", "rear_lower_left", "rear_paw_left",
+        "rear_upper_right", "rear_lower_right", "rear_paw_right",
+        "gill_upper_left", "gill_middle_left", "gill_lower_left",
+        "gill_upper_right", "gill_middle_right", "gill_lower_right",
+    ]
+    by_name = {name: (parent, pivot) for name, parent, pivot in layout}
+    assert by_name["head"][1][2] > by_name["body"][1][2]
+    assert by_name["tail_base"][1][2] < by_name["body"][1][2]
+    assert by_name["tail_tip"][1][2] < by_name["tail_mid"][1][2]
+    assert by_name["front_upper_left"][0] == "body"
+    assert by_name["front_lower_left"][0] == "front_upper_left"
+    assert by_name["front_paw_left"][0] == "front_lower_left"
+    assert by_name["gill_upper_left"][0] == "head"
+
+
+def test_axolotl_weights_keep_head_tail_legs_and_gills_anatomically_separate():
+    assert hasattr(exporter, "_axolotl_influences")
+    _axolotl_influences = exporter._axolotl_influences
+    bounds = ((-8.0, 15.0, -10.0), (8.0, 24.0, 10.0))
+
+    head = _axolotl_influences((0.0, 19.0, 9.0), bounds)
+    tail_tip = _axolotl_influences((0.0, 20.0, -9.8), bounds)
+    front_left_paw = _axolotl_influences((-4.0, 23.8, 3.0), bounds)
+    rear_right_paw = _axolotl_influences((4.0, 23.8, -2.0), bounds)
+    upper_left_gill = _axolotl_influences((-7.0, 16.5, 4.5), bounds)
+    lower_right_gill = _axolotl_influences((7.0, 20.5, 4.5), bounds)
+
+    assert head == {"head": 1.0}
+    assert tail_tip == {"tail_tip": 1.0}
+    assert max(front_left_paw, key=front_left_paw.get) == "front_paw_left"
+    assert max(rear_right_paw, key=rear_right_paw.get) == "rear_paw_right"
+    assert max(upper_left_gill, key=upper_left_gill.get) == "gill_upper_left"
+    assert max(lower_right_gill, key=lower_right_gill.get) == "gill_lower_right"
+    for weights in (head, tail_tip, front_left_paw, rear_right_paw,
+                    upper_left_gill, lower_right_gill):
+        assert abs(sum(weights.values()) - 1.0) < 1.0e-7

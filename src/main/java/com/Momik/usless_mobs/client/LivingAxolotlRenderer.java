@@ -12,8 +12,11 @@ public final class LivingAxolotlRenderer extends MobRenderer<LivingAxolotlEntity
     public LivingAxolotlRenderer(EntityRendererProvider.Context context) {
         super(context, new AxolotlModel<>(context.bakeLayer(ModelLayers.AXOLOTL)), 0.55F);
         this.layers.clear();
+        ExactWeightedRig weightedRig = ExactWeightedRig.load(
+                context.getResourceManager(), CustomMob3DModel.Variant.AXOLOTL);
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
-                CustomMob3DModel.Variant.AXOLOTL, CustomMobModelLayers.AXOLOTL_EXACT_TEXTURE));
+                CustomMob3DModel.Variant.AXOLOTL,
+                CustomMobModelLayers.AXOLOTL_EXACT_TEXTURE, weightedRig));
     }
 
     @Override

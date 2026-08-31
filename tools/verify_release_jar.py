@@ -26,6 +26,7 @@ EXACT_MOBS = {
     "witch_boss",
 }
 WEIGHTED_MOBS = {
+    "axolotl",
     "coral_drowned",
     "frost_stray",
     "helping_allay",

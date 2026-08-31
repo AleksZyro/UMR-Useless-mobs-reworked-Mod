@@ -102,10 +102,11 @@ Nicht Teil dieser Liste: Slimes, Corrupted Silverfish, Endermite, Rüstungen und
 - Qualitätsquelle: `Modelle/Exports/axolotl_v1/source/axolotl_textured_4k_v6_user_export.glb`; Laufzeitquelle: `axolotl_runtime_optimized_4k.glb`.
 - Tripo-Projekt: `307f00c8-0017-482a-a470-e0feb829d659`.
 - Laufzeit-Signatur: **7 Regionen, 0 Cubes, 98’535 Dreiecke, 4096 × 4096 Textur**.
-- Regionen: `body`, `head`, `tail`, `leg_front_left`, `leg_front_right`, `leg_rear_left`, `leg_rear_right`.
-- Animation: ein kontinuierliches Positionsfeld bewegt Schwanz, vier Beine und die sechs äusseren Kiemenäste, ohne Schnitte zwischen Regionen zu öffnen.
+- Das geprüfte Exportmodell blickt nach **+Z**: Das breite Gesicht und die sechs Kiemenäste liegen vorne, der schmal zulaufende Schwanz nach **-Z**. Der Renderer fügt deshalb keine irrtümliche 180°-Drehung hinzu.
+- Gewichtetes Laufzeit-Rig: **24 Bones und 63’447 gewichtete Vertices**. Es besitzt einen unabhängigen Kopf, drei Schwanzsegmente, vier getrennte dreiteilige Beine sowie sechs einzeln animierbare Kiemenäste. Weiche Gewichtsübergänge bewahren die vollständige Oberfläche ohne gespaltene Füsse oder offene Nähte.
+- Animation: diagonaler Vierbeingang an Land, paddelnde Beine und dreistufige Schwanzwelle im Wasser, unabhängiges Kiemenflattern, begrenztes Kopf-Tracking und ein Bissvorstoss nach +Z.
 - Eigenes Spawn-Ei, deutsche/englische Namen, Registry, Attribute und Exaktrenderer sind angebunden.
-- Automatische Tests und Java-Kompilierung sind grün. Die visuelle Laufzeitprüfung im Spiel ist bestanden: vollständige 4K-Textur, geschlossene Geometrie, registrierte 1,35 × 0,65-Hitbox und aktive Schwimmbewegung ohne Renderabsturz.
+- Das gewichtete Modell wurde in Blockbench mit vollständiger 4K-Textur, geschlossenem Körper und sichtbarer 24-Bone-Hierarchie geprüft. Der Rig-Audit besteht mit **98’535 Flächen und 0 freigegebenen Nähten**; automatische Tests und Java-Kompilierung sind grün. Die frühere ungewichtete Laufzeitversion hatte den Spieltest bestanden, die neue Bone-Animation benötigt vor einer Release-Freigabe noch den abschliessenden Clienttest.
 
 ## Aktiver Ozelot v1
 

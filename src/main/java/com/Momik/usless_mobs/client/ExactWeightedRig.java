@@ -6,6 +6,7 @@ import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -22,7 +23,8 @@ final class ExactWeightedRig {
         WEB_CAVE_SPIDER,
         HELPING_ALLAY,
         FROST_STRAY,
-        CORAL_DROWNED
+        CORAL_DROWNED,
+        AXOLOTL
     }
 
     private static final List<String> ROOTED_HUSK_BONES = List.of(
@@ -58,6 +60,15 @@ final class ExactWeightedRig {
             "upper_arm_left", "lower_arm_left", "hand_left", "item_anchor_left",
             "thigh_right", "shin_right", "foot_right",
             "thigh_left", "shin_left", "foot_left");
+    private static final List<String> AXOLOTL_BONES = List.of(
+            "root", "body", "head",
+            "gill_upper_left", "gill_middle_left", "gill_lower_left",
+            "gill_upper_right", "gill_middle_right", "gill_lower_right",
+            "tail_base", "tail_mid", "tail_tip",
+            "front_upper_left", "front_lower_left", "front_paw_left",
+            "front_upper_right", "front_lower_right", "front_paw_right",
+            "rear_upper_left", "rear_lower_left", "rear_paw_left",
+            "rear_upper_right", "rear_lower_right", "rear_paw_right");
 
     private final RigVariant variant;
     private final ExactWeightedMobMesh mesh;
@@ -77,6 +88,7 @@ final class ExactWeightedRig {
             case WEB_CAVE_SPIDER -> RigVariant.WEB_CAVE_SPIDER;
             case FROST_STRAY -> RigVariant.FROST_STRAY;
             case CORAL_DROWNED -> RigVariant.CORAL_DROWNED;
+            case AXOLOTL -> RigVariant.AXOLOTL;
             default -> throw new IllegalArgumentException(
                     "Variant has no approved weighted Tripo rig: " + variant);
         };
@@ -115,6 +127,10 @@ final class ExactWeightedRig {
             case CORAL_DROWNED -> {
                 mobName = "coral_drowned";
                 bones = CORAL_DROWNED_BONES;
+            }
+            case AXOLOTL -> {
+                mobName = "axolotl";
+                bones = AXOLOTL_BONES;
             }
             default -> throw new IllegalStateException(
                     "Missing weighted rig resource for " + variant);
@@ -174,6 +190,13 @@ final class ExactWeightedRig {
                 }
                 this.pose.updateCoralDrowned(limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, drowned.isInWater(), drowned.isAggressive());
+            }
+            case AXOLOTL -> {
+                if (!(entity instanceof LivingAxolotlEntity axolotl)) {
+                    throw new IllegalStateException("Axolotl rig used by " + entity.getType());
+                }
+                this.pose.updateAxolotl(limbSwing, limbSwingAmount, ageInTicks,
+                        netHeadYaw, headPitch, axolotl.isInWater(), attackProgress);
             }
         }
     }

@@ -50,6 +50,152 @@ def _part_positions(part: Mapping[str, Any]) -> list[tuple[float, float, float]]
     return [tuple(map(float, position)) for face in part["faces"] for position, _uv in face]
 
 
+def _parts_bounds(
+    parts: Mapping[str, Mapping[str, Any]],
+) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    positions = [position for part in parts.values() for position in _part_positions(part)]
+    if not positions:
+        raise ValueError("Rig source contains no positions")
+    return (
+        tuple(min(position[axis] for position in positions) for axis in range(3)),
+        tuple(max(position[axis] for position in positions) for axis in range(3)),
+    )
+
+
+def _smoothstep(value: float, lower: float, upper: float) -> float:
+    if upper <= lower:
+        raise ValueError("Smoothstep upper bound must exceed its lower bound")
+    unit = min(max((value - lower) / (upper - lower), 0.0), 1.0)
+    return unit * unit * (3.0 - 2.0 * unit)
+
+
+def _weight_chain(value: float, chain: tuple[tuple[str, float], ...]) -> dict[str, float]:
+    if len(chain) < 2 or any(right[1] <= left[1] for left, right in zip(chain, chain[1:])):
+        raise ValueError("Weight-chain centres must be strictly increasing")
+    if value <= chain[0][1]:
+        return {chain[0][0]: 1.0}
+    if value >= chain[-1][1]:
+        return {chain[-1][0]: 1.0}
+    for (left_name, left), (right_name, right) in zip(chain, chain[1:]):
+        if value <= right:
+            blend = _smoothstep(value, left, right)
+            return {left_name: 1.0 - blend, right_name: blend}
+    raise AssertionError("unreachable weight-chain interval")
+
+
+def _normalise_influences(influences: Mapping[str, float]) -> dict[str, float]:
+    positive = [(name, float(weight)) for name, weight in influences.items() if weight > 1.0e-7]
+    positive.sort(key=lambda item: (-item[1], item[0]))
+    positive = positive[:4]
+    total = sum(weight for _name, weight in positive)
+    if total <= 0.0:
+        raise ValueError("Every weighted vertex needs an anatomical owner")
+    return {name: weight / total for name, weight in positive}
+
+
+def _blend_influences(
+    base: Mapping[str, float], overlay: Mapping[str, float], strength: float,
+) -> dict[str, float]:
+    strength = min(max(float(strength), 0.0), 1.0)
+    combined = {name: weight * (1.0 - strength) for name, weight in base.items()}
+    for name, weight in overlay.items():
+        combined[name] = combined.get(name, 0.0) + weight * strength
+    return _normalise_influences(combined)
+
+
+def _axolotl_influences(
+    position: tuple[float, float, float],
+    bounds: tuple[tuple[float, float, float], tuple[float, float, float]],
+) -> dict[str, float]:
+    """Weight the verified +Z-facing Axolotl without relying on stale region names."""
+
+    lower, upper = bounds
+    spans = tuple(upper[axis] - lower[axis] for axis in range(3))
+    if any(span <= 0.0 for span in spans):
+        raise ValueError("Axolotl rig bounds must be non-degenerate")
+    unit_x, unit_y, unit_z = tuple(
+        (position[axis] - lower[axis]) / spans[axis] for axis in range(3)
+    )
+    lateral = abs(unit_x - 0.5)
+
+    # The approved v6 source has its broad face and six gills on +Z. Its tail
+    # tapers towards -Z. Keep this measured anatomy independent of the old
+    # front/rear region labels, which were generated with the opposite axis.
+    if unit_z <= 0.52:
+        influences = _weight_chain(unit_z, (
+            ("tail_tip", 0.02), ("tail_mid", 0.20),
+            ("tail_base", 0.38), ("body", 0.52),
+        ))
+    else:
+        influences = _weight_chain(unit_z, (("body", 0.55), ("head", 0.78)))
+
+    z_leg_window = _smoothstep(unit_z, 0.28, 0.36) * (1.0 - _smoothstep(unit_z, 0.74, 0.82))
+    leg_strength = (
+        _smoothstep(lateral, 0.12, 0.24)
+        * _smoothstep(unit_y, 0.48, 0.66)
+        * z_leg_window
+    )
+    if leg_strength > 0.0:
+        side = "left" if unit_x < 0.5 else "right"
+        station = "front" if unit_z >= 0.52 else "rear"
+        leg = _weight_chain(unit_y, (
+            ("body", 0.48),
+            (f"{station}_upper_{side}", 0.60),
+            (f"{station}_lower_{side}", 0.76),
+            (f"{station}_paw_{side}", 0.92),
+        ))
+        influences = _blend_influences(influences, leg, leg_strength)
+
+    z_gill_window = _smoothstep(unit_z, 0.56, 0.64) * (1.0 - _smoothstep(unit_z, 0.78, 0.86))
+    gill_strength = (
+        _smoothstep(lateral, 0.18, 0.34)
+        * z_gill_window
+        * (1.0 - _smoothstep(unit_y, 0.70, 0.84))
+    )
+    if gill_strength > 0.0:
+        side = "left" if unit_x < 0.5 else "right"
+        gill = _weight_chain(unit_y, (
+            (f"gill_upper_{side}", 0.18),
+            (f"gill_middle_{side}", 0.42),
+            (f"gill_lower_{side}", 0.62),
+        ))
+        influences = _blend_influences(influences, gill, gill_strength)
+    return _normalise_influences(influences)
+
+
+def _axolotl_bone_layout(
+    bounds: tuple[tuple[float, float, float], tuple[float, float, float]],
+) -> list[tuple[str, str | None, tuple[float, float, float]]]:
+    lower, upper = bounds
+    spans = tuple(upper[axis] - lower[axis] for axis in range(3))
+
+    def pivot(x: float, y: float, z: float) -> tuple[float, float, float]:
+        return tuple(lower[axis] + value * spans[axis] for axis, value in enumerate((x, y, z)))
+
+    layout = [
+        ("root", None, pivot(0.50, 1.00, 0.50)),
+        ("body", "root", pivot(0.50, 0.50, 0.52)),
+        ("head", "body", pivot(0.50, 0.48, 0.69)),
+        ("tail_base", "body", pivot(0.50, 0.52, 0.46)),
+        ("tail_mid", "tail_base", pivot(0.50, 0.52, 0.24)),
+        ("tail_tip", "tail_mid", pivot(0.50, 0.50, 0.07)),
+    ]
+    for station, z in (("front", 0.63), ("rear", 0.42)):
+        for side, x in (("left", 0.30), ("right", 0.70)):
+            layout.extend([
+                (f"{station}_upper_{side}", "body", pivot(x, 0.57, z)),
+                (f"{station}_lower_{side}", f"{station}_upper_{side}", pivot(x, 0.74, z)),
+                (f"{station}_paw_{side}", f"{station}_lower_{side}", pivot(x, 0.91, z)),
+            ])
+    for side, x in (("left", 0.29), ("right", 0.71)):
+        layout.extend([
+            (f"gill_upper_{side}", "head", pivot(x, 0.20, 0.69)),
+            (f"gill_middle_{side}", "head", pivot(x, 0.42, 0.69)),
+            (f"gill_lower_{side}", "head", pivot(x, 0.62, 0.69)),
+        ])
+    return layout
+
+
 def _nearest_cross_section(part: Mapping[str, Any], target_y: float) -> tuple[float, float, float]:
     positions = _part_positions(part)
     sample_size = max(3, len(positions) // 20)
@@ -135,6 +281,7 @@ def _combined_mesh_element(
     vertex_positions: dict[str, tuple[float, float, float]] = {}
     faces: dict[str, Any] = {}
 
+    bounds = _parts_bounds(parts)
     global_face_index = 0
     for owner, part in parts.items():
         for face_index, face in enumerate(part["faces"]):
@@ -205,6 +352,9 @@ def _combined_mesh_element(
                 chain_names,
             )
     for vertex_id, position in vertex_positions.items():
+        if name == "axolotl":
+            vertex_influences[vertex_id] = _axolotl_influences(position, bounds)
+            continue
         owners = {owner for owner in position_owners[position] if owner in parts}
         owner_share = 1.0 / len(owners)
         influences: dict[str, float] = {}
@@ -230,7 +380,9 @@ def _allay_item_anchor(parts: Mapping[str, Mapping[str, Any]]) -> tuple[float, f
 
 def _bone_layout(name: str, parts: Mapping[str, Mapping[str, Any]]) -> list[tuple[str, str | None, tuple[float, float, float]]]:
     root = ("root", None, (0.0, 24.0, 0.0))
-    if name in {"frost_stray", "coral_drowned"}:
+    if name == "axolotl":
+        order = _axolotl_bone_layout(_parts_bounds(parts))
+    elif name in {"frost_stray", "coral_drowned"}:
         order = [root, ("body", "root", tuple(parts["body"]["pivot"]))]
         order.append(("head", "body", tuple(parts["head"]["pivot"])))
         for side in ("right", "left"):

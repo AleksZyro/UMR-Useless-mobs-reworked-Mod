@@ -259,13 +259,11 @@ def test_living_boss_and_web_cave_spider_expose_seam_safe_melee_telegraphs():
     assert "float bossLungeWeight" in mesh
 
 
-def test_axolotl_and_ocelot_exact_surfaces_show_attacks_without_rigid_seams():
+def test_ocelot_exact_surface_shows_attacks_without_rigid_seams():
     mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
 
-    assert "this.rigPose.inWater(), attackProgress" in layer
     assert "this.rigPose.sprinting(), !this.rigPose.onGround(), attackProgress" in layer
-    assert "float axolotlBiteWeight" in mesh
     assert "float ocelotBiteWeight" in mesh
 
 
@@ -293,19 +291,17 @@ def test_coral_drowned_visible_arms_follow_its_aggressive_attack_pose():
     assert "entity instanceof CoralDrownedEntity drowned && drowned.isAggressive()" in layer
 
 
-def test_axolotl_uses_continuous_tail_leg_and_gill_deformation():
-    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
+def test_axolotl_uses_the_reviewed_weighted_rig_and_positive_z_front():
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+    renderer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/LivingAxolotlRenderer.java").read_text()
+    rig = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java").read_text()
 
-    assert "void renderAxolotlBone(" in mesh
-    assert "deformAxolotlVertex(" in mesh
-    assert "float tailWeight" in mesh
-    assert "float legWeight" in mesh
-    assert "float gillWeight" in mesh
-    assert "this.mesh.renderAxolotlBone(" in layer
-    assert "CustomMob3DModel.Variant.AXOLOTL" in layer
-    # Minecraft's model-forward convention is -Z, matching the verified source.
-    # A half-turn would present the tail as a fake, flattened head.
+    assert "CustomMob3DModel.Variant.AXOLOTL,\n                CustomMobModelLayers.AXOLOTL_EXACT_TEXTURE, weightedRig" in renderer
+    assert 'case AXOLOTL -> RigVariant.AXOLOTL;' in rig
+    assert "this.weightedRig.update(" in layer
+    assert "this.weightedRig.render(" in layer
+    # This specific reviewed Tripo export has its broad face and gills on +Z
+    # and its tapering tail on -Z. A half-turn would make it swim backwards.
     assert "case AXOLOTL -> 180F" not in layer
 
 

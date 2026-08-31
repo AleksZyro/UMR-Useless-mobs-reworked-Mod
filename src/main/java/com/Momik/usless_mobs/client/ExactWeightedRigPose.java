@@ -101,6 +101,30 @@ final class ExactWeightedRigPose {
     private final int CORAL_SHIN_LEFT;
     private final int CORAL_FOOT_LEFT;
 
+    private final int AXOLOTL_BODY;
+    private final int AXOLOTL_HEAD;
+    private final int AXOLOTL_TAIL_BASE;
+    private final int AXOLOTL_TAIL_MID;
+    private final int AXOLOTL_TAIL_TIP;
+    private final int AXOLOTL_FRONT_UPPER_LEFT;
+    private final int AXOLOTL_FRONT_LOWER_LEFT;
+    private final int AXOLOTL_FRONT_PAW_LEFT;
+    private final int AXOLOTL_FRONT_UPPER_RIGHT;
+    private final int AXOLOTL_FRONT_LOWER_RIGHT;
+    private final int AXOLOTL_FRONT_PAW_RIGHT;
+    private final int AXOLOTL_REAR_UPPER_LEFT;
+    private final int AXOLOTL_REAR_LOWER_LEFT;
+    private final int AXOLOTL_REAR_PAW_LEFT;
+    private final int AXOLOTL_REAR_UPPER_RIGHT;
+    private final int AXOLOTL_REAR_LOWER_RIGHT;
+    private final int AXOLOTL_REAR_PAW_RIGHT;
+    private final int AXOLOTL_GILL_UPPER_LEFT;
+    private final int AXOLOTL_GILL_MIDDLE_LEFT;
+    private final int AXOLOTL_GILL_LOWER_LEFT;
+    private final int AXOLOTL_GILL_UPPER_RIGHT;
+    private final int AXOLOTL_GILL_MIDDLE_RIGHT;
+    private final int AXOLOTL_GILL_LOWER_RIGHT;
+
     ExactWeightedRigPose(ExactWeightedMobMesh mesh) {
         this.mesh = mesh;
         this.local = new Matrix4f[mesh.boneCount()];
@@ -189,6 +213,29 @@ final class ExactWeightedRigPose {
         this.CORAL_THIGH_LEFT = mesh.boneIndex("thigh_left");
         this.CORAL_SHIN_LEFT = mesh.boneIndex("shin_left");
         this.CORAL_FOOT_LEFT = mesh.boneIndex("foot_left");
+        this.AXOLOTL_BODY = mesh.boneIndex("body");
+        this.AXOLOTL_HEAD = mesh.boneIndex("head");
+        this.AXOLOTL_TAIL_BASE = mesh.boneIndex("tail_base");
+        this.AXOLOTL_TAIL_MID = mesh.boneIndex("tail_mid");
+        this.AXOLOTL_TAIL_TIP = mesh.boneIndex("tail_tip");
+        this.AXOLOTL_FRONT_UPPER_LEFT = mesh.boneIndex("front_upper_left");
+        this.AXOLOTL_FRONT_LOWER_LEFT = mesh.boneIndex("front_lower_left");
+        this.AXOLOTL_FRONT_PAW_LEFT = mesh.boneIndex("front_paw_left");
+        this.AXOLOTL_FRONT_UPPER_RIGHT = mesh.boneIndex("front_upper_right");
+        this.AXOLOTL_FRONT_LOWER_RIGHT = mesh.boneIndex("front_lower_right");
+        this.AXOLOTL_FRONT_PAW_RIGHT = mesh.boneIndex("front_paw_right");
+        this.AXOLOTL_REAR_UPPER_LEFT = mesh.boneIndex("rear_upper_left");
+        this.AXOLOTL_REAR_LOWER_LEFT = mesh.boneIndex("rear_lower_left");
+        this.AXOLOTL_REAR_PAW_LEFT = mesh.boneIndex("rear_paw_left");
+        this.AXOLOTL_REAR_UPPER_RIGHT = mesh.boneIndex("rear_upper_right");
+        this.AXOLOTL_REAR_LOWER_RIGHT = mesh.boneIndex("rear_lower_right");
+        this.AXOLOTL_REAR_PAW_RIGHT = mesh.boneIndex("rear_paw_right");
+        this.AXOLOTL_GILL_UPPER_LEFT = mesh.boneIndex("gill_upper_left");
+        this.AXOLOTL_GILL_MIDDLE_LEFT = mesh.boneIndex("gill_middle_left");
+        this.AXOLOTL_GILL_LOWER_LEFT = mesh.boneIndex("gill_lower_left");
+        this.AXOLOTL_GILL_UPPER_RIGHT = mesh.boneIndex("gill_upper_right");
+        this.AXOLOTL_GILL_MIDDLE_RIGHT = mesh.boneIndex("gill_middle_right");
+        this.AXOLOTL_GILL_LOWER_RIGHT = mesh.boneIndex("gill_lower_right");
         resetLocalTransforms();
         buildWorldMatrices();
     }
@@ -372,6 +419,49 @@ final class ExactWeightedRigPose {
         buildWorldMatrices();
     }
 
+    void updateAxolotl(float limbSwing, float amount, float ageInTicks,
+                       float headYaw, float headPitch, boolean inWater,
+                       float attackProgress) {
+        require(this.AXOLOTL_HEAD, "axolotl");
+        resetLocalTransforms();
+
+        float waterStrength = inWater ? 1.0F : 0.34F;
+        float swimPhase = ageInTicks * (inWater ? 0.24F : 0.12F);
+        float tailWave = Mth.sin(swimPhase) * (0.20F + amount * 0.10F) * waterStrength;
+        rotateY(this.AXOLOTL_TAIL_BASE, tailWave * 0.62F);
+        rotateY(this.AXOLOTL_TAIL_MID, Mth.sin(swimPhase - 0.58F)
+                * (0.27F + amount * 0.12F) * waterStrength);
+        rotateY(this.AXOLOTL_TAIL_TIP, Mth.sin(swimPhase - 1.08F)
+                * (0.36F + amount * 0.14F) * waterStrength);
+        rotateX(this.AXOLOTL_BODY, Mth.sin(ageInTicks * 0.08F) * 0.018F * waterStrength);
+
+        float gait = limbSwing * 1.15F;
+        float leftFront = inWater ? Mth.sin(swimPhase) * 0.62F
+                : Mth.cos(gait) * amount;
+        float rightFront = inWater ? Mth.sin(swimPhase + Mth.PI) * 0.62F
+                : Mth.cos(gait + Mth.PI) * amount;
+        setAxolotlLeg(this.AXOLOTL_FRONT_UPPER_LEFT, this.AXOLOTL_FRONT_LOWER_LEFT,
+                this.AXOLOTL_FRONT_PAW_LEFT, leftFront, inWater);
+        setAxolotlLeg(this.AXOLOTL_REAR_UPPER_RIGHT, this.AXOLOTL_REAR_LOWER_RIGHT,
+                this.AXOLOTL_REAR_PAW_RIGHT, leftFront, inWater);
+        setAxolotlLeg(this.AXOLOTL_FRONT_UPPER_RIGHT, this.AXOLOTL_FRONT_LOWER_RIGHT,
+                this.AXOLOTL_FRONT_PAW_RIGHT, rightFront, inWater);
+        setAxolotlLeg(this.AXOLOTL_REAR_UPPER_LEFT, this.AXOLOTL_REAR_LOWER_LEFT,
+                this.AXOLOTL_REAR_PAW_LEFT, rightFront, inWater);
+
+        setAxolotlGill(this.AXOLOTL_GILL_UPPER_LEFT, -1.0F, ageInTicks, 0.0F, waterStrength);
+        setAxolotlGill(this.AXOLOTL_GILL_MIDDLE_LEFT, -1.0F, ageInTicks, 0.65F, waterStrength);
+        setAxolotlGill(this.AXOLOTL_GILL_LOWER_LEFT, -1.0F, ageInTicks, 1.30F, waterStrength);
+        setAxolotlGill(this.AXOLOTL_GILL_UPPER_RIGHT, 1.0F, ageInTicks, 0.0F, waterStrength);
+        setAxolotlGill(this.AXOLOTL_GILL_MIDDLE_RIGHT, 1.0F, ageInTicks, 0.65F, waterStrength);
+        setAxolotlGill(this.AXOLOTL_GILL_LOWER_RIGHT, 1.0F, ageInTicks, 1.30F, waterStrength);
+
+        float bite = Mth.sin(Mth.sqrt(Mth.clamp(attackProgress, 0.0F, 1.0F)) * Mth.PI);
+        translate(this.AXOLOTL_HEAD, 0.0F, -bite * 0.014F, bite * 0.085F);
+        rotateHead(this.AXOLOTL_HEAD, headYaw, headPitch - bite * 8.0F, 0.38F, 0.26F);
+        buildWorldMatrices();
+    }
+
     Matrix4f[] matrices() {
         return this.world;
     }
@@ -435,6 +525,21 @@ final class ExactWeightedRigPose {
         float lift = Math.max(0.0F, liftPhase) * amount * 0.16F;
         rotateY(leg, stride);
         rotateZ(leg, side * (lift + cast * 0.10F));
+    }
+
+    private void setAxolotlLeg(int upper, int lower, int paw,
+                               float stroke, boolean inWater) {
+        float lift = Math.max(0.0F, stroke);
+        rotateX(upper, stroke * (inWater ? 0.48F : 0.62F));
+        rotateX(lower, -stroke * 0.18F + lift * (inWater ? 0.36F : 0.52F));
+        rotateX(paw, -lift * (inWater ? 0.44F : 0.58F));
+    }
+
+    private void setAxolotlGill(int gill, float side, float ageInTicks,
+                                float phase, float waterStrength) {
+        float flutter = Mth.sin(ageInTicks * 0.31F + phase) * 0.10F * waterStrength;
+        rotateZ(gill, side * flutter);
+        rotateX(gill, Mth.cos(ageInTicks * 0.23F + phase) * 0.045F * waterStrength);
     }
 
     private void setOcelotAttack(byte state, float progress) {

@@ -233,3 +233,27 @@ def test_coral_drowned_uses_segmented_weighted_swim_rig_and_hand_anchor():
     assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in renderer
     assert renderer.count("weightedRig));") == 2
     assert 'leftHand ? "item_anchor_left" : "item_anchor_right"' in item_layer
+
+
+def test_axolotl_uses_positive_z_weighted_head_four_leg_chains_tail_and_gills():
+    rig = _source("ExactWeightedRig.java")
+    pose = _source("ExactWeightedRigPose.java")
+    renderer = _source("LivingAxolotlRenderer.java")
+    skin = ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/weighted/axolotl.skinmesh"
+
+    assert skin.read_bytes().startswith(b"UMSKIN1\0")
+    assert 'case AXOLOTL -> RigVariant.AXOLOTL;' in rig
+    assert "void updateAxolotl(" in pose
+    for field in (
+        "AXOLOTL_HEAD", "AXOLOTL_TAIL_BASE", "AXOLOTL_TAIL_MID", "AXOLOTL_TAIL_TIP",
+        "AXOLOTL_FRONT_UPPER_LEFT", "AXOLOTL_FRONT_LOWER_LEFT", "AXOLOTL_FRONT_PAW_LEFT",
+        "AXOLOTL_FRONT_UPPER_RIGHT", "AXOLOTL_FRONT_LOWER_RIGHT", "AXOLOTL_FRONT_PAW_RIGHT",
+        "AXOLOTL_REAR_UPPER_LEFT", "AXOLOTL_REAR_LOWER_LEFT", "AXOLOTL_REAR_PAW_LEFT",
+        "AXOLOTL_REAR_UPPER_RIGHT", "AXOLOTL_REAR_LOWER_RIGHT", "AXOLOTL_REAR_PAW_RIGHT",
+        "AXOLOTL_GILL_UPPER_LEFT", "AXOLOTL_GILL_MIDDLE_LEFT", "AXOLOTL_GILL_LOWER_LEFT",
+        "AXOLOTL_GILL_UPPER_RIGHT", "AXOLOTL_GILL_MIDDLE_RIGHT", "AXOLOTL_GILL_LOWER_RIGHT",
+    ):
+        assert field in pose
+    assert "axolotl.isInWater()" in rig
+    assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in renderer
+    assert "AXOLOTL_EXACT_TEXTURE, weightedRig" in renderer
