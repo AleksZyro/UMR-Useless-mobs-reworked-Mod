@@ -145,11 +145,13 @@ def test_web_cave_spider_uses_reviewed_weighted_mesh_and_eight_independent_legs(
     assert "weightedRig));" in renderer
 
 
-def test_ocelot_negative_z_source_is_rotated_into_minecraft_forward_direction():
+def test_ocelot_negative_z_source_keeps_minecraft_model_forward_direction():
     layer = _source("ExactMobMeshLayer.java")
     yaw_switch = layer[layer.index("float modelYaw = switch") : layer.index("if (modelYaw != 0F)")]
 
-    assert "case OCELOT -> 180F;" in yaw_switch
+    # Minecraft quadruped geometry already uses -Z as its local front. An
+    # additional half-turn makes the exact Ocelot visibly travel backwards.
+    assert "case OCELOT -> 180F;" not in yaw_switch
 
 
 def test_helping_allay_uses_reviewed_weighted_mesh_with_independent_action_bones():

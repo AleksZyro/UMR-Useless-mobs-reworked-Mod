@@ -109,9 +109,6 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
         float modelYaw = switch (this.variant) {
             case WEB_CAVE_SPIDER -> 180F;
             case ROOTED_HUSK -> 180F;
-            // The approved Tripo ocelot has its muzzle on -Z while Minecraft's
-            // living-entity render frame expects the visible front on +Z.
-            case OCELOT -> 180F;
             default -> 0F;
         };
         if (modelYaw != 0F) {
