@@ -441,17 +441,6 @@ def test_web_cave_spider_pose_precomputes_alternating_eight_leg_gait():
     assert "case WEB_CAVE_SPIDER -> 180F;" not in layer
 
 
-def test_web_cave_spider_hitbox_is_flat_and_matches_rendered_width():
-    entities = (ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java").read_text()
-    report = json.loads((
-        ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/web_cave_spider.report.json"
-    ).read_text())
-
-    assert ".sized(1.30F, 0.56F)" in entities
-    rendered_width = report["fit_span"] / 16.0 * 1.80
-    assert rendered_width <= 1.30
-    assert 0.56 < 1.30
-
 
 def test_helping_allay_pose_has_independent_wings_arms_head_core_and_actions():
     pose = _source("ExactRigPose.java")

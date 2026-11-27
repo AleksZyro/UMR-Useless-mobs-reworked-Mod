@@ -14,14 +14,28 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class WebCaveSpiderEntity extends CaveSpider {
+public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.web_cave_spider.idle");
+    private static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("animation.web_cave_spider.walk");
+    private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.web_cave_spider.attack");
+    private static final RawAnimation WEB_CAST_ANIM = RawAnimation.begin().thenPlay("animation.web_cave_spider.web_cast");
+    private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.web_cave_spider.hurt");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.web_cave_spider.death");
     private static final int WEB_CAST_ANIMATION_TICKS = 12;
     private static final EntityDataAccessor<Integer> WEB_CAST_SEQUENCE =
             SynchedEntityData.defineId(WebCaveSpiderEntity.class, EntityDataSerializers.INT);
@@ -29,6 +43,7 @@ public class WebCaveSpiderEntity extends CaveSpider {
     private int webTrapCooldown = 95;
     private int webCastAnimationTicks;
     private int observedWebCastSequence;
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     public WebCaveSpiderEntity(EntityType<? extends CaveSpider> entityType, Level level) {
         super(entityType, level);
@@ -126,6 +141,34 @@ public class WebCaveSpiderEntity extends CaveSpider {
     private void triggerWebCastAnimation() {
         this.webCastAnimationTicks = WEB_CAST_ANIMATION_TICKS;
         this.entityData.set(WEB_CAST_SEQUENCE, this.entityData.get(WEB_CAST_SEQUENCE) + 1);
+        this.triggerAnim("action", "web_cast");
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hurt = super.doHurtTarget(target);
+        if (hurt && !this.level().isClientSide) {
+            this.triggerAnim("action", "attack");
+        }
+        return hurt;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && !this.isDeadOrDying()) {
+            this.triggerAnim("action", "hurt");
+        }
+        return hurt;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean wasDead = this.dead;
+        super.die(source);
+        if (!this.level().isClientSide && !wasDead && this.dead) {
+            this.triggerAnim("action", "death");
+        }
     }
 
     private void syncClientWebCast() {
@@ -168,5 +211,25 @@ public class WebCaveSpiderEntity extends CaveSpider {
         if (recentlyHit && this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.08F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.WEB_GLAND.get()));
         }
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "movement", 3, state -> {
+            if (this.isDeadOrDying()) return PlayState.STOP;
+            return state.setAndContinue(state.isMoving() ? WALK_ANIM : IDLE_ANIM);
+        }));
+        controllers.add(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()
+                ? state.setAndContinue(DEATH_ANIM)
+                : PlayState.STOP)
+                .triggerableAnim("attack", ATTACK_ANIM)
+                .triggerableAnim("web_cast", WEB_CAST_ANIM)
+                .triggerableAnim("hurt", HURT_ANIM)
+                .triggerableAnim("death", DEATH_ANIM));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

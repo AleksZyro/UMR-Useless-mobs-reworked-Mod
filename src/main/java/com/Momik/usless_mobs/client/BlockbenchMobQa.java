@@ -1,0 +1,208 @@
+package com.Momik.usless_mobs.client;
+
+import com.Momik.usless_mobs.Usless_mobs;
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.Logger;
+import software.bernie.geckolib.animatable.GeoEntity;
+
+import java.util.ArrayDeque;
+import java.util.Queue;
+
+/**
+ * Development-only client QA for Blockbench (GeckoLib) mobs. Inactive in production and
+ * unless {@code -Dumr.qa.bbmob=<entity id>} is set. In a disposable QA world it builds a
+ * small stage, spawns the mob without AI and captures idle (three angles), walk, the
+ * triggerable actions and death to {@code run/screenshots/umr-bbqa-<mob>-*.png}.
+ */
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class BlockbenchMobQa {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String MOB = System.getProperty("umr.qa.bbmob", "");
+    private static final String[] ACTIONS = System.getProperty("umr.qa.bbactions", "attack").split(",");
+    private static final boolean EXIT = Boolean.getBoolean("umr.qa.exit");
+    private static final double DISTANCE = Double.parseDouble(System.getProperty("umr.qa.bbdistance", "2.0"));
+    private static final double HEIGHT = Double.parseDouble(System.getProperty("umr.qa.bbheight", "0.9"));
+
+    private static int ticks;
+    private static int setupTick = -1;
+    private static Mob subject;
+    private static Vec3 stage;
+    private static volatile float subjectYaw = 180F;
+    private static volatile boolean posing;
+    private static volatile boolean walking;
+    private static final Queue<String> captures = new ArrayDeque<>();
+
+    private BlockbenchMobQa() {
+    }
+
+    private static boolean enabled() {
+        return !FMLEnvironment.production && !MOB.isEmpty();
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (!enabled() || event.phase != TickEvent.Phase.END) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        if (minecraft.player == null || server == null) return;
+        ticks++;
+        if (ticks == 40) {
+            minecraft.options.hideGui = true;
+            server.execute(() -> setup(server));
+            setupTick = ticks;
+            return;
+        }
+        if (setupTick < 0) return;
+        int t = ticks - setupTick;
+        int actionStart = 110;
+        if (t == 30) capture("idle_front");
+        else if (t == 32) server.execute(() -> face(server, 90));
+        else if (t == 40) capture("idle_side");
+        else if (t == 42) server.execute(() -> face(server, 150));
+        else if (t == 50) capture("idle_back");
+        else if (t == 52) server.execute(() -> startWalk(server));
+        else if (t == 68) capture("walk_a");
+        else if (t == 74) capture("walk_b");
+        else if (t == 80) server.execute(() -> stopWalk(server));
+        for (int i = 0; i < ACTIONS.length; i++) {
+            String action = ACTIONS[i].trim();
+            int start = actionStart + i * 30;
+            if (t == start) server.execute(() -> trigger(action));
+            else if (t == start + 4) capture(action + "_a");
+            else if (t == start + 8) capture(action + "_b");
+        }
+        int deathStart = actionStart + ACTIONS.length * 30 + 10;
+        if (t == deathStart) server.execute(() -> subject.kill());
+        else if (t == deathStart + 8) capture("death_mid");
+        else if (t == deathStart + 18) capture("death_end");
+        else if (t == deathStart + 40) {
+            LOGGER.info("BBQA_DONE mob={} captures_requested", MOB);
+            if (EXIT) minecraft.stop();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (!enabled() || event.phase != TickEvent.Phase.END) return;
+        String name = captures.poll();
+        if (name == null) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        String file = "umr-bbqa-" + MOB + "-" + name + ".png";
+        Screenshot.grab(minecraft.gameDirectory, file, minecraft.getMainRenderTarget(),
+                message -> LOGGER.info("BBQA_CAPTURE mob={} file=screenshots/{}", MOB, file));
+    }
+
+    private static void capture(String name) {
+        captures.add(name);
+        Minecraft minecraft = Minecraft.getInstance();
+        Entity client = subject == null || minecraft.level == null ? null : minecraft.level.getEntity(subject.getId());
+        LOGGER.info("BBQA_POSE mob={} name={} camera={} cameraYaw={} subject={} bodyYaw={}", MOB, name,
+                minecraft.gameRenderer.getMainCamera().getPosition(), minecraft.gameRenderer.getMainCamera().getYRot(),
+                client == null ? null : client.position(),
+                client instanceof net.minecraft.world.entity.LivingEntity living ? living.yBodyRot : null);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (!enabled() || event.phase != TickEvent.Phase.END || subject == null || !subject.isAlive()) return;
+        if (walking) {
+            // Drive the move control every tick; idle goals would otherwise cancel a one-shot path.
+            subject.getMoveControl().setWantedPosition(stage.x - 3, stage.y, stage.z, 0.8D);
+            return;
+        }
+        if (!posing) return;
+        // Without AI the body would drift back to the head direction; hold the authored yaw.
+        subject.setYRot(subjectYaw);
+        subject.setYBodyRot(subjectYaw);
+        subject.setYHeadRot(subjectYaw);
+    }
+
+    private static void setup(MinecraftServer server) {
+        try {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(6000);
+            level.setWeatherParameters(6000, 0, false, false);
+            player.setGameMode(GameType.SPECTATOR);
+            BlockPos base = BlockPos.containing(player.getX(), 200, player.getZ());
+            for (int x = -6; x <= 6; x++) {
+                for (int z = -6; z <= 6; z++) {
+                    level.setBlockAndUpdate(base.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+                    for (int y = 0; y < 5; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+            stage = Vec3.atBottomCenterOf(base);
+            EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryBuild(Usless_mobs.MODID, MOB));
+            if (type == null) throw new IllegalStateException("unknown entity " + MOB);
+            Entity entity = type.spawn(level, base, MobSpawnType.COMMAND);
+            if (!(entity instanceof Mob mob) || !(entity instanceof GeoEntity)) {
+                throw new IllegalStateException(MOB + " is not a GeckoLib mob: " + entity);
+            }
+            subject = mob;
+            mob.setNoAi(true);
+            mob.setPersistenceRequired();
+            face(server, 0);
+            LOGGER.info("BBQA_SETUP mob={} at={}", MOB, base);
+        } catch (RuntimeException exception) {
+            LOGGER.error("BBQA_FAILED mob={} stage=setup", MOB, exception);
+            if (EXIT) Minecraft.getInstance().stop();
+        }
+    }
+
+    /**
+     * Orbit the camera to see the subject from {@code degrees} (0 = its front). The subject
+     * keeps facing -Z: turning a NoAI mob instead is smoothed over many client ticks.
+     */
+    private static void face(MinecraftServer server, float degrees) {
+        if (subject == null) return;
+        subjectYaw = 180F;
+        posing = true;
+        subject.moveTo(stage.x, stage.y, stage.z, subjectYaw, 0F);
+        subject.setYBodyRot(subjectYaw);
+        subject.setYHeadRot(subjectYaw);
+        double a = Math.toRadians(degrees);
+        Vec3 eye = stage.add(-DISTANCE * Math.sin(a), HEIGHT, -DISTANCE * Math.cos(a));
+        Vec3 look = stage.add(0, 0.3, 0).subtract(eye);
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        player.connection.teleport(eye.x, eye.y - player.getEyeHeight(), eye.z, yaw, pitch);
+    }
+
+    private static void startWalk(MinecraftServer server) {
+        posing = false;
+        subject.setNoAi(false);
+        walking = true;
+    }
+
+    private static void stopWalk(MinecraftServer server) {
+        walking = false;
+        subject.getNavigation().stop();
+        subject.setNoAi(true);
+        face(server, 30);
+    }
+
+    private static void trigger(String action) {
+        if (subject instanceof GeoEntity geo) geo.triggerAnim("action", action);
+    }
+}

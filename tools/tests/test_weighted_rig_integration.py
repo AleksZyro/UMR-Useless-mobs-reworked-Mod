@@ -155,22 +155,6 @@ def test_ocelot_rear_scratch_braces_both_hind_legs_and_alternates_complete_front
     assert "rotateX(this.OCELOT_FRONT_PAW_RIGHT" not in scratch
 
 
-def test_web_cave_spider_uses_reviewed_weighted_mesh_and_eight_independent_legs():
-    rig = _source("ExactWeightedRig.java")
-    pose = _source("ExactWeightedRigPose.java")
-    renderer = _source("WebCaveSpiderRenderer.java")
-    skin = ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/weighted/web_cave_spider.skinmesh"
-
-    assert skin.read_bytes().startswith(b"UMSKIN1\0")
-    assert '"root", "body",' in rig
-    for index in range(8):
-        assert f'"web_leg_{index}"' in rig
-        assert f'SPIDER_LEG_{index}' in pose
-    assert "void updateWebCaveSpider(" in pose
-    assert "spider.getWebCastProgress(partialTicks)" in rig
-    assert "ExactWeightedRig weightedRig = ExactWeightedRig.load(" in renderer
-    assert "weightedRig));" in renderer
-
 
 def test_ocelot_runtime_yaw_matches_negative_z_source_direction():
     layer = _source("ExactMobMeshLayer.java")

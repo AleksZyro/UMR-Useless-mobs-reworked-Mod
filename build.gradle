@@ -95,6 +95,11 @@ minecraft {
             if (project.hasProperty('umrQaScene')) {
                 property 'umr.qa.scene', project.property('umrQaScene')
             }
+            // Blockbench mob QA (BlockbenchMobQa): spawn, pose, trigger actions, screenshot.
+            if (project.hasProperty('umrQaBbMob')) {
+                property 'umr.qa.bbmob', project.property('umrQaBbMob')
+                property 'umr.qa.bbactions', project.findProperty('umrQaBbActions') ?: 'attack'
+            }
             if (project.hasProperty('umrQaExit')) {
                 property 'umr.qa.exit', project.property('umrQaExit')
             }

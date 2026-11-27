@@ -1,0 +1,27 @@
+# Client QA for a Blockbench (GeckoLib) mob, driven by BlockbenchMobQa (dev-only).
+# Copies a source world to a disposable QA world, runs the client, and lists the captures.
+# Usage: .\tools\visual_qa\run-blockbench-mob-qa.ps1 -Mob web_cave_spider -Actions attack,web_cast,hurt
+param(
+    [Parameter(Mandatory = $true)][string]$Mob,
+    [string]$Actions = 'attack',
+    [string]$SourceWorld = 'New World (3)',
+    [string]$JavaHome = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
+)
+$ErrorActionPreference = 'Stop'
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
+Set-Location $root
+$env:JAVA_HOME = $JavaHome
+$qaWorld = "umr-bbqa-$Mob"
+$worldPath = Join-Path $root "run/saves/$qaWorld"
+if (Test-Path $worldPath) { Remove-Item $worldPath -Recurse -Force }
+Copy-Item (Join-Path $root "run/saves/$SourceWorld") $worldPath -Recurse
+Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$Mob-*" -ErrorAction SilentlyContinue | Remove-Item
+$log = Join-Path $root "run/logs/umr-bbqa-$Mob.gradle.log"
+$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", '-PumrQaExit=true',
+    "--args=--quickPlaySingleplayer $qaWorld --width=1280 --height=720")
+& .\gradlew.bat @gradleArgs *> $log
+$code = $LASTEXITCODE
+Write-Output "gradle exit: $code  log: $log"
+Select-String $log -Pattern 'BBQA_|GeckoLibException|Missing|Exception' | Select-Object -First 40 | ForEach-Object { $_.Line }
+Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$Mob-*" | ForEach-Object { $_.Name }
+exit $code
