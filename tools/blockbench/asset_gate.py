@@ -51,7 +51,7 @@ def check_geometry(geo: dict) -> tuple[dict, list[str]]:
     return stats, problems
 
 
-def check_texture(path: Path, boss: bool, max_size: int | None = None) -> tuple[dict, list[str]]:
+def check_texture(path: Path, boss: bool, max_size: int | None = None, min_contrast: float | None = None) -> tuple[dict, list[str]]:
     from PIL import Image
 
     problems: list[str] = []
@@ -70,7 +70,7 @@ def check_texture(path: Path, boss: bool, max_size: int | None = None) -> tuple[
     contrast = None
     # Styleguide: dark creatures may carry their accents in an emissive _glowmask.
     has_glow = path.with_name(path.stem + "_glowmask.png").exists()
-    minimum = MIN_CONTRAST_WITH_GLOW if has_glow else MIN_CONTRAST
+    minimum = min_contrast if min_contrast is not None else (MIN_CONTRAST_WITH_GLOW if has_glow else MIN_CONTRAST)
     if len(lum) >= 8:
         contrast = round(lum[int(len(lum) * 0.95)] - lum[int(len(lum) * 0.05)], 1)
         if contrast < minimum:
@@ -87,11 +87,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--boss", action="store_true", help="allow textures up to 512 px")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--max-size", type=int, help="HD per-face textures: allow up to this size")
+    parser.add_argument("--min-contrast", type=float,
+                        help="documented exception for naturally low-contrast creatures (white bear, snow)")
     args = parser.parse_args(argv)
 
     stats, problems = check_geometry(json.loads(args.model.read_text(encoding="utf-8")))
     if args.texture:
-        tex_stats, tex_problems = check_texture(args.texture, args.boss, args.max_size)
+        tex_stats, tex_problems = check_texture(args.texture, args.boss, args.max_size, args.min_contrast)
         stats.update(tex_stats)
         problems += tex_problems
     result = {"model": str(args.model), "pass": not problems, **stats, "problems": problems}
