@@ -132,7 +132,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
             serverLevel.playSound(
                     null,
                     living.blockPosition(),
-                    SoundEvents.ROOTED_DIRT_BREAK,
+                    ModSounds.ROOTED_HUSK_CHOP.get(),
                     SoundSource.HOSTILE,
                     0.8F,
                     0.75F);

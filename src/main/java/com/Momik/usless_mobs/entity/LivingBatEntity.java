@@ -66,7 +66,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         serverLevel.playSound(
                 null,
                 player.blockPosition(),
-                SoundEvents.BAT_TAKEOFF,
+                ModSounds.LIVING_BAT_BITE.get(),
                 SoundSource.HOSTILE,
                 0.8F,
                 0.65F);

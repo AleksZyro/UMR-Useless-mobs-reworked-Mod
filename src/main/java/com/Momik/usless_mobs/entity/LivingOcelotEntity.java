@@ -214,7 +214,7 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
                 scratch ? 1 : 4, 0.2D, 0.18D, 0.2D, 0.02D);
         serverLevel.playSound(
                 null, target.blockPosition(),
-                scratch ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.CAT_PURREOW,
+                scratch ? com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_POUNCE.get() : com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_PURR.get(),
                 SoundSource.HOSTILE, scratch ? 0.7F : 0.9F, scratch ? 1.0F : 1.2F);
         attackEffectEvents++;
     }
@@ -251,5 +251,20 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_DEATH.get();
     }
 }

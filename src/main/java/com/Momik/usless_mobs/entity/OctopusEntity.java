@@ -485,7 +485,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 110, 0));
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK,
                 target.getX(), target.getY(0.6D), target.getZ(), 26, 0.45D, 0.35D, 0.45D, 0.05D);
-        serverLevel.playSound(null, target.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 1.0F, 0.65F);
+        serverLevel.playSound(null, target.blockPosition(), ModSounds.OCTOPUS_GRAB.get(), SoundSource.HOSTILE, 1.0F, 0.65F);
     }
 
     @Override
