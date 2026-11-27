@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "src/main/java/com/Momik/usless_mobs/client"
 EXACT_TRIPO_RENDERERS = (
     "LivingBossRenderer.java",
-    "WebCaveSpiderRenderer.java",
+    # WebCaveSpiderRenderer moved to Blockbench/GeckoLib: see test_web_cave_spider_geckolib.py.
     "OctopusRenderer.java",
     "WitchBossRenderer.java",
     "LivingBatRenderer.java",
