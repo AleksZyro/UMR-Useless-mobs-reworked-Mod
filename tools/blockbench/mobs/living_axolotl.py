@@ -79,8 +79,6 @@ def _paint(bone: str, p, n):
             if abs(y - (3.6 + 0.12 * ax * ax)) < 0.2 and ax < 3.6:
                 return hexc(MOUTH)
             return hexc(PINK_LIGHT if y < 4.2 else PINK)
-        if n[0] != 0 and z < -7.5 and 4.6 < y < 5.6:
-            return hexc(EYE)  # eye seen from the side
         return _skin(p, n, 3, 7)
     if bone == "jaw":
         return hexc(MOUTH if n[1] > 0 else PINK_LIGHT)

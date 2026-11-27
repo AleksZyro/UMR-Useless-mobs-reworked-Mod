@@ -78,10 +78,8 @@ def _paint(bone: str, p, n):
     if bone == "neck":
         return _fur(p, n, 11, 20)
     if bone == "head":
-        if n[2] < 0 or (n[0] != 0 and z < -24.5):  # face and eyes
-            if n[0] != 0 and 15.2 < y < 16.2 and -25.4 < z < -24.4:
-                return hexc(NOSE)  # eye seen from the side
-            if n[2] < 0 and 15.2 < y < 16.2 and 2.3 < ax < 3.3:
+        if n[2] < 0:  # face: exactly one pair of small dark eyes
+            if 15.4 < y < 16.2 and 2.4 < ax < 3.2:
                 return hexc(WHITE) if ax < 2.55 and y > 15.95 else hexc(NOSE)
             return _fur(p, n, 10.5, 18.5)
         if bone == "head" and n[1] > 0:
@@ -89,13 +87,13 @@ def _paint(bone: str, p, n):
         return _fur(p, n, 10.5, 18.5)
     if bone == "snout":
         if n[2] < 0:  # broad black nose on top of the muzzle front
-            if y > 14.0 and ax < 1.9:
-                return hexc(NOSE)
-            if y > 13.4 and ax < 0.35:
+            if y > 14.6 and ax < 1.2:
+                return hexc(NOSE)  # broad black nose pad
+            if 13.6 < y <= 14.6 and ax < 0.25:
                 return hexc(NOSE)
             return hexc(CREAM)
         if n[1] > 0:
-            return hexc(NOSE) if z < -30.2 and ax < 1.9 else hexc(COAT)
+            return hexc(NOSE) if z < -30.4 and ax < 1.2 else hexc(COAT)
         return hexc(CREAM if y > 13 else CREAM_DARK)
     if bone == "jaw":
         if n[1] > 0:
