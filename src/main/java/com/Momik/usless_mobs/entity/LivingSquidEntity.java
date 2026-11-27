@@ -7,9 +7,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Dedicated UMR squid; vanilla squids keep their vanilla model and behaviour. */
-public final class LivingSquidEntity extends Squid {
+public final class LivingSquidEntity extends Squid implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
     public LivingSquidEntity(EntityType<? extends Squid> type, Level level) {
         super(type, level);
     }
@@ -28,5 +32,21 @@ public final class LivingSquidEntity extends Squid {
                     com.Momik.usless_mobs.registry.ModItems.PRESSURIZED_INK_SAC.get(),
                     1 + this.random.nextInt(2 + safeLooting)));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_squid";
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Squids swim by impulse; GeckoLib's limb-swing test stays false in water.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }
