@@ -106,3 +106,25 @@ Allgemein: **Alle Animationen wie in der Natur**, nicht ausgedacht. Gibt es kein
 | Goldener Schleim | soll wirklich golden aussehen | neue Goldtextur (Andrin hat es nie hinbekommen) |
 | Ender-Schleim | mehr Ender und Void | Textur verbessern |
 | Riesenkalmar | wirkt gefürchtet, gut; Angriffe sorgfältig | Angriffsanimationen prüfen |
+
+### Stand 27.11.2026, nachts
+
+Alle Punkte unten sind im Client geprüft und lokal committet.
+
+**Erledigt:**
+- Höhlenspinne, Eisbär, Axolotl, Hexe, Königskrone, goldener Schleim und Ender-Schleim (`7b8c58c`).
+- Korallen seitlich (`3b622dd`).
+- Oktopus: Kriechen mit haftenden Armen (vorne ziehen, hinten schieben) und Rückstossschwimmen mit dem Mantel voran (`894e2e7`). Im Wasser ist das Schwimmen noch nicht im Client getestet.
+- Fledermaus: Neubau nach echter Fledermaus. Arm- und Fingerknochen tragen die Flughaut, es gibt Fellschichten, eine Hängepose kopfüber und einen echten Flügelschlag mit gefaltetem Handflügel beim Aufschlag (`05df990`, `5e93d6e`).
+- Allay: zwei durchscheinende Flügelpaare wie bei einer Florfliege, Schlag in Achterform. Der Renderer hat dafür neu einen Transluzenz-Schalter (`a968909`).
+- Seelen-Endermilbe: Neubau auf der Vanilla-Endermilbe mit Plattenschicht, vier Beinpaaren und Wechselgang (`4bf50c7`).
+- Rooted Husk: Neubau auf dem Vanilla-Husk mit Wurzelsträngen auf den Aussenschichten. Die Axt sitzt in der Faust wie ein Vanilla-Werkzeug, der Angriff ist ein Holzfällerhieb (`5197975`).
+- Frost Stray: Neubau auf dem Vanilla-Streuner mit Rippen als Cutout, Kleiderschichten und Eiskrone. Der Bogen wird wie beim Vanilla-Skelett gehalten, gespannt und losgelassen (`ed897e3`).
+- Lebendiger Wächter (`c4bc8dd`) und Sensenmann (`bb3c196`): ein durchgehendes Material pro Teil statt gemischter Kacheln.
+
+**Offen:**
+- Ozelot verbessern.
+- Riesenkalmar: Angriffe prüfen.
+- Eigene Soundeffekte und Partikel überarbeiten.
+- Oktopus-Schwimmen im Wasser im Client prüfen.
+- QA-Hinweis zum Sensenmann: Seine Angriffe laufen über den eigenen Controller `main`. Der QA-Trigger `action` erreicht sie nicht, im Spiel laufen sie normal.
