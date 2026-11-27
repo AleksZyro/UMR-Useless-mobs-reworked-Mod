@@ -49,6 +49,12 @@ Repath-Inhalte stehen in denselben Tabs in einem eigenen, beschrifteten Abschnit
 4. Client-QA im Spiel, alle Clips.
 5. Erst dann Andrin zeigen; Freigaben hier festhalten.
 
+Drehrichtungen in GeckoLib (X-Achse beim Laden gespiegelt; das Bestiarium rechnet gleich, im Client geprüft am 27.11.2026). Für ein Glied auf der Modell-linken Seite (+X):
+- Positives Z senkt es.
+- Positives Y schwenkt es nach vorne (−Z).
+- Positives X senkt ein nach vorne zeigendes Glied.
+- Die rechte Seite bekommt jeweils das umgekehrte Vorzeichen.
+
 ## 6. Reihenfolge
 
 1. Schleime auf freigegebene Kunst zurück (erledigt 27.11.2026).
