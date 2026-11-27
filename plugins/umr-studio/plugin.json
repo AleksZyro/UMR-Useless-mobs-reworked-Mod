@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "umr-studio",
+  "version": "0.1.1",
+  "description": "Lokaler, kostenloser und fail-closed Workflow für UMR-Referenzen, Modelle, Texturen, Rigs, Gameplay und Release-QA.",
+  "author": {
+    "name": "Andrin Maag"
+  },
+  "license": "GPL-3.0-only",
+  "keywords": ["minecraft", "umr", "blockbench", "blender", "geckolib", "quality-assurance"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "UMR Studio",
+        "shortDescription": "Kostenloser UMR-Modell- und QA-Workflow",
+        "longDescription": "UMR Studio verbindet belegte Referenzprüfung, lokale Modell- und Texturarbeit, Rig-/Animations-Gates, echte Forge-Gameplaytests und eine fail-closed Release-Prüfung. Es verändert keine Runtime-Assets automatisch und ruft keine kostenpflichtigen oder Cloud-Generatoren auf.",
+        "developerName": "Andrin Maag",
+        "category": "Developer Tools",
+        "capabilities": ["Local automation", "Evidence gates", "Minecraft QA"],
+        "brandColor": "#5B6EE1",
+        "defaultPrompt": [
+          "Prüfe den kanonischen UMR-Worktree und seine Runtime-Wahrheit.",
+          "Lege einen isolierten UMR-Modellkandidaten mit Evidenzmanifest an.",
+          "Führe die UMR-Release-Gates aus und melde offene Nachweise."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+// New, disposable server-test directory; never touches the user's running client/world.
+gradle.beforeProject { p ->
+    if (p != p.rootProject) return
+    p.afterEvaluate {
+        def root = p.file('output/silverfish-death-v08-20261013')
+        p.minecraft.runs.gameTestServer.workingDirectory(new File(root, 'gametest'))
+        p.tasks.named('prepareUmrGameTestStructures').configure {
+            into new File(root, 'gametest/gameteststructures')
+        }
+    }
+}

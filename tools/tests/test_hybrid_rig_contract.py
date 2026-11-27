@@ -437,7 +437,8 @@ def test_web_cave_spider_pose_precomputes_alternating_eight_leg_gait():
     assert "pose.spiderStepCosA()" in deform
     assert "pose.spiderSweepSinB()" in deform
     assert "Mth.cos(" not in deform and "Mth.sin(" not in deform
-    assert "case WEB_CAVE_SPIDER -> 180F;" in layer
+    # The active face/eye plate is on local -Z, already Minecraft's model front.
+    assert "case WEB_CAVE_SPIDER -> 180F;" not in layer
 
 
 def test_web_cave_spider_hitbox_is_flat_and_matches_rendered_width():

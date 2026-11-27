@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "umr-studio-local": {
+      "command": "python",
+      "args": ["-u", "scripts/umr_mcp_server.py"],
+      "cwd": "."
+    }
+  }
+}

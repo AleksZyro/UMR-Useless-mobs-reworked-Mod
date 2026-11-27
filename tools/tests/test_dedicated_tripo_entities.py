@@ -83,7 +83,7 @@ class DedicatedTripoEntityContract(unittest.TestCase):
 
         self.assertIn("class LivingAxolotlEntity extends Axolotl", entity)
         self.assertIn('register("living_axolotl"', entities)
-        self.assertIn(".sized(1.35F, 0.65F)", entities)
+        self.assertIn(".sized(1.60F, 0.65F)", entities)
         self.assertIn("ModEntities.LIVING_AXOLOTL.get(), LivingAxolotlRenderer::new", setup)
         self.assertNotIn("registerEntityRenderer(EntityType.AXOLOTL", setup)
         self.assertIn("MobRenderer<LivingAxolotlEntity", renderer)
@@ -98,7 +98,9 @@ class DedicatedTripoEntityContract(unittest.TestCase):
 
         self.assertIn("class LivingOcelotEntity extends Ocelot", entity)
         self.assertIn('register("living_ocelot"', entities)
-        self.assertIn(".sized(1.45F, 0.90F)", entities)
+        # Native body-centred candidate, verified geometrically in the exporter tests.
+        ocelot_registration = entities.split('register("living_ocelot"', 1)[1].split('.build(', 1)[0]
+        self.assertIn(".sized(1.70F, 1.15F)", ocelot_registration)
         self.assertIn("ModEntities.LIVING_OCELOT.get(), LivingOcelotRenderer::new", setup)
         self.assertNotIn("registerEntityRenderer(EntityType.OCELOT", setup)
         self.assertIn("MobRenderer<LivingOcelotEntity", renderer)

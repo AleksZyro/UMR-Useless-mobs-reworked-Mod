@@ -8,6 +8,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 MASTER = ROOT / "Modelle/Exports/item_quality_review/generated_masters"
+GENERATED = ROOT / "Modelle/Exports/item_quality_review/generated_icons"
 OUTPUT = ROOT / "src/main/resources/assets/usless_mobs/textures/item"
 
 
@@ -80,6 +81,31 @@ SHEETS = {
     ),
 }
 
+SINGLE_ICONS = {
+    "corrupted_crystal_leggings_transparent_v1.png": (
+        "corrupted_crystal_leggings",
+        ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs/textures/item",
+        128,
+    ),
+}
+
+SINGLE_CHROMA_ICONS = {
+    "bat_wing_master_v1.png": (
+        "bat_wing",
+        OUTPUT / "living",
+    ),
+}
+
+
+def remove_chroma_green(image: Image.Image) -> Image.Image:
+    rgba = image.convert("RGBA")
+    cleaned = []
+    for red, green, blue, alpha in rgba.getdata():
+        is_green = green >= 140 and green >= red * 1.30 and green >= blue * 1.30
+        cleaned.append((0, 0, 0, 0) if is_green else (red, green, blue, alpha))
+    rgba.putdata(cleaned)
+    return rgba
+
 
 def background_candidate(pixel: tuple[int, int, int, int], mode: str) -> bool:
     red, green, blue, _alpha = pixel
@@ -121,7 +147,7 @@ def remove_connected_background(image: Image.Image, mode: str) -> Image.Image:
     return rgba
 
 
-def export_icon(cell: Image.Image, item_id: str) -> None:
+def export_icon(cell: Image.Image, item_id: str, output: Path = OUTPUT, size: int = 64) -> None:
     alpha_box = cell.getchannel("A").getbbox()
     if alpha_box is None:
         raise ValueError(f"No foreground detected for {item_id}")
@@ -131,8 +157,9 @@ def export_icon(cell: Image.Image, item_id: str) -> None:
     square = Image.new("RGBA", (side + padding * 2, side + padding * 2))
     square.alpha_composite(cropped, ((side - cropped.width) // 2 + padding,
                                      (side - cropped.height) // 2 + padding))
-    icon = square.resize((64, 64), Image.Resampling.NEAREST)
-    icon.save(OUTPUT / f"{item_id}.png", optimize=True)
+    icon = square.resize((size, size), Image.Resampling.NEAREST)
+    output.mkdir(parents=True, exist_ok=True)
+    icon.save(output / f"{item_id}.png", optimize=True)
 
 
 def main() -> None:
@@ -154,6 +181,14 @@ def main() -> None:
             ))
             export_icon(cell, item_id)
             print(OUTPUT / f"{item_id}.png")
+    for filename, (item_id, output, size) in SINGLE_ICONS.items():
+        with Image.open(GENERATED / filename) as source:
+            export_icon(source.convert("RGBA"), item_id, output, size)
+        print(output / f"{item_id}.png")
+    for filename, (item_id, output) in SINGLE_CHROMA_ICONS.items():
+        with Image.open(MASTER / filename) as source:
+            export_icon(remove_chroma_green(source), item_id, output)
+        print(output / f"{item_id}.png")
 
 
 if __name__ == "__main__":

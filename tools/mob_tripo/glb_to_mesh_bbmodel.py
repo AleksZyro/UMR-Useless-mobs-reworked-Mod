@@ -50,20 +50,42 @@ def transformed_positions(positions: np.ndarray, longest_span: float = 24.0) -> 
     return result
 
 
-def _load_view(path: Path, cell_size: int) -> Image.Image:
+def _load_view(path: Path, cell_size: int, transparent_key: bool = False) -> Image.Image:
     if not path.is_file():
         raise ValueError(f"Missing required view: {path}")
     with Image.open(path) as source:
         image = source.convert("RGBA")
         image.load()
+    # The supplied views are 1024px canvases with a small subject centred on a
+    # transparent/black key.  Crop to the subject before fitting the atlas cell;
+    # otherwise UV projection samples mostly empty canvas and hides the model.
+    raw = np.asarray(image, dtype=np.uint8)
+    raw_rgb = raw[:, :, :3].astype(np.int16)
+    content = (raw[:, :, 3] > 0) & (np.max(raw_rgb, axis=2) > 3)
+    if content.any():
+        ys, xs = np.where(content)
+        pad = max(2, min(image.width, image.height) // 100)
+        left = max(0, int(xs.min()) - pad)
+        upper = max(0, int(ys.min()) - pad)
+        right = min(image.width, int(xs.max()) + pad + 1)
+        lower = min(image.height, int(ys.max()) + pad + 1)
+        image = image.crop((left, upper, right, lower))
     pixels = np.asarray(image, dtype=np.uint8).copy()
     rgb = pixels[:, :, :3].astype(np.int16)
-    green = (
-        (rgb[:, :, 1] >= 140)
-        & (rgb[:, :, 1] >= rgb[:, :, 0] + 55)
-        & (rgb[:, :, 1] >= rgb[:, :, 2] + 55)
-    )
-    pixels[green, 3] = 0
+    # The local reference views use a black key background.  The historical
+    # opaque mode replaces pure key pixels with fur base so every projected face
+    # remains visible.  Form candidates may instead preserve the key as alpha;
+    # this prevents a projected background from becoming a detached shell.
+    key = (rgb[:, :, 0] <= 3) & (rgb[:, :, 1] <= 3) & (rgb[:, :, 2] <= 3)
+    if transparent_key:
+        pixels[key, 3] = 0
+    else:
+        pixels[key, :3] = (194, 121, 32)
+        pixels[key, 3] = 255
+    transparent = pixels[:, :, 3] == 0
+    if not transparent_key:
+        pixels[transparent, :3] = (194, 121, 32)
+        pixels[transparent, 3] = 255
     image = Image.fromarray(pixels)
     image.thumbnail((cell_size, cell_size), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (cell_size, cell_size), (0, 0, 0, 0))
@@ -71,13 +93,22 @@ def _load_view(path: Path, cell_size: int) -> Image.Image:
     return canvas
 
 
-def build_texture_atlas(views: Path, cell_size: int = 512) -> Image.Image:
+def build_texture_atlas(
+    views: Path,
+    cell_size: int = 512,
+    *,
+    transparent_key: bool = False,
+) -> Image.Image:
     if cell_size < 8 or cell_size > 2048:
         raise ValueError("Atlas cell size must be between 8 and 2048")
     atlas = Image.new("RGBA", (cell_size * 2, cell_size * 2), (0, 0, 0, 0))
     locations = {"front": (0, 0), "back": (1, 0), "left": (0, 1), "right": (1, 1)}
     for name in VIEW_NAMES:
-        cell = _load_view(Path(views) / f"{name}.png", cell_size)
+        cell = _load_view(
+            Path(views) / f"{name}.png",
+            cell_size,
+            transparent_key=transparent_key,
+        )
         column, row = locations[name]
         atlas.alpha_composite(cell, (column * cell_size, row * cell_size))
     return atlas
@@ -113,8 +144,22 @@ def _png_source(image: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
 
 
-def build_document(name: str, geometry: Geometry, atlas: Image.Image, longest_span: float = 24.0) -> Dict[str, Any]:
+def build_document(
+    name: str,
+    geometry: Geometry,
+    atlas: Image.Image,
+    longest_span: float = 24.0,
+    *,
+    width_scale: float = 1.0,
+) -> Dict[str, Any]:
+    if not math.isfinite(width_scale) or width_scale <= 0:
+        raise ValueError("Width scale must be finite and positive")
     positions = transformed_positions(geometry.positions, longest_span)
+    # Tripo's authored ocelot uses +X as its longitudinal axis.  UMR's native
+    # contract uses -Z as the head-facing direction; rotate once into that
+    # frame so front/profile captures and runtime pivots agree.
+    positions = np.column_stack((positions[:, 2], positions[:, 1], positions[:, 0]))
+    positions[:, 0] *= float(width_scale)
     normalised = _normalised(positions)
     triangles = np.asarray(geometry.triangles, dtype=np.int64)
     if triangles.ndim != 2 or triangles.shape[1] != 3 or not len(triangles):
@@ -200,12 +245,38 @@ def write_document(path: Path, document: Mapping[str, Any]) -> None:
             pass
 
 
-def convert(glb: Path, views: Path, output: Path, name: str, longest_span: float = 24.0, cell_size: int = 512) -> Dict[str, int]:
+def convert(
+    glb: Path,
+    views: Path,
+    output: Path,
+    name: str,
+    longest_span: float = 24.0,
+    cell_size: int = 512,
+    *,
+    width_scale: float = 1.0,
+    transparent_key: bool = False,
+) -> Dict[str, int | float | bool]:
     geometry = load_geometry(Path(glb))
-    atlas = build_texture_atlas(Path(views), cell_size)
-    document = build_document(name, geometry, atlas, longest_span)
+    atlas = build_texture_atlas(
+        Path(views),
+        cell_size,
+        transparent_key=transparent_key,
+    )
+    document = build_document(
+        name,
+        geometry,
+        atlas,
+        longest_span,
+        width_scale=width_scale,
+    )
     write_document(Path(output), document)
-    return {"vertices": len(geometry.positions), "triangles": len(geometry.triangles), "cubes": 0}
+    return {
+        "vertices": len(geometry.positions),
+        "triangles": len(geometry.triangles),
+        "cubes": 0,
+        "width_scale": float(width_scale),
+        "transparent_key": bool(transparent_key),
+    }
 
 
 def main() -> int:
@@ -216,9 +287,20 @@ def main() -> int:
     parser.add_argument("--name", required=True)
     parser.add_argument("--span", type=float, default=24.0)
     parser.add_argument("--cell-size", type=int, default=512)
+    parser.add_argument("--width-scale", type=float, default=1.0)
+    parser.add_argument("--transparent-key", action="store_true")
     args = parser.parse_args()
     try:
-        result = convert(args.glb, args.views, args.output, args.name, args.span, args.cell_size)
+        result = convert(
+            args.glb,
+            args.views,
+            args.output,
+            args.name,
+            args.span,
+            args.cell_size,
+            width_scale=args.width_scale,
+            transparent_key=args.transparent_key,
+        )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"MESH_CONVERSION_FAILED: {exc}")
         return 1

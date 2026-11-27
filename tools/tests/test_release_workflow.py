@@ -28,5 +28,5 @@ def test_release_documents_all_mandatory_runtime_dependencies():
 
     assert "Minecraft 1.20.1" in workflow
     assert "Forge 47.4.16" in workflow
-    assert "GeckoLib 4.8.3" in workflow
+    assert "GeckoLib 4.8.4" in workflow
     assert "TerraBlender 3.0.1.10" in workflow

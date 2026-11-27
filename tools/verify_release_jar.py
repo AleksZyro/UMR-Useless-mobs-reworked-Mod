@@ -34,6 +34,11 @@ WEIGHTED_MOBS = {
     "rooted_husk",
     "web_cave_spider",
 }
+SILVERFISH_SOUND_VARIANTS = {
+    "ambient": 3, "hurt": 2, "attack": 2, "escape": 1, "death": 1,
+    "step": 3, "charge": 1, "lunge": 1, "nova": 1, "panic": 1,
+}
+SILVERFISH_PARTICLES = ("shard", "spark", "rune", "pulse")
 
 
 def required_entries() -> set[str]:
@@ -50,12 +55,27 @@ def required_entries() -> set[str]:
         "assets/usless_mobs/animations/corrupted_silverfish.animation.json",
         "assets/usless_mobs/meshes/entity/corrupted_silverfish.mesh",
         "assets/usless_mobs/textures/entity/corrupted_silverfish.png",
+        "assets/usless_mobs/geo/silverfish_v06.geo.json",
+        "assets/usless_mobs/geo/silverfish_v07.geo.json",
+        "assets/usless_mobs/animations/silverfish_v06.animation.json",
+        "assets/usless_mobs/animations/silverfish_v08.animation.json",
+        "assets/usless_mobs/textures/entity/silverfish_v06.png",
+        "net/mysith/client/CorruptedSilverfishCuboidRenderer.class",
+        "net/mysith/silverfish/CorruptedSilverfishAttackGoal.class",
+        "net/mysith/client/particle/SilverfishCrystalParticle.class",
     }
     for mob in EXACT_MOBS:
         entries.add(f"assets/usless_mobs/meshes/entity/custom3d/{mob}.mesh")
         entries.add(f"assets/usless_mobs/textures/entity/custom3d/exact/{mob}.png")
     for mob in WEIGHTED_MOBS:
         entries.add(f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh")
+    for sound, count in SILVERFISH_SOUND_VARIANTS.items():
+        for variant in range(1, count + 1):
+            entries.add(f"assets/usless_mobs/sounds/entity/corrupted_silverfish/{sound}_{variant}.ogg")
+    for particle in SILVERFISH_PARTICLES:
+        entries.add(f"assets/usless_mobs/particles/silverfish_{particle}.json")
+        for frame in range(4):
+            entries.add(f"assets/usless_mobs/textures/particle/silverfish_{particle}_{frame}.png")
     return entries
 
 
@@ -79,6 +99,8 @@ def verify(jar_path: Path, expected_version: str) -> None:
         missing = sorted(required_entries() - names)
         if missing:
             raise ValueError("Release JAR is missing required entries:\n" + "\n".join(missing))
+        if any("SilverfishClientQa" in name or name.endswith("GameTests.class") for name in names):
+            raise ValueError("Development-only Silverfish QA or GameTests leaked into release JAR")
 
         metadata = archive.read("META-INF/mods.toml").decode("utf-8")
         version_line = f'version = "{expected_version}"'

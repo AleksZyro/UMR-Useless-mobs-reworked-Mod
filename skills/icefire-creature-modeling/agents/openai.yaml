@@ -1,0 +1,4 @@
+interface:
+  display_name: "IceFire Creature Modelling (experimentell)"
+  short_description: "Eigene Minecraft-Mobs: Form, Atlas und Rig prüfen"
+  default_prompt: "Nutze $icefire-creature-modeling für einen eigenen, sparsamen Mob-Kandidaten und prüfe Form, Textur und Bewegungen mit getrennten Belegen."

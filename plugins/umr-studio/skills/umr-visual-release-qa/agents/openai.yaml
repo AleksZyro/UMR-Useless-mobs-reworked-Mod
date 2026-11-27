@@ -1,0 +1,4 @@
+interface:
+  display_name: "Run UMR visual release quality gates"
+  short_description: "Run UMR visual release quality gates"
+  default_prompt: "Run the UMR release gates and report every unresolved check."

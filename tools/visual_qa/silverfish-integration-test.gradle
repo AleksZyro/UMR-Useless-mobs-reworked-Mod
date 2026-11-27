@@ -1,0 +1,22 @@
+// Isolated scratch worlds only. QA automation is a separate source set, never in the release jar.
+gradle.beforeProject { p ->
+    if (p != p.rootProject) return
+    p.afterEvaluate {
+        def root = p.file('output/silverfish-integration-20261013')
+        p.minecraft.runs.gameTestServer.workingDirectory(new File(root, 'gametest'))
+        p.tasks.named('prepareUmrGameTestStructures').configure {
+            into new File(root, 'gametest/gameteststructures')
+        }
+        if (p.hasProperty('silverfishClientQa')) {
+            def qa = p.sourceSets.create('silverfishQa')
+            qa.java.srcDir(p.file('tools/visual_qa/silverfish_client/java'))
+            qa.compileClasspath = p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+            qa.runtimeClasspath = qa.output + p.sourceSets.main.runtimeClasspath
+            p.minecraft.runs.client {
+                workingDirectory(new File(root, 'client'))
+                property 'umr.silverfish.qa', 'true'
+                mods { usless_mobs { source qa } }
+            }
+        }
+    }
+}

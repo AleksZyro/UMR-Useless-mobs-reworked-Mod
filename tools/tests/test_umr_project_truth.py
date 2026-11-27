@@ -32,9 +32,13 @@ class UmrProjectTruthContractTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("UMR_PROJECT_TRUTH_PASS", result.stdout)
-        self.assertIn("triangles=101723", result.stdout)
-        self.assertIn("cubes=0", result.stdout)
+        fields = result.stdout.split()
+        self.assertIn("UMR_PROJECT_TRUTH_PASS", fields)
+        self.assertIn("active=V08", fields)
+        self.assertIn("geometry=V07", fields)
+        self.assertIn("triangles=828", fields)
+        self.assertIn("cubes=69", fields)
+        self.assertIn("legacy_preserved=101723_triangles", fields)
 
     def test_active_state_uses_current_exact_mesh_triangle_counts(self) -> None:
         state = (ROOT / "docs" / "UMR_ACTIVE_PROJECT_STATE.md").read_text(encoding="utf-8")

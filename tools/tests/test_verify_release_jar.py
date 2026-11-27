@@ -59,3 +59,30 @@ def test_wrong_embedded_version_fails(tmp_path):
 
     with pytest.raises(ValueError, match="version"):
         verify_release_jar.verify(jar, "1.0.0-alpha.3")
+
+
+def test_missing_v06_runtime_asset_fails(tmp_path):
+    jar = tmp_path / "missing-v06.jar"
+    _write_jar(jar, verify_release_jar.required_entries() - {"assets/usless_mobs/geo/silverfish_v06.geo.json"})
+    with pytest.raises(ValueError, match="silverfish_v06.geo.json"):
+        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+
+
+def test_development_driver_cannot_leak_into_jar(tmp_path):
+    jar = tmp_path / "qa-leak.jar"
+    _write_jar(jar, verify_release_jar.required_entries() | {"net/mysith/client/SilverfishClientQa.class"})
+    with pytest.raises(ValueError, match="Development-only"):
+        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+
+
+@pytest.mark.parametrize("missing", [
+    "assets/usless_mobs/sounds/entity/corrupted_silverfish/step_3.ogg",
+    "assets/usless_mobs/particles/silverfish_pulse.json",
+    "assets/usless_mobs/textures/particle/silverfish_pulse_3.png",
+    "net/mysith/client/particle/SilverfishCrystalParticle.class",
+])
+def test_missing_custom_silverfish_effect_fails(tmp_path, missing):
+    jar = tmp_path / "missing-custom-effect.jar"
+    _write_jar(jar, verify_release_jar.required_entries() - {missing})
+    with pytest.raises(ValueError, match="missing required entries"):
+        verify_release_jar.verify(jar, "1.0.0-alpha.3")
