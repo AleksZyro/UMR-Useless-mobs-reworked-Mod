@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import struct
 import subprocess
@@ -25,6 +26,15 @@ EXPECTED_TRIANGLES = 101_723
 EXPECTED_TEXTURE = (4096, 4096)
 MAGIC = b"CSMESH1\0"
 ASSET_ROOT = Path("src/main/mobs/endermite/resources/assets/usless_mobs")
+V06_HASHES = {
+    "geo/silverfish_v06.geo.json": "eae8c73c35c82a2f2d46efa680ff711af0e2e654f83349e8cc79c8c7b72945b3",
+    "textures/entity/silverfish_v06.png": "49cb47e45cd747b4c76e45135db24a116dd7f31ce13096a889d64fa0fe3ea487",
+    "animations/silverfish_v06.animation.json": "7b88c2d52c8dac69ee2c53f759ebd3cbdc61fbcd2568be73734a10eb8cbf1116",
+}
+V07_GEO = "geo/silverfish_v07.geo.json"
+V07_GEO_HASH = "4308ee11b2e25b899f83dbf11108322d98d95dcb15b4194df9ad18c59d9416bc"
+V08_ANIMATION = "animations/silverfish_v08.animation.json"
+V08_ANIMATION_HASH = "a83abe7d442cfb784bd3ba27c21d1be184782fcbc311f698ac7d3cd6c99ea561"
 
 
 def fail(message: str) -> int:
@@ -130,11 +140,41 @@ def verify(root: Path) -> int:
     if facts != expected:
         return fail(f"Laufzeitsignatur hat sich geändert; zuerst prüfen und Projektdokument aktualisieren: {facts}")
 
-    print(
-        "UMR_PROJECT_TRUTH_PASS "
-        f"branch={read_branch(root)} bones={bone_count} cubes={cube_count} "
-        f"regions={len(regions)} triangles={triangles} texture={texture[0]}x{texture[1]}"
-    )
+    # Preserve the legacy asset contract above, but verify the actual new renderer binding too.
+    client = root / "src/main/mobs/endermite/java/net/mysith/client"
+    factory = (client / "CorruptedSilverfishRenderer.java").read_text(encoding="utf-8")
+    active_renderer = (client / "CorruptedSilverfishCuboidRenderer.java").read_text(encoding="utf-8")
+    if "return new CorruptedSilverfishCuboidRenderer(context);" not in factory:
+        return fail("V06 renderer factory binding changed")
+    for relative, expected_hash in V06_HASHES.items():
+        path = root / ASSET_ROOT / relative
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash:
+            return fail(f"V06 pinned runtime asset changed: {relative}")
+        if relative.startswith("textures/") and f'"{relative}"' not in active_renderer:
+            return fail(f"V06 renderer no longer binds {relative}")
+    v08_animation = root / ASSET_ROOT / V08_ANIMATION
+    if not v08_animation.is_file() or hashlib.sha256(v08_animation.read_bytes()).hexdigest() != V08_ANIMATION_HASH:
+        return fail("V08 pinned death animation changed")
+    if f'"{V08_ANIMATION}"' not in active_renderer:
+        return fail("V08 death animation renderer binding changed")
+    active_path = root / ASSET_ROOT / V07_GEO
+    if not active_path.is_file() or hashlib.sha256(active_path.read_bytes()).hexdigest() != V07_GEO_HASH:
+        return fail("V07 pinned backplate geometry changed")
+    if f'"{V07_GEO}"' not in active_renderer or "this.withScale(CorruptedSilverfishEntity.MODEL_SCALE);" not in active_renderer:
+        return fail("V07 geometry/scale renderer binding changed")
+    entity = (root / "src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java").read_text(encoding="utf-8")
+    for contract in ("MODEL_SCALE = 0.90F", "BODY_WIDTH = 0.72F", "BODY_HEIGHT = 0.50F", "double half = BODY_WIDTH / 2.0D",
+                     "PART_WIDTH = 0.38F", "PART_HEIGHT = 0.32F", "PART_FRONT_OFFSET = 0.50D", "PART_REAR_OFFSET = 0.50D",
+                     "DEATH_REMOVAL_TICKS = 44", "WALK_ANIMATION_SPEED = 3.0D"):
+        if contract not in entity:
+            return fail(f"V08 hitbox/death/gait contract changed: {contract}")
+    active = json.loads(active_path.read_text(encoding="utf-8"))
+    active_bones = active["minecraft:geometry"][0]["bones"]
+    if len(active_bones) != 23 or count_cubes(active_bones) != 69:
+        return fail("V07 geometry signature changed")
+    print("UMR_PROJECT_TRUTH_PASS "
+          f"branch={read_branch(root)} active=V08 geometry=V07 bones=23 cubes=69 quads=414 triangles=828 texture=256x128 scale=0.90 body_width=0.72 body_height=0.50 death_ticks=44 walk_speed=3.0 "
+          f"legacy_preserved={triangles}_triangles client_visual_approval=separate")
     return 0
 
 

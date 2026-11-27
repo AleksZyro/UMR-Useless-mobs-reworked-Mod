@@ -155,12 +155,16 @@ def _validate_armature_pivots(
 
 def audit(path: Path, allowed: set[tuple[str, str]]) -> tuple[list[tuple[str, str, int]], int]:
     document = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(document, dict) or not isinstance(document.get("elements"), list):
+        raise ValueError("expected a Blockbench model with an elements list")
     owners = _owners(document)
     elements = [element for element in document.get("elements", []) if isinstance(element, dict)]
     meshes_by_id = {
         element["uuid"]: element for element in elements
         if element.get("type") == "mesh" and isinstance(element.get("uuid"), str)
     }
+    if not meshes_by_id:
+        raise ValueError("model contains no mesh elements with UUIDs")
     bones = [element for element in elements if element.get("type") == "armature_bone"]
     weighted_mesh_ids = {
         child
@@ -200,6 +204,8 @@ def audit(path: Path, allowed: set[tuple[str, str]]) -> tuple[list[tuple[str, st
             shared = len(positions[left] & positions[right])
             if shared:
                 seams.append((left, right, shared))
+    if face_count == 0:
+        raise ValueError("model contains no mesh faces")
     unsafe = [seam for seam in seams if tuple(sorted(seam[:2])) not in allowed]
     return unsafe, face_count
 

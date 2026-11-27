@@ -73,7 +73,10 @@ def test_continuous_exact_meshes_have_no_unweighted_per_region_rotation():
     assert "if (usesRigidRootAnimation())" in source
 
     allay = (ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayExactLayer.java").read_text()
-    assert "poseStack.mulPose(" not in allay
+    # One whole-model yaw aligns the approved +Z source front. There must be no
+    # additional unweighted per-region rotations in this layer.
+    assert allay.count("poseStack.mulPose(") == 1
+    assert "rotationDegrees(HELPING_ALLAY_MODEL_YAW)" in allay
 
 
 def test_helping_allay_uses_weighted_action_wing_arm_head_and_core_deformation():
@@ -153,12 +156,16 @@ def test_rooted_husk_runtime_front_and_held_weapon_share_the_correct_forward_axi
     mesh_layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
     item_layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactHeldItemLayer.java").read_text()
 
-    assert "case ROOTED_HUSK -> 180F;" in mesh_layer
-    assert "case ROOTED_HUSK -> 180F;" in item_layer
+    # Negative-Z native sources already match LivingEntityRenderer's frame.
+    # Mesh and hand anchor must use the same orientation.
+    assert "case OCELOT, ROOTED_HUSK -> 0F;" in mesh_layer
+    assert "case ROOTED_HUSK -> 0F;" in item_layer
     assert "poseStack.mulPose(Axis.YP.rotationDegrees(modelYaw));" in item_layer
     assert "if (modelYaw != 0F && this.weightedRig == null)" in item_layer
     assert "poseStack.mulPose(Axis.YP.rotationDegrees(-modelYaw));" in item_layer
     assert 'this.weightedRig.applyAnchor(poseStack, "axe_anchor")' in item_layer
+    assert "if (weightedHuskGrip)" in item_layer
+    assert "poseStack.translate((leftHand ? -1.0F : 1.0F) / 16.0F, 0.0F, 0.0F);" in item_layer
     assert "this.rigPose.rootedHuskMainHand(poseStack, arm)" in item_layer
     assert "void rootedHuskMainHand(PoseStack poseStack, HumanoidArm arm)" in (
         ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java"
@@ -259,12 +266,14 @@ def test_living_boss_and_web_cave_spider_expose_seam_safe_melee_telegraphs():
     assert "float bossLungeWeight" in mesh
 
 
-def test_ocelot_exact_surface_shows_attacks_without_rigid_seams():
-    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
+def test_ocelot_rigid_surface_shows_attacks_without_stretching_seams():
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
+    pose = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRigPose.java").read_text()
 
-    assert "this.rigPose.sprinting(), !this.rigPose.onGround(), attackProgress" in layer
-    assert "float ocelotBiteWeight" in mesh
+    assert "this.weightedRig.update(" in layer
+    assert "updateOcelot(" in pose
+    assert "OCELOT_JAW" in pose
+    assert "OCELOT_FRONT_PAW_LEFT" in pose
 
 
 def test_coral_drowned_uses_continuous_humanoid_swim_deformation():
@@ -296,13 +305,13 @@ def test_axolotl_uses_the_reviewed_weighted_rig_and_positive_z_front():
     renderer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/LivingAxolotlRenderer.java").read_text()
     rig = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java").read_text()
 
-    assert "CustomMob3DModel.Variant.AXOLOTL,\n                CustomMobModelLayers.AXOLOTL_EXACT_TEXTURE, weightedRig" in renderer
+    assert "CustomMob3DModel.Variant.AXOLOTL,\n                CustomMobModelLayers.AXOLOTL_MINECRAFT_NATIVE_TEXTURE, weightedRig" in renderer
     assert 'case AXOLOTL -> RigVariant.AXOLOTL;' in rig
     assert "this.weightedRig.update(" in layer
     assert "this.weightedRig.render(" in layer
-    # This specific reviewed Tripo export has its broad face and gills on +Z
-    # and its tapering tail on -Z. A half-turn would make it swim backwards.
-    assert "case AXOLOTL -> 180F" not in layer
+    # This reviewed Tripo export has its broad face and gills on +Z, whereas
+    # Minecraft model geometry faces local -Z before LivingEntityRenderer yaw.
+    assert "case AXOLOTL -> 180F" in layer
 
 
 def test_axolotl_gill_field_reaches_the_regenerated_external_fronds():
@@ -342,17 +351,20 @@ def test_axolotl_gill_field_reaches_the_regenerated_external_fronds():
     assert "(1.28F - y) / 0.10F" in source
 
 
-def test_ocelot_has_continuous_leg_tail_head_and_pounce_deformation():
-    mesh = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java").read_text()
+def test_ocelot_has_independent_rigid_leg_tail_head_and_pounce_bones():
+    rig = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java").read_text()
+    pose = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRigPose.java").read_text()
     layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text()
 
-    assert "void renderOcelotBone(" in mesh
-    assert "deformOcelotVertex(" in mesh
-    assert "float tailWeight" in mesh
-    assert "float legWeight" in mesh
-    assert "float pounceStretch" in mesh
-    assert "float headWeight" in mesh
-    assert "this.mesh.renderOcelotBone(" in layer
+    assert '"ear_left", "ear_right"' in rig
+    assert '"front_upper_left", "front_lower_left", "front_paw_left"' in rig
+    assert '"tail_base", "tail_mid", "tail_curve", "tail_tip", "tail_tip_end"' in rig
+    assert "setOcelotLeg(" in pose
+    assert "setOcelotAttack(" in pose
+    assert "supportWeight" in pose
+    assert "OCELOT_TAIL_CURVE" in pose
+    assert "OCELOT_TAIL_TIP_END" in pose
+    assert "this.weightedRig.render(" in layer
     assert "CustomMob3DModel.Variant.OCELOT" in layer
 
 
@@ -367,7 +379,9 @@ def test_runtime_loader_accepts_verified_high_detail_tripo_regions():
     assert "MAX_FACES_PER_BONE = 1_000_000" in source
 
 
-def test_all_exact_mob_hitboxes_contain_their_scaled_static_meshes():
+def test_legacy_unweighted_mesh_dimensions_and_registry_values():
+    # This covers only .mesh fallbacks. Native/weighted candidates require their
+    # own decoded .skinmesh body-origin checks; this is not their visual gate.
     # Minecraft hitboxes are square in X/Z, so width must cover the longer
     # horizontal visual axis. Values mirror the renderer scales and registry.
     contracts = {
@@ -383,8 +397,8 @@ def test_all_exact_mob_hitboxes_contain_their_scaled_static_meshes():
         "polar_bear": (1.00, 1.90, 1.40),
         "frost_stray": (1.00, 1.10, 1.95),
         "coral_drowned": (1.00, 1.40, 1.95),
-        "axolotl": (1.00, 1.35, 0.65),
-        "ocelot": (1.00, 1.45, 0.90),
+        "axolotl": (1.00, 1.60, 0.65),
+        "ocelot": (1.00, 1.70, 1.15),
     }
     registry_names = {
         "squid": "living_squid",

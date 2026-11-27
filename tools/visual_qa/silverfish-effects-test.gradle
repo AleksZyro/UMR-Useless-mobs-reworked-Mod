@@ -1,0 +1,9 @@
+// Opt-in, disposable GameTest world; never opens an existing player/test world.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    def testDir = p.file('output/silverfish-effects-20261013/gametest')
+    p.minecraft.runs.gameTestServer.workingDirectory(testDir)
+    p.tasks.named('prepareUmrGameTestStructures').configure {
+        into new File(testDir, 'gameteststructures')
+    }
+}

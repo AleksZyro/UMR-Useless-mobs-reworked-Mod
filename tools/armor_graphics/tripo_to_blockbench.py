@@ -19,8 +19,8 @@ from PIL import Image, ImageDraw
 
 try:
     import meshoptimizer
-except ImportError as exc:  # pragma: no cover - exercised by the CLI environment
-    raise RuntimeError("meshoptimizer is required to decode Tripo GLBs") from exc
+except ImportError:  # Uncompressed GLBs remain usable without the optional decoder.
+    meshoptimizer = None
 
 
 GLB_MAGIC = 0x46546C67
@@ -98,6 +98,8 @@ def _decoded_view(document: dict, binary: bytes, view_index: int) -> bytes:
         start = int(view.get("byteOffset", 0))
         end = start + int(view["byteLength"])
         return binary[start:end]
+    if meshoptimizer is None:
+        raise RuntimeError("meshoptimizer is required to decode compressed GLB buffer views")
     if extension.get("buffer", 0) != 0:
         raise ValueError("Meshopt data must be stored in the GLB BIN chunk")
     start = int(extension.get("byteOffset", 0))

@@ -28,14 +28,19 @@ class MultipartHitboxContractTests(unittest.TestCase):
         self.assertIn("return this.getParent().hurtFromPart(this, source, amount);", source)
         self.assertIn("EntityDimensions.scalable", source)
 
-    def test_parts_cover_the_two_block_body_without_square_core(self):
+    def test_v06_uses_small_end_parts_not_the_legacy_full_height_boxes(self):
         source = ENTITY.read_text(encoding="utf-8")
         offsets = [float(value) for value in re.findall(r'PART_(?:FRONT|REAR)_OFFSET\s*=\s*([0-9.]+)D', source)]
 
         self.assertEqual(len(offsets), 2)
         self.assertTrue(all(0.45 <= offset <= 0.65 for offset in offsets))
-        self.assertIn("PART_WIDTH = 1.10F", source)
-        self.assertIn("PART_HEIGHT = 0.92F", source)
+        self.assertIn("PART_WIDTH = 0.52F", source)
+        self.assertIn("PART_HEIGHT = 0.44F", source)
+        self.assertIn("BODY_WIDTH = 0.99F", source)
+        self.assertIn("BODY_HEIGHT = 0.81F", source)
+        self.assertIn("BODY_LENGTH = 1.12D", source)
+        self.assertIn("ENTITY_COUNTER.getAndAdd", source)
+        self.assertIn("setId(id + index + 1)", source)
 
     def test_same_attack_cannot_damage_multiple_parts_in_one_tick(self):
         source = ENTITY.read_text(encoding="utf-8")

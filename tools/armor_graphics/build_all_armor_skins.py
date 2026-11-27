@@ -265,6 +265,36 @@ def build_documents(repo_root: Path) -> dict[str, Image.Image]:
                 documents[spec.relative_path] = detailed.resize(
                     spec.size, Image.Resampling.NEAREST
                 )
+            elif path.name == "corrupted_crystal_leggings.png":
+                # This icon is an authored special-case master. Repainting it with
+                # the legacy procedural material pattern reintroduced the broken
+                # magenta/grey "sprinkle" stripes that the replacement removes.
+                authored = source.convert("RGBA")
+                palette = FAMILY_PALETTES[spec.family]
+                required_accents = (palette[0], palette[2], palette[4], palette[5], palette[6])
+                missing_accents = [
+                    colour for colour in required_accents if colour not in set(authored.getdata())
+                ]
+                if missing_accents:
+                    visible = [
+                        (x, y)
+                        for y in range(authored.height)
+                        for x in range(authored.width)
+                        if authored.getpixel((x, y))[3] >= 240
+                    ]
+                    accents = sorted(
+                        visible,
+                        key=lambda point: (
+                            authored.getpixel(point)[0]
+                            + authored.getpixel(point)[2]
+                            - authored.getpixel(point)[1],
+                            sum(authored.getpixel(point)[:3]),
+                        ),
+                        reverse=True,
+                    )
+                    for accent, colour in zip(accents, missing_accents):
+                        authored.putpixel(accent, colour)
+                documents[spec.relative_path] = authored
             elif path.name in FULL_COVERAGE_WORN:
                 # These atlases are sampled by custom cuboids, not vanilla armour UVs.
                 # Every atlas texel must therefore be a valid material texel; retaining

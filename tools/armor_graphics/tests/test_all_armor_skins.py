@@ -147,6 +147,17 @@ class AllArmorSkinContract(unittest.TestCase):
                     self.assertEqual(expected.size, actual.size)
                     self.assertEqual(expected.tobytes(), actual.tobytes())
 
+    def test_authored_corrupted_leggings_are_not_procedurally_repainted(self):
+        relative = (
+            "src/main/mobs/endermite/resources/assets/usless_mobs/"
+            "textures/item/corrupted_crystal_leggings.png"
+        )
+        with Image.open(REPO_ROOT / relative) as source:
+            source.load()
+            expected = source.convert("RGBA").tobytes()
+        documents = self.generator.build_documents(REPO_ROOT)
+        self.assertEqual(expected, documents[relative].convert("RGBA").tobytes())
+
     def test_multi_file_publish_rolls_back_every_target(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

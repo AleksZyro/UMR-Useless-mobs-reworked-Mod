@@ -1,0 +1,27 @@
+// Opt-in CPU-only sequence probe; never launches Minecraft or modifies production source sets.
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+    def base = project.tasks.named('runUmrGeckoExportProbe', JavaExec)
+    def prior = 'Modelle/Exports/umr-studio/corrupted-silverfish/icefire-v01-20261011/evidence'
+    def classes = project.layout.buildDirectory.dir('qa-geckolib-controller/classes')
+    def compile = project.tasks.register('compileUmrControllerProbe', JavaCompile) {
+        dependsOn project.tasks.named('extractUmrGeckoProbeMath')
+        source = project.files("${prior}/GeckoLibRenderMathProbe.java", "${prior}/GeckoLibRenderMathProbeV02.java",
+            'tools/visual_qa/GeckoLibControllerProbe.java',
+            'docs/research/iceandfire-corpus-20261011/controller-state-audit-20261013/SilverfishControllerFixture.java')
+        classpath = base.get().classpath
+        destinationDirectory = classes
+        options.release = 17
+    }
+    project.tasks.register('runUmrControllerProbe', JavaExec) {
+        dependsOn compile
+        classpath = project.files(classes) + base.get().classpath
+        mainClass = 'GeckoLibControllerProbe'
+        doFirst {
+            args(['qaGeometry','qaAnimation','qaControllerPlan','qaControllerOutput'].collect {
+                if (!project.hasProperty(it)) throw new GradleException("Missing ${it}")
+                project.file(project.property(it)).absolutePath
+            })
+        }
+    }
+}

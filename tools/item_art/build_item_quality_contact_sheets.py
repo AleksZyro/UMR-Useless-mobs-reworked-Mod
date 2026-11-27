@@ -7,9 +7,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "src/main/resources/assets/usless_mobs"
-MODELS = ASSETS / "models/item"
-TEXTURES = ASSETS / "textures/item"
+ASSET_ROOTS = (
+    ROOT / "src/main/resources/assets/usless_mobs",
+    ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs",
+)
 OUTPUT = ROOT / "Modelle/Exports/item_quality_review/contact_sheets"
 
 CELL_WIDTH = 256
@@ -23,26 +24,32 @@ def primary_texture(model: dict) -> str | None:
     return textures.get("layer0") or textures.get("main")
 
 
-def texture_path(reference: str) -> Path | None:
+def texture_path(reference: str, textures: Path) -> Path | None:
     prefix = "usless_mobs:item/"
     if not reference.startswith(prefix):
         return None
-    return TEXTURES / f"{reference.removeprefix(prefix)}.png"
+    return textures / f"{reference.removeprefix(prefix)}.png"
 
 
 def inventory() -> list[tuple[str, Path]]:
     result: list[tuple[str, Path]] = []
     ignored_suffixes = tuple(f"_{index:02d}" for index in range(32))
-    for model_path in sorted(MODELS.glob("*.json")):
-        if model_path.stem.endswith(ignored_suffixes):
-            continue
-        model = json.loads(model_path.read_text(encoding="utf-8"))
-        reference = primary_texture(model)
-        if not reference:
-            continue
-        path = texture_path(reference)
-        if path and path.is_file():
-            result.append((model_path.stem, path))
+    seen: set[str] = set()
+    for assets in ASSET_ROOTS:
+        models = assets / "models/item"
+        textures = assets / "textures/item"
+        for model_path in sorted(models.glob("*.json")):
+            if model_path.stem.endswith(ignored_suffixes) or model_path.stem in seen:
+                continue
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+            reference = primary_texture(model)
+            if not reference:
+                continue
+            path = texture_path(reference, textures)
+            if path and path.is_file():
+                seen.add(model_path.stem)
+                result.append((model_path.stem, path))
+    result.sort(key=lambda entry: entry[0])
     return result
 
 
