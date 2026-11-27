@@ -4,6 +4,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Mob,
     [string]$Actions = 'attack',
+    [string]$Distance = '2.0',
+    [string]$Height = '0.9',
     [string]$SourceWorld = 'New World (3)',
     [string]$JavaHome = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
 )
@@ -17,7 +19,7 @@ if (Test-Path $worldPath) { Remove-Item $worldPath -Recurse -Force }
 Copy-Item (Join-Path $root "run/saves/$SourceWorld") $worldPath -Recurse
 Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$Mob-*" -ErrorAction SilentlyContinue | Remove-Item
 $log = Join-Path $root "run/logs/umr-bbqa-$Mob.gradle.log"
-$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", '-PumrQaExit=true',
+$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", "-PumrQaBbDistance=$Distance", "-PumrQaBbHeight=$Height", '-PumrQaExit=true',
     "--args=--quickPlaySingleplayer $qaWorld --width=1280 --height=720")
 & .\gradlew.bat @gradleArgs *> $log
 $code = $LASTEXITCODE

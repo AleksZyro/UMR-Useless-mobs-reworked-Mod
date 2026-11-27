@@ -1,0 +1,31 @@
+{
+  "name": "Frost Stray",
+  "name_de": "Frost-Eiswanderer",
+  "faction": "Living",
+  "summary": "Eisblaues Skelett mit Eiskrone: schiesst mit dem Eisbogen und lädt eine Salve aus Eissplittern.",
+  "abilities": [
+    "Eisbogen-Schuss mit Verlangsamung",
+    "Aufgeladene Eissalve",
+    "Leuchtende Eiskrone"
+  ],
+  "sounds": [
+    "frost_stray/ambient",
+    "frost_stray/hurt",
+    "frost_stray/death",
+    "frost_stray/volley"
+  ],
+  "id": "frost_stray",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "volley",
+    "walk"
+  ],
+  "triggers": [
+    "volley"
+  ]
+}

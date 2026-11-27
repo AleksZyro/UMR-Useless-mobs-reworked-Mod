@@ -1,0 +1,27 @@
+{
+  "name": "Living Polar Bear",
+  "name_de": "Lebendiger Eisbär",
+  "faction": "Living",
+  "summary": "Mächtiger Eisbär mit Schulterbuckel; verteidigt sich, richtet sich auf und schlägt mit der Pranke zu.",
+  "abilities": [
+    "Neutral, verteidigt Junge und sich selbst",
+    "Aufrichten mit Prankenhieb",
+    "Eigene Brumm- und Schmerzlaute"
+  ],
+  "sounds": [
+    "polar_bear/ambient",
+    "polar_bear/hurt",
+    "polar_bear/death"
+  ],
+  "id": "living_polar_bear",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

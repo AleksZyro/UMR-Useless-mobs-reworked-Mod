@@ -1,0 +1,27 @@
+{
+  "name": "Living Bat",
+  "name_de": "Lebendige Fledermaus",
+  "faction": "Living",
+  "summary": "Borkenbraune Fledermaus mit geäderten Blatthäuten und Moos; grüne Augen leuchten im Höhlendunkel.",
+  "abilities": [
+    "Ständiger Flatterflug",
+    "Sturzbiss",
+    "Leuchtende Augen"
+  ],
+  "sounds": [
+    "living_bat/ambient",
+    "living_bat/hurt",
+    "living_bat/death"
+  ],
+  "id": "living_bat",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

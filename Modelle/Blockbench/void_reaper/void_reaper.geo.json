@@ -1,0 +1,330 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.void_reaper",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          0.75,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            17,
+            0
+          ],
+          "parent": "root",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                16,
+                -2.5
+              ],
+              "size": [
+                8,
+                11,
+                5
+              ],
+              "uv": [
+                36,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "robe",
+          "pivot": [
+            0,
+            17,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                8,
+                -3
+              ],
+              "size": [
+                10,
+                9,
+                6
+              ],
+              "uv": [
+                0,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "name": "robe_tatters",
+          "pivot": [
+            0,
+            8,
+            0
+          ],
+          "parent": "robe",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                3,
+                -2
+              ],
+              "size": [
+                8,
+                5,
+                4
+              ],
+              "uv": [
+                8,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "pivot": [
+            0,
+            27,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                27,
+                -4
+              ],
+              "size": [
+                8,
+                8,
+                8
+              ],
+              "uv": [
+                4,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -4,
+                34,
+                -5
+              ],
+              "size": [
+                8,
+                1,
+                1
+              ],
+              "uv": [
+                46,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scythe",
+          "pivot": [
+            -5,
+            12,
+            -1
+          ],
+          "parent": "arm_right_lower",
+          "cubes": [
+            {
+              "origin": [
+                -5.5,
+                1,
+                -1.5
+              ],
+              "size": [
+                1,
+                26,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5.5,
+                25,
+                -11.5
+              ],
+              "size": [
+                1,
+                2,
+                10
+              ],
+              "uv": [
+                32,
+                27
+              ]
+            },
+            {
+              "origin": [
+                -5.5,
+                23,
+                -12.5
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": [
+                40,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_left",
+          "pivot": [
+            5,
+            26,
+            0
+          ],
+          "parent": "body",
+          "rotation": [
+            -10,
+            0,
+            -5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                18,
+                -1
+              ],
+              "size": [
+                2,
+                8,
+                2
+              ],
+              "uv": [
+                54,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_left_lower",
+          "pivot": [
+            5,
+            18,
+            0
+          ],
+          "parent": "arm_left",
+          "cubes": [
+            {
+              "origin": [
+                4.5,
+                12,
+                -0.5
+              ],
+              "size": [
+                1,
+                6,
+                1
+              ],
+              "uv": [
+                32,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_right",
+          "pivot": [
+            -5,
+            26,
+            0
+          ],
+          "parent": "body",
+          "rotation": [
+            -25,
+            0,
+            5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6,
+                18,
+                -1
+              ],
+              "size": [
+                2,
+                8,
+                2
+              ],
+              "uv": [
+                0,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_right_lower",
+          "pivot": [
+            -5,
+            18,
+            0
+          ],
+          "parent": "arm_right",
+          "cubes": [
+            {
+              "origin": [
+                -5.5,
+                12,
+                -0.5
+              ],
+              "size": [
+                1,
+                6,
+                1
+              ],
+              "uv": [
+                36,
+                42
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

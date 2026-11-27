@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -9,7 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** Dedicated UMR glow squid; vanilla glow squids retain their vanilla model. */
-public final class LivingGlowSquidEntity extends GlowSquid {
+public final class LivingGlowSquidEntity extends GlowSquid implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public LivingGlowSquidEntity(EntityType<? extends GlowSquid> type, Level level) {
         super(type, level);
     }
@@ -26,5 +29,21 @@ public final class LivingGlowSquidEntity extends GlowSquid {
         if (recentlyHit && this.random.nextFloat() < Math.min(0.80F, 0.40F + safeLooting * 0.10F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_glow_squid";
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -22,7 +24,8 @@ import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.level.Level;
 
 /** Dedicated UMR jungle hunter; vanilla ocelots retain their vanilla model. */
-public final class LivingOcelotEntity extends Ocelot {
+public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final byte ACTION_IDLE = 0;
     public static final byte ACTION_POUNCE_BITE = 1;
     public static final byte ACTION_REAR_SCRATCH = 2;
@@ -121,6 +124,7 @@ public final class LivingOcelotEntity extends Ocelot {
     }
 
     public boolean startPounceBite(Entity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "pounce");
         if (nativePilotDimensions() && getActionState() == ACTION_IDLE
                 && this.level().getBlockCollisions(this, NATIVE_BITE_DIMENSIONS.makeBoundingBox(position()))
                 .iterator().hasNext()) return false;
@@ -220,5 +224,20 @@ public final class LivingOcelotEntity extends Ocelot {
         return target != null && target.isAlive()
                 && this.getBoundingBox().inflate(0.35D).intersects(target.getBoundingBox())
                 && this.hasLineOfSight(target);
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_ocelot";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"pounce"};
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

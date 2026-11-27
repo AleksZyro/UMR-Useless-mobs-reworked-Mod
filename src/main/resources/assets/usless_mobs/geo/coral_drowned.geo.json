@@ -1,0 +1,572 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.coral_drowned",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          0.75,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "waist",
+          "pivot": [
+            0,
+            12,
+            0
+          ],
+          "parent": "root"
+        },
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            12,
+            0
+          ],
+          "parent": "waist",
+          "rotation": [
+            4,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4.0,
+                12,
+                -2.0
+              ],
+              "size": [
+                8,
+                12,
+                4
+              ],
+              "uv": [
+                32,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "pivot": [
+            0,
+            24,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -4.0,
+                24,
+                -4.0
+              ],
+              "size": [
+                8,
+                8,
+                8
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_left",
+          "pivot": [
+            6.0,
+            22,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                4.0,
+                16,
+                -2.0
+              ],
+              "size": [
+                4,
+                7,
+                4
+              ],
+              "uv": [
+                0,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_left_lower",
+          "pivot": [
+            6.0,
+            16,
+            0
+          ],
+          "parent": "arm_left",
+          "cubes": [
+            {
+              "origin": [
+                4.0,
+                11,
+                -2.0
+              ],
+              "size": [
+                4,
+                5,
+                4
+              ],
+              "uv": [
+                32,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "name": "hand_left",
+          "pivot": [
+            6.0,
+            11,
+            -1
+          ],
+          "parent": "arm_left_lower"
+        },
+        {
+          "name": "leg_left",
+          "pivot": [
+            2.0,
+            12,
+            0
+          ],
+          "parent": "waist",
+          "cubes": [
+            {
+              "origin": [
+                0,
+                6,
+                -2.0
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                32,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_left_lower",
+          "pivot": [
+            2.0,
+            6,
+            0
+          ],
+          "parent": "leg_left",
+          "cubes": [
+            {
+              "origin": [
+                0,
+                0,
+                -2.0
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                48,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "antler_left",
+          "pivot": [
+            2,
+            32,
+            0
+          ],
+          "parent": "head",
+          "rotation": [
+            0,
+            0,
+            -20
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1.5,
+                32,
+                -0.5
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "uv": [
+                24,
+                37
+              ]
+            },
+            {
+              "origin": [
+                2.5,
+                35,
+                -0.5
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": [
+                54,
+                37
+              ]
+            },
+            {
+              "origin": [
+                0.5,
+                36,
+                -0.5
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "uv": [
+                38,
+                37
+              ]
+            }
+          ]
+        },
+        {
+          "name": "coral_growth_left",
+          "pivot": [
+            4,
+            22,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                3.5,
+                22,
+                -2
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": [
+                0,
+                37
+              ]
+            },
+            {
+              "origin": [
+                4.5,
+                25,
+                -1
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "uv": [
+                42,
+                37
+              ]
+            }
+          ]
+        },
+        {
+          "name": "coral_hip",
+          "pivot": [
+            -3,
+            14,
+            -2
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                13,
+                -3
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": [
+                32,
+                37
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_right",
+          "pivot": [
+            -6.0,
+            22,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -8.0,
+                16,
+                -2.0
+              ],
+              "size": [
+                4,
+                7,
+                4
+              ],
+              "uv": [
+                16,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "arm_right_lower",
+          "pivot": [
+            -6.0,
+            16,
+            0
+          ],
+          "parent": "arm_right",
+          "cubes": [
+            {
+              "origin": [
+                -8.0,
+                11,
+                -2.0
+              ],
+              "size": [
+                4,
+                5,
+                4
+              ],
+              "uv": [
+                48,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "name": "hand_right",
+          "pivot": [
+            -6.0,
+            11,
+            -1
+          ],
+          "parent": "arm_right_lower"
+        },
+        {
+          "name": "leg_right",
+          "pivot": [
+            -2.0,
+            12,
+            0
+          ],
+          "parent": "waist",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                6,
+                -2.0
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                0,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_right_lower",
+          "pivot": [
+            -2.0,
+            6,
+            0
+          ],
+          "parent": "leg_right",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                0,
+                -2.0
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                16,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "name": "antler_right",
+          "pivot": [
+            -2,
+            32,
+            0
+          ],
+          "parent": "head",
+          "rotation": [
+            0,
+            0,
+            20
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.5,
+                32,
+                -0.5
+              ],
+              "size": [
+                1,
+                5,
+                1
+              ],
+              "uv": [
+                28,
+                37
+              ]
+            },
+            {
+              "origin": [
+                -4.5,
+                35,
+                -0.5
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": [
+                0,
+                43
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                36,
+                -0.5
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "uv": [
+                46,
+                37
+              ]
+            }
+          ]
+        },
+        {
+          "name": "coral_growth_right",
+          "pivot": [
+            -4,
+            22,
+            0
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -6.5,
+                22,
+                -2
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": [
+                12,
+                37
+              ]
+            },
+            {
+              "origin": [
+                -5.5,
+                25,
+                -1
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "uv": [
+                50,
+                37
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

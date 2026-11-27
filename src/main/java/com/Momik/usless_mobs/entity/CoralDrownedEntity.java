@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,7 +29,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class CoralDrownedEntity extends Drowned {
+public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int waterGripCooldown = 45;
     private int coralGuardCooldown = 140;
     private int coralSurgeCooldown = 95;
@@ -158,6 +161,7 @@ public class CoralDrownedEntity extends Drowned {
         this.coralSurgeDirection = direction.normalize();
         this.coralSurgeOrigin = this.position().add(this.coralSurgeDirection.scale(0.8D));
         this.coralSurgeWarmup = 22;
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "surge");
         this.playSound(ModSounds.CORAL_DROWNED_SURGE.get(), 0.9F, 0.72F);
     }
 
@@ -225,5 +229,20 @@ public class CoralDrownedEntity extends Drowned {
         if (this.random.nextFloat() < Math.min(0.55F, 0.18F + safeLooting * 0.08F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get()));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "coral_drowned";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"surge"};
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

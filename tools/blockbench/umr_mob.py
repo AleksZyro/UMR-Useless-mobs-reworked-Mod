@@ -190,6 +190,8 @@ def paint(geo: dict, materials: list[tuple[str, Material]]) -> Painter:
     desc = geo["minecraft:geometry"][0]
     p = Painter(desc["description"]["texture_width"])
     for bone in desc["bones"]:
+        if any(isinstance(c.get("uv"), dict) for c in bone.get("cubes", [])):
+            continue  # per-face UV bones (kept verbatim) are textured elsewhere
         for prefix, material in materials:
             if prefix == "*" or bone["name"].startswith(prefix):
                 for cube in bone.get("cubes", []):
@@ -245,3 +247,38 @@ def death_topple(root: str = "root", lift: float = 0.0, roll: float = 90, length
                         length: [0, 0, roll]}),
         "position": kf({0: [0, 0, 0], length * 0.5: [0, lift, 0], length: [0, lift, 0]}),
     }}, loop="hold_on_last_frame")
+
+
+# --------------------------------------------------------------------------- gaits
+# Positive geo X rotation moves a hanging foot backwards (+Z), so knees bend with +X.
+def quad_walk(period: float = 0.8, swing: float = 24, knee: float = 18,
+              legs: tuple[str, ...] = ("leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right"),
+              lowers: bool = True, body: str | None = "body", bob: float = 0.4) -> dict:
+    """Diagonal gait: front-left with back-right, front-right with back-left."""
+    out: dict = {}
+    for name in legs:
+        off = 0.0 if name in ("leg_front_left", "leg_back_right") else 0.5
+        out[name] = {"rotation": cycle(period, 8, lambda ph, off=off: [swing * wave(ph, off), 0, 0])}
+        if lowers:
+            out[f"{name}_lower"] = {"rotation": cycle(period, 8, lambda ph, off=off: [knee * max(0.0, wave(ph, off + 0.25)), 0, 0])}
+    if body:
+        out[body] = {"position": cycle(period, 8, lambda ph: [0, bob * abs(wave(ph)), 0])}
+    return out
+
+
+def biped_walk(period: float = 1.0, swing: float = 28, knee: float = 22, arm_swing: float = 24,
+               lowers: bool = True, arms: bool = True, body: str | None = "body") -> dict:
+    out: dict = {}
+    for side, off in (("left", 0.0), ("right", 0.5)):
+        out[f"leg_{side}"] = {"rotation": cycle(period, 8, lambda ph, off=off: [swing * wave(ph, off), 0, 0])}
+        if lowers:
+            out[f"leg_{side}_lower"] = {"rotation": cycle(period, 8, lambda ph, off=off: [knee * max(0.0, wave(ph, off + 0.25)), 0, 0])}
+        if arms:
+            out[f"arm_{side}"] = {"rotation": cycle(period, 8, lambda ph, off=off: [-arm_swing * wave(ph, off), 0, 0])}
+    if body:
+        out[body] = {"rotation": cycle(period, 8, lambda ph: [0, 4 * wave(ph), 0])}
+    return out
+
+
+def breathe(bone: str, period: float = 3.0, amount: float = 0.03) -> dict:
+    return {bone: {"scale": cycle(period, 6, lambda ph: [1 + amount * wave(ph), 1 + amount * 1.3 * wave(ph), 1 + amount * wave(ph)])}}

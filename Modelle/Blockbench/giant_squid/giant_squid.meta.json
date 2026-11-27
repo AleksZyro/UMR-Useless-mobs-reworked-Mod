@@ -1,0 +1,28 @@
+{
+  "name": "Giant Squid",
+  "name_de": "Riesenkalmar",
+  "faction": "Living",
+  "summary": "Abyssischer Riesenkalmar der Walruinen: kündigt Angriffe an, packt mit Fangarmen zu und hüllt Gegner in Tinte.",
+  "abilities": [
+    "Fangarm-Griff mit Ankündigung",
+    "Tintenstoss mit Blindheit",
+    "Leuchtende Augen in der Tiefe"
+  ],
+  "sounds": [],
+  "id": "giant_squid",
+  "scale": 2.3,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": [
+    "grab",
+    "ink"
+  ]
+}

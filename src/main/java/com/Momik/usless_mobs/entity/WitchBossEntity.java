@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.event.RabbitTransformationHandler;
 import com.Momik.usless_mobs.registry.ModEffects;
@@ -32,7 +34,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
-public class WitchBossEntity extends Witch {
+public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final String DECOY_KEY = "UmrWitchBossDecoy";
     public static final String DECOY_TICKS_KEY = "UmrWitchBossDecoyTicks";
     public static final String ROOT_SPIRIT_KEY = "UmrWitchBossRootSpirit";
@@ -171,6 +174,7 @@ public class WitchBossEntity extends Witch {
     }
 
     private void startRabbitHunt(ServerPlayer player) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "curse");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -248,6 +252,7 @@ public class WitchBossEntity extends Witch {
     }
 
     private void scarePulse(LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "pulse");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -305,6 +310,7 @@ public class WitchBossEntity extends Witch {
     }
 
     private void lifeBrew() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "brew");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -328,6 +334,7 @@ public class WitchBossEntity extends Witch {
     }
 
     private void summonRootSpirits(LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "summon");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -433,4 +440,24 @@ public class WitchBossEntity extends Witch {
         }
     }
 
+    @Override
+    public void performRangedAttack(net.minecraft.world.entity.LivingEntity target, float velocity) {
+        super.performRangedAttack(target, velocity);
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "witch_boss";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"pulse", "summon", "brew", "curse"};
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
 }

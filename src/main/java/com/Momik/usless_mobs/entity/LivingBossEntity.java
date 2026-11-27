@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
@@ -29,7 +31,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class LivingBossEntity extends Ravager {
+public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final byte ROOT_WAVE_ATTACK = 1;
     private static final byte GROUND_RUPTURE_ATTACK = 2;
     private static final byte ROOT_CAGE_ATTACK = 3;
@@ -370,6 +373,7 @@ public class LivingBossEntity extends Ravager {
     }
 
     private void heartPulse() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "pulse");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -402,6 +406,7 @@ public class LivingBossEntity extends Ravager {
     }
 
     private void rootPulse() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "pulse");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -426,6 +431,7 @@ public class LivingBossEntity extends Ravager {
     }
 
     private void callLivingSwarm() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "roar");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -451,6 +457,7 @@ public class LivingBossEntity extends Ravager {
     }
 
     private void callRootSpirits() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "roar");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -527,6 +534,12 @@ public class LivingBossEntity extends Ravager {
     }
 
     private void triggerRootAttackAnimation(byte attackKind, int duration) {
+        switch (attackKind) {
+            case ROOT_WAVE_ATTACK -> this.triggerAnim(UmrBlockbenchMob.ACTION, "root_wave");
+            case GROUND_RUPTURE_ATTACK -> this.triggerAnim(UmrBlockbenchMob.ACTION, "rupture");
+            case ROOT_CAGE_ATTACK -> this.triggerAnim(UmrBlockbenchMob.ACTION, "root_cage");
+            default -> { }
+        }
         this.rootAttackAnimationDuration = duration;
         this.rootAttackAnimationTicks = duration;
         this.entityData.set(ROOT_ATTACK_KIND, attackKind);
@@ -575,5 +588,20 @@ public class LivingBossEntity extends Ravager {
             }
         }
         return hurt;
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_boss";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"pulse", "roar", "root_wave", "rupture", "root_cage"};
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

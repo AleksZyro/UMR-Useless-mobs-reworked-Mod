@@ -30,30 +30,35 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeRenderer::createRenderer);
         event.registerEntityRenderer(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeRenderer::createRenderer);
         event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishRenderer::createRenderer);
-        event.registerEntityRenderer(ModEntities.LIVING_BOSS.get(), LivingBossRenderer::new);
-        event.registerEntityRenderer(ModEntities.FROST_STRAY.get(), FrostStrayRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_BOSS.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_boss", 2.0F, 2.2F));
+        event.registerEntityRenderer(ModEntities.FROST_STRAY.get(),
+                context -> new BlockbenchMobRenderer<>(context, "frost_stray", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.WEB_CAVE_SPIDER.get(), WebCaveSpiderRenderer::new);
-        event.registerEntityRenderer(ModEntities.CORAL_DROWNED.get(), CoralDrownedRenderer::new);
-        event.registerEntityRenderer(ModEntities.OCTOPUS.get(), OctopusRenderer::new);
-        event.registerEntityRenderer(ModEntities.WITCH_BOSS.get(), WitchBossRenderer::new);
-        event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(), HelpingAllayRenderer::new);
+        event.registerEntityRenderer(ModEntities.CORAL_DROWNED.get(),
+                context -> new BlockbenchMobRenderer<>(context, "coral_drowned", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.OCTOPUS.get(),
+                context -> new BlockbenchMobRenderer<>(context, "octopus", 1.0F, 0.8F));
+        event.registerEntityRenderer(ModEntities.WITCH_BOSS.get(),
+                context -> new BlockbenchMobRenderer<>(context, "witch_boss", 1.0F, 0.6F));
+        event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(),
+                context -> new BlockbenchMobRenderer<>(context, "helping_allay", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_squid", 1.0F, 0.8F, false));
-        event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(), GiantSquidRenderer::new);
-        event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(), LivingGlowSquidRenderer::new);
-        event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(), LivingPolarBearRenderer::new);
-        event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(), LivingAxolotlRenderer::new);
-        if (GeckoIdlePilotRenderer.enabled()) {
-            event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(), GeckoIdlePilotRenderer::new);
-        } else {
-            event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(), LivingOcelotRenderer::new);
-        }
-        event.registerEntityRenderer(ModEntities.LIVING_BAT.get(), LivingBatRenderer::new);
-        if (GeckoHuskPilotRenderer.enabled()) {
-            event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(), GeckoHuskPilotRenderer::new);
-        } else {
-            event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(), RootedHuskRenderer::new);
-        }
+                context -> new BlockbenchMobRenderer<>(context, "living_squid", 1.0F, 0.8F));
+        event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(),
+                context -> new BlockbenchMobRenderer<>(context, "giant_squid", 2.3F, 2.0F));
+        event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_polar_bear", 1.0F, 1.0F));
+        event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_axolotl", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_ocelot", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_BAT.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_bat", 1.0F, 0.3F));
+        event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(),
+                context -> new BlockbenchMobRenderer<>(context, "rooted_husk", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
     }
 

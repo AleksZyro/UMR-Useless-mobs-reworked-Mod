@@ -13,12 +13,13 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * {@code textures/entity/<id>.png} (+ optional {@code _glowmask}), {@code animations/<id>.animation.json}.
  */
 public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends GeoEntityRenderer<T> {
-    public BlockbenchMobRenderer(EntityRendererProvider.Context context, String id, float scale,
-                                 float shadowRadius, boolean glowmask) {
+    public BlockbenchMobRenderer(EntityRendererProvider.Context context, String id, float scale, float shadowRadius) {
         super(context, new Model<>(id));
         this.withScale(scale);
         this.shadowRadius = shadowRadius;
-        if (glowmask) {
+        // Only mobs whose build produced a glowmask get the emissive layer.
+        ResourceLocation glowmask = ResourceLocation.tryBuild("usless_mobs", "textures/entity/" + id + "_glowmask.png");
+        if (context.getResourceManager().getResource(glowmask).isPresent()) {
             this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
         }
     }

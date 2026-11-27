@@ -1,0 +1,31 @@
+{
+  "name": "Coral Drowned",
+  "name_de": "Korallen-Ertrunkener",
+  "faction": "Living",
+  "summary": "Ertrunkener mit Korallengeweih: stürmt durchs Wasser und schleudert eine Korallen-Brandungswelle.",
+  "abilities": [
+    "Korallenwelle (Surge) nach vorne",
+    "Nahkampfschlag",
+    "Leuchtende Augen unter Wasser"
+  ],
+  "sounds": [
+    "coral_drowned/ambient",
+    "coral_drowned/hurt",
+    "coral_drowned/death",
+    "coral_drowned/surge"
+  ],
+  "id": "coral_drowned",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "surge",
+    "walk"
+  ],
+  "triggers": [
+    "surge"
+  ]
+}

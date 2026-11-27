@@ -1,0 +1,37 @@
+{
+  "name": "Octopus",
+  "name_de": "Oktopus",
+  "faction": "Living",
+  "summary": "Kluger Riffoktopus: packt mit den Vorderarmen zu, quetscht Beute, versprüht Tinte und tarnt sich.",
+  "abilities": [
+    "Fangarm-Griff",
+    "Würgegriff (Squeeze)",
+    "Tintenwolke",
+    "Tarnung"
+  ],
+  "sounds": [
+    "octopus/ambient",
+    "octopus/grab",
+    "octopus/squeeze",
+    "octopus/ink",
+    "octopus/camouflage"
+  ],
+  "id": "octopus",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "squeeze",
+    "walk"
+  ],
+  "triggers": [
+    "grab",
+    "squeeze",
+    "ink"
+  ]
+}
