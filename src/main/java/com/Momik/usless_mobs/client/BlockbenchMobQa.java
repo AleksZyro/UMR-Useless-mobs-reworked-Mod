@@ -155,8 +155,8 @@ public final class BlockbenchMobQa {
             EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryBuild(Usless_mobs.MODID, MOB));
             if (type == null) throw new IllegalStateException("unknown entity " + MOB);
             Entity entity = type.spawn(level, base, MobSpawnType.COMMAND);
-            if (!(entity instanceof Mob mob) || !(entity instanceof GeoEntity)) {
-                throw new IllegalStateException(MOB + " is not a GeckoLib mob: " + entity);
+            if (!(entity instanceof Mob mob)) {
+                throw new IllegalStateException(MOB + " is not a mob: " + entity);
             }
             subject = mob;
             mob.setNoAi(true);
