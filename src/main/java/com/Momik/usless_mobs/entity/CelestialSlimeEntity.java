@@ -184,7 +184,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             serverLevel.sendParticles(ParticleTypes.END_ROD,
                     this.getX(), this.getY(0.45D), this.getZ(),
                     22, 0.45D, 0.18D, 0.45D, 0.04D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.9F, 1.55F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_CHIME.get(), SoundSource.HOSTILE, 0.9F, 1.55F);
         }
     }
 
@@ -210,7 +210,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             serverLevel.sendParticles(ParticleTypes.FLASH,
                     this.getX(), this.getY(0.35D), this.getZ(),
                     1, 0.0D, 0.0D, 0.0D, 0.0D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.45F, 1.8F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_STARFALL.get(), SoundSource.HOSTILE, 0.45F, 1.8F);
         }
         this.wasAirborne = !onGroundNow;
     }
@@ -236,7 +236,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             serverLevel.sendParticles(ParticleTypes.END_ROD,
                     this.getX(), this.getY(0.95D), this.getZ(),
                     48, 0.85D, 0.65D, 0.85D, 0.04D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.75F, 1.45F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_RADIANCE.get(), SoundSource.HOSTILE, 0.75F, 1.45F);
         }
         this.holyShineCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 95 : 125;
     }
@@ -249,7 +249,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             this.starfallPos = target.position();
             this.starfallCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 145 : 190;
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 0.9F);
+                serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_CHIME.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
             }
         }
         if (this.starfallWarmup <= 0 || !(this.level() instanceof ServerLevel serverLevel)) {
@@ -286,7 +286,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         serverLevel.sendParticles(ParticleTypes.FLASH,
                 this.starfallPos.x, this.starfallPos.y + 0.2D, this.starfallPos.z,
                 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        serverLevel.playSound(null, BlockPos.containing(this.starfallPos), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.65F, 1.65F);
+        serverLevel.playSound(null, BlockPos.containing(this.starfallPos), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_STARFALL.get(), SoundSource.HOSTILE, 0.65F, 1.65F);
     }
 
     private void tickStarSlimeSummon() {

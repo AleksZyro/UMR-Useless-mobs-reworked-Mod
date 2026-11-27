@@ -76,8 +76,9 @@ def voice(f0: np.ndarray, formants: list[tuple[np.ndarray | float, float, float]
         gain *= (1.0 / k ** (0.5 * tilt)) * (fk < RATE / 2 - 500)
         out += gain * np.sin(k * phase + g.uniform(0, 2 * np.pi))
     if breath:
-        out += breath * shaped(n / RATE, [(np.mean(formants[0][0]) if isinstance(formants[0][0], np.ndarray)
-                                          else formants[0][0], formants[0][1] * 3, 1.0)], seed + 7) * np.std(out) * 4
+        centre = np.mean(formants[0][0]) if isinstance(formants[0][0], np.ndarray) else formants[0][0]
+        air = shaped((n + 2) / RATE, [(centre, formants[0][1] * 3, 1.0)], seed + 7)[:n]  # exact length, never off by one
+        out += breath * air * np.std(out) * 4
     return out
 
 

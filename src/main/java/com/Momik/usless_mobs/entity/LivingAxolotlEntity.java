@@ -49,6 +49,7 @@ public final class LivingAxolotlEntity extends Axolotl implements UmrBlockbenchM
             WaterShotProjectile shot = new WaterShotProjectile(this.level(), this, 2.0F, 40);
             shot.setPos(this.getX(), this.getEyeY() - 0.1D, this.getZ());
             this.level().addFreshEntity(shot.aimAt(target, 1.1F));
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_BUBBLE.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F);
             this.bubbleCooldown = BUBBLE_COOLDOWN;
         }
     }

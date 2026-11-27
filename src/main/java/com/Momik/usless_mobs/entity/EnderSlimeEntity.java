@@ -111,7 +111,7 @@ public class EnderSlimeEntity extends Slime {
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide && this.isAlive() && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
             if (this.tryRandomTeleport()) {
-                this.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.0F);
+                this.playSound(com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
                 return false;
             }
         }
