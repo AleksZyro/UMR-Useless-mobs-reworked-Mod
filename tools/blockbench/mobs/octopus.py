@@ -150,32 +150,91 @@ def clips() -> dict:
              lambda ph, o=ph0: [-5 * wave(ph, o + 0.1), 0, 0], lambda ph, o=ph0: [-8 * wave(ph, o + 0.2), 0, 0],
              lambda ph, o=ph0: [-14 * wave(ph, o + 0.3), 0, 0])
 
-    # Crawl: a metachronal wave runs round the arms; the front arms reach out and pull, the rear
-    # arms push; the body glides (real octopuses hardly bob) and the mantle sways behind.
-    period = 1.6
-    walk = {"body": {"position": cycle(period, 16, lambda ph: [0, 0.25 + 0.12 * wave(2 * ph), 0]),
-                     "rotation": cycle(period, 16, lambda ph: [-3 + 1.5 * wave(2 * ph), 4 * wave(ph), 0])},
-            "mantle": {"rotation": cycle(period, 16, lambda ph: [5 * wave(ph, 0.3), -5 * wave(ph, 0.35), 0]),
-                       "scale": cycle(period, 16, lambda ph: [1, 1 + 0.03 * wave(2 * ph), 1])}}
-    for i in range(ARMS):
-        f, o = front_factor(i), i / ARMS
-        reach = max(0.0, f)
-        _arm(walk, i, period,
-             lambda ph, o=o, f=f, r=reach: [-(6 + 10 * r) * max(0.0, wave(ph, o)) + 5 * max(0.0, -f) * max(0.0, wave(ph, o + 0.5)),
-                                           12 * wave(ph, o + 0.25), 0],
-             lambda ph, o=o, r=reach: [(10 + 8 * r) * wave(ph, o + 0.12), 0, 0],
-             lambda ph, o=o: [16 * wave(ph, o + 0.24), 0, 0],
-             lambda ph, o=o: [-10 + 24 * wave(ph, o + 0.36), 0, 0])
+    # Crawl like the real animal (Huffard 2006, Levy et al. 2015): the arms lie on the ground and
+    # stick with their suckers; the body glides forward at an even speed, low, without bobbing.
+    # A planted arm keeps its tip still, so relative to the body the tip slides backwards: front
+    # arms shorten (pull), rear arms lengthen (push), side arms sweep back. Then the arm lifts a
+    # little, curls its tip and reaches out again. Neighbouring arms alternate, with small offsets
+    # so it never looks like a machine.
+    period, duty = 2.2, 0.68
 
-    # Swim: web strokes like an umbrella; arms sweep down together (power stroke) and open again.
-    sp = 0.9
-    swim = {"mantle": {"scale": cycle(sp, 12, lambda ph: [1 - 0.08 * max(0.0, wave(ph)), 1, 1 + 0.06 * max(0.0, wave(ph))])},
-            "body": {"position": cycle(sp, 12, lambda ph: [0, 1.0 * max(0.0, wave(ph, 0.15)), 0])},
-            "web": {"scale": cycle(sp, 12, lambda ph: [1 - 0.12 * max(0.0, wave(ph)), 1, 1 - 0.12 * max(0.0, wave(ph))])}}
+    def stance(ph: float):
+        """Returns (s, lift): s runs -1 -> +1 while planted (even speed) and back while lifted."""
+        ph %= 1.0
+        if ph < duty:
+            return -1 + 2 * ph / duty, 0.0
+        u = (ph - duty) / (1 - duty)
+        return 1 - 2 * (u * u * (3 - 2 * u)), math.sin(math.pi * u)
+
+    walk = {"body": {"position": cycle(period, 24, lambda ph: [0.15 * wave(ph), 0.45 + 0.06 * wave(2 * ph), 0]),
+                     "rotation": cycle(period, 24, lambda ph: [-1.5, 2.5 * wave(ph, 0.1), 1.2 * wave(ph, 0.35)])},
+            "mantle": {"rotation": cycle(period, 24, lambda ph: [-4 + 2 * wave(2 * ph, 0.2), -4 * wave(ph, 0.3), 0]),
+                       "scale": cycle(period, 24, lambda ph: [1, 1 + 0.03 * wave(ph, 0.5), 1 - 0.02 * wave(ph, 0.5)])},
+            "web": {"scale": cycle(period, 24, lambda ph: [1 + 0.03 * wave(2 * ph), 1, 1 + 0.03 * wave(2 * ph)])}}
     for i in range(ARMS):
-        _arm(swim, i, sp, lambda ph: [-(18 + 36 * max(0.0, wave(ph))) + 10, 0, 0],
-             lambda ph: [-8 * wave(ph, 0.1), 0, 0], lambda ph: [-6 * wave(ph, 0.2), 0, 0],
-             lambda ph: [14 - 10 * wave(ph, 0.3), 0, 0])
+        f, yaw = front_factor(i), math.radians(arm_yaw(i))
+        o = 0.5 * (i % 2) + 0.06 * hash01(i, 7, 3)  # alternate neighbours, a little irregular
+        pull = 0.16  # stretch of the arm while it pulls or pushes
+        sweep = 11 * math.sin(yaw)  # side arms sweep backwards while planted
+
+        def base(ph, o=o, f=f, sw=sweep):
+            s, lift = stance(ph + o)
+            return [3 - 9 * lift, sw * s, 0]
+
+        def base_scale(ph, o=o, f=f, k=pull):
+            s, _ = stance(ph + o)
+            return [1, 1, 1 - f * k * s]
+
+        walk[f"arm_{i}"] = {"rotation": cycle(period, 24, base), "scale": cycle(period, 24, base_scale)}
+        walk[f"arm_{i}_mid"] = {"rotation": cycle(period, 24, lambda ph, o=o: [3 + 2 * stance(ph + o)[1], 0, 0])}
+        walk[f"arm_{i}_end"] = {"rotation": cycle(period, 24, lambda ph, o=o: [5 + 4 * stance(ph + o)[1], 0, 0])}
+        # tip lies curled on the ground while planted; during the reach it curls up, then unrolls forward
+        walk[f"arm_{i}_tip"] = {"rotation": cycle(period, 24, lambda ph, o=o: [
+            16 - 30 * stance(ph + o)[1] + 4 * wave(ph, o + 0.3), 0, 0])}
+
+    # Swim: jet propulsion, mantle first, like a real octopus. The animal turns so the mantle leads,
+    # the arms trail behind in a loose bundle; the mantle slowly fills with water (arms and web
+    # open a little), then contracts hard: the jet pushes it forward and the arms snap together.
+    sp = 1.5
+    fill = 0.62  # share of the cycle spent filling the mantle
+
+    def pulse(ph: float) -> float:
+        """0 -> 1 while filling (slow ease), 1 -> 0 during the jet (fast)."""
+        ph %= 1.0
+        if ph < fill:
+            u = ph / fill
+            return u * u * (3 - 2 * u)
+        u = (ph - fill) / (1 - fill)
+        return (1 - u) ** 3
+
+    def jet(ph: float) -> float:
+        """Forward surge from the jet, decaying while the mantle fills again."""
+        ph %= 1.0
+        u = (ph - fill) % 1.0
+        return math.exp(-5 * u)
+
+    swim = {"root": {"rotation": cycle(sp, 24, lambda ph: [0, 180, 0])},
+            "body": {"position": cycle(sp, 24, lambda ph: [0, 4.0, 0.8 * jet(ph)]),
+                     "rotation": cycle(sp, 24, lambda ph: [4 - 3 * pulse(ph), 0, 0])},
+            "mantle": {"rotation": cycle(sp, 24, lambda ph: [-14, 0, 0]),
+                       "scale": cycle(sp, 24, lambda ph: [0.86 + 0.24 * pulse(ph), 0.88 + 0.22 * pulse(ph), 1.0 + 0.06 * pulse(ph)])},
+            "siphon": {"rotation": cycle(sp, 24, lambda ph: [0, 0, 32 - 22 * pulse(ph)])},
+            "web": {"scale": cycle(sp, 24, lambda ph: [0.82 + 0.2 * pulse(ph), 1, 0.82 + 0.2 * pulse(ph)])}}
+    for i in range(ARMS):
+        rest = ((arm_yaw(i) + 180) % 360) - 180  # rest yaw folded to -180..180
+        cone = 7 if i % 2 else -7  # alternate arms above and below: a trailing cone, not a flat fan
+
+        def sbase(ph, rest=rest, cone=cone):
+            spread = 0.14 + 0.16 * pulse(ph)
+            return [cone * (0.6 + pulse(ph)), -rest * (1 - spread), 0]
+
+        o = i / ARMS
+        swim[f"arm_{i}"] = {"rotation": cycle(sp, 24, sbase),
+                            "scale": cycle(sp, 24, lambda ph: [1, 1, 1.08 - 0.06 * pulse(ph)])}
+        # arms trail straight; a soft wave runs down them, larger while the mantle fills
+        swim[f"arm_{i}_mid"] = {"rotation": cycle(sp, 24, lambda ph, o=o: [4 + 5 * pulse(ph) * wave(ph, o + 0.1), 0, 0])}
+        swim[f"arm_{i}_end"] = {"rotation": cycle(sp, 24, lambda ph, o=o: [10 + 7 * pulse(ph) * wave(ph, o + 0.25), 0, 0])}
+        swim[f"arm_{i}_tip"] = {"rotation": cycle(sp, 24, lambda ph, o=o: [26 + 10 * pulse(ph) * wave(ph, o + 0.4), 0, 0])}
 
     # Camouflage: flatten onto the ground, spread the arms, raise papillae and eye horns.
     camo = {"body": {"scale": cycle(4.0, 8, lambda ph: [1.08, 0.82, 1.08]),
