@@ -1,12 +1,12 @@
 # Axolotl v1
 
-- Tripo project: `8da2dd9a-4172-4745-a31d-d2497fa028c6`
-- Source: `source/axolotl_textured_4k_v2.glb`
-- SHA-256: `2BFDFB42F30B00AF3727D5F6E43101DB538F328D10628CC1FC09C487BF38A0EF`
-- Source geometry: 392200 vertices, 733834 triangles
-- Albedo: 4096 x 4096, original UVs retained
-- Runtime conversion: exact triangles, no cubes, no decimation, no voxelisation
-- Verified source axis: longitudinal Z axis; head faces -Z
+- Active Tripo project: `307f00c8-0017-482a-a470-e0feb829d659`
+- Approved source: `source/axolotl_textured_4k_v6_user_export.glb`
+- Approved source SHA-256: `92EA0F570C37C6D617550FB431F8AD810566992388440C71320060459D838BA8`
+- Runtime source: `source/axolotl_runtime_optimized_4k.glb`
+- Runtime surface: 98,535 triangles, no cubes, complete original 4096 x 4096 albedo and UVs
+- Verified source axis: longitudinal Z axis; broad face and six gills face +Z, tail tapers towards -Z
+- Weighted runtime rig: 24 bones and 63,447 weighted vertices; independent head, six gills, four three-part legs and three tail sections
 - Runtime size contract: 20.8 model units long; entity hitbox 1.35 x 0.65 blocks
 
-The former `source/axolotl_textured_4k.glb` remains archived for comparison and is no longer the active runtime source.
+Older v1-v5 exports remain archived only for comparison and are not active runtime sources.

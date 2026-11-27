@@ -47,7 +47,7 @@ Diese Matrix trennt automatische Prüfungen von manueller Laufzeit- und Sichtpr�
 
 ## Kompatibilität
 
-- [ ] GeckoLib 4.8.3
+- [ ] GeckoLib-Version entspricht `gradle.properties` (aktuelle Baseline: 4.8.4)
 - [ ] ohne Curios
 - [ ] mit Curios 5.10+
 - [ ] ohne JEI
