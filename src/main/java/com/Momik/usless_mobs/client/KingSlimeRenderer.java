@@ -72,4 +72,9 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
         poseStack.scale(scale, scale, scale);
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
     }
+
+    @Override
+    protected float getDeathMaxRotation(KingSlimeEntity entity) {
+        return 0; // The Blockbench death clip animates the fall; no vanilla side flop.
+    }
 }

@@ -131,7 +131,7 @@ class HelpingAllayContractTests(unittest.TestCase):
         setup = (
             ROOT / "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
         ).read_text(encoding="utf-8")
-        self.assertIn("HelpingAllayRenderer::new", setup)
+        self.assertIn('BlockbenchMobRenderer<>(context, "helping_allay"', setup)
 
     def test_helping_allay_has_bond_reveal_shield_heal_and_return_sounds(self):
         sounds = (
