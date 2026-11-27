@@ -88,7 +88,7 @@ Gemessen am 27.11.2026 im Ordner `Desktop\Projekte\UMR`:
 
 - [x] Blockbench-Vorlagen anlegen: `quadruped`, `biped`, `arthropod`, `cephalopod`, `flyer` mit Standard-Bones und Pivots. *27.11.: `Modelle/Blockbench/vorlagen/`, erzeugt von `tools/blockbench/make_templates.py`, Blockbench-Rückexport 0 Abweichungen, Test `test_blockbench_templates`.*
 - [ ] Pipeline-Probe: Vorlage → `.geo.json` + `.animation.json` → GeckoLib 4.8.4 → Client lädt ohne Fehler. *Teil 1 erledigt: Blockbench-Rundweg geo.json ↔ bbmodel verlustfrei. Offen: Laden im Client; braucht einen Client-Start, Andrin fragen.*
-- [ ] Mess-Skript (Cube-Grösse, Bones, Texturgrösse, Kontrast) als Gate in `tools/` übernehmen.
+- [x] Mess-Skript als Gate: `python tools/blockbench/asset_gate.py MODEL.geo.json --texture PNG [--boss]` (Subpixel, Namen, Texturgrösse, Kontrast hart; Rig-Verhältnis als Warnung). *27.11.: Vorlagen PASS. Silverfish V07 FAIL (29 Subpixel-Cubes, Namen `leg_0_-1`), Kontrast 141 ok. Tripo-Eisbär-Textur FAIL (2048 px, Kontrast 95).*
 
 ### Phase 1: Pilot Web Cave Spider
 
