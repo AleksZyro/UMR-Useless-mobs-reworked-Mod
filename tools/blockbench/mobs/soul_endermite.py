@@ -158,7 +158,7 @@ def clips() -> dict:
             death[f"leg_{i}_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.5: [0, 0, s * 30], 1.0: [0, 0, s * 50]})}
             death[f"leg_{i}_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.5: [0, 0, s * 50], 1.0: [0, 0, s * 70]})}
     return {"idle": clip(2.0, idle, loop=True), "move": clip(mp, move, loop=True), "attack": clip(0.35, attack),
-            "hurt": hurt, "death": clip(1.0, death)}  # the entity is removed after 20 ticks
+            "hurt": hurt, "death": {**clip(1.0, death), "loop": False}}  # plays once; removed after 20 ticks
 
 
 SPEC = {

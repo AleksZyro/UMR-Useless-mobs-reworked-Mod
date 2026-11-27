@@ -229,8 +229,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         for (int index = 0; index < 36; index++) {
             double angle = Math.PI * 2.0D * index / 36.0D;
             boolean safe = isInsideSafeCorridor(angle, this.rootWaveSafeAngle);
-            serverLevel.sendParticles(safe
-                            ? net.mysith.registry.ModParticles.MOSS_SPORE.get()
+            serverLevel.sendParticles(safe // readability first: green sparkles = safe ground, root splinters = danger
+                            ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
                             : net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     this.getX() + Math.cos(angle) * radius,
                     this.getY() + 0.12D,
@@ -284,9 +284,9 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             double angle = Math.PI * 2.0D * index / 32.0D;
             boolean safe = isInsideSafeCorridor(angle, this.groundRuptureSafeAngle);
             double radius = 1.2D + (index % 4) * 1.25D;
-            serverLevel.sendParticles(safe
-                            ? net.mysith.registry.ModParticles.MOSS_SPORE.get()
-                            : net.mysith.registry.ModParticles.MOSS_SPORE.get(),
+            serverLevel.sendParticles(safe // safe ground must look different from the rupture
+                            ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
+                            : net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     this.groundRuptureCenter.x + Math.cos(angle) * radius,
                     this.groundRuptureCenter.y + 0.08D,
                     this.groundRuptureCenter.z + Math.sin(angle) * radius,
