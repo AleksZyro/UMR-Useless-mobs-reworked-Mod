@@ -50,6 +50,11 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return false;
     }
 
+    /** True for mobs with see-through parts (e.g. the allay's insect wings): renders in the translucent pass. */
+    default boolean umrTranslucent() {
+        return false;
+    }
+
     /** ARGB tint the renderer multiplies the model with (client side); alpha below 255 renders translucent. */
     default int umrRenderTint(float partialTick) {
         return 0xFFFFFFFF;

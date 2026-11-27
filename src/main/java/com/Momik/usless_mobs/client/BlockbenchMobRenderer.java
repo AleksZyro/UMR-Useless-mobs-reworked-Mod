@@ -34,8 +34,8 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
 
     @Override
     public RenderType getRenderType(T animatable, ResourceLocation texture, MultiBufferSource bufferSource, float partialTick) {
-        // Fading mobs (octopus camouflage) need a translucent pass; everything else stays cutout.
-        return (animatable.umrRenderTint(partialTick) >>> 24) < 255
+        // Fading mobs (octopus camouflage) and see-through parts need a translucent pass; everything else stays cutout.
+        return animatable.umrTranslucent() || (animatable.umrRenderTint(partialTick) >>> 24) < 255
                 ? RenderType.entityTranslucent(texture)
                 : super.getRenderType(animatable, texture, bufferSource, partialTick);
     }

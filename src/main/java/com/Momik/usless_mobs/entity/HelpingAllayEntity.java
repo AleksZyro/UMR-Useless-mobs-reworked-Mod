@@ -202,6 +202,11 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     }
 
     @Override
+    public boolean umrTranslucent() {
+        return true; // insect wings you can see through, like the vanilla allay's
+    }
+
+    @Override
     public String umrAssetId() {
         return "helping_allay";
     }
