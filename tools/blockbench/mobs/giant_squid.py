@@ -189,4 +189,6 @@ SPEC = {
     "sounds": [], "triggers": ["grab", "ink"],
     "bones": bones, "clips": clips, "scale": 1.6, "bounds": (12, 5),
     "materials": squid_materials("giant_squid"),
+    # Leuchtender Riesenkalmar: 25 % of giant squids spawn as this bioluminescent variant
+    "texture_variants": {"_glow": squid_materials("giant_squid_glow")},
 }

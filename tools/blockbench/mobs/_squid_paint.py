@@ -29,6 +29,11 @@ PALETTES = {
                          belly_shade="#546d80", chromo="#0b1a26", chromo_halo="#1a3346", fin="#385265",
                          fin_edge="#122737", sucker="#a8bac6", sucker_core="#701919", buccal="#961717",
                          glow_spots=False),
+    # abyssal glowing Leviathan: deep blue skin, bioluminescent photophores, suckers and fin rims
+    "giant_squid_glow": dict(top="#0b1630", mid="#12244a", light="#1d3a6a", flank="#2a5a8a", belly="#5f8fb8",
+                             belly_shade="#3f6f98", chromo="#7af8ff", chromo_halo="#3ad0e8", fin="#1d3a6a",
+                             fin_edge="#7af8ff", sucker="#b8fff2", sucker_core="#12244a", buccal="#3a6fa0",
+                             glow_spots=True),
     # vanilla glow squid teals with glowing photophores
     "living_glow_squid": dict(top="#095656", mid="#126d6e", light="#227f80", flank="#2f9799", belly="#3ab5b2",
                               belly_shade="#32a1a1", chromo="#80ffc0", chromo_halo="#54dd99", fin="#288c8d",
@@ -126,7 +131,9 @@ def painter(mob_id: str):
         if bone.startswith("fin_"):
             edge = ax > 15.5 or z < 33.6 or z > 46.4
             vein = int(ax) % 3 == 0
-            return hexc(c["fin_edge"] if edge else c["top"] if vein else c["fin"])
+            if edge:
+                return hexc(c["fin_edge"]), c["glow_spots"]
+            return hexc(c["top"] if vein else c["fin"])
         if bone.startswith("arm_") or bone.startswith("tentacle_"):
             club = bone.endswith("_club")
             if bone.startswith("tentacle_"):
