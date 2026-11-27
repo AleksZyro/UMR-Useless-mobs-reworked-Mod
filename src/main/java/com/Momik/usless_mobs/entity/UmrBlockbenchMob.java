@@ -34,6 +34,26 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return geckoMoving;
     }
 
+    /**
+     * Looping clip for the movement controller. Default: {@code walk} while moving, else {@code idle}.
+     * Mobs with gaits override this (e.g. {@code sneak} while crouching, {@code run} while sprinting).
+     */
+    default String umrLocomotionClip(boolean moving) {
+        return moving ? "walk" : "idle";
+    }
+
+    /**
+     * Playback speed of the locomotion clip from the limb swing amount, so feet do not slide:
+     * 1.0 at {@code reference}, clamped to 0.6..1.6. Idle always plays at 1.0.
+     */
+    default double umrLocomotionSpeed(String clip, float limbSwingAmount) {
+        if ("idle".equals(clip)) {
+            return 1.0D;
+        }
+        double reference = "run".equals(clip) ? 0.9D : "sneak".equals(clip) ? 0.25D : 0.45D;
+        return Math.max(0.6D, Math.min(1.6D, limbSwingAmount / reference));
+    }
+
     private RawAnimation umrClip(String clip, boolean loop) {
         String name = "animation." + umrAssetId() + "." + clip;
         return loop ? RawAnimation.begin().thenLoop(name) : RawAnimation.begin().thenPlay(name);
@@ -41,14 +61,15 @@ public interface UmrBlockbenchMob extends GeoEntity {
 
     @Override
     default void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        RawAnimation idle = umrClip("idle", true);
-        RawAnimation walk = umrClip("walk", true);
+        java.util.Map<String, RawAnimation> loops = new java.util.HashMap<>();
         RawAnimation death = RawAnimation.begin().thenPlayAndHold("animation." + umrAssetId() + ".death");
         controllers.add(new AnimationController<>(this, "movement", 3, state -> {
             if (state.getAnimatable() instanceof net.minecraft.world.entity.LivingEntity living && living.isDeadOrDying()) {
                 return PlayState.STOP;
             }
-            return state.setAndContinue(umrIsMoving(state.isMoving()) ? walk : idle);
+            String clip = umrLocomotionClip(umrIsMoving(state.isMoving()));
+            state.getController().setAnimationSpeed(umrLocomotionSpeed(clip, state.getLimbSwingAmount()));
+            return state.setAndContinue(loops.computeIfAbsent(clip, name -> umrClip(name, true)));
         }));
         AnimationController<UmrBlockbenchMob> action = new AnimationController<>(this, ACTION, 2, state ->
                 state.getAnimatable() instanceof net.minecraft.world.entity.LivingEntity living && living.isDeadOrDying()

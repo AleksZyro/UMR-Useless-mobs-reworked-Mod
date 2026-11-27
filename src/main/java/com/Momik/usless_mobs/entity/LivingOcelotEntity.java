@@ -236,6 +236,18 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
         return new String[] {"pounce"};
     }
 
+    /** Vanilla ocelots crouch while stalking and sprint at chase speed; the model follows with gaits. */
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        if (!moving) {
+            return "idle";
+        }
+        if (this.isCrouching()) {
+            return "sneak";
+        }
+        return this.isSprinting() ? "run" : "walk";
+    }
+
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;

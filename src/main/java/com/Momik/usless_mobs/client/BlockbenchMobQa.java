@@ -53,6 +53,11 @@ public final class BlockbenchMobQa {
     private static volatile float subjectYaw = 180F;
     private static volatile boolean posing;
     private static volatile boolean walking;
+    /** Optional gait runs after the walk, e.g. {@code sneak:0.6,run:1.33} (vanilla speed modifiers). */
+    private static final String[] GAITS = System.getProperty("umr.qa.bbgaits", "").isBlank()
+            ? new String[0] : System.getProperty("umr.qa.bbgaits").split(",");
+    private static volatile double walkSpeed = 0.8D;
+    private static volatile double walkTargetX = -3D;
     private static final Queue<String> captures = new ArrayDeque<>();
 
     private BlockbenchMobQa() {
@@ -77,7 +82,18 @@ public final class BlockbenchMobQa {
         }
         if (setupTick < 0) return;
         int t = ticks - setupTick;
-        int actionStart = 110;
+        int gaitStart = 90;
+        for (int g = 0; g < GAITS.length; g++) {
+            String[] gait = GAITS[g].split(":");
+            int start = gaitStart + g * 40;
+            double speed = Double.parseDouble(gait[1]);
+            double target = g % 2 == 0 ? 3D : -3D;
+            if (t == start) server.execute(() -> { walkSpeed = speed; walkTargetX = target; startWalk(server); });
+            else if (t == start + 8) capture(gait[0] + "_a");
+            else if (t == start + 12) capture(gait[0] + "_b");
+            else if (t == start + 32) server.execute(() -> { stopWalk(server); walkSpeed = 0.8D; walkTargetX = -3D; });
+        }
+        int actionStart = 110 + GAITS.length * 40;
         if (t == 30) capture("idle_front");
         else if (t == 32) server.execute(() -> face(server, 90));
         else if (t == 40) capture("idle_side");
@@ -130,7 +146,7 @@ public final class BlockbenchMobQa {
         if (!enabled() || event.phase != TickEvent.Phase.END || subject == null || !subject.isAlive()) return;
         if (walking) {
             // Drive the move control every tick; idle goals would otherwise cancel a one-shot path.
-            subject.getMoveControl().setWantedPosition(stage.x - 3, stage.y, stage.z, 0.8D);
+            subject.getMoveControl().setWantedPosition(stage.x + walkTargetX, stage.y, stage.z, walkSpeed);
             return;
         }
         if (!posing) return;

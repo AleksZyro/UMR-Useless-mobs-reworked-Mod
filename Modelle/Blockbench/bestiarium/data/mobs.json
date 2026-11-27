@@ -329,11 +329,12 @@
   "name": "Living Ocelot",
   "name_de": "Lebendiger Ozelot",
   "faction": "Living",
-  "summary": "Goldener Jäger mit offenen Rosetten: schleicht, kratzt und springt Beute mit einem Biss an.",
+  "summary": "Kräftige Raubkatze im Minecraft-Stil: gebrochene Kettenrosetten wie das echte Tier, schleicht geduckt an, sprintet im Galopp und springt mit einem Biss an.",
   "abilities": [
-   "Prankenkratzer",
+   "Anschleichen (geduckt)",
+   "Galopp-Sprint",
    "Sprungbiss (Pounce)",
-   "Geschmeidiges Schleichen"
+   "Prankenkratzer"
   ],
   "triggers": [
    "pounce"
@@ -344,11 +345,13 @@
    "hurt",
    "idle",
    "pounce",
+   "run",
+   "sneak",
    "walk"
   ],
   "base": "idle",
   "walk": "walk",
-  "scale": 1.0,
+  "scale": 0.8,
   "hp": 24.0,
   "hitbox": [
    1.45,
@@ -842,7 +845,7 @@
   "geo": "assets/celestial_slime.geo.json",
   "anim": "assets/celestial_slime.animation.json",
   "texture": "assets/celestial_slime.png",
-  "glow": "assets/celestial_slime_glowmask.png",
+  "glow": null,
   "crown": null,
   "sounds": [],
   "vanilla_sounds": null

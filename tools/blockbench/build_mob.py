@@ -65,8 +65,11 @@ def build(mob_id: str, install: bool) -> bool:
     (folder / f"{mob_id}.animation.json").write_text(json.dumps(anim, indent=2) + "\n", encoding="utf-8")
     painter.img.save(folder / f"{tex_name}.png")
     has_glow = painter.glow.getbbox() is not None
+    stale_glow = folder / f"{tex_name}_glowmask.png"
     if has_glow:
-        painter.glow.save(folder / f"{tex_name}_glowmask.png")
+        painter.glow.save(stale_glow)
+    elif stale_glow.exists():
+        stale_glow.unlink()  # an old glowmask of another size would crash the renderer
     meta = {k: spec[k] for k in ("name", "name_de", "faction", "summary", "abilities", "sounds") if k in spec}
     meta.update({"id": mob_id, "scale": spec.get("scale", 1.0), "glow": has_glow,
                  "clips": sorted(c.rsplit(".", 1)[1] for c in anim["animations"]),
@@ -90,6 +93,8 @@ def build(mob_id: str, install: bool) -> bool:
         glow_target = ASSETS / "textures" / "entity" / f"{tex_name}_glowmask.png"
         if has_glow:
             shutil.copyfile(folder / f"{tex_name}_glowmask.png", glow_target)
+        elif glow_target.exists():
+            glow_target.unlink()  # GeckoLib refuses a glowmask whose size differs from the texture
     return ok
 
 
