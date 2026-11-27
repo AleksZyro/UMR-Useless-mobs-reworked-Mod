@@ -57,3 +57,20 @@ Repath-Inhalte stehen in denselben Tabs in einem eigenen, beschrifteten Abschnit
 4. Boss-Modelle und -Texturen (Repath) im selben Standard.
 5. Partikel-Überarbeitung pro Fähigkeit.
 6. Aufräumen Phase 5 (Tripo-Reste, veraltete Tests).
+
+## 7. Stand (27.11.2026, Nacht)
+
+| Bereich | Stand |
+|---|---|
+| Schleime | auf freigegebene Kunst zurück; Goldschleim seltene Variante 6 %, eigener Bestiariumseintrag |
+| UMR Repath | eingebautes optionales Datenpaket `usless_mobs_repath`, Gate, Loot-Filter, 134 Dateien verschoben; im Spiel als verfügbar/aus bestätigt |
+| Kreativ-Tabs | drei Inhalts-Tabs aus der Registry, im Spiel bestätigt |
+| Ozelot | nach Andrins Konzept (ocelot-native-v3), Schleichen/Gehen/Galopp, Client-QA ok |
+| Kalmare | Leviathan-Auge mit eigener Identität, Riesen-/Tinten-/Leuchtkalmar auf echtem Kalmar-Bau, Client-QA ok (Leuchtkalmar noch nicht im Client) |
+| Eisbär | Sprintangriff (Mobliste) als Goal, Fell-Layer, Client-QA ok |
+| Axolotl | Vanilla-Flächenbau verfeinert, Blasenstoss (Mobliste) im Client bestätigt |
+| Korallen-Ertrunkener | Vanilla-Aussenschicht-Prinzip, Wasserbändigen (Mobliste) im Client bestätigt |
+| Schattenmaus | Flughaut mit Fingerknochen, Giftbiss bestand schon |
+| Offen | Streuner (Eispfeile prüfen), Oktopus, Höhlenspinne-Textur, Endermilbe, Hilfsgeist, Bosse (Hexe, Living Warden, Void Reaper), Partikel, Phase-5-Aufräumen |
+
+Werkzeuge: `tools/blockbench/surface.py` (Oberflächen-Maler, Vanilla-Box-UV-Sampler), Overlay-Würfel (`inflate`), Gangarten über `umrLocomotionClip`, Client-QA mit Gangarten (`-Gaits`) und Live-Ziel (`-Target`).
