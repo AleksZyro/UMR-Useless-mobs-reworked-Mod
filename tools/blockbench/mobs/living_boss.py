@@ -5,13 +5,12 @@ Hitbox 3.70 x 2.95, rendered at 2x. Attacks: root wave (front stomp), ground rup
 """
 from __future__ import annotations
 
-from umr_mob import sheet_mat
 
 from umr_mob import (natural_quad, Bone, box, breathe, clip, cycle, death_topple, hurt_flinch, kf, mirror, quad_walk, wave)
 
 BARK = ["#140c07", "#2e1d10", "#4d321c", "#71502e", "#986f45"]
-MOSS = ["#2f4a14", "#4f7a22", "#7fae38", "#b4dc62"]
-CRYSTAL = ["#2f9e2a", "#6bff5a", "#d4ffc8"]
+MOSS = ["#26401a", "#3b5e22", "#557d2c", "#7a9e3c"]  # forest moss, not lime
+CRYSTAL = ["#1f8a2a", "#3fd84a", "#b8ffb0"]  # saturated green; full-bright in game
 STONE = ["#2a2a2e", "#46464c", "#6a6a72"]
 
 
@@ -31,12 +30,13 @@ def bones() -> list[Bone]:
         Bone("jaw", "head", (0, 14, -17), cubes=[box(-3.5, 11, -26, 7, 3, 9)]),
         Bone("crystal_face", "head", (0, 22, -23), cubes=[box(-1, 22, -24, 2, 3, 1)]),
     ]
+    # antlers lean outwards: in GeckoLib a positive Z tips a +X (left) upright part outwards
     left = [
         Bone("moss_drape_left", "moss_mantle", (7.5, 22, -6), cubes=[box(7.5, 15, -9, 1, 7, 6)]),
         Bone("tusk_left", "jaw", (3, 13, -25), rotation=(-10, 0, -10), cubes=[box(2.5, 13, -26, 1, 4, 1)]),
-        Bone("antler_left", "head", (4, 22, -18), rotation=(-15, 0, -25), cubes=[
+        Bone("antler_left", "head", (4, 22, -18), rotation=(-15, 0, 25), cubes=[
             box(3.5, 22, -18.5, 1, 7, 1), box(4.5, 25, -18.5, 3, 1, 1), box(3.5, 26, -20.5, 1, 1, 2)]),
-        Bone("antler_left_upper", "antler_left", (4, 29, -18), rotation=(0, 0, -20), cubes=[
+        Bone("antler_left_upper", "antler_left", (4, 29, -18), rotation=(0, 0, 20), cubes=[
             box(3.5, 29, -18.5, 1, 5, 1), box(4.5, 32, -18.5, 2, 1, 1), box(2.5, 33, -18.5, 1, 2, 1)]),
         Bone("crystal_antler_left", "antler_left_upper", (4, 34, -18), cubes=[box(3.5, 34, -18.5, 1, 2, 1)]),
         Bone("leaf_cluster_left", "antler_left", (5, 26, -19), cubes=[box(4.5, 26, -20, 2, 2, 2)]),
@@ -51,46 +51,87 @@ def bones() -> list[Bone]:
     return core + left + mirror(left)
 
 
-def paint_bark(p, cube, name):
-    f = p.shade(cube, BARK)
-    for key in ("north", "south", "east", "west"):
-        r = f[key]
-        p.stripes(r, BARK[1], every=3, vertical=True)
-        for dy in range(1, r[3], 5):
-            for dx in range(r[2]):
-                if (dx + dy) % 4:
-                    p.px(r, dx, dy, BARK[3])
-    p.speckle(f["up"], [MOSS[2], MOSS[3]], every=2)
-    for key in ("east", "west", "north"):
-        r = f[key]
-        for dx in range(r[2]):  # moss drips along the top edge
-            if dx % 3 != 1:
-                p.px(r, dx, 0, MOSS[2])
-            if dx % 5 == 0 and r[3] > 2:
-                p.px(r, dx, 1, MOSS[1])
-    if name == "head":
-        r = f["north"]
-        for ex in (1, r[2] - 3):
-            p.px(r, ex, 3, CRYSTAL[1], glow=True); p.px(r, ex + 1, 3, CRYSTAL[2], glow=True)
-    if name.endswith("_lower"):
-        r = f["north"]
-        for dx in range(0, r[2], 2):
-            p.px(r, dx, r[3] - 1, STONE[2])  # stone claws
+# ---------------------------------------------------------------- texture (one coherent material per part)
+import math as _m
+
+from surface import hash01 as _h, hexc as _c, surface_material as _surface
+
+LEAF = ["#2e5a16", "#46801f", "#68a82c"]
+TUSK = ["#8a7a5a", "#b4a27a", "#d8c8a0"]
 
 
-def paint_crystal(p, cube, name):
-    f = p.shade(cube, [CRYSTAL[0], CRYSTAL[0], CRYSTAL[1], CRYSTAL[2], CRYSTAL[2]])
-    for r in f.values():
-        x0, y0, w, h = r
-        for dy in range(h):
-            for dx in range(w):
-                p.glow.putpixel((x0 + dx, y0 + dy), p.img.getpixel((x0 + dx, y0 + dy)))
+def _grain_axis(cube) -> int:
+    return max(range(3), key=lambda i: cube["size"][i])
 
 
-def paint_antler(p, cube, name):
-    f = p.shade(cube, BARK)
-    for r in f.values():
-        p.speckle(r, [MOSS[2]], every=3, seed=r[0])
+def _bark(p, n, grain: int, salt: int = 1):
+    """Bark with furrows running along the part (its longest axis); end faces show rings.
+    Moss covers the tops and creeps down the upper edge of the sides; undersides darker."""
+    x, y, z = p
+    k = _h(_m.floor(x * 3), _m.floor(y * 3), _m.floor(z * 3), salt)
+    normal_axis = max(range(3), key=lambda i: abs(n[i]))
+    if n[1] > 0:
+        moss = _h(_m.floor(x * 1.5), _m.floor(z * 1.5), 2, salt + 5)
+        if moss < 0.78:
+            return _c(MOSS[1] if k < 0.45 else MOSS[2] if k < 0.85 else MOSS[3])
+    if normal_axis == grain:  # end grain: growth rings
+        r = _m.hypot(*(p[i] for i in range(3) if i != grain))
+        return _c(BARK[3] if int(r * 2) % 2 else BARK[2])
+    across = [i for i in range(3) if i not in (grain, normal_axis)][0]
+    furrow = abs(_m.sin(p[across] * 1.9 + 0.6 * _m.sin(p[grain] * 0.7))) < 0.28
+    idx = 1 if furrow else 3 if k > 0.82 else 2
+    if n[1] < 0:
+        idx = max(0, idx - 1)
+    return _c(BARK[idx])
+
+
+def _moss(p, n, salt: int = 3):
+    x, y, z = p
+    k = _h(_m.floor(x * 3), _m.floor(y * 3), _m.floor(z * 3), salt)
+    if n[1] < 0:
+        return _c(MOSS[0] if k < 0.7 else BARK[1])
+    clump = _h(_m.floor(x * 1.2), _m.floor(y * 1.2), _m.floor(z * 1.2), salt + 9)
+    return _c(MOSS[3] if k > 0.9 else MOSS[2] if clump > 0.55 else MOSS[1])
+
+
+def _crystal(p, n, cube):
+    (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
+    rel = [(p[i] - (x0, y0, z0)[i]) / max(1e-6, (sx, sy, sz)[i]) for i in range(3)]
+    edge = min(min(r, 1 - r) for r, s in zip(rel, (sx, sy, sz)) if s > 0)
+    if edge < 0.06:
+        return (_c(CRYSTAL[2]), True)  # thin lit facet edges
+    return (_c(CRYSTAL[1] if rel[1] > 0.45 else CRYSTAL[0]), True)
+
+
+def _warden_material():
+    def material(pt, cube, name):
+        grain = _grain_axis(cube)
+
+        def fn(bone, p, n):
+            x, y, z = p
+            if bone.startswith("crystal"):
+                return _crystal(p, n, cube)
+            if bone.startswith("moss"):
+                return _moss(p, n)
+            if bone.startswith("leaf_cluster"):
+                k = _h(_m.floor(x * 4), _m.floor(y * 4), _m.floor(z * 4), 13)
+                return _c(LEAF[0] if k < 0.35 else LEAF[1] if k < 0.8 else LEAF[2])
+            if bone.startswith("tusk"):
+                return _c(TUSK[2] if n[1] > 0 else TUSK[1] if y > 14.5 else TUSK[0])
+            if bone == "head" and n[2] < 0 and z < -22.9:
+                if 17.5 < y < 19.0 and 1.2 < abs(x) < 3.6:  # glowing crystal eyes under the brow
+                    return (_c(CRYSTAL[2] if 18.0 < y < 18.6 and abs(x) < 2.6 else CRYSTAL[1]), True)
+                if 16.8 < y < 19.6 and 0.8 < abs(x) < 4.0:
+                    return _c(BARK[0])  # deep eye sockets
+            if bone == "head" and n[2] < 0 and z < -26.9 and 16.0 < y < 17.2 and 0.8 < abs(x) < 2.0:
+                return _c(BARK[0])  # nostrils on the muzzle
+            if bone.endswith("_lower") and bone.startswith("leg_") and y < 1.01 and n[1] <= 0:
+                return _c(STONE[1] if z < -1 else STONE[0])  # stone-hard pads and claws
+            if bone.endswith("_lower") and bone.startswith("leg_") and cube["size"] == [1, 1, 1]:
+                return _c(STONE[2] if n[1] > 0 else STONE[1])  # claws
+            return _bark(p, n, grain, salt=sum(map(ord, bone)) % 97)
+        _surface(fn)(pt, cube, name)
+    return material
 
 
 def clips() -> dict:
@@ -141,26 +182,13 @@ def clips() -> dict:
             "hurt": hurt_flinch("body", 4), "death": death_topple("root", lift=8, roll=90, length=1.0)}
 
 
-def _claw(p, cube, name):
-    sheet_mat("living_boss", {"north": 6, "down": 6, "*": 0})(p, cube, name)
-
-
 SPEC = {
-    "face_density": {'head:north': 5},  # whole study tile, crisp 1:1 on the face (no squashed blur)
+    "face_density": {"head:north": 8},  # crisp face: crystal eyes, sockets, nostrils
     "name": "Living Warden", "name_de": "Lebendiger Wächter", "faction": "Living", "boss": True,
     "summary": "Waldkoloss aus Borke und Moos mit Geweihkrone und grünen Kristallen: Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
     "abilities": ["Wurzelwelle (Stampfen)", "Erdbruch (Aufbäumen und Aufschlag)", "Wurzelkäfig (Brüllen)",
                   "Herz- und Wurzelpuls", "Ruft Wurzelgeister und lebende Schwärme"],
     "sounds": [], "triggers": ["root_wave", "rupture", "root_cage", "roar", "pulse"],
-    "density": 2, "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
-    "materials": [("crystal", sheet_mat("living_boss", {"*": 3}, glow=(3,), shade=0)),
-            ("antler", sheet_mat("living_boss", {"*": 4})), ("leaf_cluster", sheet_mat("living_boss", {"*": 8})),
-            ("moss", sheet_mat("living_boss", {"*": 1})), ("tusk", sheet_mat("living_boss", {"*": 6})),
-            ("belly_roots", sheet_mat("living_boss", {"*": 2})), ("tail", sheet_mat("living_boss", {"*": 2})),
-            ("neck", sheet_mat("living_boss", {"up": 1, "down": 7, "*": 0})),
-            ("head", sheet_mat("living_boss", {"north": 5, "up": 1, "*": 0}, fit=(5,), glow=(5,), fit_faces=("north",))),
-            ("jaw", sheet_mat("living_boss", {"down": 7, "*": 0})),
-            ("leg_front_left_lower", _claw), ("leg_front_right_lower", _claw), ("leg_back_left_lower", _claw), ("leg_back_right_lower", _claw),
-            ("leg_", sheet_mat("living_boss", {"*": 2})),
-            ("*", sheet_mat("living_boss", {"up": 1, "down": 7, "*": 0}))],
+    "density": 4, "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
+    "materials": [("*", _warden_material())],
 }
