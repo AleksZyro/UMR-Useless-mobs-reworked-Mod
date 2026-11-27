@@ -105,38 +105,48 @@
     "corrupted_silverfish_ambient": {
         "category": "hostile",
         "sounds": [
-            { "name": "minecraft:mob/silverfish/say1", "volume": 0.85, "pitch": 0.58 },
-            { "name": "minecraft:ambient/nether/soulsand_valley/whisper1", "volume": 0.22, "pitch": 1.45 }
+            { "name": "usless_mobs:entity/corrupted_silverfish/ambient_1", "volume": 0.55 },
+            { "name": "usless_mobs:entity/corrupted_silverfish/ambient_2", "volume": 0.55 },
+            { "name": "usless_mobs:entity/corrupted_silverfish/ambient_3", "volume": 0.55 }
         ]
     },
     "corrupted_silverfish_hurt": {
         "category": "hostile",
         "sounds": [
-            { "name": "minecraft:mob/silverfish/hit1", "volume": 1.0, "pitch": 0.62 },
-            { "name": "minecraft:block/amethyst/resonate1", "volume": 0.28, "pitch": 0.72 }
+            { "name": "usless_mobs:entity/corrupted_silverfish/hurt_1", "volume": 0.75 },
+            { "name": "usless_mobs:entity/corrupted_silverfish/hurt_2", "volume": 0.75 }
         ]
     },
     "corrupted_silverfish_attack": {
         "category": "hostile",
         "sounds": [
-            { "name": "minecraft:mob/silverfish/say3", "volume": 0.95, "pitch": 0.48 },
-            { "name": "minecraft:entity/player/attack/sweep1", "volume": 0.38, "pitch": 1.5 }
+            { "name": "usless_mobs:entity/corrupted_silverfish/attack_1" },
+            { "name": "usless_mobs:entity/corrupted_silverfish/attack_2" }
         ]
     },
     "corrupted_silverfish_escape": {
         "category": "hostile",
         "sounds": [
-            { "name": "minecraft:block/sculk_shrieker/shriek1", "volume": 0.45, "pitch": 1.5 },
-            { "name": "minecraft:ambient/nether/soulsand_valley/whisper2", "volume": 0.55, "pitch": 0.75 }
+            { "name": "usless_mobs:entity/corrupted_silverfish/escape_1", "volume": 0.8 }
         ]
     },
     "corrupted_silverfish_death": {
         "category": "hostile",
         "sounds": [
-            { "name": "minecraft:mob/silverfish/kill", "volume": 1.0, "pitch": 0.5 },
-            { "name": "minecraft:block/amethyst_cluster/break1", "volume": 0.45, "pitch": 0.6 }
+            { "name": "usless_mobs:entity/corrupted_silverfish/death_1", "volume": 0.85 }
         ]
     },
+    "corrupted_silverfish_step": {
+        "sounds": [
+            "usless_mobs:entity/corrupted_silverfish/step_1",
+            "usless_mobs:entity/corrupted_silverfish/step_2",
+            "usless_mobs:entity/corrupted_silverfish/step_3"
+        ]
+    },
+    "corrupted_silverfish_charge": { "sounds": ["usless_mobs:entity/corrupted_silverfish/charge_1"] },
+    "corrupted_silverfish_lunge": { "sounds": ["usless_mobs:entity/corrupted_silverfish/lunge_1"] },
+    "corrupted_silverfish_nova": { "sounds": ["usless_mobs:entity/corrupted_silverfish/nova_1"] },
+    "corrupted_silverfish_panic": { "sounds": ["usless_mobs:entity/corrupted_silverfish/panic_1"] },
     "octopus_ambient": {
         "category": "hostile",
         "sounds": [
