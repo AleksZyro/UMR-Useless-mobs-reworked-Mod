@@ -37,7 +37,7 @@ Die aktive Corrupted-Silverfish-Ressource enthält 101'723 Dreiecke, acht Bones 
 
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.16
-- GeckoLib 4.8.3
+- GeckoLib 4.8.4
 - TerraBlender 3.0.1.10
 - Curios 5.10 oder neuer: optional
 - JEI 15.20 oder neuer: optional
@@ -45,7 +45,7 @@ Die aktive Corrupted-Silverfish-Ressource enthält 101'723 Dreiecke, acht Bones 
 ## Installation
 
 1. Forge 47.4.16 für Minecraft 1.20.1 installieren.
-2. GeckoLib 4.8.3, TerraBlender 3.0.1.10 und die aktuelle UMR-JAR in den `mods`-Ordner legen.
+2. GeckoLib 4.8.4, TerraBlender 3.0.1.10 und die aktuelle UMR-JAR in den `mods`-Ordner legen.
 3. Optional Curios und JEI ergänzen.
 4. Minecraft mit dem passenden Forge-Profil starten. Nur die normale UMR-JAR verwenden, keine Quellen- oder Prüfpakete.
 
