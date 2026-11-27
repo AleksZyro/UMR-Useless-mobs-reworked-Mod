@@ -171,7 +171,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
         level.sendParticles(ParticleTypes.BUBBLE, getX(), getY(0.55D), getZ(),
                 70, 2.4D, 1.2D, 2.4D, 0.04D);
-        level.playSound(null, blockPosition(), SoundEvents.SQUID_SQUIRT,
+        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_INK.get(),
                 SoundSource.HOSTILE, 2.0F, 0.45F);
     }
 
@@ -179,14 +179,14 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
         level.sendParticles(ParticleTypes.NAUTILUS, target.getX(), target.getY(0.5D), target.getZ(),
                 32, 1.2D, 1.2D, 1.2D, 0.02D);
-        level.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_AMBIENT,
+        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_GRAB.get(),
                 SoundSource.HOSTILE, 1.7F, 0.7F);
     }
 
     private void telegraphCurrent(ServerLevel level) {
         level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(),
                 90, 5.0D, 2.0D, 5.0D, 0.05D);
-        level.playSound(null, blockPosition(), SoundEvents.CONDUIT_AMBIENT,
+        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_CURRENT.get(),
                 SoundSource.HOSTILE, 2.0F, 0.55F);
     }
 
@@ -198,7 +198,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 1.0D, p.z,
                     4, 0.25D, 0.25D, 0.25D, 0.01D);
         }
-        level.playSound(null, blockPosition(), SoundEvents.DOLPHIN_JUMP,
+        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DASH.get(),
                 SoundSource.HOSTILE, 2.2F, 0.4F);
     }
 
@@ -510,5 +510,25 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquirtSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_INK.get();
     }
 }

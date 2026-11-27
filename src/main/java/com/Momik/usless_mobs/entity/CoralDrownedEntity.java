@@ -139,7 +139,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
                         this.getX(), this.getY(0.8D), this.getZ(),
                         32, 0.55D, 0.45D, 0.55D, 0.03D);
             }
-            this.playSound(SoundEvents.TURTLE_EGG_CRACK, 1.0F, 0.65F);
+            this.playSound(ModSounds.CORAL_DROWNED_BOLT.get(), 1.0F, 0.9F);
         }
         return hurt;
     }
@@ -158,7 +158,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
             serverLevel.sendParticles(ParticleTypes.NAUTILUS,
                     target.getX(), target.getY(0.55D), target.getZ(),
                     30, 0.45D, 0.22D, 0.45D, 0.055D);
-            serverLevel.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.HOSTILE, 1.0F, 0.85F);
+            serverLevel.playSound(null, target.blockPosition(), ModSounds.CORAL_DROWNED_BOLT.get(), SoundSource.HOSTILE, 1.0F, 0.85F);
         }
     }
 

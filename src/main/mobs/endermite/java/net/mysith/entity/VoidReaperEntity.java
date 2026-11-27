@@ -151,7 +151,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
             this.setReaperAction(ACTION_CLEAVE, 16);
             living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0));
             living.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
-            this.playSound(SoundEvents.WITHER_HURT, 0.8F, 0.65F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), 0.8F, 1.1F);
         }
         return hurt;
     }
@@ -336,7 +336,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         this.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         serverLevel.sendParticles(ParticleTypes.PORTAL, oldPos.x, oldPos.y + 0.6D, oldPos.z, 36, 0.45D, 0.75D, 0.45D, 0.35D);
         serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, this.getX(), this.getY(0.7D), this.getZ(), 28, 0.35D, 0.55D, 0.35D, 0.04D);
-        this.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.25F, 0.45F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_STEP.get(), 1.25F, 1.0F);
         target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 55, 0));
         this.setReaperAction(ACTION_SHADOW_STEP, 18);
         return true;
@@ -374,7 +374,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
 
         serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, this.getX(), this.getY(0.7D), this.getZ(), 4, 1.5D, 0.25D, 1.5D, 0.0D);
         serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, this.getX(), this.getY(0.55D), this.getZ(), 26, 1.4D, 0.35D, 1.4D, 0.04D);
-        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.35F, 0.35F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), 1.35F, 0.9F);
         this.scytheReturnTicks = SCYTHE_RETURN_DELAY_TICKS;
         if (hits > 0) {
             this.heal(Math.min(6.0F, hits * 2.0F));
@@ -394,7 +394,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         this.voidRiftOrigin = this.position().add(this.voidRiftDirection.scale(0.9D));
         this.voidRiftWarmup = VOID_RIFT_WARMUP_TICKS;
         this.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-        this.playSound(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.9F, 0.48F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_RIFT.get(), 0.9F, 1.1F);
         this.telegraphVoidRift(serverLevel);
     }
 
@@ -436,7 +436,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
             serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, pos.x, this.getY() + 0.15D, pos.z,
                     5, VOID_RIFT_HALF_WIDTH * 0.35D, 0.12D, VOID_RIFT_HALF_WIDTH * 0.35D, 0.035D);
         }
-        this.playSound(SoundEvents.WARDEN_SONIC_BOOM, 0.75F, 0.55F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_RIFT.get(), 1.0F, 0.8F);
     }
 
     private void telegraphScytheReturn(ServerLevel serverLevel) {
@@ -468,7 +468,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         }
         serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, this.getX(), this.getY(0.65D), this.getZ(), 5, 1.7D, 0.25D, 1.7D, 0.0D);
         serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL, this.getX(), this.getY(0.8D), this.getZ(), 28, 1.25D, 0.35D, 1.25D, 0.05D);
-        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.1F, 0.62F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), 1.1F, 1.0F);
         if (hits > 0) {
             this.heal(Math.min(5.0F, hits * 1.5F));
         }
@@ -482,7 +482,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, DEATH_MARK_WARMUP_TICKS + 20, 0));
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY(1.0D), player.getZ(),
                 16, 0.45D, 0.55D, 0.45D, 0.035D);
-        this.playSound(SoundEvents.WITHER_SPAWN, 0.65F, 0.85F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_MARK.get(), 0.9F, 1.0F);
     }
 
     private void telegraphDeathMark(ServerLevel serverLevel) {
@@ -499,7 +499,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY(1.15D), player.getZ(),
                 5, 0.28D, 0.35D, 0.28D, 0.02D);
         if (this.deathMarkWarmup % 8 == 0) {
-            this.playSound(SoundEvents.SOUL_ESCAPE, 0.55F, 0.35F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_AMBIENT.get(), 0.4F, 1.2F);
         }
     }
 
@@ -518,7 +518,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 90, 1));
         serverLevel.sendParticles(ParticleTypes.SOUL, player.getX(), player.getY(0.8D), player.getZ(),
                 34, 0.55D, 0.55D, 0.55D, 0.05D);
-        this.playSound(SoundEvents.SOUL_ESCAPE, 1.0F, 0.42F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_MARK.get(), 1.0F, 1.3F);
     }
 
     private void soulSnare(LivingEntity target, ServerLevel serverLevel) {
@@ -539,7 +539,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
 
         serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), target.getY(0.45D), target.getZ(), 22, 0.65D, 0.12D, 0.65D, 0.02D);
         serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY(0.85D), this.getZ(), 24, 0.35D, 0.35D, 0.35D, 0.22D);
-        this.playSound(SoundEvents.SCULK_SHRIEKER_SHRIEK, 1.0F, 0.65F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_SNARE.get(), 1.0F, 1.0F);
     }
 
     private void soulSiphon(ServerLevel serverLevel) {
@@ -566,7 +566,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         this.heal(Math.min(18.0F, drained * 5.0F));
         this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 65, 0));
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(0.85D), this.getZ(), 42, 0.6D, 0.75D, 0.6D, 0.04D);
-        this.playSound(SoundEvents.SOUL_ESCAPE, 1.0F, 0.55F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_SIPHON.get(), 1.0F, 1.0F);
     }
 
     private boolean isValidReaperTarget(LivingEntity living) {
@@ -641,5 +641,20 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_DEATH.get();
     }
 }

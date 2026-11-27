@@ -175,7 +175,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         if (hurt && target instanceof net.minecraft.world.entity.LivingEntity living) {
             living.setTicksFrozen(Math.max(living.getTicksFrozen(), 180));
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
-            this.playSound(SoundEvents.PLAYER_HURT_FREEZE, 0.8F, 0.8F);
+            this.playSound(ModSounds.FROST_STRAY_HURT.get(), 0.5F, 1.4F); // ice crackles on the frozen target
         }
         return hurt;
     }
@@ -210,6 +210,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     public void performRangedAttack(net.minecraft.world.entity.LivingEntity target, float velocity) {
         super.performRangedAttack(target, velocity);
+        this.playSound(ModSounds.FROST_STRAY_SHOOT.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F); // icy bowstring
         this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
     }
 

@@ -346,12 +346,12 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDERMITE_HURT;
+        return com.Momik.usless_mobs.registry.ModSounds.SOUL_ENDERMITE_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDERMITE_DEATH;
+        return com.Momik.usless_mobs.registry.ModSounds.SOUL_ENDERMITE_DEATH.get();
     }
 
     @Override

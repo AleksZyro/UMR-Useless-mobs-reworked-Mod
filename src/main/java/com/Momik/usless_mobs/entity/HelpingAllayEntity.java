@@ -166,7 +166,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
             serverLevel.playSound(
                     null,
                     owner.blockPosition(),
-                    SoundEvents.ALLAY_AMBIENT_WITH_ITEM,
+                    ModSounds.HELPING_ALLAY_BOND.get(),
                     SoundSource.NEUTRAL,
                     0.55F,
                     1.45F);
@@ -220,5 +220,10 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_AMBIENT.get();
     }
 }

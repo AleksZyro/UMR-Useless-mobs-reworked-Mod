@@ -210,7 +210,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                 player.getX(), player.getY(0.5D), player.getZ(), 42, 0.5D, 0.45D, 0.5D, 0.05D);
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
                 player.getX(), player.getY(0.5D), player.getZ(), 32, 0.6D, 0.5D, 0.6D, 0.04D);
-        serverLevel.playSound(null, player.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON,
+        serverLevel.playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CAST.get(),
                 SoundSource.HOSTILE, 1.4F, 1.25F);
     }
 
@@ -267,7 +267,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM,
                 target.getX(), target.getY(0.8D), target.getZ(),
                 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        serverLevel.playSound(null, target.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.0F, 0.85F);
+        serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CACKLE.get(), SoundSource.HOSTILE, 1.0F, 0.85F);
     }
 
     private void curseBrew(LivingEntity target) {
@@ -330,7 +330,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
                 this.getX(), this.getY(0.45D), this.getZ(),
                 36, 1.0D, 0.25D, 1.0D, 0.035D);
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.HOSTILE, 1.1F, 0.8F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CAST.get(), SoundSource.HOSTILE, 1.1F, 0.8F);
     }
 
     private void summonRootSpirits(LivingEntity target) {
@@ -359,7 +359,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
                 this.getX(), this.getY(0.6D), this.getZ(),
                 48, 0.85D, 0.25D, 0.85D, 0.04D);
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.0F, 0.65F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.65F);
     }
 
     private void rabbitDodge(LivingEntity target) {
@@ -459,5 +459,20 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CACKLE.get();
     }
 }
