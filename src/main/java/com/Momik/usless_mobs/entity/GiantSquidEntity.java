@@ -53,10 +53,13 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     private String ruinEncounterKey = "";
     private BlockPos ruinOrigin = BlockPos.ZERO;
+    private static final double TENTACLE_REACH = 10.0D;
     private int attackCooldown = 50;
     private int telegraphTicks;
     private Attack pendingAttack = Attack.NONE;
     private int attackSequence;
+    private int dashTicks;
+    private boolean dashHit;
 
     public GiantSquidEntity(EntityType<? extends Squid> type, Level level) {
         super(type, level);
@@ -85,7 +88,10 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         if (target == null) {
             return;
         }
-        moveTowardTarget(target);
+        tickDash(target);
+        if (dashTicks <= 0) {
+            moveTowardTarget(target);
+        }
         if (telegraphTicks > 0) {
             telegraphTicks--;
             if (telegraphTicks == 0) {
@@ -184,6 +190,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     private void telegraphDash(ServerLevel level, LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack"); // arms flare, tentacles shoot: a real squid's strike
         Vec3 line = target.position().subtract(position()).normalize();
         for (int i = 1; i <= 8; i++) {
             Vec3 p = position().add(line.scale(i * 1.5D));
@@ -206,7 +213,8 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     private void tentacleGrab(ServerLevel level, ServerPlayer target) {
-        if (distanceToSqr(target) > 16.0D * 16.0D) {
+        // The tentacles reach about ten blocks and cannot pass through walls.
+        if (distanceToSqr(target) > TENTACLE_REACH * TENTACLE_REACH || !hasLineOfSight(target)) {
             return;
         }
         Vec3 pull = position().subtract(target.position()).normalize().scale(0.9D);
@@ -232,7 +240,17 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         Vec3 direction = target.position().subtract(position()).normalize();
         setDeltaMovement(direction.scale(1.35D));
         hurtMarked = true;
-        if (distanceToSqr(target) < 8.0D * 8.0D) {
+        dashTicks = 12; // the ram only hurts if the body actually reaches the player
+        dashHit = false;
+    }
+
+    private void tickDash(LivingEntity target) {
+        if (dashTicks <= 0) {
+            return;
+        }
+        dashTicks--;
+        if (!dashHit && getBoundingBox().inflate(0.6D).intersects(target.getBoundingBox())) {
+            dashHit = true;
             target.hurt(damageSources().mobAttack(this), scaledDamage(12.0F));
         }
     }
