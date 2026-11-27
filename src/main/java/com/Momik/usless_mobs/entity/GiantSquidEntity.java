@@ -8,6 +8,13 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +39,11 @@ import net.minecraft.world.phys.Vec3;
 
 public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    /** "Leuchtender Riesenkalmar": a bioluminescent variant (texture "_glow" with glowing photophores). */
+    private static final EntityDataAccessor<Boolean> GLOWING_VARIANT =
+            SynchedEntityData.defineId(GiantSquidEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final float GLOWING_VARIANT_CHANCE = 0.25F;
+    private static final String GLOWING_KEY = "GlowingVariant";
     private static final String RUIN_ENCOUNTER_KEY = "RuinEncounterKey";
     private static final String RUIN_ORIGIN_KEY = "RuinOrigin";
     private final ServerBossEvent bossEvent = new ServerBossEvent(
@@ -283,8 +295,57 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(GLOWING_VARIANT, false);
+    }
+
+    public boolean isGlowingVariant() {
+        return this.entityData.get(GLOWING_VARIANT);
+    }
+
+    public void setGlowingVariant(boolean glowing) {
+        this.entityData.set(GLOWING_VARIANT, glowing);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        if (tag == null || !tag.contains(GLOWING_KEY)) {
+            setGlowingVariant(level.getRandom().nextFloat() < GLOWING_VARIANT_CHANCE);
+        }
+        return result;
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (this.level().isClientSide && isGlowingVariant() && this.random.nextFloat() < 0.35F) {
+            // drifting bioluminescent sparks around the mantle and arm crown
+            this.level().addParticle(ParticleTypes.GLOW, this.getRandomX(1.2D), this.getRandomY(), this.getRandomZ(1.2D),
+                    0.0D, 0.02D, 0.0D);
+        }
+    }
+
+    @Override
+    public boolean umrQaAction(String action) {
+        if ("glow".equals(action)) {
+            setGlowingVariant(true);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public String umrTextureVariant() {
+        return isGlowingVariant() ? "_glow" : "";
+    }
+
+    @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean(GLOWING_KEY, isGlowingVariant());
         tag.putString(RUIN_ENCOUNTER_KEY, ruinEncounterKey);
         tag.putLong(RUIN_ORIGIN_KEY, ruinOrigin.asLong());
     }
@@ -292,6 +353,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        setGlowingVariant(tag.getBoolean(GLOWING_KEY));
         ruinEncounterKey = tag.getString(RUIN_ENCOUNTER_KEY);
         if (tag.contains(RUIN_ORIGIN_KEY)) {
             ruinOrigin = BlockPos.of(tag.getLong(RUIN_ORIGIN_KEY));
