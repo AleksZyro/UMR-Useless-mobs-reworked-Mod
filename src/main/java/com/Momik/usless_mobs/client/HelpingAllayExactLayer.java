@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.client;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.AllayModel;
 import net.minecraft.client.renderer.LightTexture;
@@ -16,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.allay.Allay;
 
 public final class HelpingAllayExactLayer extends RenderLayer<Allay, AllayModel> {
+    private static final float HELPING_ALLAY_MODEL_YAW = 180.0F;
     private final ExactWeightedRig weightedRig;
 
     public HelpingAllayExactLayer(RenderLayerParent<Allay, AllayModel> parent, ResourceManager resourceManager) {
@@ -53,6 +55,7 @@ public final class HelpingAllayExactLayer extends RenderLayer<Allay, AllayModel>
         poseStack.pushPose();
         float modelScale = 1.35F;
         poseStack.scale(modelScale, modelScale, modelScale);
+        poseStack.mulPose(Axis.YP.rotationDegrees(HELPING_ALLAY_MODEL_YAW));
         poseStack.translate(0F, 1.5F / modelScale - 1.5F, 0F);
         ExactHurtPose.applyHelpingAllay(poseStack, helpingAllay, partialTicks);
         ExactDeathPose.applyHelpingAllay(poseStack, helpingAllay, partialTicks);

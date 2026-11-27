@@ -40,7 +40,7 @@ final class ExactWeightedRig {
             "front_upper_right", "front_lower_right", "front_paw_right",
             "hind_thigh_left", "hind_shin_left", "hind_paw_left",
             "hind_thigh_right", "hind_shin_right", "hind_paw_right",
-            "tail_base", "tail_mid", "tail_tip");
+            "tail_base", "tail_mid", "tail_curve", "tail_tip", "tail_tip_end");
     private static final List<String> WEB_CAVE_SPIDER_BONES = List.of(
             "root", "body",
             "web_leg_0", "web_leg_1", "web_leg_2", "web_leg_3",
@@ -152,6 +152,7 @@ final class ExactWeightedRig {
                 if (!(entity instanceof RootedHuskEntity husk)) {
                     throw new IllegalStateException("Rooted Husk rig used by " + entity.getType());
                 }
+                if (husk.isAxeAttacking()) attackProgress = husk.getAxeAttackProgress(partialTicks);
                 this.pose.updateRootedHusk(limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, attackProgress, husk.getMainArm());
             }
@@ -199,6 +200,7 @@ final class ExactWeightedRig {
                         netHeadYaw, headPitch, axolotl.isInWater(), attackProgress);
             }
         }
+        BackgroundVisualQa.recordPose(entity, this.pose, ageInTicks);
     }
 
     void reset() {

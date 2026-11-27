@@ -57,6 +57,8 @@ public final class CustomMobModelLayers {
             texture("textures/entity/custom3d/exact/living_bat.png");
     public static final ResourceLocation ROOTED_HUSK_EXACT_TEXTURE =
             texture("textures/entity/custom3d/exact/rooted_husk.png");
+    public static final ResourceLocation ROOTED_HUSK_MINECRAFT_NATIVE_TEXTURE =
+            texture("textures/entity/custom3d/minecraft_native/rooted_husk.png");
     public static final ResourceLocation HELPING_ALLAY_EXACT_TEXTURE =
             texture("textures/entity/custom3d/exact/helping_allay.png");
     public static final ResourceLocation POLAR_BEAR_EXACT_TEXTURE =
@@ -67,8 +69,12 @@ public final class CustomMobModelLayers {
             texture("textures/entity/custom3d/exact/coral_drowned.png");
     public static final ResourceLocation AXOLOTL_EXACT_TEXTURE =
             texture("textures/entity/custom3d/exact/axolotl.png");
+    public static final ResourceLocation AXOLOTL_MINECRAFT_NATIVE_TEXTURE =
+            texture("textures/entity/custom3d/minecraft_native/axolotl.png");
     public static final ResourceLocation OCELOT_EXACT_TEXTURE =
             texture("textures/entity/custom3d/exact/ocelot.png");
+    public static final ResourceLocation OCELOT_MINECRAFT_NATIVE_TEXTURE =
+            texture("textures/entity/custom3d/minecraft_native/ocelot.png");
 
     private CustomMobModelLayers() {}
 

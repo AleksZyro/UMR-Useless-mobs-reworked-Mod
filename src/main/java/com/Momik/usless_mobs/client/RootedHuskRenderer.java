@@ -15,7 +15,7 @@ public class RootedHuskRenderer extends HuskRenderer {
                 CustomMob3DModel.Variant.ROOTED_HUSK, weightedRig));
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.ROOTED_HUSK,
-                CustomMobModelLayers.ROOTED_HUSK_EXACT_TEXTURE, weightedRig));
+                CustomMobModelLayers.ROOTED_HUSK_MINECRAFT_NATIVE_TEXTURE, weightedRig));
     }
 
     @Override

@@ -107,8 +107,8 @@ public final class ExactMobMeshLayer<T extends LivingEntity, M extends EntityMod
         float floorScaleY = modelScale;
         poseStack.scale(modelScale, modelScale, modelScale);
         float modelYaw = switch (this.variant) {
-            case WEB_CAVE_SPIDER -> 180F;
-            case ROOTED_HUSK -> 180F;
+            case AXOLOTL -> 180F;
+            case OCELOT, ROOTED_HUSK -> 0F;
             default -> 0F;
         };
         if (modelYaw != 0F) {

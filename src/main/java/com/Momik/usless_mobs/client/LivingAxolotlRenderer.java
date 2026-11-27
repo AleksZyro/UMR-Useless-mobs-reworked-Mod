@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-/** Renders only the dedicated UMR axolotl with its exact 4K Tripo surface. */
+/** Renders the dedicated UMR axolotl with the reviewed Minecraft-native rigid V2 rig. */
 public final class LivingAxolotlRenderer extends MobRenderer<LivingAxolotlEntity, AxolotlModel<LivingAxolotlEntity>> {
     public LivingAxolotlRenderer(EntityRendererProvider.Context context) {
         super(context, new AxolotlModel<>(context.bakeLayer(ModelLayers.AXOLOTL)), 0.55F);
@@ -16,7 +16,7 @@ public final class LivingAxolotlRenderer extends MobRenderer<LivingAxolotlEntity
                 context.getResourceManager(), CustomMob3DModel.Variant.AXOLOTL);
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.AXOLOTL,
-                CustomMobModelLayers.AXOLOTL_EXACT_TEXTURE, weightedRig));
+                CustomMobModelLayers.AXOLOTL_MINECRAFT_NATIVE_TEXTURE, weightedRig));
     }
 
     @Override
