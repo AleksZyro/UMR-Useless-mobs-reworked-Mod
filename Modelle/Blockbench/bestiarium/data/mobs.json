@@ -36,12 +36,12 @@
     "file": "assets/corrupted_silverfish_attack_1.ogg"
    },
    {
-    "label": "lunge",
-    "file": "assets/corrupted_silverfish_lunge_1.ogg"
+    "label": "charge",
+    "file": "assets/corrupted_silverfish_charge_1.ogg"
    },
    {
-    "label": "nova",
-    "file": "assets/corrupted_silverfish_nova_1.ogg"
+    "label": "death",
+    "file": "assets/corrupted_silverfish_death_1.ogg"
    },
    {
     "label": "escape",
@@ -52,8 +52,20 @@
     "file": "assets/corrupted_silverfish_hurt_1.ogg"
    },
    {
-    "label": "death",
-    "file": "assets/corrupted_silverfish_death_1.ogg"
+    "label": "lunge",
+    "file": "assets/corrupted_silverfish_lunge_1.ogg"
+   },
+   {
+    "label": "nova",
+    "file": "assets/corrupted_silverfish_nova_1.ogg"
+   },
+   {
+    "label": "panic",
+    "file": "assets/corrupted_silverfish_panic_1.ogg"
+   },
+   {
+    "label": "step",
+    "file": "assets/corrupted_silverfish_step_1.ogg"
    }
   ],
   "vanilla_sounds": null,
@@ -103,7 +115,24 @@
   "glow": "assets/web_cave_spider_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/web_cave_spider_ambient_1.ogg"
+   },
+   {
+    "label": "cast",
+    "file": "assets/web_cave_spider_cast_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/web_cave_spider_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/web_cave_spider_hurt_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.spider.* + block.wool.place"
  },
  {
@@ -143,7 +172,24 @@
   "glow": "assets/living_squid_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_squid_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_squid_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_squid_hurt_1.ogg"
+   },
+   {
+    "label": "squirt",
+    "file": "assets/living_squid_squirt_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -182,7 +228,12 @@
   "glow": "assets/living_glow_squid_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_glow_squid_ambient_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -225,7 +276,36 @@
   "glow": "assets/giant_squid_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/giant_squid_ambient_1.ogg"
+   },
+   {
+    "label": "current",
+    "file": "assets/giant_squid_current_1.ogg"
+   },
+   {
+    "label": "dash",
+    "file": "assets/giant_squid_dash_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/giant_squid_death_1.ogg"
+   },
+   {
+    "label": "grab",
+    "file": "assets/giant_squid_grab_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/giant_squid_hurt_1.ogg"
+   },
+   {
+    "label": "ink",
+    "file": "assets/giant_squid_ink_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -278,20 +358,20 @@
     "file": "assets/octopus_ambient_1.ogg"
    },
    {
-    "label": "grab",
-    "file": "assets/octopus_grab_1.ogg"
+    "label": "camouflage",
+    "file": "assets/octopus_camouflage_1.ogg"
    },
    {
-    "label": "squeeze",
-    "file": "assets/octopus_squeeze_1.ogg"
+    "label": "grab",
+    "file": "assets/octopus_grab_1.ogg"
    },
    {
     "label": "ink",
     "file": "assets/octopus_ink_1.ogg"
    },
    {
-    "label": "camouflage",
-    "file": "assets/octopus_camouflage_1.ogg"
+    "label": "squeeze",
+    "file": "assets/octopus_squeeze_1.ogg"
    }
   ],
   "vanilla_sounds": null
@@ -331,7 +411,24 @@
   "glow": null,
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_bat_ambient_1.ogg"
+   },
+   {
+    "label": "bite",
+    "file": "assets/living_bat_bite_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_bat_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_bat_hurt_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.bat.*"
  },
  {
@@ -374,7 +471,28 @@
   "glow": null,
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_ocelot_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_ocelot_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_ocelot_hurt_1.ogg"
+   },
+   {
+    "label": "pounce",
+    "file": "assets/living_ocelot_pounce_1.ogg"
+   },
+   {
+    "label": "purr",
+    "file": "assets/living_ocelot_purr_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -415,7 +533,24 @@
   "glow": null,
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_polar_bear_ambient_1.ogg"
+   },
+   {
+    "label": "charge",
+    "file": "assets/living_polar_bear_charge_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_polar_bear_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_polar_bear_hurt_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.polar_bear.*"
  },
  {
@@ -456,7 +591,24 @@
   "glow": null,
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_axolotl_ambient_1.ogg"
+   },
+   {
+    "label": "bubble",
+    "file": "assets/living_axolotl_bubble_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_axolotl_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_axolotl_hurt_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -493,7 +645,24 @@
   "glow": "assets/rooted_husk_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/rooted_husk_ambient_1.ogg"
+   },
+   {
+    "label": "chop",
+    "file": "assets/rooted_husk_chop_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/rooted_husk_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/rooted_husk_hurt_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.husk.*"
  },
  {
@@ -533,7 +702,28 @@
   "glow": "assets/frost_stray_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/frost_stray_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/frost_stray_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/frost_stray_hurt_1.ogg"
+   },
+   {
+    "label": "shoot",
+    "file": "assets/frost_stray_shoot_1.ogg"
+   },
+   {
+    "label": "volley",
+    "file": "assets/frost_stray_volley_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.stray.* + entity.skeleton.shoot"
  },
  {
@@ -576,7 +766,28 @@
   "glow": "assets/coral_drowned_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/coral_drowned_ambient_1.ogg"
+   },
+   {
+    "label": "bolt",
+    "file": "assets/coral_drowned_bolt_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/coral_drowned_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/coral_drowned_hurt_1.ogg"
+   },
+   {
+    "label": "surge",
+    "file": "assets/coral_drowned_surge_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.drowned.*_water + item.trident.riptide"
  },
  {
@@ -626,7 +837,32 @@
   "glow": "assets/helping_allay_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/helping_allay_ambient_1.ogg"
+   },
+   {
+    "label": "bond",
+    "file": "assets/helping_allay_bond_1.ogg"
+   },
+   {
+    "label": "heal",
+    "file": "assets/helping_allay_heal_1.ogg"
+   },
+   {
+    "label": "return",
+    "file": "assets/helping_allay_return_1.ogg"
+   },
+   {
+    "label": "reveal",
+    "file": "assets/helping_allay_reveal_1.ogg"
+   },
+   {
+    "label": "shield",
+    "file": "assets/helping_allay_shield_1.ogg"
+   }
+  ],
   "vanilla_sounds": "block.amethyst_block.* + block.beacon.*"
  },
  {
@@ -673,7 +909,24 @@
   "glow": "assets/witch_boss_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "cackle",
+    "file": "assets/witch_boss_cackle_1.ogg"
+   },
+   {
+    "label": "cast",
+    "file": "assets/witch_boss_cast_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/witch_boss_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/witch_boss_hurt_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -723,7 +976,32 @@
   "glow": "assets/living_boss_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_boss_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_boss_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_boss_hurt_1.ogg"
+   },
+   {
+    "label": "pulse",
+    "file": "assets/living_boss_pulse_1.ogg"
+   },
+   {
+    "label": "roar",
+    "file": "assets/living_boss_roar_1.ogg"
+   },
+   {
+    "label": "stomp",
+    "file": "assets/living_boss_stomp_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -775,7 +1053,44 @@
   "glow": "assets/void_reaper_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/void_reaper_ambient_1.ogg"
+   },
+   {
+    "label": "cleave",
+    "file": "assets/void_reaper_cleave_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/void_reaper_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/void_reaper_hurt_1.ogg"
+   },
+   {
+    "label": "mark",
+    "file": "assets/void_reaper_mark_1.ogg"
+   },
+   {
+    "label": "rift",
+    "file": "assets/void_reaper_rift_1.ogg"
+   },
+   {
+    "label": "siphon",
+    "file": "assets/void_reaper_siphon_1.ogg"
+   },
+   {
+    "label": "snare",
+    "file": "assets/void_reaper_snare_1.ogg"
+   },
+   {
+    "label": "step",
+    "file": "assets/void_reaper_step_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -812,7 +1127,20 @@
   "glow": "assets/soul_endermite_glowmask.png",
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "death",
+    "file": "assets/soul_endermite_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/soul_endermite_hurt_1.ogg"
+   },
+   {
+    "label": "screech",
+    "file": "assets/soul_endermite_screech_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -847,7 +1175,48 @@
   "glow": null,
   "crown": "assets/king_slime_crown.png",
   "crown_size": 256,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "block",
+    "file": "assets/king_schleim_block_1.ogg"
+   },
+   {
+    "label": "burst",
+    "file": "assets/king_schleim_burst_1.ogg"
+   },
+   {
+    "label": "crown_crack",
+    "file": "assets/king_schleim_crown_crack_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/king_schleim_death_1.ogg"
+   },
+   {
+    "label": "hum",
+    "file": "assets/king_schleim_hum_1.ogg"
+   },
+   {
+    "label": "roar",
+    "file": "assets/king_schleim_roar_1.ogg"
+   },
+   {
+    "label": "shockwave",
+    "file": "assets/king_schleim_shockwave_1.ogg"
+   },
+   {
+    "label": "slam",
+    "file": "assets/king_schleim_slam_1.ogg"
+   },
+   {
+    "label": "summon",
+    "file": "assets/king_schleim_summon_1.ogg"
+   },
+   {
+    "label": "warp",
+    "file": "assets/king_schleim_warp_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -882,7 +1251,20 @@
   "glow": null,
   "crown": null,
   "crown_size": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "chime",
+    "file": "assets/celestial_slime_chime_1.ogg"
+   },
+   {
+    "label": "radiance",
+    "file": "assets/celestial_slime_radiance_1.ogg"
+   },
+   {
+    "label": "starfall",
+    "file": "assets/celestial_slime_starfall_1.ogg"
+   }
+  ],
   "vanilla_sounds": null
  },
  {
@@ -971,7 +1353,12 @@
   "texture": "assets/ender_schleim.png",
   "glow": null,
   "crown": null,
-  "sounds": [],
+  "sounds": [
+   {
+    "label": "warp",
+    "file": "assets/ender_schleim_warp_1.ogg"
+   }
+  ],
   "vanilla_sounds": "entity.slime.*",
   "variant_texture": null
  }

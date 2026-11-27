@@ -125,7 +125,25 @@ Alle Punkte unten sind im Client geprüft und lokal committet.
 - Ozelot: dichtere Kettenrosetten wie im Konzept (etwa fünf pro Flankenfeld) und sichtbare Beinpunkte (`2656159`). Das war eine reine Texturänderung, eine neue Client-QA lief dafür nicht.
 - Riesenkalmar: Die Angriffsanimationen folgen schon dem echten Tier. Korrigiert ist die Logik: Der Griff braucht Sichtlinie (maximal 10 Blöcke), der Rammstoss trifft nur bei Kontakt (`e1f564c`).
 
+- Riesenkalmar, im Client gemessen (QA-Fälle `qa_*`, `f29a4a3`):
+  - Der Rammstoss kam vorher nicht vom Fleck, weil die Vanilla-Tintenfischlogik die Geschwindigkeit jeden Tick zurücksetzte. Jetzt schwimmt er rund 4 Blöcke und trifft nur bei Kontakt mit freier Sichtlinie.
+  - Der Griff trifft nur mit Sichtlinie (12 und 9 Schaden frei, 0 hinter Glas).
+- Eigene Sounds für alle überarbeiteten Mobs und die Schleim-Bosse, ohne Vanilla-Ersatz (`20fec01`, `8b536bb`):
+  - Sie sind lokal synthetisiert nach dem natürlichen Vorbild (`tools/sounds/generate_umr_sounds.py`), mit 2 bis 3 Varianten pro Ereignis und Untertiteln auf Deutsch und Englisch.
+  - Technisch geprüft: keine Übersteuerung, kein zu leiser Sound, Spektrogramme passen. Im Client laden sie ohne Fehler.
+  - **Andrin muss sie noch anhören.** Das Bestiarium hat dafür bei jedem Mob Abspielknöpfe.
+- Elf eigene Material-Partikel ersetzen die fremden Vanilla-Partikel, alle im Client geprüft (`db07878`). Natürliche Partikel wie Blasen, Tinte und Spritzer bleiben Vanilla.
+- Client-QA mit Wasser- und Deckenbühne (`-Stage water|ceiling`):
+  - Oktopus und Leuchttintenfisch schwimmen, der Axolotl ist im Wasser geprüft, und die Fledermaus hängt unter der Decke.
+  - Ebenfalls im Client geprüft: Ozelot, alle Schleime (inklusive Goldschleim über `nbt_Golden`), Spinne, Hexe, Eisbär und Korallen-Ertrunkener.
+
+**Bewusst Vanilla:**
+- Die normalen Schleimgeräusche des Vanilla-Schleims.
+- Das Werfen und Zerplatzen von Hexentränken.
+- Die Hasen-Doppelgänger der Hexe.
+- Wasserblasen, Tinte und Spritzer.
+
 **Offen:**
-- Eigene Soundeffekte und Partikel überarbeiten.
+- Andrins Hörprobe der Sounds.
 - Oktopus-Schwimmen im Wasser im Client prüfen.
 - QA-Hinweis zum Sensenmann: Seine Angriffe laufen über den eigenen Controller `main`. Der QA-Trigger `action` erreicht sie nicht, im Spiel laufen sie normal.
