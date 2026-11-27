@@ -507,6 +507,8 @@ window.umrInspect = (theta, phi, radius, dy = 0, dz = 0) => {
   orbit.theta = theta; orbit.phi = phi; orbit.radius = radius; spin.checked = false;
   return "inspect";
 };
+// QA hook: umrFloor(false) hides the stage floor, e.g. to check a pose that hangs below y = 0 (bat roost).
+window.umrFloor = (visible = true) => { floor.visible = visible; return visible; };
 // QA hook: umrContact(["id", ...]) renders every mob from two angles onto one sheet (full-window overlay).
 window.umrContact = async (ids) => {
   const W = 480, H = 360, cols = 4;

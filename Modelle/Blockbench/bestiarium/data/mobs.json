@@ -302,11 +302,11 @@
   "name": "Living Bat",
   "name_de": "Lebendige Fledermaus",
   "faction": "Living",
-  "summary": "Borkenbraune Fledermaus mit geäderten Blatthäuten und Moos; grüne Augen leuchten im Höhlendunkel.",
+  "summary": "Neu aufgebaut nach einer echten Fledermaus in Vanilla-Brauntönen: Arm- und Fingerknochen spannen die Flughaut, Fellschicht, Ohren mit hellem Innenohr. Schlägt mit echtem Flügelschlag, schwebt, hängt kopfüber mit eingewickelten Flügeln und beisst mit Giftbiss.",
   "abilities": [
-   "Ständiger Flatterflug",
-   "Sturzbiss",
-   "Leuchtende Augen"
+   "Echter Flügelschlag und Schwebeflug",
+   "Hängt kopfüber an der Decke",
+   "Giftbiss (nachts Blindheit)"
   ],
   "triggers": [],
   "clips": [
@@ -314,6 +314,7 @@
    "death",
    "hurt",
    "idle",
+   "roost",
    "walk"
   ],
   "base": "idle",
@@ -327,7 +328,7 @@
   "geo": "assets/living_bat.geo.json",
   "anim": "assets/living_bat.animation.json",
   "texture": "assets/living_bat.png",
-  "glow": "assets/living_bat_glowmask.png",
+  "glow": null,
   "crown": null,
   "crown_size": null,
   "sounds": [],
