@@ -757,7 +757,7 @@ RECIPES = {
     "helping_allay_shield": ("neutral", allay_shield, 1), "helping_allay_heal": ("neutral", allay_heal, 1),
     "helping_allay_return": ("neutral", allay_return, 1), "helping_allay_bond": ("neutral", allay_bond, 1),
     "web_cave_spider_ambient": ("hostile", spider_ambient, 3), "web_cave_spider_hurt": ("hostile", spider_hurt, 2),
-    "web_cave_spider_death": ("hostile", spider_death, 1), "web_cave_spider_cast": ("hostile", spider_cast, 2),
+    "web_cave_spider_death": ("hostile", spider_death, 2), "web_cave_spider_cast": ("hostile", spider_cast, 2),
     "soul_endermite_screech": ("hostile", mite_screech, 2), "soul_endermite_hurt": ("hostile", mite_hurt, 2),
     "soul_endermite_death": ("hostile", mite_death, 1),
     "void_reaper_ambient": ("hostile", reaper_ambient, 2), "void_reaper_hurt": ("hostile", reaper_hurt, 2),
