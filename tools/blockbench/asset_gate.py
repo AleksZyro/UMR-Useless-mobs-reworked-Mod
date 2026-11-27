@@ -50,13 +50,13 @@ def check_geometry(geo: dict) -> tuple[dict, list[str]]:
     return stats, problems
 
 
-def check_texture(path: Path, boss: bool) -> tuple[dict, list[str]]:
+def check_texture(path: Path, boss: bool, max_size: int | None = None) -> tuple[dict, list[str]]:
     from PIL import Image
 
     problems: list[str] = []
     im = Image.open(path).convert("RGBA")
     w, h = im.size
-    limit = 512 if boss else 256
+    limit = max_size or (512 if boss else 256)
     for side in (w, h):
         if side & (side - 1) or not 16 <= side <= limit:
             problems.append(f"texture: {w}x{h} must be powers of two up to {limit} px")
@@ -82,11 +82,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--texture", type=Path)
     parser.add_argument("--boss", action="store_true", help="allow textures up to 512 px")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--max-size", type=int, help="HD per-face textures: allow up to this size")
     args = parser.parse_args(argv)
 
     stats, problems = check_geometry(json.loads(args.model.read_text(encoding="utf-8")))
     if args.texture:
-        tex_stats, tex_problems = check_texture(args.texture, args.boss)
+        tex_stats, tex_problems = check_texture(args.texture, args.boss, args.max_size)
         stats.update(tex_stats)
         problems += tex_problems
     result = {"model": str(args.model), "pass": not problems, **stats, "problems": problems}
