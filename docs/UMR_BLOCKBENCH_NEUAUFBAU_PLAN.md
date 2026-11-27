@@ -81,13 +81,13 @@ Gemessen am 27.11.2026 im Ordner `Desktop\Projekte\UMR`:
 - [x] **0.4 Archivieren.** Alle Kandidaten aus 0.3 und `Modelle/Exports` (41 GB) gemäss Manifest ins Archiv verschieben. Ziel: Repo-Ordner unter 10 GB.
 - [x] **0.5 Tote Renderer markieren.** *Ergebnis 27.11.: Kein toter registrierter Renderer. Pilotrenderer und `BackgroundVisualQa` sind nur ausserhalb Production mit `umr.qa.*` aktiv und fallen mit Ozelot/Husk weg. Der Tripo-Konstruktor in `CorruptedSilverfishRenderer` ist ungenutzt, bleibt aber wegen `legacy_preserved` im Prüfer bis Phase 5.* Verdächtig sind heute `GeckoHuskPilotRenderer`, `GeckoIdlePilotRenderer` und das Paar `CorruptedSilverfishRenderer`/`CorruptedSilverfishCuboidRenderer` (zwei Renderer für einen Mob). Mit Serena die Referenzen prüfen. Nur entfernen, wenn kein Registrierungspfad sie nutzt. Eigener Commit.
 - [x] **0.6 Docs entschlacken.** *Erledigt 27.11.: Journal und 103 Docs + `superpowers` + `evidence` per `git mv` nach `docs/archive/2026-q4/`. Neuer Kurzstatus; Prüfer und Truth-Tests grün. 20 Silverfish-Kandidaten (410 MB) und `tools/skill_lab` aus dem Archiv zurückgeholt, weil `test_silverfish_v07` sie braucht (`RESTORED.csv`).* Das 771-KB-Statusjournal und die rund 108 Einzeldocs nach `docs/archive/2026-q4/` verschieben. Neu kommt ein kurzes `UMR_ACTIVE_PROJECT_STATE.md` (unter 300 Zeilen), das nur den aktiven Stand, die Freigaben und den Verweis auf diesen Plan enthält. Den Prüfer `verify_umr_project_truth.py` gleichzeitig anpassen, damit er danach die neue Datei prüft.
-- [ ] **0.7 Caches.** *Hinweis: Ohne `numpy`/`nbtlib` im Python scheitern rund 45 Tests beim Import; Silverfish-v3/v5-Vertragstests prüfen noch alte Code-Stände und müssen an V08 angepasst oder archiviert werden.* Nach Ja `.gradle-umr-test`, `build/` und alte `run/`-Logs löschen (rund 1,5 GB, neu erzeugbar).
+- [x] **0.7 Caches.** *27.11.: 80 QA-Welten, Screenshots, Crash-Logs aus `run/` (1,46 GB) archiviert; eigene `New World*`, `options.txt`, `config` bleiben. `numpy`/`nbtlib` installiert. `build/` bleibt (neu erzeugbar, wird von Gradle verwaltet). Offen: `scipy` fehlt nur für die auslaufenden Tripo-Tests (bewusst nicht installiert); Silverfish-v3/v5-Vertragstests prüfen alte Code-Stände (7+5 Fehler) und werden mit Phase 5 angepasst oder archiviert.*
 - [ ] **0.8 Kontrolle.** Prüfer grün, `gradlew build` grün, Client startet, alle 22 Mobs spawnen. Erst dann ist Phase 0 fertig.
 
 ### Phase 0b: Fundament für neue Modelle
 
-- [ ] Blockbench-Vorlagen anlegen: `quadruped`, `biped`, `arthropod`, `cephalopod`, `flyer` mit Standard-Bones und Pivots.
-- [ ] Pipeline-Probe: Vorlage → `.geo.json` + `.animation.json` → GeckoLib 4.8.4 → Client lädt ohne Fehler.
+- [x] Blockbench-Vorlagen anlegen: `quadruped`, `biped`, `arthropod`, `cephalopod`, `flyer` mit Standard-Bones und Pivots. *27.11.: `Modelle/Blockbench/vorlagen/`, erzeugt von `tools/blockbench/make_templates.py`, Blockbench-Rückexport 0 Abweichungen, Test `test_blockbench_templates`.*
+- [ ] Pipeline-Probe: Vorlage → `.geo.json` + `.animation.json` → GeckoLib 4.8.4 → Client lädt ohne Fehler. *Teil 1 erledigt: Blockbench-Rundweg geo.json ↔ bbmodel verlustfrei. Offen: Laden im Client; braucht einen Client-Start, Andrin fragen.*
 - [ ] Mess-Skript (Cube-Grösse, Bones, Texturgrösse, Kontrast) als Gate in `tools/` übernehmen.
 
 ### Phase 1: Pilot Web Cave Spider

@@ -1,0 +1,380 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.umr_template_quadruped",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          1,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            11,
+            0
+          ],
+          "parent": "root",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                8,
+                -8
+              ],
+              "size": [
+                8,
+                7,
+                16
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "pivot": [
+            0,
+            13,
+            -8
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                11,
+                -14
+              ],
+              "size": [
+                6,
+                6,
+                6
+              ],
+              "uv": [
+                0,
+                23
+              ]
+            }
+          ]
+        },
+        {
+          "name": "jaw",
+          "pivot": [
+            0,
+            12,
+            -11
+          ],
+          "parent": "head",
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                10,
+                -15
+              ],
+              "size": [
+                4,
+                1,
+                4
+              ],
+              "uv": [
+                24,
+                23
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tail_1",
+          "pivot": [
+            0,
+            14,
+            8
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                13,
+                8
+              ],
+              "size": [
+                2,
+                2,
+                5
+              ],
+              "uv": [
+                40,
+                23
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tail_2",
+          "pivot": [
+            0,
+            14,
+            13
+          ],
+          "parent": "tail_1",
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                13,
+                13
+              ],
+              "size": [
+                2,
+                2,
+                5
+              ],
+              "uv": [
+                0,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_front_left",
+          "pivot": [
+            3,
+            9,
+            -6
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                2,
+                4,
+                -7
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": [
+                14,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_front_left_lower",
+          "pivot": [
+            3,
+            4,
+            -6
+          ],
+          "parent": "leg_front_left",
+          "cubes": [
+            {
+              "origin": [
+                2,
+                0,
+                -7
+              ],
+              "size": [
+                2,
+                4,
+                2
+              ],
+              "uv": [
+                22,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_back_left",
+          "pivot": [
+            3,
+            9,
+            6
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                2,
+                4,
+                5
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": [
+                30,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_back_left_lower",
+          "pivot": [
+            3,
+            4,
+            6
+          ],
+          "parent": "leg_back_left",
+          "cubes": [
+            {
+              "origin": [
+                2,
+                0,
+                5
+              ],
+              "size": [
+                2,
+                4,
+                2
+              ],
+              "uv": [
+                38,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_front_right",
+          "pivot": [
+            -3,
+            9,
+            -6
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                4,
+                -7
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": [
+                46,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_front_right_lower",
+          "pivot": [
+            -3,
+            4,
+            -6
+          ],
+          "parent": "leg_front_right",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                0,
+                -7
+              ],
+              "size": [
+                2,
+                4,
+                2
+              ],
+              "uv": [
+                54,
+                35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_back_right",
+          "pivot": [
+            -3,
+            9,
+            6
+          ],
+          "parent": "body",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                4,
+                5
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": [
+                0,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leg_back_right_lower",
+          "pivot": [
+            -3,
+            4,
+            6
+          ],
+          "parent": "leg_back_right",
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                0,
+                5
+              ],
+              "size": [
+                2,
+                4,
+                2
+              ],
+              "uv": [
+                8,
+                42
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
