@@ -122,9 +122,10 @@ Alle Punkte unten sind im Client geprüft und lokal committet.
 - Frost Stray: Neubau auf dem Vanilla-Streuner mit Rippen als Cutout, Kleiderschichten und Eiskrone. Der Bogen wird wie beim Vanilla-Skelett gehalten, gespannt und losgelassen (`ed897e3`).
 - Lebendiger Wächter (`c4bc8dd`) und Sensenmann (`bb3c196`): ein durchgehendes Material pro Teil statt gemischter Kacheln.
 
+- Ozelot: dichtere Kettenrosetten wie im Konzept (etwa fünf pro Flankenfeld) und sichtbare Beinpunkte (`2656159`). Das war eine reine Texturänderung, eine neue Client-QA lief dafür nicht.
+- Riesenkalmar: Die Angriffsanimationen folgen schon dem echten Tier. Korrigiert ist die Logik: Der Griff braucht Sichtlinie (maximal 10 Blöcke), der Rammstoss trifft nur bei Kontakt (`e1f564c`).
+
 **Offen:**
-- Ozelot verbessern.
-- Riesenkalmar: Angriffe prüfen.
 - Eigene Soundeffekte und Partikel überarbeiten.
 - Oktopus-Schwimmen im Wasser im Client prüfen.
 - QA-Hinweis zum Sensenmann: Seine Angriffe laufen über den eigenen Controller `main`. Der QA-Trigger `action` erreicht sie nicht, im Spiel laufen sie normal.
