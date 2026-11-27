@@ -36,7 +36,10 @@ def bones() -> list[Bone]:
          Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=[box(-2, 8, 44, 4, 4, 6), box(-1, 9, 50, 2, 2, 2)]),
          Bone("fin_left", "mantle_3", (5, 10, 38), cubes=[box(5, 10, 33, 8, 0, 14), box(13, 10, 37, 4, 0, 6)]),
          Bone("eye_left", "body", (7, 10, -1), cubes=[box(7, 7, -4, 1, 6, 6)]),
-         Bone("eyelid_left", "eye_left", (7, 10, -1), cubes=[box(6.5, 13, -4.5, 1, 1, 7), box(6.5, 6, -4.5, 1, 1, 7)])]
+         Bone("eyelid_upper_left", "eye_left", (7.5, 13, -1), cubes=[box(6.5, 13, -4.5, 2, 1, 7)]),
+         Bone("eyelid_lower_left", "eye_left", (7.5, 7, -1), cubes=[box(6.5, 6, -4.5, 2, 1, 7)]),
+         Bone("pupil_left", "eye_left", (8.05, 10, -1), cubes=[box(8.05, 8.5, -2.5, 0, 3, 3)]),
+         Bone("glint_left", "eye_left", (8.1, 11.5, -2.5), cubes=[box(8.1, 11, -3, 0, 1, 1)])]
     for i in range(ARMS):
         a = math.radians(22.5 + i * 45)
         x, y = round(3.6 * math.cos(a), 1), round(10 + 3.0 * math.sin(a), 1)
@@ -56,26 +59,9 @@ def bones() -> list[Bone]:
 
 
 def squid_materials(mob_id: str) -> list:
-    """Materials for any squid on this skeleton from its own study (same 3x3 tile layout)."""
-    from umr_mob import sheet_mat
-    beak_base = sheet_mat(mob_id, {"*": 8})
-
-    def beak(p, cube, name):
-        beak_base(p, cube, name)
-        for r in faces_any(cube).values():
-            p.fill(r, "#1b1310")
-            for dx in range(0, r[2], 3):
-                p.px(r, dx, 0, "#4a3a30")
-    return [("mantle", sheet_mat(mob_id, {"up": 0, "down": 2, "*": 1})),
-            ("eyelid", sheet_mat(mob_id, {"*": 8}, shade=0.3)),
-            ("eye_", sheet_mat(mob_id, {"east": 7, "west": 7, "*": 8}, fit=(7,), glow=(7,))),
-            ("beak", beak), ("siphon", sheet_mat(mob_id, {"*": 8})),
-            ("body", sheet_mat(mob_id, {"up": 0, "down": 2, "*": 8})),
-            ("fin_", sheet_mat(mob_id, {"*": 3}, shade=0)),
-            ("tentacle_left_club", sheet_mat(mob_id, {"up": 4, "*": 6}, shade=0.1)),
-            ("tentacle_right_club", sheet_mat(mob_id, {"up": 4, "*": 6}, shade=0.1)),
-            ("arm_", sheet_mat(mob_id, {"down": 5, "*": 4}, shade=0.15)),
-            ("tentacle_", sheet_mat(mob_id, {"down": 5, "*": 4}, shade=0.15))]
+    """Surface-painted materials for any squid on this skeleton (palette per mob)."""
+    from mobs._squid_paint import painter
+    return [("*", painter(mob_id))]
 
 
 # ---------------------------------------------------------------------------- motion
@@ -121,6 +107,10 @@ def clips() -> dict:
     idle["mantle"] = {"scale": cycle(5.0, 12, lambda ph: [1 + 0.025 * wave(ph), 1 + 0.03 * wave(ph), 1])}
     idle["root"] = {"position": cycle(5.0, 12, lambda ph: [0, 0.8 * wave(ph), 0])}
     idle["siphon"] = {"rotation": cycle(5.0, 12, lambda ph: [4 * wave(ph, 0.5), 0, 0])}
+    for side in ("left", "right"):  # slow deep-sea blink and a breathing pupil
+        idle[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], 3.6: [0, 0, 0], 3.75: [0, -2.6, 0], 3.95: [0, 0, 0], 5.0: [0, 0, 0]})}
+        idle[f"eyelid_lower_{side}"] = {"position": kf({0: [0, 0, 0], 3.6: [0, 0, 0], 3.75: [0, 2.4, 0], 3.95: [0, 0, 0], 5.0: [0, 0, 0]})}
+        idle[f"pupil_{side}"] = {"scale": cycle(5.0, 12, lambda ph: [1, 0.92 + 0.08 * wave(ph), 0.92 + 0.08 * wave(ph)])}
 
     # swim: arms bundled into a streamline, strong fin beat, mantle jet pulses
     swim = {}
@@ -154,6 +144,10 @@ def clips() -> dict:
                        "rotation": kf({0: [0, 0, 0], t_open: [-4, 0, 0], t_shoot: [3, 0, 0], length: [0, 0, 0]})}
         out["beak"] = {"scale": kf({0: [1, 1, 1], t_snap: [1, 1, 1], t_snap + 0.08: [1.3, 1.3, 1.6], t_snap + 0.16: [1, 1, 1], length: [1, 1, 1]})}
         out["mantle"] = {"scale": kf({0: [1, 1, 1], t_open: [1.05, 1.05, 1], t_shoot: [0.94, 0.94, 1.03], length: [1, 1, 1]})}
+        for side in ("left", "right"):  # the pupil blows wide as it locks on, narrows as it bites
+            out[f"pupil_{side}"] = {"scale": kf({0: [1, 1, 1], t_open: [1, 1.35, 1.35], t_shoot: [1, 1.45, 1.45],
+                                                  t_close: [1, 0.75, 0.75], length: [1, 1, 1]})}
+            out[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], t_open: [0, 0.6, 0], t_close: [0, -1.2, 0], length: [0, 0, 0]})}
         return out
 
     ink = {"mantle": {"scale": kf({0: [1, 1, 1], 0.25: [1.12, 1.12, 0.96], 0.4: [0.8, 0.8, 1.06], 0.8: [1, 1, 1]})},
@@ -163,6 +157,9 @@ def clips() -> dict:
     for i in range(ARMS):
         ink[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 0.35: flare(i, -14), 0.8: flare(i, -10), 1.0: [0, 0, 0]})}
     ink.update(fins(0.5, 25))
+    for side in ("left", "right"):  # squint while jetting away
+        ink[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], 0.3: [0, -1.8, 0], 0.8: [0, -1.5, 0], 1.0: [0, 0, 0]})}
+        ink[f"eyelid_lower_{side}"] = {"position": kf({0: [0, 0, 0], 0.3: [0, 1.6, 0], 0.8: [0, 1.4, 0], 1.0: [0, 0, 0]})}
 
     hurt = {"mantle": {"scale": kf({0: [1, 1, 1], 0.1: [0.9, 0.9, 1.04], 0.4: [1, 1, 1]})},
             "body": {"rotation": kf({0: [0, 0, 0], 0.1: [6, 8, 0], 0.25: [-3, -4, 0], 0.4: [0, 0, 0]})}}
@@ -175,6 +172,9 @@ def clips() -> dict:
              "fin_right": {"rotation": kf({0: [0, 0, 0], 1.4: [0, 0, -25], 2.0: [0, 0, -25]})}}
     for i in range(ARMS):
         death[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 1.4: flare(i, 14), 2.0: flare(i, 16)})}
+    for side in ("left", "right"):  # the eye clouds over
+        death[f"pupil_{side}"] = {"scale": kf({0: [1, 1, 1], 1.4: [1, 1.5, 1.5], 2.0: [1, 1.5, 1.5]})}
+        death[f"glint_{side}"] = {"scale": kf({0: [1, 1, 1], 1.0: [1, 1, 1], 1.4: [0.01, 0.01, 0.01], 2.0: [0.01, 0.01, 0.01]})}
 
     return {"idle": clip(5.0, idle, loop=True), "walk": clip(1.4, swim, loop=True),
             "attack": clip(1.2, strike(1.2, 0.3)), "grab": clip(1.9, strike(1.9, 0.9)),
@@ -182,7 +182,7 @@ def clips() -> dict:
 
 
 SPEC = {
-    "name": "Giant Squid", "name_de": "Riesenkalmar", "faction": "Living", "boss": True, "density": 2,
+    "name": "Giant Squid", "name_de": "Riesenkalmar", "faction": "Living", "boss": True, "density": 4,
     "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang: öffnet die Armkrone, schiesst die Hakententakel vor, zieht die Beute zum Schnabel und flieht in einer Tintenwolke.",
     "abilities": ["Fangschuss: Fangtentakel schnellen vor und packen (Ankündigung)", "Armkrone schliesst sich, Schnabelbiss",
                   "Tintenstoss mit Blindheit und Rückstoss-Flucht", "Riesige leuchtende Augen in der Tiefe"],

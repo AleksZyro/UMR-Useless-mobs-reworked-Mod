@@ -360,7 +360,7 @@
   "geo": "assets/living_ocelot.geo.json",
   "anim": "assets/living_ocelot.animation.json",
   "texture": "assets/living_ocelot.png",
-  "glow": "assets/living_ocelot_glowmask.png",
+  "glow": null,
   "crown": null,
   "sounds": [],
   "vanilla_sounds": null
