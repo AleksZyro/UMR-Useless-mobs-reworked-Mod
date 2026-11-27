@@ -29,25 +29,76 @@ def bones() -> list[Bone]:
     return b + mirror(b)
 
 
+import math as _m
+from surface import hash01 as _h, hexc as _c, surface_material as _surface
+
+# vanilla bat browns pushed darker for the "Schattenmaus", violet shadow glow in the eyes
+FUR = ["#201808", "#2a2018", "#392c18", "#4c3e30", "#6e5c40"]
+MEMBRANE, MEMBRANE_VEIN, BONE_C = "#241a12", "#3a2c1c", "#736539"
+EAR_IN, EYE, EYE_HI, FANG = "#7a4d58", "#b86bff", "#efd6ff", "#e8e0d0"
+
+
+def _fur(p, n):
+    k = _h(_m.floor(p[0] * 2), _m.floor(p[1] * 2), _m.floor(p[2] * 2), 31)
+    if n[1] < 0:  # paler chest and belly
+        return _c(FUR[4] if k < 0.6 else FUR[3])
+    return _c(FUR[1] if k < 0.5 else FUR[2] if k < 0.85 else FUR[0])
+
+
+def _segment_dist(px, pz, a, b):
+    (ax_, az), (bx, bz) = a, b
+    dx, dz = bx - ax_, bz - az
+    t = max(0.0, min(1.0, ((px - ax_) * dx + (pz - az) * dz) / (dx * dx + dz * dz)))
+    return _m.hypot(px - (ax_ + t * dx), pz - (az + t * dz))
+
+
+def _membrane(ax, z, wrist, fingers, edge_z, scallop):
+    """Membrane plane: finger bones radiate from the wrist, the trailing edge is scalloped."""
+    for f in fingers:
+        if _segment_dist(ax, z, wrist, f) < 0.28:
+            return _c(BONE_C)
+    if z > edge_z - 0.9 * abs(_m.sin((ax - scallop) * _m.pi / 3.5)):
+        return None  # scallop between the finger tips
+    vein = abs(_m.sin(ax * 2.1 + z * 0.7)) < 0.12
+    return _c(MEMBRANE_VEIN if vein else MEMBRANE)
+
+
+def _paint(bone, p, n):
+    x, y, z = p
+    ax = abs(x)
+    if bone == "head":
+        if n[2] < 0:
+            if 9.6 < y < 10.4 and 0.9 < ax < 1.9:  # glowing shadow eyes
+                return (_c(EYE_HI if ax < 1.2 and y > 10.1 else EYE), True)
+            return _fur(p, (0, 1, 0))
+        return _fur(p, n)
+    if bone == "snout":
+        if n[2] < 0 and y < 8.2 and 0.35 < ax < 0.75:
+            return _c(FANG)  # little fangs
+        if n[2] < 0 and y > 8.8:
+            return _c("#3a2420")  # nose leaf
+        return _c(FUR[2])
+    if bone.startswith("ear_"):
+        return _c(EAR_IN) if n[2] < 0 and 12.6 < y < 14.6 and abs(ax - 2.0) < 0.5 else _c(FUR[1])
+    if bone.startswith("wing_"):
+        outer = bone.endswith("_outer")
+        if abs(p[1] - 9.5) > 0.01 or n[1] == 0:  # the arm bone along the leading edge
+            if outer and ax > 17.0:
+                return _c(FANG)  # wing claw at the tip
+            return _c(FUR[3] if n[1] >= 0 else FUR[2])
+        if outer:
+            return _membrane(ax, z, (10.5, -1.0), [(17.5, -1.0), (16.0, 6.0), (12.5, 6.0)], 6.0, 10.5)
+        return _membrane(ax, z, (10.5, -1.0), [(4.0, 7.0), (7.5, 7.0), (10.5, 7.0)], 7.0, 2.5)
+    if bone == "tail":
+        return _membrane(ax, z, (0.0, 4.5), [(1.5, 8.5), (-1.5, 8.5)], 8.5, 0.0)
+    if bone.startswith("leg_"):
+        return _c(FANG) if y < 2.4 else _c(FUR[1])
+    return _fur(p, n)
+
+
 def _materials() -> list:
-    from umr_mob import SHEET_TWEAKS, sheet_mat
-    SHEET_TWEAKS["living_bat"] = {"autocontrast": 3.0}
-    membrane = sheet_mat("living_bat", {"*": 3}, shade=0)
-    bone = sheet_mat("living_bat", {"*": 1}, shade=0.1)
-    snout_base = sheet_mat("living_bat", {"*": 0})
+    return [("*", _surface(_paint))]
 
-    def wing(p, cube, name):
-        (membrane if cube["size"][1] == 0 else bone)(p, cube, name)
-
-    def snout(p, cube, name):
-        snout_base(p, cube, name)
-        r = faces_any(cube)["north"]
-        p.fill((r[0] + 1, r[1] + 1, 2, 2), "#1a0f08"); p.fill((r[0] + r[2] - 3, r[1] + 1, 2, 2), "#1a0f08")
-    return [("wing_", wing), ("tail", membrane), ("snout", snout),
-            ("head", sheet_mat("living_bat", {"north": 5, "*": 0}, fit=(5,), glow=(5,), fit_faces=("north",))),
-            ("ear_", sheet_mat("living_bat", {"*": 6})),
-            ("leg_", sheet_mat("living_bat", {"*": 8})),
-            ("*", sheet_mat("living_bat", {"up": 2, "down": 7, "*": 0}))]
 
 def clips() -> dict:
     def flap(period: float, amp: float) -> dict:
@@ -83,4 +134,5 @@ SPEC = {
     "sounds": ["living_bat/ambient", "living_bat/hurt", "living_bat/death"],
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1), "density": 2,
     "materials": _materials(),
+    "min_contrast": (52.5, "dark cave bat: vanilla bat.png itself measures p5-p95 = 52.5; this one must not be flatter"),
 }

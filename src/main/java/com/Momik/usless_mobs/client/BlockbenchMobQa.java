@@ -57,6 +57,9 @@ public final class BlockbenchMobQa {
     private static final String[] GAITS = System.getProperty("umr.qa.bbgaits", "").isBlank()
             ? new String[0] : System.getProperty("umr.qa.bbgaits").split(",");
     private static volatile double walkSpeed = 0.8D;
+    /** Optional live target, e.g. {@code minecraft:villager}: the mob gets 80 ticks of free AI to use its abilities. */
+    private static final String TARGET = System.getProperty("umr.qa.bbtarget", "");
+    private static volatile int projectiles;
     private static volatile double walkTargetX = -3D;
     private static final Queue<String> captures = new ArrayDeque<>();
 
@@ -93,7 +96,18 @@ public final class BlockbenchMobQa {
             else if (t == start + 12) capture(gait[0] + "_b");
             else if (t == start + 32) server.execute(() -> { stopWalk(server); walkSpeed = 0.8D; walkTargetX = -3D; });
         }
-        int actionStart = 110 + GAITS.length * 40;
+        int targetStart = 90 + GAITS.length * 40;
+        int targetTicks = TARGET.isBlank() ? 0 : 100;
+        if (targetTicks > 0) {
+            if (t == targetStart) server.execute(() -> spawnTarget(server));
+            else if (t == targetStart + 45) capture("target_a");
+            else if (t == targetStart + 70) capture("target_b");
+            else if (t == targetStart + 95) server.execute(() -> {
+                LOGGER.info("BBQA_TARGET mob={} target={} projectiles={}", MOB, TARGET, projectiles);
+                if (subject != null) { subject.setTarget(null); subject.setNoAi(true); face(server, 30); }
+            });
+        }
+        int actionStart = 110 + GAITS.length * 40 + targetTicks;
         if (t == 30) capture("idle_front");
         else if (t == 32) server.execute(() -> face(server, 90));
         else if (t == 40) capture("idle_side");
@@ -224,6 +238,36 @@ public final class BlockbenchMobQa {
         subject.getNavigation().stop();
         subject.setNoAi(true);
         face(server, 30);
+    }
+
+    private static void spawnTarget(MinecraftServer server) {
+        ServerLevel level = server.getPlayerList().getPlayers().get(0).serverLevel();
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(TARGET));
+        if (type == null || !(type.create(level) instanceof net.minecraft.world.entity.LivingEntity victim)) {
+            LOGGER.error("BBQA_FAILED target={}", TARGET);
+            return;
+        }
+        victim.moveTo(stage.x, stage.y, stage.z - 6.0D, 0F, 0F);
+        if (victim instanceof Mob mob) {
+            mob.setNoAi(true);
+            mob.setPersistenceRequired();
+        }
+        victim.setInvulnerable(true);
+        level.addFreshEntity(victim);
+        posing = false;
+        subject.setNoAi(false);
+        subject.setTarget(victim);
+        subject.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET, victim);
+    }
+
+    @SubscribeEvent
+    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!enabled() || event.getLevel().isClientSide()) return;
+        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(event.getEntity().getType());
+        if (id != null && id.getPath().contains("shot")) {
+            projectiles++;
+            LOGGER.info("BBQA_PROJECTILE mob={} type={}", MOB, id);
+        }
     }
 
     private static void trigger(String action) {

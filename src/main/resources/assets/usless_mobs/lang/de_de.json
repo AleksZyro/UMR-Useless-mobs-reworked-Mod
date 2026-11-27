@@ -743,5 +743,6 @@
   "itemGroup.usless_mobs.mobs": "UMR – Mobs & Bosse",
   "pack.usless_mobs.repath.title": "UMR Repath – Die drei Wege",
   "pack.usless_mobs.repath.description": "Bosse, Pfadsystem (Void, Celestial, Living) und Spezial-Drops",
-  "pack.source.usless_mobs": "UMR"
+  "pack.source.usless_mobs": "UMR",
+  "entity.usless_mobs.water_shot": "Wassergeschoss"
 }

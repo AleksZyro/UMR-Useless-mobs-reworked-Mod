@@ -46,6 +46,14 @@ public final class ModEntities {
                     .fireImmune()
                     .build(Usless_mobs.MODID + ":king_schleim"));
 
+    /** Water bolt of the axolotl "Blasenstoss" and the coral drowned "Wasserbändigen". */
+    public static final RegistryObject<EntityType<com.Momik.usless_mobs.entity.WaterShotProjectile>> WATER_SHOT = ENTITY_TYPES.register("water_shot",
+            () -> EntityType.Builder.<com.Momik.usless_mobs.entity.WaterShotProjectile>of(com.Momik.usless_mobs.entity.WaterShotProjectile::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build(Usless_mobs.MODID + ":water_shot"));
+
     public static final RegistryObject<EntityType<SlimeSpikeProjectile>> SLIME_SPIKE = ENTITY_TYPES.register("slime_spike",
             () -> EntityType.Builder.<SlimeSpikeProjectile>of(SlimeSpikeProjectile::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F)
@@ -131,7 +139,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingGlowSquidEntity>> LIVING_GLOW_SQUID = ENTITY_TYPES.register("living_glow_squid",
             () -> EntityType.Builder.of(LivingGlowSquidEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(1.45F, 1.80F)
+                    .sized(1.60F, 0.90F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_glow_squid"));

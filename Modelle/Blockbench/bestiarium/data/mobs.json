@@ -148,29 +148,31 @@
   "id": "living_glow_squid",
   "asset": "living_glow_squid",
   "name": "Living Glow Squid",
-  "name_de": "Lebendiger Leuchtkalmar",
+  "name_de": "Lebendiger Leuchttintenfisch",
   "faction": "Living",
-  "summary": "Türkiser Leuchtkalmar; Ringe am Mantel und Armspitzen glühen im Dunkeln.",
+  "summary": "Vanilla-Leuchttintenfisch im echten Kalmar-Körperbau: Leuchtpunkte (Photophoren) entlang Mantel und Saugnapfreihen, pulsiert beim Schwimmen.",
   "abilities": [
-   "Friedlich",
-   "Leuchtet in dunklem Wasser",
-   "Pulsierender Schwimmstoss"
+   "Leuchtpunkte (Photophoren) im Dunkeln",
+   "Rückstoss-Schwimmen mit Mantelpuls",
+   "Droppt Leuchttinte für Leuchtfackeln"
   ],
   "triggers": [],
   "clips": [
    "attack",
    "death",
+   "grab",
    "hurt",
    "idle",
+   "ink",
    "walk"
   ],
   "base": "idle",
   "walk": "walk",
-  "scale": 1.0,
+  "scale": 0.55,
   "hp": 16.0,
   "hitbox": [
-   1.45,
-   1.8
+   1.6,
+   0.9
   ],
   "geo": "assets/living_glow_squid.geo.json",
   "anim": "assets/living_glow_squid.animation.json",
@@ -411,18 +413,22 @@
   "name": "Living Axolotl",
   "name_de": "Lebendiger Axolotl",
   "faction": "Living",
-  "summary": "Türkiser Axolotl mit violetten Kiemen: jagt im Wasser mit Schwanzschlägen und schnappt nach Beute.",
+  "summary": "Der Vanilla-Axolotl mit echten gefiederten Kiemenästen, Zehen und Flossensaum: läuft mit S-Schwung, schwimmt mit angelegten Beinen und spuckt einen Blasenstoss.",
   "abilities": [
-   "Schnapp-Biss",
-   "Schneller Schwanzschlag-Schwimmer",
-   "Krabbelt an Land"
+   "Blasenstoss (kleines Wassergeschoss)",
+   "Biss",
+   "Passiv-aggressiv: verteidigt sich und Unterwasserfreunde"
   ],
-  "triggers": [],
+  "triggers": [
+   "bubble"
+  ],
   "clips": [
    "attack",
+   "bubble",
    "death",
    "hurt",
    "idle",
+   "swim",
    "walk"
   ],
   "base": "idle",
@@ -524,15 +530,18 @@
   "faction": "Living",
   "summary": "Ertrunkener, von Korallen überwuchert: Hirschhorn-Korallengeweih, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
+   "Wasserbändigen: drei Wassergeschosse im Fächer",
    "Korallenwelle (Surge) nach vorne",
    "Prankenhieb mit Ausholbewegung",
    "Leuchtende Augen unter Wasser"
   ],
   "triggers": [
-   "surge"
+   "surge",
+   "bend"
   ],
   "clips": [
    "attack",
+   "bend",
    "death",
    "hurt",
    "idle",

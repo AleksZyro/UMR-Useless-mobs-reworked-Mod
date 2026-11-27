@@ -743,5 +743,6 @@
   "itemGroup.usless_mobs.mobs": "UMR – Mobs & Bosses",
   "pack.usless_mobs.repath.title": "UMR Repath – The Three Paths",
   "pack.usless_mobs.repath.description": "Bosses, the path system (Void, Celestial, Living) and special drops",
-  "pack.source.usless_mobs": "UMR"
+  "pack.source.usless_mobs": "UMR",
+  "entity.usless_mobs.water_shot": "Water Shot"
 }

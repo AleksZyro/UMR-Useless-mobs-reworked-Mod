@@ -349,6 +349,7 @@ const ABILITY_FX = {
   shield: [["ring", 0x9fe6ff], ["rise", 0xd9f7ff]], curse: [["shards", 0xb48aff]], pounce: [["burst", 0xecbd4a]],
   cleave: [["shards", 0xb68cff]], rift_cast: [["ring", 0x7a45d1], ["burst", 0xb48aff]], death_mark: [["shards", 0xc86bff]],
   snare: [["ring", 0x2fa3a8]], siphon: [["rise", 0xff4f6d]],
+  bend: [["shards", 0x7fe9ff], ["burst", 0xbfefff]], bubble: [["shards", 0xbfe9ff]], charge: [["ring", 0xe8e4dc], ["shards", 0xffffff]],
 };
 function playFx(name) {
   for (const [kind, color] of ABILITY_FX[name] || []) FX[kind](color ?? new THREE.Color(cssVar("--accent")).getHex());
