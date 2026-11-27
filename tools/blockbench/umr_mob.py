@@ -141,7 +141,7 @@ class Painter:
     def shade(self, cube: dict, ramp: list[str]) -> dict:
         """Light from above: up = ramp[3], sides ramp[2] with a lit top row and dark bottom row,
         down = ramp[0]. ``ramp`` is dark -> light, at least 4 entries."""
-        f = faces(cube)
+        f = faces_any(cube)
         for key, r in f.items():
             if key == "up":
                 self.fill(r, ramp[3])
@@ -185,13 +185,14 @@ class Painter:
 Material = Callable[[Painter, dict, str], None]
 
 
-def paint(geo: dict, materials: list[tuple[str, Material]]) -> Painter:
-    """Apply the first material whose prefix matches each bone (``*`` matches all)."""
+def paint(geo: dict, materials: list[tuple[str, Material]], skip: tuple[str, ...] = ()) -> Painter:
+    """Apply the first material whose prefix matches each bone (``*`` matches all).
+    Bones in ``skip`` (e.g. verbatim bones with their own texture) are left untouched."""
     desc = geo["minecraft:geometry"][0]
     p = Painter(desc["description"]["texture_width"])
     for bone in desc["bones"]:
-        if any(isinstance(c.get("uv"), dict) for c in bone.get("cubes", [])):
-            continue  # per-face UV bones (kept verbatim) are textured elsewhere
+        if bone["name"] in skip:
+            continue
         for prefix, material in materials:
             if prefix == "*" or bone["name"].startswith(prefix):
                 for cube in bone.get("cubes", []):
@@ -282,3 +283,112 @@ def biped_walk(period: float = 1.0, swing: float = 28, knee: float = 22, arm_swi
 
 def breathe(bone: str, period: float = 3.0, amount: float = 0.03) -> dict:
     return {bone: {"scale": cycle(period, 6, lambda ph: [1 + amount * wave(ph), 1 + amount * 1.3 * wave(ph), 1 + amount * wave(ph)])}}
+
+
+# --------------------------------------------------------------------------- HD (per-face UV)
+FACE_DIMS = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
+
+
+def faces_any(cube: dict) -> dict[str, tuple[int, int, int, int]]:
+    """Face rectangles for box-UV cubes and for per-face UV dicts alike."""
+    if isinstance(cube.get("uv"), dict):
+        return {k: (int(v["uv"][0]), int(v["uv"][1]), int(abs(v["uv_size"][0])), int(abs(v["uv_size"][1])))
+                for k, v in cube["uv"].items()}
+    return faces(cube)
+
+
+def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tuple[float, float] = (3, 2),
+              sizes: tuple[int, ...] = (128, 256, 512, 1024)) -> dict:
+    """Like to_geo, but every face gets its own UV rect at ``density`` texels per model pixel."""
+    items = []
+    for bi, b in enumerate(bones):
+        for ci, (_, s) in enumerate(b.cubes):
+            for face, (a, c) in FACE_DIMS.items():
+                w, h = round(s[a] * density), round(s[c] * density)
+                if w > 0 and h > 0:
+                    items.append((bi, ci, face, w, h))
+    order = sorted(items, key=lambda it: (-it[4], -it[3]))
+    for size in sizes:
+        x = y = row = 0
+        placed, ok = {}, True
+        for bi, ci, face, w, h in order:
+            if x + w > size:
+                x, y, row = 0, y + row, 0
+            if y + h > size:
+                ok = False
+                break
+            placed[(bi, ci, face)] = (x, y, w, h)
+            x, row = x + w, max(row, h)
+        if ok:
+            break
+    else:
+        raise ValueError("HD atlas does not fit %d px" % sizes[-1])
+    out = []
+    for bi, b in enumerate(bones):
+        d: dict = {"name": b.name, "pivot": [round(v, 3) for v in b.pivot]}
+        if b.parent:
+            d["parent"] = b.parent
+        if any(b.rotation):
+            d["rotation"] = [round(v, 3) for v in b.rotation]
+        cubes = []
+        for ci, (o, s) in enumerate(b.cubes):
+            uv = {face: {"uv": [r[0], r[1]], "uv_size": [r[2], r[3]]}
+                  for face in FACE_DIMS if (r := placed.get((bi, ci, face)))}
+            cubes.append({"origin": [round(v, 3) for v in o], "size": list(s), "uv": uv})
+        if cubes:
+            d["cubes"] = cubes
+        out.append(d)
+    return {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": identifier, "texture_width": size, "texture_height": size,
+                        "visible_bounds_width": bounds[0], "visible_bounds_height": bounds[1],
+                        "visible_bounds_offset": [0, bounds[1] / 4, 0]},
+        "bones": out}]}
+
+
+class MaterialSheet:
+    """Reads an AI material study (grid of square tiles) and samples it onto face rects.
+
+    ``art_px`` = image pixels per pixel-art pixel in the study; one study pixel becomes one texel.
+    """
+
+    def __init__(self, path, grid: int = 3, art_px: float = 8.0, gap: int = 8) -> None:
+        self.img = Image.open(path).convert("RGB")
+        w, _ = self.img.size
+        self.tile = (w - gap * (grid + 1)) / grid
+        self.grid, self.gap, self.art_px = grid, gap, art_px
+
+    def tile_box(self, index: int) -> tuple[float, float, float, float]:
+        r, c = divmod(index, self.grid)
+        x0 = self.gap + c * (self.tile + self.gap)
+        y0 = self.gap + r * (self.tile + self.gap)
+        inset = self.tile * 0.04
+        return x0 + inset, y0 + inset, x0 + self.tile - inset, y0 + self.tile - inset
+
+    def apply(self, p: "Painter", rect, index: int, offset: tuple[float, float] = (0, 0), fit: bool = False,
+              shade: float = 0.0, glow: bool = False) -> None:
+        """Fill ``rect`` (texels) from tile ``index``. ``fit`` squeezes the whole tile into the rect
+        (eyes, emblems); otherwise the tile is read at native pixel-art scale, wrapping around."""
+        x, y, w, h = rect
+        if w <= 0 or h <= 0:
+            return
+        bx0, by0, bx1, by1 = self.tile_box(index)
+        if fit:
+            crop = self.img.crop((int(bx0), int(by0), int(bx1), int(by1))).resize((w, h), Image.BOX)
+        else:
+            tw, th = bx1 - bx0, by1 - by0
+            need_w, need_h = w * self.art_px, h * self.art_px
+            tile_img = self.img.crop((int(bx0), int(by0), int(bx1), int(by1)))
+            canvas = Image.new("RGB", (int(need_w + tw), int(need_h + th)))
+            for yy in range(0, canvas.height, int(th)):
+                for xx in range(0, canvas.width, int(tw)):
+                    canvas.paste(tile_img, (xx, yy))
+            ox, oy = int(offset[0] % tw), int(offset[1] % th)
+            crop = canvas.crop((ox, oy, ox + int(need_w), oy + int(need_h))).resize((w, h), Image.BOX)
+        for yy in range(h):
+            f = 1.0 - shade * (yy / max(1, h - 1))  # optional darkening towards the bottom edge
+            for xx in range(w):
+                r, g, b = crop.getpixel((xx, yy))
+                col = (int(r * f), int(g * f), int(b * f), 255)
+                p.img.putpixel((x + xx, y + yy), col)
+                if glow:
+                    p.glow.putpixel((x + xx, y + yy), col)
