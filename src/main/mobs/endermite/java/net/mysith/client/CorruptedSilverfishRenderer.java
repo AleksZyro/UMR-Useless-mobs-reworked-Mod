@@ -70,6 +70,6 @@ public class CorruptedSilverfishRenderer extends GeoEntityRenderer<CorruptedSilv
     }
 
     public static EntityRenderer<CorruptedSilverfishEntity> createRenderer(EntityRendererProvider.Context context) {
-        return new CorruptedSilverfishRenderer(context);
+        return new CorruptedSilverfishCuboidRenderer(context);
     }
 }

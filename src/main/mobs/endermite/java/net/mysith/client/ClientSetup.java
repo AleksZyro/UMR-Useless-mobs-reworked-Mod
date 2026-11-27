@@ -7,6 +7,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.mysith.client.particle.SoulSlashParticle;
+import net.mysith.client.particle.SilverfishCrystalParticle;
 import net.mysith.registry.ModEntities;
 import net.mysith.registry.ModParticles;
 
@@ -26,5 +27,9 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.SOUL_SLASH.get(), SoulSlashParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SILVERFISH_SHARD.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.SHARD));
+        event.registerSpriteSet(ModParticles.SILVERFISH_SPARK.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.SPARK));
+        event.registerSpriteSet(ModParticles.SILVERFISH_RUNE.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.RUNE));
+        event.registerSpriteSet(ModParticles.SILVERFISH_PULSE.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.PULSE));
     }
 }
