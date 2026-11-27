@@ -737,5 +737,11 @@
   "item.usless_mobs.web_gland": "Web Gland",
   "item.usless_mobs.pressurized_ink_sac": "Pressurized Ink Sac",
   "item.usless_mobs.giant_ink_heart": "Giant Ink Heart",
-  "item.usless_mobs.giant_squid_trophy": "Giant Squid Trophy"
+  "item.usless_mobs.giant_squid_trophy": "Giant Squid Trophy",
+  "itemGroup.usless_mobs.items": "UMR – Blocks & Items",
+  "itemGroup.usless_mobs.combat": "UMR – Combat & Gear",
+  "itemGroup.usless_mobs.mobs": "UMR – Mobs & Bosses",
+  "pack.usless_mobs.repath.title": "UMR Repath – The Three Paths",
+  "pack.usless_mobs.repath.description": "Bosses, the path system (Void, Celestial, Living) and special drops",
+  "pack.source.usless_mobs": "UMR"
 }

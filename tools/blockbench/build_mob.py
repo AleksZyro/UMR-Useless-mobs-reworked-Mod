@@ -79,6 +79,9 @@ def build(mob_id: str, install: bool) -> bool:
     if spec.get("density", 1) > 1:  # HD per-face textures: resolution follows the texel density
         gate_args += ["--max-size", "1024"]
     ok = asset_gate.main(gate_args) == 0
+    if install and ok and spec.get("locked"):
+        print(f"  locked: {spec['locked']} -> not installed")
+        install = False
     if install and ok:
         for sub, name in (("geo", f"{mob_id}.geo.json"), ("animations", f"{mob_id}.animation.json"),
                           ("textures/entity", f"{tex_name}.png")):

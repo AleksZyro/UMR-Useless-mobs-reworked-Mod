@@ -1,0 +1,59 @@
+# UMR V2 – Aufteilung, Qualitätsregeln und Arbeitsplan
+
+Festgehalten am 27.11.2026 nach Andrins Rückmeldung zum Anatomie-Pass. Dieses Dokument ist verbindlich für alle weiteren Mob-, Textur-, Partikel- und Strukturarbeiten. Ursprüngliche Mob-Ideen: `Mobliste.docx` (obere Tabelle: Funktion, Skin, Item, Sound pro Mob).
+
+## 1. Ziel in einem Satz
+
+UMR = **Useless Mobs Reworked**: Die Vanilla-Mobs aus der Mobliste werden besser und im Spiel nützlich, bleiben aber erkennbar Minecraft. Alles Grössere (Bosse, Pfadsystem, Spezial-Drops) ist **UMR Repath** («Die drei Wege») und beim Erstellen der Welt wählbar.
+
+## 2. Aufteilung UMR / UMR Repath
+
+Ein einziges Mod-Jar. UMR Repath ist ein **eingebautes, optionales Datenpaket** (`usless_mobs:repath`, Forge `AddPackFindersEvent`, eigene `PackSource` ohne automatisches Aktivieren). Es erscheint beim Erstellen der Welt unter «Datenpakete» und ist standardmässig aus. Damit muss man nicht bei jedem Feature einzeln «ja» sagen.
+
+- Code fragt den Zustand über eine zentrale Stelle ab (`RepathGate.isEnabled(server)` = Paket ausgewählt). Boss-Spawns, Pfad-Quests, Spezial-Drops und Rituale prüfen nur diese Stelle.
+- Datengetriebene Teile von Repath (Loot-Tabellen der Spezial-Drops, Biome-Modifier für Boss-Strukturen, Rezepte der Pfad-Ausrüstung, Fortschritte) liegen im Paket selbst und sind ohne Paket gar nicht aktiv.
+- Registrierte Items und Blöcke existieren technisch immer (Forge 1.20.1 kann Registrierungen nicht pro Welt abschalten). Ohne Repath werden sie nicht erzeugt, nicht gedroppt und erscheinen nicht im Repath-Kreativtab.
+
+**UMR (Kern):** alle Mobs der Mobliste als Rework (Funktion, Skin, Item, Sound), blauer und goldener Schleim, Ender-Schleim, Deep Ocean (Biome, Walruinen, Ozean-Mobs, Riesenkalmar/Leviathan), normale nützliche Drops.
+
+**UMR Repath:** die drei Wege Void/Corrupted, Celestial/Heaven, Living mit Quests und Stufen, die Bosse (King Slime, Celestial Slime, Void Reaper, Living Warden, Hexenboss), Pfad-Ausrüstung und Spezial-Drops, Rituale und Schreine. Modelle und Texturen der Bosse werden **jetzt schon** gebaut, die Bosskämpfe später.
+
+Offen zur Bestätigung durch Andrin: die Zuordnung einzelner Grenzfälle (Corrupted Silverfish als UMR-Silberfisch-Rework, Korruptions-Items als Repath; Riesenkalmar als Deep-Ocean-Teil von UMR).
+
+## 3. Kreativ-Menüs
+
+Statt eines Tabs pro Pfad (heute: Useless Mobs, Living, Void) drei Tabs nach Inhalt:
+
+1. **UMR – Blöcke & Items:** Blöcke, Materialien, Nahrung, Werkzeuge, Admin- und Debug-Items.
+2. **UMR – Kampf & Ausrüstung:** Waffen, Rüstungen, Pfeile, Tränke.
+3. **UMR – Mobs & Bosse:** Spawn-Eier, Boss-Beschwörungen, Trophäen, Mob-Drops.
+
+Repath-Inhalte stehen in denselben Tabs in einem eigenen, beschrifteten Abschnitt am Ende.
+
+## 4. Qualitätsregeln für Mobs (gelernt aus den Fehlern des Anatomie-Passes)
+
+1. **Vanilla zuerst.** Jeder Rework startet vom echten Vanilla-Modell (Würfelaufbau, Proportionen, Textur-Layout) und vom natürlichen Vorbild (echter Kalmar, echter Ozelot …). Man muss den Vanilla-Mob sofort wiedererkennen.
+2. **Layers wie Vanilla.** Innere und äussere Schicht wie Schleim (Kern und durchscheinende Hülle), Ertrunkener/Streuner (Kleidungs-Overlay), Spieler (Hut/Jacke). Overlays sind leicht grösser (Inflate) und eigene Textur-Ebene, nicht in die Basis gemalt.
+3. **Minecraft-Pixelstil.** Texturen dürfen feinere Details und mehr Pixel haben, aber mit Minecraft-Palette und Minecraft-Schattierung: helle Oberseite, dunklere Unterseite, **Verläufe von Seite zu Unterseite**, keine zufälligen Muster pro Fläche.
+4. **Von jeder Seite lesbar.** Keine abgeschnittenen Würfel, keine Flächen, die von hinten oder unten «falsch» aussehen. Jede Fläche zeigt, was dort am echten Tier wäre (Bauch, Fusssohlen, Rücken).
+5. **Eigene Identität für Schlüssel-Details.** Augen, Schnäbel, Kronen bekommen eigene Gestaltung (z. B. Leviathan-Auge: Basis Enderperle ist erlaubt, aber mit eigener Iris, Pupillenform, Lid und Glanz wie ein echtes Kopffüsser-Auge).
+6. **Freigegebene Kunst schützen.** Was Andrin freigegeben hat (z. B. Schleime in `Grafiken/entity`), wird nie automatisch ersetzt. Toolkit-Module dafür sind `locked`.
+7. **Bewegung wie das Vorbild.** Gangarten nach Tempo (Ozelot: Schleichen, Gehen, Rennen im Galopp), Vorbereitung und Nachschwingen bei Angriffen, Fähigkeiten sichtbar mit eigenen Partikeln.
+8. **Nützlich im Spiel.** Jede Fähigkeit und jeder Drop aus der Mobliste hat eine echte Funktion, keine reine Anzeige.
+
+## 5. Prüfablauf pro Mob
+
+1. Vanilla-Modell und -Textur des Ausgangsmobs auslesen (Minecraft-Quellen 1.20.1) und natürliches Vorbild recherchieren.
+2. Modell und Textur bauen, Toolkit-Gate, `audit_rest_offsets.py`, `audit_clip_timing.py`.
+3. Ansicht **gross** von vorne, hinten, beiden Seiten, oben und **unten**, direkt neben dem Vanilla-Mob.
+4. Client-QA im Spiel, alle Clips.
+5. Erst dann Andrin zeigen; Freigaben hier festhalten.
+
+## 6. Reihenfolge
+
+1. Schleime auf freigegebene Kunst zurück (erledigt 27.11.2026).
+2. Repath-Datenpaket mit Gate und drei Kreativ-Tabs.
+3. Mobliste-Reworks im neuen Qualitätsstandard: Ozelot (inkl. Rennen), Tintenfisch, Leuchttintenfisch, Oktopus, Riesenkalmar (eigenes Auge, neue Angriffe), Eisbär, Axolotl, Fledermaus/Schattenmaus, Streuner, Ertrunkener, Höhlenspinne, Silberfisch, Endermilbe, Hilfsgeist.
+4. Boss-Modelle und -Texturen (Repath) im selben Standard.
+5. Partikel-Überarbeitung pro Fähigkeit.
+6. Aufräumen Phase 5 (Tripo-Reste, veraltete Tests).
