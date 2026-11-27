@@ -1,0 +1,1072 @@
+{
+  "left": "C:\\Users\\Andrin\\OneDrive - Alte Kantonsschule Aarau\\Desktop\\_Aufgeraeumt_2026-08-10_083915_sortiert\\04_Code_AI_Projekte\\AgentLoop\\AgentLoop-transfer-20260708-210901",
+  "right": "C:\\Users\\Andrin\\OneDrive - Alte Kantonsschule Aarau\\Desktop\\_Aufgeraeumt_2026-08-10_083915_sortiert\\04_Code_AI_Projekte\\AgentLoop\\AgentLoop-transfer-20260708-210901 - Kopie",
+  "timestamp_utc": "2026-09-02T18:11:02.898730+00:00",
+  "left_files": 47126,
+  "right_files": 47008,
+  "compared_files": 46794,
+  "equal_files": 46783,
+  "different_files": 11,
+  "bytes_hashed": 4698355199,
+  "comparison_sha256": "0c121f9fedb4ed74ff37a7b6fe0169786a5494804e296a1d5853eda29a18cb12",
+  "differences": [
+    {
+      "path": "AI-Code-Tools/github-skills/ECC/.git/config",
+      "left_sha256": "720ac844580f7dbb521df5a3eaf36213baa74dbf6f2a6a4f66f3b6dc389d8580",
+      "right_sha256": "25d243ab38acd435119cafed72dd6c444417626a3ed85b42f78b0048b17d89fb",
+      "left_bytes": 300,
+      "right_bytes": 333
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/agent-browser/.git/config",
+      "left_sha256": "9866a60ad218f7d668b83bc3e6e359760fc4791011210e6eb868551e3a30dd71",
+      "right_sha256": "eabe1a23c0f0625b3917cdd56e6220568cbde5c6e5142c00f6fa03caf6c230a3",
+      "left_bytes": 313,
+      "right_bytes": 346
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/agent-skills-addyosmani/.git/config",
+      "left_sha256": "e620179c56acc5ffc3a0393a4f3aa5dc9d75cce7cb702c8d865ae7e885c5f1a1",
+      "right_sha256": "8f319eb616ba79fb4d86d5d2a11d7d110361863d12ced8176e80b7d208bc4b03",
+      "left_bytes": 311,
+      "right_bytes": 344
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/caveman/.git/config",
+      "left_sha256": "5cd6b0572648d1b5eb1dc324c3151cbaf6a11ceeebaddc65d1f4a94b64ddde9f",
+      "right_sha256": "4dd4e3bab0fcbecae2fa37887d7183746f54d36f6477d9ded649a0d96512cc57",
+      "left_bytes": 309,
+      "right_bytes": 342
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/magic-mcp/.git/config",
+      "left_sha256": "512f68524532efb8adc6259aca1b0a5435b1d470a89741aa2f2dd09b2bd8bbcd",
+      "right_sha256": "e0f69d6c4f1a8205fa0e4a2ad48be64caed4e0f06031d3693f0c2d5562165a18",
+      "left_bytes": 306,
+      "right_bytes": 339
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/marketing-skills/.git/config",
+      "left_sha256": "6740dee50e8fda0bec2efe74a760d840127b4ce97907e935d6c9d93a99f08d97",
+      "right_sha256": "c0f9a3617c76b804dd1e07d1bfbe847523843fa03e22a6857273394d81cf4678",
+      "left_bytes": 313,
+      "right_bytes": 346
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/minecraft-agent-skills/.git/config",
+      "left_sha256": "b15143c086b8681cccda785269f0c56cf171464b236568c09ea861d2791c5a89",
+      "right_sha256": "80a84a82ca993614de489c23537bb04cf967e645937885477ad9ff3ce7211c8c",
+      "left_bytes": 321,
+      "right_bytes": 354
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/notebooklm-py/.git/config",
+      "left_sha256": "486f2587522b2357db8099bed4fa46462330a1f25705154051d885a17bf81bf5",
+      "right_sha256": "67708c787e392847467721ca0c0155df311a3fe08fb744ec9967f66461349dcc",
+      "left_bytes": 310,
+      "right_bytes": 343
+    },
+    {
+      "path": "AI-Code-Tools/github-skills/superpowers/.git/config",
+      "left_sha256": "861f03e5e3a747ec456b2e95b5f4908b046f6c047f982992f3054a0b0f58933b",
+      "right_sha256": "48ab85bceb0091d02707ed8f4771f7f07522c75ac78a2d7948306e64103758fb",
+      "left_bytes": 304,
+      "right_bytes": 337
+    },
+    {
+      "path": "README.md",
+      "left_sha256": "2a26e3685b3ba676019df70c0f591cd7660623ca64cf40856f51fe59fd56a17d",
+      "right_sha256": "f0fd3ff5be17a29c6fca40a13a7d34082d5ca46bc9b046126eae3278aa2aee2a",
+      "left_bytes": 2646,
+      "right_bytes": 2102
+    },
+    {
+      "path": "Setup-On-New-PC.ps1",
+      "left_sha256": "4a242470eea4051ff5a261c07d86e05607a1e74f32b6131bfe093316922afa0f",
+      "right_sha256": "daffa222421375786b0549c8ef44ebc674785142190efeb13a919b0c178f94d9",
+      "left_bytes": 5704,
+      "right_bytes": 3058
+    }
+  ],
+  "left_only": [
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/depgraph-plugin-maven-repo/org/gradle/github-dependency-graph-gradle-plugin-codeql-fork/1.3.1/github-dependency-graph-gradle-plugin-codeql-fork-1.3.1.jar",
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/depgraph-plugin-maven-repo/org/gradle/github-dependency-graph-gradle-plugin-codeql-fork/1.3.1/github-dependency-graph-gradle-plugin-codeql-fork-1.3.1.pom",
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/ferstl-depgraph-dependencies/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/_remote.repositories",
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/ferstl-depgraph-dependencies/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/ferstl-depgraph-dependencies/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar.sha1",
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/ferstl-depgraph-dependencies/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom",
+    "AI-Code-Tools/bin/codeql/codeql/java/tools/ferstl-depgraph-dependencies/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom.sha1",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/datapack/legacy-pack-metadata/data/mypack/loot_table/chests/test.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/plugin-dev/invalid-api-version-zero-patch/src/main/java/com/example/plugin/MyPlugin.java",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/plugin-dev/invalid-api-version-zero-patch/src/main/resources/plugin.yml",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/plugin-dev/invalid-api-version/src/main/java/com/example/plugin/MyPlugin.java",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/plugin-dev/invalid-api-version/src/main/java/org/bukkit/plugin/java/JavaPlugin.java",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/plugin-dev/valid-newer-api-version/src/main/java/com/example/plugin/MyPlugin.java",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/resource-pack/legacy-pack-metadata/assets/mypack/blockstates/test_block.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/resource-pack/legacy-pack-metadata/assets/mypack/models/item/test_item.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/resource-pack/legacy-pack-metadata/assets/mypack/sounds/ui/click.ogg",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/resource-pack/legacy-pack-metadata/assets/mypack/textures/font/icons.png",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/resource-pack/legacy-pack-metadata/assets/mypack/textures/item/test_item.png",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/9.2.0/checksums/checksums.lock",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/9.2.0/fileChanges/last-build.bin",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/9.2.0/fileHashes/fileHashes.bin",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/9.2.0/fileHashes/fileHashes.lock",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/9.2.0/gc.properties",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/buildOutputCleanup/buildOutputCleanup.lock",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/buildOutputCleanup/cache.properties",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/invalid/.gradle/vcs-1/gc.properties",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/9.2.0/checksums/checksums.lock",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/9.2.0/fileChanges/last-build.bin",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/9.2.0/fileHashes/fileHashes.bin",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/9.2.0/fileHashes/fileHashes.lock",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/9.2.0/gc.properties",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/buildOutputCleanup/buildOutputCleanup.lock",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/buildOutputCleanup/cache.properties",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/testing/valid/.gradle/vcs-1/gc.properties",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/dimensions-only/data/mypack/worldgen/noise_settings/skylands.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/dimensions-only/data/mypack/worldgen/template_pool/start.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/external-dimension-refs-with-tags/data/minecraft/dimension_type/custom.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/external-dimension-refs-with-tags/data/minecraft/tags/worldgen/biome/is_overworld.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/external-dimension-refs-with-tags/data/minecraft/worldgen/noise_settings/custom.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/external-dimension-refs-with-tags/data/mypack/dimension/my_dimension.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/external-dimension-settings/data/mypack/dimension/my_dimension.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/external-dimension-settings/data/mypack/dimension_type/my_type.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/invalid-external-local-dimension-refs/data/minecraft/dimension_type/custom.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/invalid-external-local-dimension-refs/data/minecraft/worldgen/noise_settings/custom.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/invalid-external-local-dimension-refs/data/mypack/dimension/my_dimension.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/nested-paths/data/mypack/worldgen/configured_feature/ores/my_ore.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/nested-paths/data/mypack/worldgen/placed_feature/ores/my_ore.json",
+    "AI-Code-Tools/github-skills/minecraft-agent-skills/tests/fixtures/validators/worldgen/nested-paths/data/mypack/worldgen/template_pool/village/plains/start.json",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata/compat/__pycache__/__init__.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata/compat/__pycache__/py311.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata/compat/__pycache__/py39.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/jaraco_context-6.1.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/jaraco_functools-4.4.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/more_itertools-10.8.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10-windows-x86_64-none/Lib/site-packages/setuptools/tests/indexes/test_links_priority/simple/foobar/index.html",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/certifi/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/distlib/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/msgpack/COPYING",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.APACHE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.BSD",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pygments/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/requests/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/tomli_w/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/urllib3/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/backports/tarfile/compat/__pycache__/__init__.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/backports/tarfile/compat/__pycache__/py38.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/INSTALLER",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/METADATA",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/RECORD",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/REQUESTED",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/WHEEL",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/top_level.txt",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata/compat/__pycache__/__init__.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata/compat/__pycache__/py311.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/importlib_metadata/compat/__pycache__/py39.cpython-310.pyc",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/jaraco_context-6.1.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/jaraco_functools-4.4.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/more_itertools-10.8.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.10.20-windows-x86_64-none/Lib/site-packages/setuptools/tests/indexes/test_links_priority/simple/foobar/index.html",
+    "User-Agent-Assets/uv/python/cpython-3.12-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.12-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/certifi/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/distlib/LICENSE.txt",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/msgpack/COPYING",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.APACHE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.BSD",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pygments/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/requests/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/tomli_w/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
+    "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/site-packages/pip-26.1.1.dist-info/licenses/src/pip/_vendor/urllib3/LICENSE.txt"
+  ],
+  "right_only": [],
+  "errors": [
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/__phello__/spam.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/events.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/futures.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/locks.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/log.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/mixins.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/queues.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/runners.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/streams.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/tasks.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/threads.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/asyncio/trsock.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/collections/abc.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/ctypes/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/ctypes/_aix.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/ctypes/_endian.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/ctypes/util.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/ctypes/wintypes.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/curses/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/curses/ascii.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/curses/has_key.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/curses/panel.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/curses/textpad.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/dbm/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/dbm/dumb.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/dbm/gnu.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/dbm/ndbm.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/charset.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/encoders.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/errors.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/generator.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/header.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/iterators.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/message.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/parser.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/policy.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/email/utils.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/ascii.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/big5.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp037.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp273.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp424.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp437.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp500.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp720.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp737.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp775.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp850.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp852.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp855.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp856.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp857.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp858.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp860.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp861.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp862.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp863.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp864.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp865.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp866.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp869.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp874.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp875.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp932.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp949.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/cp950.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/gbk.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/hz.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/idna.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/johab.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/mbcs.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/oem.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/utf_7.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/encodings/utf_8.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/html/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/html/entities.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/html/parser.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/http/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/http/client.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/http/cookiejar.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/http/cookies.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/http/server.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/ChangeLog",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/browser.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/calltip.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/config.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/editor.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/format.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/grep.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/help.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/history.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/idle.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/idle.pyw",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/iomenu.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/macosx.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/outwin.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/pyparse.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/pyshell.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/query.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/replace.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/rpc.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/run.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/search.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/sidebar.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/tooltip.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/tree.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/undo.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/util.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/window.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/idlelib/zzdummy.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/importlib/_abc.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/importlib/abc.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/importlib/util.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/json/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/json/decoder.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/json/encoder.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/json/scanner.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/json/tool.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/lib2to3/main.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/lib2to3/patcomp.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/lib2to3/pygram.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/lib2to3/pytree.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/logging/config.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/msilib/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/msilib/schema.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/msilib/sequence.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/msilib/text.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/re/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/re/_casefix.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/re/_compiler.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/re/_constants.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/re/_parser.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/sqlite3/dbapi2.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/sqlite3/dump.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tkinter/dialog.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tkinter/dnd.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tkinter/font.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tkinter/tix.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tkinter/ttk.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tomllib/_parser.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tomllib/_re.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/tomllib/_types.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/turtledemo/nim.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/turtledemo/tree.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/_log.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/case.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/loader.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/main.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/mock.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/result.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/runner.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/suite.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/unittest/util.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/urllib/error.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/urllib/parse.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/urllib/request.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/urllib/response.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/venv/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/venv/__main__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/wsgiref/headers.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/wsgiref/types.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/wsgiref/util.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/xml/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/xmlrpc/__init__.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/xmlrpc/client.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/Lib/xmlrpc/server.py",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tcl8.6/tm.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tcl8.6/word.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Event.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Grid.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/HList.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Init.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Makefile",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Meter.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/SGrid.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/SText.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Shell.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/TList.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Tix.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Tree.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/Utils.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/VTree.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/WInfo.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/fs.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tix8.4.3/tix84.lib",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/bgerror.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/button.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/clrpick.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/comdlg.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/console.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/dialog.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/entry.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/focus.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/iconlist.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/icons.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/listbox.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/menu.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/mkpsenc.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/msgbox.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/obsolete.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/optMenu.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/palette.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/pkgIndex.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/safetk.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/scale.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/scrlbar.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/spinbox.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/tclIndex",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/tearoff.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/text.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/tk.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/tkfbox.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    },
+    {
+      "path": "User-Agent-Assets/uv/python/cpython-3.12.13-windows-x86_64-none/tcl/tk8.6/xmfbox.tcl",
+      "reason": "[Errno 22] Invalid argument"
+    }
+  ],
+  "complete": false,
+  "bit_identical": false
+}
