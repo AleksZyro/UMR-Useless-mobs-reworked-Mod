@@ -92,7 +92,7 @@ jobs:
           Required:
           - Minecraft 1.20.1
           - Forge 47.4.16
-          - GeckoLib 4.8.3
+          - GeckoLib 4.8.4
           - TerraBlender 3.0.1.10
 
           Put the UMR JAR, GeckoLib and TerraBlender into the same mods folder.

@@ -126,6 +126,7 @@ gradle-app.setting
 run/
 runs/
 /run-data/
+/run-gametest/
 
 # Local Codex/agent state and validation scratch output
 /.agents/
