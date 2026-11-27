@@ -78,7 +78,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         }
 
         if (this.tickCount % 12 == 0) {
-            serverLevel.sendParticles(ParticleTypes.SNOWFLAKE,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
                     this.getX(), this.getY(0.75D), this.getZ(),
                     4, 0.25D, 0.45D, 0.25D, 0.01D);
         }
@@ -123,10 +123,10 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         }
 
         if (this.iceVolleyWarmup % 3 == 0) {
-            serverLevel.sendParticles(ParticleTypes.SNOWFLAKE,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
                     target.getX(), target.getY(0.9D), target.getZ(),
                     9, 0.45D, 0.6D, 0.45D, 0.02D);
-            serverLevel.sendParticles(ParticleTypes.ITEM_SNOWBALL,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_MIST.get(),
                     this.getX(), this.getEyeY(), this.getZ(),
                     5, 0.18D, 0.18D, 0.18D, 0.02D);
         }
@@ -163,7 +163,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
             this.level().addFreshEntity(arrow);
         }
 
-        serverLevel.sendParticles(ParticleTypes.SNOWFLAKE,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
                 this.getX(), this.getEyeY(), this.getZ(),
                 18, 0.35D, 0.25D, 0.35D, 0.04D);
         serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 1.0F, 1.0F);

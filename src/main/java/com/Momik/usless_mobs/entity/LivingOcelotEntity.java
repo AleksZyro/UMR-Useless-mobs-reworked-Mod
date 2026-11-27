@@ -209,7 +209,7 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
         }
         boolean scratch = getActionState() == ACTION_REAR_SCRATCH;
         serverLevel.sendParticles(
-                scratch ? ParticleTypes.SWEEP_ATTACK : ParticleTypes.CRIT,
+                scratch ? net.mysith.registry.ModParticles.FUR_TUFT.get() : net.mysith.registry.ModParticles.FUR_TUFT.get(),
                 target.getX(), target.getY(0.6D), target.getZ(),
                 scratch ? 1 : 4, 0.2D, 0.18D, 0.2D, 0.02D);
         serverLevel.playSound(

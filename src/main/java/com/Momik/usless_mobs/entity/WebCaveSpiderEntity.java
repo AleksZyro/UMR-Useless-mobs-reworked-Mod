@@ -108,7 +108,7 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
         }
         triggerWebCastAnimation();
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.ITEM_SLIME,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.SILK_STRAND.get(),
                     target.getX(), target.getY(0.6D), target.getZ(),
                     18, 0.35D, 0.35D, 0.35D, 0.03D);
             serverLevel.playSound(null, target.blockPosition(), ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
@@ -124,14 +124,14 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
         cloud.setRadiusPerTick(-0.012F);
         cloud.setWaitTime(14);
         cloud.setDuration(125);
-        cloud.setParticle(ParticleTypes.ITEM_SLIME);
+        cloud.setParticle(net.mysith.registry.ModParticles.SILK_STRAND.get());
         cloud.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 130, 3));
         cloud.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 115, 1));
         cloud.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
         this.level().addFreshEntity(cloud);
 
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.ITEM_SLIME,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.SILK_STRAND.get(),
                     target.getX(), target.getY(0.15D), target.getZ(),
                     30, 1.05D, 0.08D, 1.05D, 0.02D);
             serverLevel.playSound(null, target.blockPosition(), ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.9F);

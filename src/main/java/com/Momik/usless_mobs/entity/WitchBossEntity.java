@@ -356,7 +356,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             spirit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 18, 0));
             serverLevel.addFreshEntity(spirit);
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.6D), this.getZ(),
                 48, 0.85D, 0.25D, 0.85D, 0.04D);
         serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.65F);

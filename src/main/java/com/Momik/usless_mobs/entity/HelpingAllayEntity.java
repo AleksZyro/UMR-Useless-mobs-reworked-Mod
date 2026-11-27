@@ -160,7 +160,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
             owner.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, true, false, true));
             owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 65, 0, true, false, true));
             serverLevel.sendParticles(
-                    ParticleTypes.GLOW,
+                    net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
                     owner.getX(), owner.getY(0.9D), owner.getZ(),
                     9, 0.35D, 0.45D, 0.35D, 0.01D);
             serverLevel.playSound(
@@ -174,7 +174,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
             serverLevel.playSound(null, this.blockPosition(), ModSounds.HELPING_ALLAY_SHIELD.get(), SoundSource.NEUTRAL, 0.78F, 1.15F);
         }
         serverLevel.sendParticles(
-                ParticleTypes.NOTE,
+                net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
                 this.getX(), this.getY(0.8D), this.getZ(),
                 5, 0.18D, 0.18D, 0.18D, 0.0D);
     }

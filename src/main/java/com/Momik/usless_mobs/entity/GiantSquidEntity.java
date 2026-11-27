@@ -177,7 +177,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     private void telegraphGrab(ServerLevel level, LivingEntity target) {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
-        level.sendParticles(ParticleTypes.NAUTILUS, target.getX(), target.getY(0.5D), target.getZ(),
+        level.sendParticles(ParticleTypes.BUBBLE, target.getX(), target.getY(0.5D), target.getZ(),
                 32, 1.2D, 1.2D, 1.2D, 0.02D);
         level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_GRAB.get(),
                 SoundSource.HOSTILE, 1.7F, 0.7F);
@@ -195,7 +195,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         Vec3 line = target.position().subtract(position()).normalize();
         for (int i = 1; i <= 8; i++) {
             Vec3 p = position().add(line.scale(i * 1.5D));
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 1.0D, p.z,
+            level.sendParticles(ParticleTypes.BUBBLE, p.x, p.y + 1.0D, p.z,
                     4, 0.25D, 0.25D, 0.25D, 0.01D);
         }
         level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DASH.get(),
