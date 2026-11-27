@@ -885,6 +885,36 @@
   "variant_texture": "assets/goldener_schleim.png"
  },
  {
+  "id": "goldener_schleim",
+  "asset": "goldener_schleim",
+  "name": "Golden Slime",
+  "name_de": "Goldener Schleim",
+  "faction": "Slime",
+  "summary": "Seltene Goldvariante des blauen Schleims (6 %): leuchtende Aura, droppt goldene Schleimbälle und Goldnuggets, trägt Ausrüstung.",
+  "abilities": [
+   "Springt und teilt sich beim Tod",
+   "Vanilla-Slime-Renderer, neue Textur"
+  ],
+  "triggers": [],
+  "clips": [],
+  "base": null,
+  "walk": null,
+  "scale": 2.0,
+  "hp": null,
+  "hitbox": [
+   2.04,
+   2.04
+  ],
+  "geo": "assets/goldener_schleim.geo.json",
+  "anim": null,
+  "texture": "assets/goldener_schleim.png",
+  "glow": null,
+  "crown": null,
+  "sounds": [],
+  "vanilla_sounds": "entity.slime.*",
+  "variant_texture": null
+ },
+ {
   "id": "ender_schleim",
   "asset": "ender_schleim",
   "name": "Ender Slime",
