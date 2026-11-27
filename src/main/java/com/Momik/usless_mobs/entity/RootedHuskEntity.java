@@ -126,7 +126,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         }
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
-                    ParticleTypes.SPORE_BLOSSOM_AIR,
+                    net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     living.getX(), living.getY(0.65D), living.getZ(),
                     10, 0.3D, 0.3D, 0.3D, 0.01D);
             serverLevel.playSound(

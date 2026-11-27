@@ -60,9 +60,9 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
         }
         serverLevel.sendParticles(
-                ParticleTypes.SCULK_SOUL,
+                net.mysith.registry.ModParticles.ECHO_RING.get(),
                 player.getX(), player.getY(0.55D), player.getZ(),
-                night ? 16 : 8, 0.25D, 0.25D, 0.25D, 0.02D);
+                night ? 5 : 3, 0.2D, 0.2D, 0.2D, 0.0D); // a few echo rings, not a cloud
         serverLevel.playSound(
                 null,
                 player.blockPosition(),

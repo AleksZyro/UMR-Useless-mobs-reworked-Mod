@@ -1,6 +1,5 @@
 package net.mysith.entity;
 
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -19,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.mysith.registry.ModItems;
 import net.mysith.registry.ModSounds;
-import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -34,10 +32,6 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             net.minecraft.network.syncher.SynchedEntityData.defineId(
                     SoulEndermite.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
 
-    private static final DustParticleOptions CRIMSON_DUST =
-            new DustParticleOptions(new Vector3f(0.85F, 0.05F, 0.1F), 1.0F);
-    private static final DustParticleOptions DARK_DUST =
-            new DustParticleOptions(new Vector3f(0.4F, 0.0F, 0.05F), 1.2F);
 
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.idle");
     private static final RawAnimation MOVE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.move");
@@ -270,8 +264,8 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     private void spawnTeleportBurst(double x, double y, double z) {
         if (!(this.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        sl.sendParticles(CRIMSON_DUST, x, y + 0.3, z, 20, 0.4, 0.4, 0.4, 0.0);
-        sl.sendParticles(DARK_DUST, x, y + 0.3, z, 10, 0.3, 0.3, 0.3, 0.0);
+        sl.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), x, y + 0.3, z, 20, 0.4, 0.4, 0.4, 0.0);
+        sl.sendParticles(net.mysith.registry.ModParticles.VOID_WISP.get(), x, y + 0.3, z, 10, 0.3, 0.3, 0.3, 0.0);
     }
 
     @Override
@@ -280,7 +274,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
         if (this.level().isClientSide()) {
             if (this.random.nextFloat() < 0.5F) {
-                this.level().addParticle(CRIMSON_DUST,
+                this.level().addParticle(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
                         this.getY() - 0.05,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 0.3,
@@ -289,7 +283,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                         -this.getDeltaMovement().z * 0.5);
             }
             if (this.random.nextFloat() < 0.2F) {
-                this.level().addParticle(DARK_DUST,
+                this.level().addParticle(net.mysith.registry.ModParticles.VOID_WISP.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.4,
                         this.getY() + 0.05,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 0.4,

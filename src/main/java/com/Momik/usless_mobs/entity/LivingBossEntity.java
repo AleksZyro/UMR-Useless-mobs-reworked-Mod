@@ -137,7 +137,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
                     this.getX(), this.getY(1.4D), this.getZ(),
                     2, 0.25D, 0.25D, 0.25D, 0.01D);
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     this.getX(), this.getY(1.0D), this.getZ(),
                     18, 0.55D, 0.45D, 0.55D, 0.035D);
         }
@@ -230,8 +230,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             double angle = Math.PI * 2.0D * index / 36.0D;
             boolean safe = isInsideSafeCorridor(angle, this.rootWaveSafeAngle);
             serverLevel.sendParticles(safe
-                            ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
-                            : net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+                            ? net.mysith.registry.ModParticles.MOSS_SPORE.get()
+                            : net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     this.getX() + Math.cos(angle) * radius,
                     this.getY() + 0.12D,
                     this.getZ() + Math.sin(angle) * radius,
@@ -258,7 +258,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             living.push(push.x, 0.35D, push.z);
             living.hurtMarked = true;
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.2D), this.getZ(), 130, radius * 0.45D, 0.2D, radius * 0.45D, 0.06D);
         serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_ROAR.get(), SoundSource.HOSTILE, 1.45F, 0.62F);
     }
@@ -285,8 +285,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             boolean safe = isInsideSafeCorridor(angle, this.groundRuptureSafeAngle);
             double radius = 1.2D + (index % 4) * 1.25D;
             serverLevel.sendParticles(safe
-                            ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
-                            : net.minecraft.core.particles.ParticleTypes.FALLING_SPORE_BLOSSOM,
+                            ? net.mysith.registry.ModParticles.MOSS_SPORE.get()
+                            : net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                     this.groundRuptureCenter.x + Math.cos(angle) * radius,
                     this.groundRuptureCenter.y + 0.08D,
                     this.groundRuptureCenter.z + Math.sin(angle) * radius,
@@ -312,8 +312,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             living.push(0.0D, 0.7D, 0.0D);
             living.hurtMarked = true;
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
-                center.x, center.y + 0.15D, center.z, 150, 2.6D, 0.25D, 2.6D, 0.08D);
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+                center.x, center.y + 0.15D, center.z, 60, 2.6D, 0.25D, 2.6D, 0.08D);
         serverLevel.playSound(null, net.minecraft.core.BlockPos.containing(center),
                 com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.1F, 0.55F);
     }
@@ -328,7 +328,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         this.rootCageWarmup = ROOT_CAGE_WARMUP_TICKS;
         triggerRootAttackAnimation(ROOT_CAGE_ATTACK, ROOT_CAGE_WARMUP_TICKS);
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     target.getX(), target.getY(0.12D), target.getZ(),
                     32, 1.0D, 0.08D, 1.0D, 0.02D);
             serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.1F, 0.55F);
@@ -349,7 +349,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         double radius = 1.4D;
         for (int i = 0; i < 12; i++) {
             double angle = (Math.PI * 2.0D / 12.0D) * i;
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                     target.getX() + Math.cos(angle) * radius,
                     target.getY() + 0.08D,
                     target.getZ() + Math.sin(angle) * radius,
@@ -366,7 +366,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 120, 1));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
         target.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(5.5F));
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                 target.getX(), target.getY(0.35D), target.getZ(),
                 56, 0.75D, 0.3D, 0.75D, 0.07D);
         serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.35F, 0.5F);
@@ -399,7 +399,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
                 this.getX(), this.getY(1.35D), this.getZ(),
                 16, 0.85D, 0.45D, 0.85D, 0.04D);
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.45D), this.getZ(),
                 70, 1.6D, 0.25D, 1.6D, 0.045D);
         serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_PULSE.get(), SoundSource.HOSTILE, 0.85F, 0.65F);
@@ -421,7 +421,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             }
         }
 
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                 this.getX(), this.getY(0.2D), this.getZ(),
                 60, ROOT_RADIUS * 0.35D, 0.25D, ROOT_RADIUS * 0.35D, 0.05D);
         serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.4F, 0.55F);
@@ -486,7 +486,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             serverLevel.addFreshEntity(spirit);
         }
         if (toSpawn > 0) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                     this.getX(), this.getY(0.7D), this.getZ(),
                     42, 0.9D, 0.35D, 0.9D, 0.04D);
             serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_HURT.get(), SoundSource.HOSTILE, 1.1F, 0.55F);
@@ -581,7 +581,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             attacker.addEffect(new MobEffectInstance(MobEffects.POISON, 70, 0));
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, 1));
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+                serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                         attacker.getX(), attacker.getY(0.7D), attacker.getZ(),
                         16, 0.35D, 0.35D, 0.35D, 0.02D);
                 serverLevel.playSound(null, attacker.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_HURT.get(), SoundSource.HOSTILE, 0.9F, 0.7F);

@@ -101,7 +101,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         }
 
         if (this.isInWaterOrBubble() && this.level() instanceof ServerLevel serverLevel && this.tickCount % 14 == 0) {
-            serverLevel.sendParticles(ParticleTypes.NAUTILUS,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
                     this.getX(), this.getY(0.75D), this.getZ(),
                     4, 0.24D, 0.28D, 0.24D, 0.015D);
         }
@@ -135,7 +135,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
             this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
             this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.NAUTILUS,
+                serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
                         this.getX(), this.getY(0.8D), this.getZ(),
                         32, 0.55D, 0.45D, 0.55D, 0.03D);
             }
@@ -155,7 +155,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.NAUTILUS,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
                     target.getX(), target.getY(0.55D), target.getZ(),
                     30, 0.45D, 0.22D, 0.45D, 0.055D);
             serverLevel.playSound(null, target.blockPosition(), ModSounds.CORAL_DROWNED_BOLT.get(), SoundSource.HOSTILE, 1.0F, 0.85F);
@@ -193,7 +193,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         this.coralSurgeWarmup--;
         for (double step = 0.7D; step <= 7.5D; step += 0.8D) {
             Vec3 pos = this.coralSurgeOrigin.add(this.coralSurgeDirection.scale(step));
-            serverLevel.sendParticles(ParticleTypes.NAUTILUS, pos.x, this.getY(0.35D), pos.z,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(), pos.x, this.getY(0.35D), pos.z,
                     2, 0.2D, 0.12D, 0.2D, 0.01D);
         }
         if (this.coralSurgeWarmup <= 0) {

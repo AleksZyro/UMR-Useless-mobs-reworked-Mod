@@ -118,6 +118,11 @@ public final class BlockbenchMobQa {
             });
         }
         int actionStart = 110 + GAITS.length * 40 + targetTicks;
+        if (t == 1 && minecraft.options.particles().get() != net.minecraft.client.ParticleStatus.ALL) {
+            // the dev profile runs with "minimal" particles, which drops server particles; QA must see them
+            // (runtime only, the options file is not saved)
+            minecraft.options.particles().set(net.minecraft.client.ParticleStatus.ALL);
+        }
         if (t == 30) capture("idle_front");
         else if (t == 32) server.execute(() -> face(server, 90));
         else if (t == 40) capture("idle_side");
@@ -299,6 +304,18 @@ public final class BlockbenchMobQa {
     }
 
     private static void trigger(String action) {
+        if (action.startsWith("fx_") && subject != null && subject.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            // QA for the material particles (action fx_<name>): a burst of usless_mobs:<name> around the subject's body
+            net.minecraft.core.particles.ParticleType<?> type = ForgeRegistries.PARTICLE_TYPES.getValue(
+                    ResourceLocation.tryBuild(Usless_mobs.MODID, action.substring(3)));
+            if (type instanceof net.minecraft.core.particles.SimpleParticleType simple) {
+                level.sendParticles(simple, subject.getX(), subject.getY(0.6D), subject.getZ(), 24, 0.5D, 0.4D, 0.5D, 0.03D);
+                LOGGER.info("BBQA_FX mob={} particle={}", MOB, action.substring(3));
+            } else {
+                LOGGER.error("BBQA_FAILED particle={}", action.substring(3));
+            }
+            return;
+        }
         if (subject instanceof com.Momik.usless_mobs.entity.UmrBlockbenchMob mob && mob.umrQaAction(action)) return;
         if (subject instanceof GeoEntity geo) geo.triggerAnim("action", action);
     }
