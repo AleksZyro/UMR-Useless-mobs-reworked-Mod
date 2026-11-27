@@ -160,14 +160,15 @@ def main() -> None:
     # Vanilla-renderer slimes: synthesised vanilla layout
     for entity_id, name, name_de, faction, summary in (
             ("blauer_schleim", "Blue Slime", "Blauer Schleim", "Slime", "Türkiser Schleim; seltene Goldvariante (Goldener Schleim) trägt Ausrüstung."),
+            ("goldener_schleim", "Golden Slime", "Goldener Schleim", "Slime", "Seltene Goldvariante des blauen Schleims (6 %): leuchtende Aura, droppt goldene Schleimbälle und Goldnuggets, trägt Ausrüstung."),
             ("ender_schleim", "Ender Slime", "Enderschleim", "Void", "Violetter Schleim, der sich wie ein Enderman wegteleportiert.")):
-        geo_name = f"{entity_id}.geo.json"
+        geo_name = f"{entity_id}.geo.json"  # the golden slime is a variant entity of blauer_schleim
         (OUT / "assets").mkdir(parents=True, exist_ok=True)
         (OUT / "assets" / geo_name).write_text(json.dumps(vanilla_slime_geo(f"geometry.{entity_id}")), encoding="utf-8")
         mobs.append({"id": entity_id, "asset": entity_id, "name": name, "name_de": name_de, "faction": faction,
                      "summary": summary, "abilities": ["Springt und teilt sich beim Tod", "Vanilla-Slime-Renderer, neue Textur"],
                      "triggers": [], "clips": [], "base": None, "walk": None, "scale": 2.0,
-                     "hp": None, "hitbox": hitbox(entity_id), "geo": f"assets/{geo_name}", "anim": None,
+                     "hp": None, "hitbox": hitbox("blauer_schleim" if entity_id == "goldener_schleim" else entity_id), "geo": f"assets/{geo_name}", "anim": None,
                      "texture": copy(ASSETS / "textures/entity" / f"{entity_id}.png", f"{entity_id}.png"),
                      "glow": None, "crown": None, "sounds": [], "vanilla_sounds": "entity.slime.*",
                      "variant_texture": copy(ASSETS / "textures/entity/goldener_schleim.png", "goldener_schleim.png") if entity_id == "blauer_schleim" else None})

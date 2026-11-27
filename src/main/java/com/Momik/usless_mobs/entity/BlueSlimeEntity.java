@@ -57,7 +57,7 @@ public class BlueSlimeEntity extends Slime {
     private static final double BASE_MOVEMENT_SPEED = 0.18D;
     private static final double MOVEMENT_SPEED_PER_SIZE = 0.02D;
     private static final int BASE_XP_REWARD = 1;
-    private static final float GOLDEN_VARIANT_CHANCE = 0.18F;
+    private static final float GOLDEN_VARIANT_CHANCE = 0.06F; // a rare variant of the blue slime
 
     public BlueSlimeEntity(EntityType<? extends Slime> entityType, Level level) {
         super(entityType, level);
