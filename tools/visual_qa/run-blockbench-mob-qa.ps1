@@ -10,6 +10,7 @@ param(
     [string]$Target = '',
     [string]$Health = '1',
     [string]$Floor = 'minecraft:smooth_stone',
+    [ValidateSet('open', 'water', 'ceiling')][string]$Stage = 'open',
     [string]$SourceWorld = 'New World (3)',
     [string]$JavaHome = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
 )
@@ -23,7 +24,7 @@ if (Test-Path $worldPath) { Remove-Item $worldPath -Recurse -Force }
 Copy-Item (Join-Path $root "run/saves/$SourceWorld") $worldPath -Recurse
 Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$Mob-*" -ErrorAction SilentlyContinue | Remove-Item
 $log = Join-Path $root "run/logs/umr-bbqa-$Mob.gradle.log"
-$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", "-PumrQaBbDistance=$Distance", "-PumrQaBbHeight=$Height", "-PumrQaBbGaits=$Gaits", "-PumrQaBbTarget=$Target", "-PumrQaBbHealth=$Health", "-PumrQaBbFloor=$Floor", '-PumrQaExit=true',
+$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", "-PumrQaBbDistance=$Distance", "-PumrQaBbHeight=$Height", "-PumrQaBbGaits=$Gaits", "-PumrQaBbTarget=$Target", "-PumrQaBbHealth=$Health", "-PumrQaBbFloor=$Floor", "-PumrQaBbStage=$Stage", '-PumrQaExit=true',
     "--args=--quickPlaySingleplayer $qaWorld --width=1280 --height=720")
 & .\gradlew.bat @gradleArgs *> $log
 $code = $LASTEXITCODE
