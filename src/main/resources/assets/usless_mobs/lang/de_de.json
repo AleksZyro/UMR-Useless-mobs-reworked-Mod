@@ -819,5 +819,19 @@
   "subtitles.usless_mobs.witch_boss_cackle": "Hexe kichert",
   "subtitles.usless_mobs.witch_boss_cast": "Hexe spinnt Netz",
   "subtitles.usless_mobs.witch_boss_hurt": "Hexe wird verletzt",
-  "subtitles.usless_mobs.witch_boss_death": "Hexe stirbt"
+  "subtitles.usless_mobs.witch_boss_death": "Hexe stirbt",
+  "subtitles.usless_mobs.king_slime_warp": "Königsschleim verzerrt den Raum",
+  "subtitles.usless_mobs.king_slime_shockwave": "Königsschleim sendet eine Schockwelle",
+  "subtitles.usless_mobs.king_slime_roar": "Königsschleim brüllt",
+  "subtitles.usless_mobs.king_slime_summon": "Königsschleim beschwört Diener",
+  "subtitles.usless_mobs.king_slime_hum": "Krone des Königsschleims summt",
+  "subtitles.usless_mobs.king_slime_crown_crack": "Königsschleim Krone bekommt einen Riss",
+  "subtitles.usless_mobs.king_slime_slam": "Königsschleim landet schwer",
+  "subtitles.usless_mobs.king_slime_burst": "Königsschleim platzt",
+  "subtitles.usless_mobs.king_slime_block": "Königsschleim fängt den Schlag ab",
+  "subtitles.usless_mobs.king_slime_death": "Königsschleim zerfliesst",
+  "subtitles.usless_mobs.celestial_slime_chime": "Himmelsschleim klingt wie Sterne",
+  "subtitles.usless_mobs.celestial_slime_starfall": "Himmelsschleim ruft einen Sternenfall",
+  "subtitles.usless_mobs.celestial_slime_radiance": "Himmelsschleim erstrahlt",
+  "subtitles.usless_mobs.ender_slime_warp": "Ender-Schleim verzerrt den Raum"
 }

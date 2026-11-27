@@ -230,8 +230,10 @@ public final class BlockbenchMobQa {
             mob.setPersistenceRequired();
             if (HEALTH < 1.0F) mob.setHealth(mob.getMaxHealth() * HEALTH);
             // Vanilla undead do not sun-burn with a filled head slot; GeckoLib renderers draw no armour.
-            mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STRUCTURE_VOID));
-            mob.setDropChance(EquipmentSlot.HEAD, 0F);
+            if (mob.getMobType() == net.minecraft.world.entity.MobType.UNDEAD) { // only undead burn; other renderers may draw the item
+                mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STRUCTURE_VOID));
+                mob.setDropChance(EquipmentSlot.HEAD, 0F);
+            }
             face(server, 0);
             LOGGER.info("BBQA_SETUP mob={} at={}", MOB, base);
         } catch (RuntimeException exception) {
@@ -304,6 +306,14 @@ public final class BlockbenchMobQa {
     }
 
     private static void trigger(String action) {
+        if (action.startsWith("nbt_") && subject != null) {
+            // QA for rare variants (action nbt_<Tag>, e.g. nbt_Golden): set a boolean NBT flag on the subject
+            net.minecraft.nbt.CompoundTag tag = subject.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putBoolean(action.substring(4), true);
+            subject.load(tag);
+            LOGGER.info("BBQA_NBT mob={} flag={}", MOB, action.substring(4));
+            return;
+        }
         if (action.startsWith("fx_") && subject != null && subject.level() instanceof net.minecraft.server.level.ServerLevel level) {
             // QA for the material particles (action fx_<name>): a burst of usless_mobs:<name> around the subject's body
             net.minecraft.core.particles.ParticleType<?> type = ForgeRegistries.PARTICLE_TYPES.getValue(

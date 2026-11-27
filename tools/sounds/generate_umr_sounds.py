@@ -621,6 +621,112 @@ def witch_death(v):
     return reverb(voc, 0.8, 0.3, 1731 + v)
 
 
+
+# ---------------------------------------------------------------- slime bosses (gel, crown, stars)
+def gel_squelch(dur, seed, f_start=220.0, f_end=90.0, wet=1.0):
+    """A wet gel squelch: a resonance that sinks while the gel settles, with little bubbles."""
+    body = shaped(dur, [(f_start, f_start * 0.4, 1.0), (f_start * 2.3, f_start * 0.6, 0.4)], seed)
+    sink = voice(curve([(0, f_start / 2), (1, f_end / 2)], dur), [(curve([(0, f_start), (1, f_end)], dur), 80, 1.0)],
+                 seed + 1, jitter=0.05, tilt=2.2)
+    pops = clicks(dur, [dur * 0.35, dur * 0.55, dur * 0.7], 500, seed + 2, 0.03, 90) * 0.5 * wet
+    return (body * 0.6 + sink) * decay(dur, 4.0 / dur, 0.01) + pops
+
+
+def king_warp(v):  # the gel folds into itself and pops out elsewhere
+    dur = 0.9
+    fold = gel_squelch(0.45, 1800 + v, 300, 80)
+    out = place(dur, fold, 0.0) + place(dur, gel_squelch(0.4, 1803 + v, 120, 260)[::-1].copy(), 0.45, 0.8)
+    return reverb(out, 0.6, 0.3, 1806 + v, 2500)
+
+
+def king_shockwave(v):  # a royal slam sends a ring of force through the ground
+    dur = 1.3
+    boom = voice(curve([(0, 70), (1, 35)], 0.7), [(140, 60, 1.0)], 1810 + v, tilt=2.5) * decay(0.7, 5)
+    ring = shaped(dur, [(curve([(0, 900), (1, 300)], dur).mean(), 500, 1.0)], 1811 + v) * decay(dur, 3.5, 0.02)
+    return reverb(place(dur, boom, 0.0, 1.3) + ring * 0.5 + place(dur, gel_squelch(0.5, 1812 + v), 0.0, 0.6), 1.2, 0.4, 1813 + v, 2000)
+
+
+def king_roar(v):  # a huge gel throat bellows
+    dur = 1.4
+    f0 = curve([(0, 55 * jitter(v)), (0.3, 75), (1, 45)], dur)
+    bellow = voice(f0, [(curve([(0, 300), (0.4, 520), (1, 300)], dur), 160, 1.0), (900, 260, 0.5)], 1820 + v,
+                   jitter=0.1, breath=0.4, tilt=1.6) * env(dur, 0.06, 0.5)
+    gurgle = shaped(dur, [(260, 120, 1.0)], 1821 + v) * (np.sin(2 * np.pi * 11 * timeline(dur)) > 0.4) * 0.35
+    return reverb(bellow + gurgle, 1.2, 0.4, 1822 + v, 2000)
+
+
+def king_summon(v):  # a choir hum over boiling gel as minions bud off
+    dur = 1.8
+    choir = sum(voice(np.full(int(dur * RATE), f), [(700, 200, 1.0), (1100, 250, 0.5)], 1830 + v + k, jitter=0.02, tilt=1.4)
+                for k, f in enumerate((130.8, 164.8, 196.0))) * env(dur, 0.4, 0.6)
+    boil = clicks(dur, list(np.linspace(0.2, 1.6, 18)), 420, 1834 + v, 0.03, 70) * 0.7
+    return reverb(choir * 0.5 + boil, 1.4, 0.45, 1835 + v, 3000)
+
+
+def king_hum(v):  # the crown hums with gathered power
+    dur = 1.4
+    return reverb(sum(tone(f, dur, [(1, 0.4, 0.8), (2, 0.15, 1.5)]) for f in (220.0, 329.6, 440.0)) * env(dur, 0.3, 0.6),
+                  1.0, 0.4, 1840 + v, 4000)
+
+
+def king_crown_crack(v):  # a gem of the crown cracks
+    dur = 0.9
+    crack = sum(place(dur, tone(f, 0.3, [(1, 1, 18), (2.7, 0.5, 30)]), 0.01 * k, 0.7)
+                for k, f in enumerate((1900 * jitter(v), 2600, 3400, 4700)))
+    grit = shaped(dur, [(5000, 2200, 1.0)], 1850 + v) * decay(dur, 14)
+    return reverb(crack + grit * 0.6, 0.9, 0.35, 1851 + v, 6000)
+
+
+def king_slam(v):  # the king lands
+    dur = 0.8
+    thud = voice(curve([(0, 60), (1, 40)], 0.4), [(120, 50, 1.0)], 1860 + v, tilt=2.5) * decay(0.4, 9)
+    return reverb(place(dur, thud, 0.0, 1.3) + gel_squelch(dur, 1861 + v, 180, 70) * 0.8, 0.8, 0.3, 1862 + v, 2000)
+
+
+def king_burst(v):  # an overfilled gel sac bursts
+    dur = 0.9
+    burst = shaped(dur, [(400, 300, 1.0), (1200, 600, 0.5)], 1870 + v) * decay(dur, 9, 0.002)
+    return reverb(burst + gel_squelch(dur, 1871 + v, 260, 60), 0.9, 0.35, 1872 + v, 2500)
+
+
+def king_block(v):  # attacks sink into dense royal gel
+    dur = 0.4
+    thunk = voice(curve([(0, 110 * jitter(v)), (1, 70)], dur), [(240, 90, 1.0)], 1880 + v, tilt=2.2) * decay(dur, 14)
+    return thunk + gel_squelch(dur, 1881 + v, 300, 150) * 0.5
+
+
+def king_death(v):  # the king collapses in a great wet splash, the crown rings out
+    dur = 2.2
+    collapse = gel_squelch(1.4, 1890 + v, 200, 45)
+    crown = tone(523.3, dur, [(1, 0.5, 1.5), (2.76, 0.25, 2.5), (5.4, 0.12, 4)])
+    return reverb(place(dur, collapse, 0.0, 1.2) + place(dur, crown, 0.5, 0.35), 1.6, 0.45, 1891 + v, 2500)
+
+
+def celestial_chime(v):  # a cluster of star chimes
+    notes = [(1318.5, 1760.0, 2637.0), (1174.7, 1568.0, 2349.3)][v % 2]
+    return allay_notes(list(notes), 1.0, 1900 + v, 0.06, 0.8)
+
+
+def celestial_starfall(v):  # a falling star whistles in and strikes
+    dur = 1.3
+    whistle = chirp(2600 * jitter(v), 700, 0.8, 0.8) * curve([(0, 0), (0.8, 1), (1, 0.2)], 0.8) * 0.4
+    hit = shaped(0.5, [(500, 400, 1.0), (2500, 1500, 0.5)], 1910 + v) * decay(0.5, 8, 0.002)
+    sparkle = allay_notes([2093.0, 2637.0, 3136.0], 0.6, 1911 + v, 0.04, 1.5) * 0.4
+    return reverb(mix(place(dur, whistle, 0.0), place(dur, hit, 0.8, 1.2), place(dur, sparkle[:int(0.5 * RATE)], 0.82)),
+                  1.0, 0.4, 1912 + v, 5000)
+
+
+def celestial_radiance(v):  # the slime flares with starlight
+    dur = 1.4
+    swell = sum(tone(f, dur, [(1, 0.35, 0.6), (2, 0.12, 1.2)]) for f in (523.3, 659.3, 784.0, 1046.5)) * env(dur, 0.5, 0.6)
+    return reverb(swell, 1.2, 0.45, 1920 + v, 6000)
+
+
+def ender_slime_warp(v):  # gel blinks through space with a purple hum
+    dur = 0.7
+    hum = sum(tone(f * jitter(v, 0.03), dur, [(1, 0.4, 3), (1.5, 0.2, 4)]) for f in (180.0, 270.0))
+    return reverb(mix(gel_squelch(0.35, 1930 + v, 260, 100), place(dur, hum * decay(dur, 4), 0.1, 0.5)), 0.8, 0.45, 1931 + v, 3000)
+
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
@@ -664,13 +770,21 @@ RECIPES = {
     "living_boss_roar": ("hostile", warden_roar, 1), "living_boss_pulse": ("hostile", warden_pulse, 1),
     "witch_boss_cackle": ("hostile", witch_cackle, 2), "witch_boss_cast": ("hostile", witch_cast, 1),
     "witch_boss_hurt": ("hostile", witch_hurt, 2), "witch_boss_death": ("hostile", witch_death, 1),
+    "king_slime_warp": ("hostile", king_warp, 2), "king_slime_shockwave": ("hostile", king_shockwave, 2),
+    "king_slime_roar": ("hostile", king_roar, 2), "king_slime_summon": ("hostile", king_summon, 1),
+    "king_slime_hum": ("hostile", king_hum, 1), "king_slime_crown_crack": ("hostile", king_crown_crack, 1),
+    "king_slime_slam": ("hostile", king_slam, 2), "king_slime_burst": ("hostile", king_burst, 2),
+    "king_slime_block": ("hostile", king_block, 2), "king_slime_death": ("hostile", king_death, 1),
+    "celestial_slime_chime": ("hostile", celestial_chime, 2), "celestial_slime_starfall": ("hostile", celestial_starfall, 2),
+    "celestial_slime_radiance": ("hostile", celestial_radiance, 1), "ender_slime_warp": ("hostile", ender_slime_warp, 2),
 }
 
 
 def folder_and_event(key: str) -> tuple[str, str]:
     for mob in ("living_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
-                "soul_endermite", "void_reaper", "living_boss", "witch_boss"):
+                "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",
+                "ender_slime"):
         if key.startswith(mob + "_"):
             return mob, key[len(mob) + 1:]
     raise KeyError(key)

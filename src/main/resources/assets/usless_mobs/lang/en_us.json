@@ -819,5 +819,19 @@
   "subtitles.usless_mobs.witch_boss_cackle": "Witch cackles",
   "subtitles.usless_mobs.witch_boss_cast": "Witch casts silk",
   "subtitles.usless_mobs.witch_boss_hurt": "Witch hurts",
-  "subtitles.usless_mobs.witch_boss_death": "Witch dies"
+  "subtitles.usless_mobs.witch_boss_death": "Witch dies",
+  "subtitles.usless_mobs.king_slime_warp": "King slime warps",
+  "subtitles.usless_mobs.king_slime_shockwave": "King slime sends a shockwave",
+  "subtitles.usless_mobs.king_slime_roar": "King slime roars",
+  "subtitles.usless_mobs.king_slime_summon": "King slime summons minions",
+  "subtitles.usless_mobs.king_slime_hum": "King slime's crown hums",
+  "subtitles.usless_mobs.king_slime_crown_crack": "King slime crown cracks",
+  "subtitles.usless_mobs.king_slime_slam": "King slime slams down",
+  "subtitles.usless_mobs.king_slime_burst": "King slime bursts",
+  "subtitles.usless_mobs.king_slime_block": "King slime absorbs the blow",
+  "subtitles.usless_mobs.king_slime_death": "King slime collapses",
+  "subtitles.usless_mobs.celestial_slime_chime": "Celestial slime chimes",
+  "subtitles.usless_mobs.celestial_slime_starfall": "Celestial slime calls a starfall",
+  "subtitles.usless_mobs.celestial_slime_radiance": "Celestial slime radiates",
+  "subtitles.usless_mobs.ender_slime_warp": "Ender slime warps"
 }

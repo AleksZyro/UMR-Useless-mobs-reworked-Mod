@@ -1162,5 +1162,158 @@
         "name": "usless_mobs:entity/witch_boss/death_1"
       }
     ]
+  },
+  "king_slime_warp": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_warp",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/warp_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/warp_2"
+      }
+    ]
+  },
+  "king_slime_shockwave": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_shockwave",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/shockwave_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/shockwave_2"
+      }
+    ]
+  },
+  "king_slime_roar": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_roar",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/roar_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/roar_2"
+      }
+    ]
+  },
+  "king_slime_summon": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_summon",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/summon_1"
+      }
+    ]
+  },
+  "king_slime_hum": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_hum",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/hum_1"
+      }
+    ]
+  },
+  "king_slime_crown_crack": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_crown_crack",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/crown_crack_1"
+      }
+    ]
+  },
+  "king_slime_slam": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_slam",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/slam_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/slam_2"
+      }
+    ]
+  },
+  "king_slime_burst": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_burst",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/burst_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/burst_2"
+      }
+    ]
+  },
+  "king_slime_block": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_block",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/block_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/block_2"
+      }
+    ]
+  },
+  "king_slime_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/death_1"
+      }
+    ]
+  },
+  "celestial_slime_chime": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_chime",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/chime_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/chime_2"
+      }
+    ]
+  },
+  "celestial_slime_starfall": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_starfall",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/starfall_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/starfall_2"
+      }
+    ]
+  },
+  "celestial_slime_radiance": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_radiance",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/radiance_1"
+      }
+    ]
+  },
+  "ender_slime_warp": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.ender_slime_warp",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/ender_slime/warp_1"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/warp_2"
+      }
+    ]
   }
 }
