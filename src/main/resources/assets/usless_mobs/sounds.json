@@ -359,6 +359,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/helping_allay/bond_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/bond_2"
       }
     ]
   },
@@ -368,6 +371,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/helping_allay/reveal_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/reveal_2"
       }
     ]
   },
@@ -377,6 +383,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/helping_allay/shield_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/shield_2"
       }
     ]
   },
@@ -386,6 +395,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/helping_allay/heal_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/heal_2"
       }
     ]
   },
@@ -395,6 +407,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/helping_allay/return_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/return_2"
       }
     ]
   },
@@ -431,6 +446,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/polar_bear/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/polar_bear/death_2"
       }
     ]
   },
@@ -530,6 +548,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_bat/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_bat/death_2"
       }
     ]
   },
@@ -566,6 +587,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/rooted_husk/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/rooted_husk/death_2"
       }
     ]
   },
@@ -602,6 +626,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/frost_stray/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/frost_stray/death_2"
       }
     ]
   },
@@ -611,6 +638,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/frost_stray/volley_1"
+      },
+      {
+        "name": "usless_mobs:entity/frost_stray/volley_2"
       }
     ]
   },
@@ -647,6 +677,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/coral_drowned/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/coral_drowned/death_2"
       }
     ]
   },
@@ -656,6 +689,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/coral_drowned/surge_1"
+      },
+      {
+        "name": "usless_mobs:entity/coral_drowned/surge_2"
       }
     ]
   },
@@ -692,6 +728,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_ocelot/purr_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_ocelot/purr_2"
       }
     ]
   },
@@ -713,6 +752,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_ocelot/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_ocelot/death_2"
       }
     ]
   },
@@ -758,6 +800,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/giant_squid/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/death_2"
       }
     ]
   },
@@ -767,6 +812,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/giant_squid/ink_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/ink_2"
       }
     ]
   },
@@ -788,6 +836,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/giant_squid/current_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/current_2"
       }
     ]
   },
@@ -797,6 +848,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/giant_squid/dash_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/dash_2"
       }
     ]
   },
@@ -830,6 +884,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_squid/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_squid/death_2"
       }
     ]
   },
@@ -839,6 +896,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_squid/squirt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_squid/squirt_2"
       }
     ]
   },
@@ -887,6 +947,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_axolotl/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_axolotl/death_2"
       }
     ]
   },
@@ -971,6 +1034,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/soul_endermite/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/soul_endermite/death_2"
       }
     ]
   },
@@ -1004,6 +1070,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/void_reaper/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/void_reaper/death_2"
       }
     ]
   },
@@ -1025,6 +1094,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/void_reaper/rift_1"
+      },
+      {
+        "name": "usless_mobs:entity/void_reaper/rift_2"
       }
     ]
   },
@@ -1034,6 +1106,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/void_reaper/mark_1"
+      },
+      {
+        "name": "usless_mobs:entity/void_reaper/mark_2"
       }
     ]
   },
@@ -1043,6 +1118,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/void_reaper/snare_1"
+      },
+      {
+        "name": "usless_mobs:entity/void_reaper/snare_2"
       }
     ]
   },
@@ -1052,6 +1130,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/void_reaper/siphon_1"
+      },
+      {
+        "name": "usless_mobs:entity/void_reaper/siphon_2"
       }
     ]
   },
@@ -1061,6 +1142,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/void_reaper/step_1"
+      },
+      {
+        "name": "usless_mobs:entity/void_reaper/step_2"
       }
     ]
   },
@@ -1094,6 +1178,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_boss/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_boss/death_2"
       }
     ]
   },
@@ -1103,6 +1190,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_boss/stomp_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_boss/stomp_2"
       }
     ]
   },
@@ -1112,6 +1202,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_boss/roar_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_boss/roar_2"
       }
     ]
   },
@@ -1121,6 +1214,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/living_boss/pulse_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_boss/pulse_2"
       }
     ]
   },
@@ -1142,6 +1238,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/witch_boss/cast_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/cast_2"
       }
     ]
   },
@@ -1163,6 +1262,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/witch_boss/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/death_2"
       }
     ]
   },
@@ -1208,6 +1310,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/king_slime/summon_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/summon_2"
       }
     ]
   },
@@ -1217,6 +1322,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/king_slime/hum_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/hum_2"
       }
     ]
   },
@@ -1226,6 +1334,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/king_slime/crown_crack_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/crown_crack_2"
       }
     ]
   },
@@ -1271,6 +1382,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/king_slime/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/death_2"
       }
     ]
   },
@@ -1304,6 +1418,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/celestial_slime/radiance_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/radiance_2"
       }
     ]
   },

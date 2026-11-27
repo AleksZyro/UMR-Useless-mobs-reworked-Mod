@@ -795,12 +795,12 @@ def main() -> int:
     for key, (category, recipe, variants) in RECIPES.items():
         mob, event = folder_and_event(key)
         entries = []
-        for v in range(1, variants + 1):
+        for v in range(1, max(2, variants) + 1):  # never the exact same sound twice in a row
             path = SOUNDS / "entity" / mob / f"{event}_{v}.ogg"
             save(path, recipe(v))
             entries.append({"name": f"usless_mobs:entity/{mob}/{event}_{v}"})
         data[key] = {"category": category, "subtitle": f"subtitles.usless_mobs.{key}", "sounds": entries}
-        print(f"UMR_SOUND {key} variants={variants}")
+        print(f"UMR_SOUND {key} variants={max(2, variants)}")
     SOUNDS_JSON.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return 0
 

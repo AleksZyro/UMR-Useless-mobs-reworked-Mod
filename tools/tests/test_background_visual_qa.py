@@ -249,10 +249,9 @@ def test_combat_probe_observes_real_ai_and_damage_without_triggering_attacks():
 def test_confirmed_ocelot_contacts_emit_distinct_attack_effects():
     source = (ROOT / "src/main/java/com/Momik/usless_mobs/entity/LivingOcelotEntity.java").read_text(encoding="utf-8")
     for literal in (
-        "ParticleTypes.SWEEP_ATTACK",
-        "ParticleTypes.CRIT",
-        "SoundEvents.PLAYER_ATTACK_SWEEP",
-        "SoundEvents.CAT_PURREOW",
+        "ModParticles.FUR_TUFT.get()",
+        "ModSounds.LIVING_OCELOT_POUNCE.get()",
+        "ModSounds.LIVING_OCELOT_PURR.get()",
         "attackEffectEvents++",
     ):
         assert literal in source
