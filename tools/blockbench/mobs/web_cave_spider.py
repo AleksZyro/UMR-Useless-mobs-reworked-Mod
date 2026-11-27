@@ -23,6 +23,39 @@ def _leg(p, cube, name):
     sheet_mat("web_cave_spider", {"down": 6, "*": tile})(p, cube, name)
 
 
+import math as _m
+from surface import hexc as _c, texels as _texels
+
+# Eight eyes like a real spider: two large anterior median eyes, the anterior laterals beside them,
+# the posterior row above. Nothing else on the face: the chelicerae are their own cubes below.
+_EYES = [(0.55, 7.05, 0.47), (1.6, 6.95, 0.34), (0.85, 7.95, 0.3), (1.85, 7.8, 0.3)]
+CARAPACE, CARAPACE_DARK, EYE, EYE_HI, EYE_RIM = "#2b2f3a", "#1a1d25", "#5ac8ff", "#d9f6ff", "#0c0e14"
+
+
+def _head(p, cube, name):
+    sheet_mat("web_cave_spider", {"*": 0})(p, cube, name)  # carapace on every side
+    for tx, ty, (x, y, z), n in _texels(cube):
+        if n != (0, 0, -1):
+            continue
+        col, glow = (CARAPACE_DARK if y < 5.6 else CARAPACE), False
+        for ex, ey, r in _EYES:
+            d = _m.hypot(abs(x) - ex, y - ey)
+            if d < r:
+                col, glow = (EYE_HI if (abs(x) - ex) * (1 if x > 0 else -1) < -0.1 and y - ey > 0.1 else EYE), True
+            elif d < r + 0.14:
+                col, glow = EYE_RIM, False
+        p.img.putpixel((tx, ty), _c(col))
+        if glow:
+            p.glow.putpixel((tx, ty), _c(col))
+
+
+def _fang(p, cube, name):
+    """Chelicera: dark and bristly at the base, the curved fang tip glossy and pale."""
+    for tx, ty, (x, y, z), n in _texels(cube):
+        tip = y < 2.8
+        p.img.putpixel((tx, ty), _c("#d8c9a8" if tip and n[2] <= 0 else "#8a7a5c" if tip else "#20232b"))
+
+
 SPEC = {
     "face_density": {'head:north': 7},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Webbed Cave Spider", "name_de": "Netz-Höhlenspinne", "faction": "Living", "density": 2,
@@ -32,8 +65,8 @@ SPEC = {
     "sounds": [], "triggers": ["web_cast"],
     "bones": bones, "clips": clips, "scale": 0.7, "bounds": (3, 2),
     "materials": [("abdomen", sheet_mat("web_cave_spider", {"down": 6, "*": 1})),
-                  ("head", sheet_mat("web_cave_spider", {"north": 3, "*": 0}, fit=(3,), glow=(3,), fit_faces=("north",))),
-                  ("fang_", sheet_mat("web_cave_spider", {"*": 7})),
+                  ("head", _head),
+                  ("fang_", _fang),
                   ("spinnerets", sheet_mat("web_cave_spider", {"*": 8})),
                   ("web_strand", sheet_mat("web_cave_spider", {"*": 2}, shade=0)),
                   ("leg_", _leg),

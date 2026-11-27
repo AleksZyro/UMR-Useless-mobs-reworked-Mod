@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import umr_mob  # noqa: E402
-from surface import hexc, surface_material  # noqa: E402
+from surface import hash01, hexc, surface_material, texels  # noqa: E402
 from umr_mob import Bone, box  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -93,7 +93,8 @@ def _paint(bone, p, n):
             return hexc(gem[2] if frac < 0.4 and y > 16.1 else gem[1])
         if 0.15 < frac < 0.85 and 15.45 < y < 16.55:
             return hexc(GOLD[0])  # setting
-        return hexc(GOLD[3])
+        scroll = abs(math.sin((along + 5) * 2.5) * 0.45 + 16.0 - y) < 0.12
+        return hexc(GOLD[1] if scroll else GOLD[3])
     # lip with rivets
     if n[1] == 0:
         along = x if az > ax else z
@@ -101,10 +102,41 @@ def _paint(bone, p, n):
     return _gold(n, 0.2)
 
 
+def _gold_detail(base_material):
+    """Wraps the crown paint: every gold texel gets a hammered surface, bevelled cube edges
+    (light top edge, dark lower edge and corners) and sparse glints, so the gold reads as metal."""
+    gold = {hexc(c)[:3] for c in GOLD}
+
+    def material(p, cube, name):
+        base_material(p, cube, name)
+        (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
+        for tx, ty, (x, y, z), n in texels(cube):
+            r, g, b, a = p.img.getpixel((tx, ty))
+            if (r, g, b) not in gold:
+                continue
+            idx = [hexc(c)[:3] for c in GOLD].index((r, g, b))
+            if n[1] == 0:  # bevel along the vertical faces
+                fy = (y - y0) / max(sy, 1e-6)
+                along = (x - x0) / max(sx, 1e-6) if n[2] != 0 else (z - z0) / max(sz, 1e-6)
+                if fy > 0.86:
+                    idx = min(5, idx + 1)
+                elif fy < 0.12:
+                    idx = max(0, idx - 1)
+                if along < 0.08 or along > 0.92:
+                    idx = max(0, idx - 1)
+            k = hash01(int(tx), int(ty), 31)  # hammered surface, glints
+            if k < 0.12:
+                idx = max(0, idx - 1)
+            elif k > 0.965:
+                idx = 5
+            p.img.putpixel((tx, ty), hexc(GOLD[idx]))
+    return material
+
+
 def main() -> int:
     bones = [Bone("root", None, (0, 0, 0)), Bone("crown", "root", (0, 14, 0), cubes=crown_cubes())]
     geo = umr_mob.to_geo_hd(bones, "geometry.king_slime_crown", density=4)
-    painter = umr_mob.paint(geo, [("crown", surface_material(_paint))])
+    painter = umr_mob.paint(geo, [("crown", _gold_detail(surface_material(_paint)))])
     TEXTURE.parent.mkdir(parents=True, exist_ok=True)
     painter.img.save(TEXTURE)
     crown = next(b for b in geo["minecraft:geometry"][0]["bones"] if b["name"] == "crown")

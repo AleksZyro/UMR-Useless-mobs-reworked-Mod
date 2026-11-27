@@ -507,6 +507,31 @@ window.umrInspect = (theta, phi, radius, dy = 0, dz = 0) => {
   orbit.theta = theta; orbit.phi = phi; orbit.radius = radius; spin.checked = false;
   return "inspect";
 };
+// QA hook: umrContact(["id", ...]) renders every mob from two angles onto one sheet (full-window overlay).
+window.umrContact = async (ids) => {
+  const W = 480, H = 360, cols = 4;
+  const out = document.createElement("canvas"); out.width = W * cols; out.height = H * Math.ceil(ids.length * 2 / cols);
+  const ctx = out.getContext("2d"); ctx.fillStyle = "#20262e"; ctx.fillRect(0, 0, out.width, out.height);
+  renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); spin.checked = false;
+  let k = 0;
+  for (const id of ids) {
+    const m = mobs.find(x => x.id === id); if (!m) continue;
+    await show(m); await new Promise(r => setTimeout(r, 700));
+    player.base = null; player.action = null; resetPose();
+    const box = new THREE.Box3().setFromObject(model.root), size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    for (const [th, ph] of [[Math.PI * 1.22, 1.2], [Math.PI * 0.3, 1.15]]) {
+      const r = Math.max(size.x, size.y, size.z) * 1.55 + 0.3;
+      camera.position.set(c.x + r * Math.sin(ph) * Math.sin(th), c.y + r * Math.cos(ph), c.z + r * Math.sin(ph) * Math.cos(th));
+      camera.lookAt(c); renderer.render(scene, camera);
+      ctx.drawImage(renderer.domElement, (k % cols) * W, Math.floor(k / cols) * H, W, H);
+      ctx.fillStyle = "#fff"; ctx.font = "22px sans-serif"; ctx.fillText(id, (k % cols) * W + 8, Math.floor(k / cols) * H + 26); k++;
+    }
+  }
+  let ov = document.getElementById("contactOv"); if (!ov) { ov = document.createElement("img"); ov.id = "contactOv"; document.body.appendChild(ov); }
+  ov.style.cssText = "position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;object-fit:contain;background:#111";
+  ov.src = out.toDataURL(); return k;
+};
 function frame(now) {
   if (frozenAt !== null) now = frozenAt;
   const dt = Math.min(.05, (now - last) / 1000); last = now;
