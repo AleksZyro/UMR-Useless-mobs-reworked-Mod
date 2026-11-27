@@ -189,11 +189,12 @@ def _flap(period: float, amp: float, sweep: float, steps: int = 16) -> dict:
     tau = 2 * math.pi
     out: dict = {}
     for side, s in (("left", 1), ("right", -1)):
+        # GeckoLib: a positive Z lowers a +X (left) wing, a positive Y swings it back (checked in the client)
         out[f"wing_{side}"] = {"rotation": cycle(period, steps, lambda ph, s=s: [
-            0, s * sweep * math.sin(tau * ph), s * (amp * math.cos(tau * ph) - 5)])}
+            0, -s * sweep * math.sin(tau * ph), s * (5 - amp * math.cos(tau * ph))])}
         out[f"wing_{side}_outer"] = {"rotation": cycle(period, steps, lambda ph, s=s: [
-            0, -s * 28 * max(0.0, -math.sin(tau * ph)),
-            s * (14 * max(0.0, math.sin(tau * ph)) - 34 * max(0.0, -math.sin(tau * ph)))])}
+            0, s * 28 * max(0.0, -math.sin(tau * ph)),
+            s * (34 * max(0.0, -math.sin(tau * ph)) - 14 * max(0.0, math.sin(tau * ph)))])}
     # the downstroke lifts the body, it sinks a little on the upstroke; the head stays steady
     out["body"] = {"position": cycle(period, steps, lambda ph: [0, 0.6 * math.sin(tau * (ph - 0.1)), 0])}
     for side in ("left", "right"):
@@ -240,23 +241,23 @@ def clips() -> dict:
             "head": {"rotation": kf({0: [0, 0, 0], 0.12: [-18, 0, 0], 0.3: [12, 0, 0], 0.55: [0, 0, 0]})},
             "jaw": {"rotation": kf({0: [0, 0, 0], 0.12: [38, 0, 0], 0.26: [40, 0, 0], 0.32: [0, 0, 0]})}}
     for side, s in (("left", 1), ("right", -1)):
-        bite[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.12: [0, -s * 25, s * 55], 0.3: [0, s * 10, -s * 40],
+        bite[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.12: [0, s * 25, -s * 55], 0.3: [0, -s * 10, s * 40],
                                                 0.55: [0, 0, 0]})}
-        bite[f"wing_{side}_outer"] = {"rotation": kf({0: [0, 0, 0], 0.12: [0, 0, s * 10], 0.3: [0, -s * 30, -s * 30],
+        bite[f"wing_{side}_outer"] = {"rotation": kf({0: [0, 0, 0], 0.12: [0, 0, -s * 10], 0.3: [0, s * 30, s * 30],
                                                       0.55: [0, 0, 0]})}
         bite[f"leg_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.3: [25, 0, 0], 0.55: [0, 0, 0]})}
 
     hurt = hurt_flinch("body", 14)
     for side, s in (("left", 1), ("right", -1)):
-        hurt[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.1: [0, 0, s * 40], 0.3: [0, 0, 0]})}
+        hurt[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.1: [0, 0, -s * 40], 0.3: [0, 0, 0]})}
 
     # Death: the wings go limp and fold, the bat tumbles down on its back.
     death = {"root": {"rotation": kf({0: [0, 0, 0], 0.5: [0, 0, 120], 1.0: [0, 0, 180]}),
                       "position": kf({0: [0, 0, 0], 1.0: [0, -6, 0]})},
              "jaw": {"rotation": kf({0: [0, 0, 0], 0.4: [25, 0, 0]})}}
     for side, s in (("left", 1), ("right", -1)):
-        death[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.3: [0, 0, s * 50], 1.0: [0, -s * 30, -s * 25]})}
-        death[f"wing_{side}_outer"] = {"rotation": kf({0: [0, 0, 0], 1.0: [0, -s * 70, -s * 20]})}
+        death[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.3: [0, 0, s * 50], 1.0: [0, s * 30, s * 25]})}
+        death[f"wing_{side}_outer"] = {"rotation": kf({0: [0, 0, 0], 1.0: [0, s * 70, s * 20]})}
     return {"idle": clip(hover_p, hover, loop=True), "walk": clip(fly_p, fly, loop=True),
             "roost": clip(roost_p, roost, loop=True), "attack": clip(0.55, bite), "hurt": hurt,
             "death": clip(1.0, death, loop="hold_on_last_frame")}
