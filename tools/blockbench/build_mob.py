@@ -34,11 +34,14 @@ def build(mob_id: str, install: bool) -> bool:
     spec = importlib.import_module(f"mobs.{mob_id}").SPEC
     bones = spec["bones"]()
     geo = umr_mob.to_geo(bones, f"geometry.{mob_id}", bounds=spec.get("bounds", (3, 2)))
+    if "post_geo" in spec:  # e.g. bones with per-face UVs that must stay byte-identical
+        spec["post_geo"](geo)
     painter = umr_mob.paint(geo, spec["materials"])
     if "details" in spec:
         spec["details"](painter, geo)
     anim = umr_mob.animation_file(mob_id, spec["clips"]())
-    names = {b.name for b in bones}
+    names = {b["name"] for b in geo["minecraft:geometry"][0]["bones"]}
+    tex_name = spec.get("texture_name", mob_id)
     for clip_name, clip in anim["animations"].items():
         unknown = set(clip["bones"]) - names
         if unknown:
@@ -48,28 +51,28 @@ def build(mob_id: str, install: bool) -> bool:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{mob_id}.geo.json").write_text(json.dumps(geo, indent=2) + "\n", encoding="utf-8")
     (folder / f"{mob_id}.animation.json").write_text(json.dumps(anim, indent=2) + "\n", encoding="utf-8")
-    painter.img.save(folder / f"{mob_id}.png")
+    painter.img.save(folder / f"{tex_name}.png")
     has_glow = painter.glow.getbbox() is not None
     if has_glow:
-        painter.glow.save(folder / f"{mob_id}_glowmask.png")
+        painter.glow.save(folder / f"{tex_name}_glowmask.png")
     meta = {k: spec[k] for k in ("name", "name_de", "faction", "summary", "abilities", "sounds") if k in spec}
     meta.update({"id": mob_id, "scale": spec.get("scale", 1.0), "glow": has_glow,
                  "clips": sorted(c.rsplit(".", 1)[1] for c in anim["animations"]),
                  "triggers": spec.get("triggers", [])})
     (folder / f"{mob_id}.meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    gate_args = [str(folder / f"{mob_id}.geo.json"), "--texture", str(folder / f"{mob_id}.png")]
+    gate_args = [str(folder / f"{mob_id}.geo.json"), "--texture", str(folder / f"{tex_name}.png")]
     if spec.get("boss"):
         gate_args.append("--boss")
     ok = asset_gate.main(gate_args) == 0
     if install and ok:
         for sub, name in (("geo", f"{mob_id}.geo.json"), ("animations", f"{mob_id}.animation.json"),
-                          ("textures/entity", f"{mob_id}.png")):
+                          ("textures/entity", f"{tex_name}.png")):
             (ASSETS / sub).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder / name, ASSETS / sub / name)
-        glow_target = ASSETS / "textures" / "entity" / f"{mob_id}_glowmask.png"
+        glow_target = ASSETS / "textures" / "entity" / f"{tex_name}_glowmask.png"
         if has_glow:
-            shutil.copyfile(folder / f"{mob_id}_glowmask.png", glow_target)
+            shutil.copyfile(folder / f"{tex_name}_glowmask.png", glow_target)
     return ok
 
 

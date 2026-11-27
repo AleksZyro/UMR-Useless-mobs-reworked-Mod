@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,7 +22,8 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-public final class HelpingAllayEntity extends Allay {
+public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final byte ACTION_IDLE = 0;
     public static final byte ACTION_REVEAL = 1;
     public static final byte ACTION_SHIELD = 2;
@@ -83,6 +86,14 @@ public final class HelpingAllayEntity extends Allay {
     }
 
     public void playAction(byte action, int ticks) {
+        switch (action) {
+            case ACTION_REVEAL -> this.triggerAnim(UmrBlockbenchMob.ACTION, "reveal");
+            case ACTION_SHIELD -> this.triggerAnim(UmrBlockbenchMob.ACTION, "shield");
+            case ACTION_HEAL -> this.triggerAnim(UmrBlockbenchMob.ACTION, "heal");
+            case ACTION_BOND -> this.triggerAnim(UmrBlockbenchMob.ACTION, "bond");
+            case ACTION_TELEPORT -> this.triggerAnim(UmrBlockbenchMob.ACTION, "teleport");
+            default -> { }
+        }
         this.entityData.set(ACTION, action);
         this.actionTicks = Math.max(1, ticks);
     }
@@ -183,5 +194,26 @@ public final class HelpingAllayEntity extends Allay {
         this.entityData.set(SUPPORT_UNTIL, tag.getLong(SUPPORT_UNTIL_TAG));
         this.entityData.set(ACTION, tag.getByte(ACTION_TAG));
         this.actionTicks = this.action() == ACTION_IDLE ? 0 : 1;
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"reveal", "shield", "heal", "bond", "teleport"};
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "helping_allay";
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

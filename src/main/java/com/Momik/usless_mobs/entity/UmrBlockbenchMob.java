@@ -24,6 +24,11 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return new String[0];
     }
 
+    /** False when the entity triggers {@code attack} itself (e.g. at swing start, before the hit lands). */
+    default boolean umrAutoAttackAnimation() {
+        return true;
+    }
+
     /** Whether the movement controller should play {@code walk}; default: GeckoLib's moving test. */
     default boolean umrIsMoving(boolean geckoMoving) {
         return geckoMoving;

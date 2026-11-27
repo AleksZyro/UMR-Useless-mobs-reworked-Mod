@@ -1,0 +1,33 @@
+{
+  "name": "Witch Boss",
+  "name_de": "Hexenmeisterin",
+  "faction": "Living",
+  "summary": "Hohe Hexe in violetter Robe: stösst eine Schreckwelle aus, ruft Wurzelgeister, braut Lebenstränke und verflucht Spieler.",
+  "abilities": [
+    "Schreckpuls",
+    "Wurzelgeister beschwören",
+    "Lebensgebräu (Heilung)",
+    "Hasenfluch-Jagd"
+  ],
+  "sounds": [],
+  "id": "witch_boss",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "brew",
+    "curse",
+    "death",
+    "hurt",
+    "idle",
+    "pulse",
+    "summon",
+    "walk"
+  ],
+  "triggers": [
+    "pulse",
+    "summon",
+    "brew",
+    "curse"
+  ]
+}

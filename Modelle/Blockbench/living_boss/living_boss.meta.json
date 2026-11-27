@@ -1,0 +1,36 @@
+{
+  "name": "Living Warden",
+  "name_de": "Lebendiger Wächter",
+  "faction": "Living",
+  "summary": "Waldkoloss aus Borke und Moos mit Geweihkrone und grünen Kristallen: Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
+  "abilities": [
+    "Wurzelwelle (Stampfen)",
+    "Erdbruch (Aufbäumen und Aufschlag)",
+    "Wurzelkäfig (Brüllen)",
+    "Herz- und Wurzelpuls",
+    "Ruft Wurzelgeister und lebende Schwärme"
+  ],
+  "sounds": [],
+  "id": "living_boss",
+  "scale": 2.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "pulse",
+    "roar",
+    "root_cage",
+    "root_wave",
+    "rupture",
+    "walk"
+  ],
+  "triggers": [
+    "root_wave",
+    "rupture",
+    "root_cage",
+    "roar",
+    "pulse"
+  ]
+}

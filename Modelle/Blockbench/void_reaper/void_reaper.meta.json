@@ -1,0 +1,38 @@
+{
+  "name": "Void Reaper",
+  "name_de": "Leerensensenmann",
+  "faction": "Void",
+  "summary": "Schwebender Kapuzenschnitter der Leere: spaltet mit der Sense, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
+  "abilities": [
+    "Sensenspalter (Cleave)",
+    "Leerenriss",
+    "Todesmal",
+    "Fesselschlinge",
+    "Lebensentzug (Siphon)",
+    "Schattenschritt"
+  ],
+  "sounds": [],
+  "id": "void_reaper",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "cleave",
+    "death",
+    "death_mark",
+    "float_walk",
+    "hurt",
+    "idle",
+    "rift_cast",
+    "shadow_step",
+    "siphon",
+    "snare"
+  ],
+  "triggers": [
+    "cleave",
+    "rift_cast",
+    "death_mark",
+    "snare",
+    "siphon",
+    "shadow_step"
+  ]
+}

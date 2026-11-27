@@ -1,0 +1,23 @@
+{
+  "name": "Living Glow Squid",
+  "name_de": "Lebendiger Leuchtkalmar",
+  "faction": "Living",
+  "summary": "Türkiser Leuchtkalmar; Ringe am Mantel und Armspitzen glühen im Dunkeln.",
+  "abilities": [
+    "Friedlich",
+    "Leuchtet in dunklem Wasser",
+    "Pulsierender Schwimmstoss"
+  ],
+  "sounds": [],
+  "id": "living_glow_squid",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

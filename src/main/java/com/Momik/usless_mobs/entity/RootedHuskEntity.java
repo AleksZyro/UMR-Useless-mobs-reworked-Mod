@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -29,7 +31,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** Dedicated UMR rooted husk; vanilla husks remain visually unchanged. */
-public final class RootedHuskEntity extends Husk {
+public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int AXE_DURATION = 12;
     private static final int AXE_CONTACT_REMAINING = 4;
     private static final EntityDataAccessor<Integer> AXE_TICKS =
@@ -85,6 +88,7 @@ public final class RootedHuskEntity extends Husk {
         if (isAxeAttacking()) return true;
         this.axeTargetId = target.getUUID();
         this.entityData.set(AXE_TICKS, AXE_DURATION);
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
         return true;
     }
 
@@ -162,5 +166,20 @@ public final class RootedHuskEntity extends Husk {
             this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
                     com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get()));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "rooted_husk";
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false; // attack is triggered at swing start below
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

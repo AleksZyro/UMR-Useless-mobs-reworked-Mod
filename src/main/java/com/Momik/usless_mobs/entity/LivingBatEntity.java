@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +19,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.Level;
 
 /** Dedicated UMR living bat; it no longer replaces every vanilla bat. */
-public final class LivingBatEntity extends Bat {
+public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int ECHO_ATTACK_COOLDOWN_TICKS = 80;
 
     private int echoAttackCooldown;
@@ -96,5 +99,21 @@ public final class LivingBatEntity extends Bat {
             this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
                     com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_bat";
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

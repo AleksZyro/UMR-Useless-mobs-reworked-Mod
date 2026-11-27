@@ -1,0 +1,21 @@
+{
+  "name": "King Slime",
+  "name_de": "Königsschleim",
+  "faction": "Slime",
+  "summary": "Königsblauer Riesenschleim mit Goldkrone; springt wuchtig und teilt sich in kleinere Schleime.",
+  "abilities": [
+    "Wuchtige Sprünge",
+    "Teilt sich beim Tod",
+    "Krone als Beute (Curios)"
+  ],
+  "sounds": [],
+  "id": "king_slime",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "idle",
+    "jump"
+  ],
+  "triggers": []
+}

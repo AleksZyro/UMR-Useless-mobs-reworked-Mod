@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,7 +27,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public class FrostStrayEntity extends Stray {
+public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int ICE_VOLLEY_WARMUP_TICKS = 18;
     private static final EntityDataAccessor<Boolean> ICE_VOLLEY_CHARGING =
             SynchedEntityData.defineId(FrostStrayEntity.class, EntityDataSerializers.BOOLEAN);
@@ -99,6 +102,7 @@ public class FrostStrayEntity extends Stray {
         this.iceVolleyTargetId = target.getUUID();
         this.iceVolleyWarmup = ICE_VOLLEY_WARMUP_TICKS;
         this.entityData.set(ICE_VOLLEY_CHARGING, true);
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "volley");
         this.iceVolleyCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 150 : 195;
         serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 0.85F, 0.72F);
     }
@@ -201,5 +205,26 @@ public class FrostStrayEntity extends Stray {
         if (this.random.nextFloat() < Math.min(0.85F, 0.45F + safeLooting * 0.10F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 2 + this.random.nextInt(3)));
         }
+    }
+
+    @Override
+    public void performRangedAttack(net.minecraft.world.entity.LivingEntity target, float velocity) {
+        super.performRangedAttack(target, velocity);
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "frost_stray";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"volley"};
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

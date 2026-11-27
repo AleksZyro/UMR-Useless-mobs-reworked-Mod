@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -10,7 +12,8 @@ import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.level.Level;
 
 /** Dedicated UMR polar bear; vanilla polar bears keep their vanilla model. */
-public final class LivingPolarBearEntity extends PolarBear {
+public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public LivingPolarBearEntity(EntityType<? extends PolarBear> type, Level level) {
         super(type, level);
     }
@@ -35,5 +38,15 @@ public final class LivingPolarBearEntity extends PolarBear {
     @Override
     protected SoundEvent getDeathSound() {
         return ModSounds.POLAR_BEAR_DEATH.get();
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_polar_bear";
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

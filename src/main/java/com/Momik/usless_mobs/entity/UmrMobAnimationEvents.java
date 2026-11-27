@@ -24,7 +24,8 @@ public final class UmrMobAnimationEvents {
         }
         Entity attacker = event.getSource().getEntity();
         // Melee only: the attacker itself dealt the damage (no arrow, potion or summon).
-        if (attacker instanceof UmrBlockbenchMob mob && event.getSource().getDirectEntity() == attacker) {
+        if (attacker instanceof UmrBlockbenchMob mob && mob.umrAutoAttackAnimation()
+                && event.getSource().getDirectEntity() == attacker) {
             mob.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
         }
     }

@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.worldgen.WhaleRuinEncounterData;
 import java.util.Comparator;
 import javax.annotation.Nullable;
@@ -28,7 +30,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public final class GiantSquidEntity extends Squid {
+public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final String RUIN_ENCOUNTER_KEY = "RuinEncounterKey";
     private static final String RUIN_ORIGIN_KEY = "RuinOrigin";
     private final ServerBossEvent bossEvent = new ServerBossEvent(
@@ -146,6 +149,7 @@ public final class GiantSquidEntity extends Squid {
     }
 
     private void telegraphInk(ServerLevel level) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
         level.sendParticles(ParticleTypes.BUBBLE, getX(), getY(0.55D), getZ(),
                 70, 2.4D, 1.2D, 2.4D, 0.04D);
         level.playSound(null, blockPosition(), SoundEvents.SQUID_SQUIRT,
@@ -153,6 +157,7 @@ public final class GiantSquidEntity extends Squid {
     }
 
     private void telegraphGrab(ServerLevel level, LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
         level.sendParticles(ParticleTypes.NAUTILUS, target.getX(), target.getY(0.5D), target.getZ(),
                 32, 1.2D, 1.2D, 1.2D, 0.02D);
         level.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_AMBIENT,
@@ -320,5 +325,26 @@ public final class GiantSquidEntity extends Squid {
         GRAB,
         CURRENT,
         DASH
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "giant_squid";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"grab", "ink"};
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

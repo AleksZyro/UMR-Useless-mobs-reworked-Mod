@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +31,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class OctopusEntity extends Squid {
+public class OctopusEntity extends Squid implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final byte ACTION_IDLE = 0;
     public static final byte ACTION_SWIM = 1;
     public static final byte ACTION_AMBUSH = 2;
@@ -335,6 +338,7 @@ public class OctopusEntity extends Squid {
     }
 
     private void inkCloud() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -357,6 +361,7 @@ public class OctopusEntity extends Squid {
     }
 
     private void startTentacleGrab(Player target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
         this.tentacleGrabTargetId = target.getUUID();
         this.tentacleGrabWarmup = 22;
         this.tentacleGrabCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 125 : 165;
@@ -405,6 +410,7 @@ public class OctopusEntity extends Squid {
     }
 
     private void releaseTentacleGrab(Player target, ServerLevel serverLevel) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "squeeze");
         Vec3 pull = this.position().subtract(target.position());
         if (pull.lengthSqr() > 0.01D) {
             Vec3 direction = pull.normalize();
@@ -428,5 +434,26 @@ public class OctopusEntity extends Squid {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
             this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.INK_SAC, 1 + this.random.nextInt(2 + safeLooting)));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "octopus";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"grab", "ink", "squeeze"};
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

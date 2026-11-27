@@ -1,0 +1,23 @@
+{
+  "name": "Soul Endermite",
+  "name_de": "Seelen-Endermite",
+  "faction": "Void",
+  "summary": "Winzige Seelenmilbe: schwarzrote Panzersegmente mit glühenden Seelenpunkten, flinke Bisse.",
+  "abilities": [
+    "Schneller Biss",
+    "Glühende Seelenpunkte",
+    "Schwärmt um Leerenkreaturen"
+  ],
+  "sounds": [],
+  "id": "soul_endermite",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "move"
+  ],
+  "triggers": []
+}
