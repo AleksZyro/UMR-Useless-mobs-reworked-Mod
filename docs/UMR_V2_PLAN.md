@@ -74,3 +74,29 @@ Repath-Inhalte stehen in denselben Tabs in einem eigenen, beschrifteten Abschnit
 | Offen | Streuner (Eispfeile prüfen), Oktopus, Höhlenspinne-Textur, Endermilbe, Hilfsgeist, Bosse (Hexe, Living Warden, Void Reaper), Partikel, Phase-5-Aufräumen |
 
 Werkzeuge: `tools/blockbench/surface.py` (Oberflächen-Maler, Vanilla-Box-UV-Sampler), Overlay-Würfel (`inflate`), Gangarten über `umrLocomotionClip`, Client-QA mit Gangarten (`-Gaits`) und Live-Ziel (`-Target`).
+
+## 8. Andrins Rückmeldung vom 27.11.2026 (spät) – verbindliche Aufgaben
+
+Allgemein: **Alle Animationen wie in der Natur**, nicht ausgedacht. Gibt es kein natürliches Vorbild, ein verwandtes natürliches Bewegungsmuster nehmen und anpassen. Sorgfalt bei Partikeln und **eigenen Soundeffekten**. **Keine Spalten**: bei Layern und Gelenken darf man nirgends durchschauen. Texturen so, dass alles seinen Platz hat (nichts auf die Fläche malen, das zu einem anderen Teil gehört).
+
+| Mob | Rückmeldung | Aufgabe |
+|---|---|---|
+| Höhlenspinne | Modell gut, Textur passt, aber Beine und die zwei «Fühler» im Gesicht gehören nicht zum Gesicht | Gesicht nur mit Augen; Cheliceren/Taster als eigene, passend texturierte Teile |
+| Oktopus | extrem gut, aber Schwimm- und Gehanimation komisch | Gehen und Schwimmen nach echtem Kraken neu |
+| Fledermaus | extrem schlecht | komplett neu |
+| Ozelot | nicht besonders | verbessern |
+| Eisbär | hat vier Augenpaare | Augen nur einmal |
+| Axolotl | zu viele Augen, wirkt kaputt | Gesicht korrigieren |
+| Rooted Husk | Modell komplett verbessern, mehr Layer | Neubau mit Layern, Waffenhaltung korrekt |
+| Frost Stray (Skelett) | sieht schlecht aus, Waffenhaltung nie korrekt | Neubau, Bogen richtig in der Hand |
+| Korallen-Ertrunkener | Korallen müssen an die Seite, sonst gut | Korallen seitlich |
+| Helfender Allay | Flügel extrem komisch, Rest gut | Flügel neu |
+| Hexe | Nase braucht passende Textur; kahle Stelle hinten am Kopf abgeschnitten | Nase und Haare hinten |
+| Lebendiger Wächter | Texturen komplett durcheinander | neu malen |
+| Sensenmann | Texturen zusammengewürfelt | neu malen |
+| Seelen-Endermilbe | komplett schlecht | Neubau |
+| Königskrone | sehr gut, aber mehr Goldtextur | Gold detaillierter |
+| Himmelsschleim, blauer Schleim, Silberfisch | sehr gut / gut | so lassen |
+| Goldener Schleim | soll wirklich golden aussehen | neue Goldtextur (Andrin hat es nie hinbekommen) |
+| Ender-Schleim | mehr Ender und Void | Textur verbessern |
+| Riesenkalmar | wirkt gefürchtet, gut; Angriffe sorgfältig | Angriffsanimationen prüfen |
