@@ -2,11 +2,11 @@
   "name": "Living Axolotl",
   "name_de": "Lebendiger Axolotl",
   "faction": "Living",
-  "summary": "Türkiser Axolotl mit violetten Kiemen: jagt im Wasser mit Schwanzschlägen und schnappt nach Beute.",
+  "summary": "Der Vanilla-Axolotl mit echten gefiederten Kiemenästen, Zehen und Flossensaum: läuft mit S-Schwung, schwimmt mit angelegten Beinen und spuckt einen Blasenstoss.",
   "abilities": [
-    "Schnapp-Biss",
-    "Schneller Schwanzschlag-Schwimmer",
-    "Krabbelt an Land"
+    "Blasenstoss (kleines Wassergeschoss)",
+    "Biss",
+    "Passiv-aggressiv: verteidigt sich und Unterwasserfreunde"
   ],
   "sounds": [],
   "id": "living_axolotl",
@@ -14,10 +14,14 @@
   "glow": false,
   "clips": [
     "attack",
+    "bubble",
     "death",
     "hurt",
     "idle",
+    "swim",
     "walk"
   ],
-  "triggers": []
+  "triggers": [
+    "bubble"
+  ]
 }

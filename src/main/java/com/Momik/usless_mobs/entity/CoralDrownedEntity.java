@@ -34,6 +34,8 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
     private int waterGripCooldown = 45;
     private int coralGuardCooldown = 140;
     private int coralSurgeCooldown = 95;
+    /** Mobliste "Wasserbändigen": a fan of three water bolts from 3-14 blocks, also on land. */
+    private int waterBendCooldown = 50;
     private int coralSurgeWarmup = 0;
     private Vec3 coralSurgeOrigin = Vec3.ZERO;
     private Vec3 coralSurgeDirection = Vec3.ZERO;
@@ -110,6 +112,13 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
             waterGrip(target);
             this.waterGripCooldown = this.level().getDifficulty() == Difficulty.HARD ? 65 : 90;
         }
+        if (this.waterBendCooldown > 0) {
+            this.waterBendCooldown--;
+        } else if (target != null && target.isAlive() && this.coralSurgeWarmup <= 0 && this.hasLineOfSight(target)
+                && this.distanceToSqr(target) > 3.0D * 3.0D && this.distanceToSqr(target) <= 14.0D * 14.0D) {
+            bendWater(target);
+            this.waterBendCooldown = this.level().getDifficulty() == Difficulty.HARD ? 40 : 50;
+        }
         if (target != null && target.isAlive() && this.coralSurgeCooldown <= 0 && this.coralSurgeWarmup <= 0
                 && this.isInWaterOrBubble() && this.distanceToSqr(target) > 4.0D * 4.0D
                 && this.distanceToSqr(target) <= 15.0D * 15.0D) {
@@ -150,6 +159,18 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
                     target.getX(), target.getY(0.55D), target.getZ(),
                     30, 0.45D, 0.22D, 0.45D, 0.055D);
             serverLevel.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.HOSTILE, 1.0F, 0.85F);
+        }
+    }
+
+    private void bendWater(LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "bend");
+        for (int i = -1; i <= 1; i++) {
+            WaterShotProjectile shot = new WaterShotProjectile(this.level(), this, i == 0 ? 3.5F : 2.0F, 50);
+            shot.setPos(this.getX(), this.getEyeY() - 0.3D, this.getZ());
+            shot.aimAt(target, 1.15F);
+            // spread the side bolts a little to the left and right of the aim
+            shot.setDeltaMovement(shot.getDeltaMovement().yRot(i * 0.16F));
+            this.level().addFreshEntity(shot);
         }
     }
 
@@ -238,7 +259,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
 
     @Override
     public String[] umrAbilityClips() {
-        return new String[] {"surge"};
+        return new String[] {"surge", "bend"};
     }
 
     @Override

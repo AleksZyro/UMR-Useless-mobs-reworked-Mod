@@ -48,7 +48,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 1.0F, 0.7F));
+                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 0.55F, 0.6F));
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_polar_bear", 1.0F, 1.0F));
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),
@@ -60,6 +60,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(),
                 context -> new BlockbenchMobRenderer<>(context, "rooted_husk", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
     @SubscribeEvent

@@ -4,6 +4,7 @@
   "faction": "Living",
   "summary": "Ertrunkener, von Korallen überwuchert: Hirschhorn-Korallengeweih, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
+    "Wasserbändigen: drei Wassergeschosse im Fächer",
     "Korallenwelle (Surge) nach vorne",
     "Prankenhieb mit Ausholbewegung",
     "Leuchtende Augen unter Wasser"
@@ -19,6 +20,7 @@
   "glow": true,
   "clips": [
     "attack",
+    "bend",
     "death",
     "hurt",
     "idle",
@@ -26,6 +28,7 @@
     "walk"
   ],
   "triggers": [
-    "surge"
+    "surge",
+    "bend"
   ]
 }
