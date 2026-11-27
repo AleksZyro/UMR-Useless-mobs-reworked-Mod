@@ -70,13 +70,15 @@ Gemessen am 27.11.2026 im Ordner `Desktop\Projekte\UMR`:
 
 **Schritte**
 
-- [ ] **0.1 Stand sichern.** Die 776 uncommitteten Änderungen auf `feature/corrupted-silverfish-v3` nach Themen gruppieren (Silverfish, Rigs, Docs, Forschung, Werkzeuge). Andrin entscheidet pro Gruppe: committen, archivieren oder liegen lassen. Erst danach neue Branches.
+> **Stand 27.11.2026:** 0.1 und 0.4 erledigt. 6 lokale Commits `d0720fd..` (nicht gepusht). 60,4 GB / 333 995 untracked Dateien nach `Desktop\Projekte\UMR-Archiv\2026-11-27\corrupted-silverfish-v3\` verschoben (`MANIFEST.csv` mit Pfad, Bytes, Dateizahl; kein SHA, da reines Umbenennen auf derselben Platte). Prüfer grün, `compileJava` grün. Offen: ignorierte Ordner `run` 1,6 GB, `bin` 0,5 GB, `tmp` 0,4 GB, `.codex-tmp` 0,4 GB, `quality-packs` 0,2 GB; `~/.gradle/gradle.properties` zeigt auf ein nicht mehr vorhandenes JDK 17.0.17.
+
+- [x] **0.1 Stand sichern.** Die 776 uncommitteten Änderungen auf `feature/corrupted-silverfish-v3` nach Themen gruppieren (Silverfish, Rigs, Docs, Forschung, Werkzeuge). Andrin entscheidet pro Gruppe: committen, archivieren oder liegen lassen. Erst danach neue Branches.
 - [ ] **0.2 Worktrees klären.** `git worktree list`: Pro Worktree festhalten, ob er gemergt, ungemergt oder verwaist ist. Gemergte Worktrees nach Ja entfernen (`git worktree remove`, Branch bleibt). Ungemergte bleiben.
 - [ ] **0.3 Modell-Inventar.** Ein Skript `tools/umr_model_inventory.py` listet jedes Modell-, Textur- und Animations-Asset auf und markiert es als:
   - **Runtime:** wird von einem Renderer, `ModEntities` oder Item-JSON geladen → bleibt, bis sein Ersatz fertig ist.
   - **Freigegeben:** hat menschliche Freigabe in den Belegen (z. B. Silverfish A, Augen V06) → bleibt.
   - **Kandidat/Altversuch:** weder Runtime noch freigegeben → Archiv.
-- [ ] **0.4 Archivieren.** Alle Kandidaten aus 0.3 und `Modelle/Exports` (41 GB) gemäss Manifest ins Archiv verschieben. Ziel: Repo-Ordner unter 10 GB.
+- [x] **0.4 Archivieren.** Alle Kandidaten aus 0.3 und `Modelle/Exports` (41 GB) gemäss Manifest ins Archiv verschieben. Ziel: Repo-Ordner unter 10 GB.
 - [ ] **0.5 Tote Renderer markieren.** Verdächtig sind heute `GeckoHuskPilotRenderer`, `GeckoIdlePilotRenderer` und das Paar `CorruptedSilverfishRenderer`/`CorruptedSilverfishCuboidRenderer` (zwei Renderer für einen Mob). Mit Serena die Referenzen prüfen. Nur entfernen, wenn kein Registrierungspfad sie nutzt. Eigener Commit.
 - [ ] **0.6 Docs entschlacken.** Das 771-KB-Statusjournal und die rund 108 Einzeldocs nach `docs/archive/2026-q4/` verschieben. Neu kommt ein kurzes `UMR_ACTIVE_PROJECT_STATE.md` (unter 300 Zeilen), das nur den aktiven Stand, die Freigaben und den Verweis auf diesen Plan enthält. Den Prüfer `verify_umr_project_truth.py` gleichzeitig anpassen, damit er danach die neue Datei prüft.
 - [ ] **0.7 Caches.** Nach Ja `.gradle-umr-test`, `build/` und alte `run/`-Logs löschen (rund 1,5 GB, neu erzeugbar).
