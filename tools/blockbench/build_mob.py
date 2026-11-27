@@ -81,6 +81,8 @@ def build(mob_id: str, install: bool) -> bool:
         gate_args.append("--boss")
     if spec.get("density", 1) > 1:  # HD per-face textures: resolution follows the texel density
         gate_args += ["--max-size", "1024"]
+    if "min_contrast" in spec:  # (value, reason): a documented, per-mob exception
+        gate_args += ["--min-contrast", str(spec["min_contrast"][0])]
     ok = asset_gate.main(gate_args) == 0
     if install and ok and spec.get("locked"):
         print(f"  locked: {spec['locked']} -> not installed")

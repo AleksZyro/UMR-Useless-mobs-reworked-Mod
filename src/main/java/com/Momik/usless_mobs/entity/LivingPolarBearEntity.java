@@ -5,17 +5,128 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.level.Level;
 
-/** Dedicated UMR polar bear; vanilla polar bears keep their vanilla model. */
+import java.util.EnumSet;
+
+/**
+ * Dedicated UMR polar bear; vanilla polar bears keep their vanilla model.
+ * Mobliste "Sprintangriff": from 5-12 blocks the bear gallops at its target and slams into it
+ * (1.5x damage, strong knockback), then needs {@link #CHARGE_COOLDOWN} ticks to recover.
+ */
 public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbenchMob {
+    private static final int CHARGE_COOLDOWN = 160;
+    private static final int CHARGE_MAX_TICKS = 50;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private int chargeCooldown = 60;
     public LivingPolarBearEntity(EntityType<? extends PolarBear> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(0, new ChargeGoal());
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (this.chargeCooldown > 0) {
+            this.chargeCooldown--;
+        }
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"charge"};
+    }
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        if (!moving) {
+            return "idle";
+        }
+        return this.isSprinting() ? "run" : "walk";
+    }
+
+    /** Gallop at the target and slam into it once; ends on impact, on timeout or when the target is lost. */
+    private final class ChargeGoal extends Goal {
+        private int ticks;
+        private boolean hit;
+
+        ChargeGoal() {
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        private LivingEntity target() {
+            LivingEntity target = LivingPolarBearEntity.this.getTarget();
+            return target != null && target.isAlive() ? target : null;
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = this.target();
+            if (target == null || LivingPolarBearEntity.this.chargeCooldown > 0 || LivingPolarBearEntity.this.isBaby()) {
+                return false;
+            }
+            double distance = LivingPolarBearEntity.this.distanceToSqr(target);
+            return distance > 25.0D && distance < 144.0D && LivingPolarBearEntity.this.hasLineOfSight(target);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !this.hit && this.ticks > 0 && this.target() != null;
+        }
+
+        @Override
+        public void start() {
+            this.ticks = CHARGE_MAX_TICKS;
+            this.hit = false;
+            LivingPolarBearEntity.this.setSprinting(true);
+        }
+
+        @Override
+        public void stop() {
+            LivingPolarBearEntity.this.setSprinting(false);
+            LivingPolarBearEntity.this.chargeCooldown = CHARGE_COOLDOWN;
+            LivingPolarBearEntity.this.getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = this.target();
+            if (target == null) {
+                return;
+            }
+            this.ticks--;
+            LivingPolarBearEntity bear = LivingPolarBearEntity.this;
+            bear.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            bear.getNavigation().moveTo(target, 2.1D);
+            double reach = bear.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 0.9D;
+            if (bear.distanceToSqr(target) <= reach * reach) {
+                this.hit = true;
+                bear.triggerAnim(UmrBlockbenchMob.ACTION, "charge");
+                float damage = (float) bear.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5F;
+                if (target.hurt(bear.damageSources().mobAttack(bear), damage)) {
+                    float yaw = bear.getYRot() * Mth.DEG_TO_RAD;
+                    target.knockback(1.4D, Mth.sin(yaw), -Mth.cos(yaw));
+                    bear.doEnchantDamageEffects(bear, target);
+                }
+            }
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
