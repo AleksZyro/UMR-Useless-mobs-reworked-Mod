@@ -85,10 +85,6 @@ EXTRA_META = {
         "triggers": []},
 }
 
-OWN_SOUNDS = {
-    "octopus": ["ambient_1", "grab_1", "squeeze_1", "ink_1", "camouflage_1"],
-    "corrupted_silverfish": ["ambient_1", "attack_1", "lunge_1", "nova_1", "escape_1", "hurt_1", "death_1"],
-}
 VANILLA_SOUNDS = {
     "web_cave_spider": "entity.spider.* + block.wool.place", "living_polar_bear": "entity.polar_bear.*",
     "living_bat": "entity.bat.*", "rooted_husk": "entity.husk.*", "frost_stray": "entity.stray.* + entity.skeleton.shoot",
@@ -173,9 +169,12 @@ def main() -> None:
                      "texture": copy(ASSETS / "textures/entity" / f"{entity_id}.png", f"{entity_id}.png"),
                      "glow": None, "crown": None, "sounds": [], "vanilla_sounds": "entity.slime.*",
                      "variant_texture": copy(ASSETS / "textures/entity/goldener_schleim.png", "goldener_schleim.png") if entity_id == "blauer_schleim" else None})
+    sound_folder = {"ender_schleim": "ender_slime", "king_schleim": "king_slime", "living_polar_bear": "polar_bear"}  # bestiary id -> sounds/entity/<folder>
     for mob in mobs:
-        for snd in OWN_SOUNDS.get(mob["id"], []):
-            src = (ASSETS / "sounds/entity" / mob["id"] / f"{snd}.ogg")
+        folder = ASSETS / "sounds/entity" / sound_folder.get(mob["id"], mob["id"])
+        # every own sound event of the mob (first variant), so Andrin can listen to all of them here
+        for src in sorted(folder.glob("*_1.ogg")) if folder.is_dir() else []:
+            snd = src.stem
             rel = copy(src, f"{mob['id']}_{snd}.ogg")
             if rel:
                 mob["sounds"].append({"label": snd.rsplit("_", 1)[0], "file": rel})
