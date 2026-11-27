@@ -124,6 +124,7 @@ def _scythe(p, cube, name):
 
 
 SPEC = {
+    "face_density": {'head:north': 6},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Void Reaper", "name_de": "Leerensensenmann", "faction": "Void",
     "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],

@@ -24,6 +24,7 @@ def _leg(p, cube, name):
 
 
 SPEC = {
+    "face_density": {'head:north': 7},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Webbed Cave Spider", "name_de": "Netz-Höhlenspinne", "faction": "Living", "density": 2,
     "summary": "Höhlenspinne mit eingesponnenem Hinterleib: verschiesst lähmende Netze und legt Netzfallen unter ihre Beute.",
     "abilities": ["Netzschuss: Langsamkeit IV, Schwäche, Abbaulähmung", "Netzfalle als Wolke am Boden",

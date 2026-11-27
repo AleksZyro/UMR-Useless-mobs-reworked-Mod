@@ -110,6 +110,7 @@ def clips() -> dict:
 
 
 SPEC = {
+    "face_density": {'head:north': 9, 'body:north': 9},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Helping Allay", "name_de": "Helfender Allay", "faction": "Living",
     "summary": "Treuer Begleitgeist mit Kristallflügeln: deckt Gefahren auf, schirmt ab, heilt und teleportiert zum Besitzer zurück.",
     "abilities": ["Gefahren aufdecken (Leuchten)", "Schutzschild", "Heilung", "Bindung an Besitzer", "Rück-Teleport"],

@@ -65,6 +65,7 @@ def clips() -> dict:
 
 
 SPEC = {
+    "face_density": {'head:north': 14},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Soul Endermite", "name_de": "Seelen-Endermite", "faction": "Void",
     "summary": "Winzige Seelenmilbe: glänzende schwarze Panzersegmente mit purpurnen Rändern, glühende Seelenpunkte, sechs Gelenkbeine und schnappende Mandibeln.",
     "abilities": ["Schneller Mandibelbiss", "Glühende Seelenpunkte", "Schwärmt um Leerenkreaturen"],

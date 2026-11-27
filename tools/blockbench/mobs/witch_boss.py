@@ -100,6 +100,7 @@ def clips() -> dict:
 
 
 SPEC = {
+    "face_density": {'head:north': 5},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Witch Boss", "name_de": "Hexenmeisterin", "faction": "Living", "boss": True,
     "summary": "Gebeugte Hexenkönigin mit krummem Hut, Hakennase und weiten Ärmeln: stösst eine Schreckwelle aus, ruft Wurzelgeister, braut Lebenstränke und verflucht Spieler.",
     "abilities": ["Schreckpuls", "Wurzelgeister beschwören", "Lebensgebräu (Heilung)", "Hasenfluch-Jagd"],

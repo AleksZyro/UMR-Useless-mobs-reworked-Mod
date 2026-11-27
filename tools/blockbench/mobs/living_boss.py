@@ -146,6 +146,7 @@ def _claw(p, cube, name):
 
 
 SPEC = {
+    "face_density": {'head:north': 5},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Living Warden", "name_de": "Lebendiger Wächter", "faction": "Living", "boss": True,
     "summary": "Waldkoloss aus Borke und Moos mit Geweihkrone und grünen Kristallen: Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
     "abilities": ["Wurzelwelle (Stampfen)", "Erdbruch (Aufbäumen und Aufschlag)", "Wurzelkäfig (Brüllen)",

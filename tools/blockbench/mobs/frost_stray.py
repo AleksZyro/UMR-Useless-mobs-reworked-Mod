@@ -90,6 +90,7 @@ def clips() -> dict:
 
 
 SPEC = {
+    "face_density": {'head:north': 6},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Frost Stray", "name_de": "Frost-Eiswanderer", "faction": "Living",
     "summary": "Eisblaues Skelett mit Eiskrone: spannt den Eisbogen, öffnet beim Laden der Eissalve den Kiefer und lässt die Krone aufleuchten.",
     "abilities": ["Eisbogen-Schuss mit Verlangsamung", "Aufgeladene Eissalve", "Leuchtende Eiskrone"],
