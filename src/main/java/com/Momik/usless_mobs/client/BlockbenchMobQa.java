@@ -11,8 +11,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -152,8 +155,10 @@ public final class BlockbenchMobQa {
                 }
             }
             stage = Vec3.atBottomCenterOf(base);
-            EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryBuild(Usless_mobs.MODID, MOB));
-            if (type == null) throw new IllegalStateException("unknown entity " + MOB);
+            ResourceLocation id = ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
+            // getValue falls back to the default entry (a pig) for unknown ids, so check membership.
+            if (id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) throw new IllegalStateException("unknown entity " + MOB);
+            EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(id);
             Entity entity = type.spawn(level, base, MobSpawnType.COMMAND);
             if (!(entity instanceof Mob mob)) {
                 throw new IllegalStateException(MOB + " is not a mob: " + entity);
@@ -161,6 +166,9 @@ public final class BlockbenchMobQa {
             subject = mob;
             mob.setNoAi(true);
             mob.setPersistenceRequired();
+            // Vanilla undead do not sun-burn with a filled head slot; GeckoLib renderers draw no armour.
+            mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STRUCTURE_VOID));
+            mob.setDropChance(EquipmentSlot.HEAD, 0F);
             face(server, 0);
             LOGGER.info("BBQA_SETUP mob={} at={}", MOB, base);
         } catch (RuntimeException exception) {

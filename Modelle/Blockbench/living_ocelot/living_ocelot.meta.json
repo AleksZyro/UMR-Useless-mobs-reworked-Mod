@@ -11,7 +11,7 @@
   "sounds": [],
   "id": "living_ocelot",
   "scale": 1.0,
-  "glow": true,
+  "glow": false,
   "clips": [
     "attack",
     "death",

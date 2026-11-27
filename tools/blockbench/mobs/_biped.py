@@ -5,7 +5,7 @@ on the waist; right side mirrored. ``limb`` = arm/leg thickness (4 vanilla, 2 sk
 """
 from __future__ import annotations
 
-from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, wave, biped_walk
+from umr_mob import strike, natural_biped, Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, wave, biped_walk
 
 
 def skeleton(limb: int = 4, body_w: int = 8, body_d: int = 4, head: int = 8, extras: list[Bone] | None = None,
@@ -37,9 +37,11 @@ def standard_clips(attack_arm: str = "arm_right", walk_period: float = 1.0, deat
             "head": {"rotation": cycle(4.0, 8, lambda ph: [2 * wave(ph, 0.3), 10 * wave(ph), 0])},
             "arm_left": {"rotation": cycle(3.0, 6, lambda ph: [3 * wave(ph), 0, -3 - 2 * wave(ph)])},
             "arm_right": {"rotation": cycle(3.0, 6, lambda ph: [-3 * wave(ph), 0, 3 + 2 * wave(ph)])}}
-    walk = biped_walk(walk_period)
-    swing = {attack_arm: {"rotation": kf({0: [0, 0, 0], 0.15: [-120, 0, 0], 0.3: [-20, 0, 0], 0.5: [0, 0, 0]})},
-             "body": {"rotation": kf({0: [0, 0, 0], 0.15: [0, -15, 0], 0.3: [0, 10, 0], 0.5: [0, 0, 0]})}}
+    walk = natural_biped(walk_period)
+    side = 1 if attack_arm.endswith("left") else -1
+    swing = strike((0.18, 0.3, 0.38, 0.6), {attack_arm: ([-140, 0, side * 10], [-25, 0, 0], [-5, 0, 0]),
+                                           "body": ([4, side * -18, 0], [-6, side * 14, 0], [-2, side * 4, 0]),
+                                           "head": ([0, side * -8, 0], [6, side * 6, 0], [0, 0, 0])})
     return {"idle": clip(3.0, idle, loop=True), "walk": clip(walk_period, walk, loop=True),
-            "attack": clip(0.5, swing), "hurt": hurt_flinch("body", 8),
+            "attack": clip(0.6, swing), "hurt": hurt_flinch("body", 8),
             "death": death_topple("root", lift=death_lift, roll=90, length=1.0)}

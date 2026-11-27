@@ -59,12 +59,16 @@ def test_king_material_scene_is_opt_in_and_skips_combat_and_death():
 def test_uv_mapping_matches_all_current_crown_faces():
     path = ROOT / "src/main/resources/assets/usless_mobs/geo/king_slime.geo.json"
     geometry = json.loads(path.read_text())["minecraft:geometry"][0]
-    assert geometry["description"]["texture_width"] == 64
-    assert geometry["description"]["texture_height"] == 64
+    # HD atlases (density 2) scale the crown UVs with the atlas; KingSlimeCrownUv works on the
+    # normalised corner 60/64..1, so that is what must stay fixed.
+    width = geometry["description"]["texture_width"]
+    assert width == geometry["description"]["texture_height"]
+    assert width % 64 == 0
+    k = width / 64
     crown = next(b for b in geometry["bones"] if b["name"] == "crown")
     faces = [uv for cube in crown["cubes"] for uv in cube["uv"].values()]
     assert len(faces) == 36
-    assert all(uv == {"uv": [60, 60], "uv_size": [4, 4]} for uv in faces)
+    assert all(uv == {"uv": [60 * k, 60 * k], "uv_size": [4 * k, 4 * k]} for uv in faces)
 
 
 def test_hidden_launch_is_explicit_and_refuses_a_missing_guard():

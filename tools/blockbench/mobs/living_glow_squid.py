@@ -4,6 +4,8 @@ Hitbox 1.45 x 1.80 (upright like the concept). Passive; light pulses as it swims
 """
 from __future__ import annotations
 
+from umr_mob import sheet_mat
+
 import math
 
 from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, shaded, wave
@@ -86,11 +88,21 @@ def clips() -> dict:
             "hurt": hurt_flinch("body", 10), "death": death_topple("root", lift=4, roll=90, length=1.0)}
 
 
+def _glow_arm(p, cube, name):
+    if name.endswith("_tip"):
+        sheet_mat("living_glow_squid", {"down": 5, "*": 5}, glow=(5,))(p, cube, name)
+    else:
+        sheet_mat("living_glow_squid", {"down": 6, "*": 4})(p, cube, name)
+
+
 SPEC = {
     "name": "Living Glow Squid", "name_de": "Lebendiger Leuchtkalmar", "faction": "Living",
     "summary": "Türkiser Leuchtkalmar; Ringe am Mantel und Armspitzen glühen im Dunkeln.",
     "abilities": ["Friedlich", "Leuchtet in dunklem Wasser", "Pulsierender Schwimmstoss"],
     "sounds": [],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
-    "materials": [("arm_", paint_arm), ("body", paint_body), ("mantle", paint_body), ("*", shaded(TEAL))],
+    "density": 2, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
+    "materials": [("body", sheet_mat("living_glow_squid", {"east": 7, "west": 7, "*": 8}, fit=(7,), glow=(7,))),
+            ("mantle_tip", sheet_mat("living_glow_squid", {"*": 3}, glow=(3,))),
+            ("mantle", sheet_mat("living_glow_squid", {"up": 0, "*": 1}, glow=(1,))),
+            ("arm_", _glow_arm)],
 }

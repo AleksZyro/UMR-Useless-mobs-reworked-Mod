@@ -2,7 +2,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Eisblaues Skelett mit Eiskrone: schiesst mit dem Eisbogen und lädt eine Salve aus Eissplittern.",
+  "summary": "Eisblaues Skelett mit Eiskrone: spannt den Eisbogen, öffnet beim Laden der Eissalve den Kiefer und lässt die Krone aufleuchten.",
   "abilities": [
     "Eisbogen-Schuss mit Verlangsamung",
     "Aufgeladene Eissalve",

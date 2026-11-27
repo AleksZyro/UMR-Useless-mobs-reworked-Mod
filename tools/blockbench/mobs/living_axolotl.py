@@ -14,54 +14,31 @@ EYE = "#06090c"
 
 
 def bones() -> list[Bone]:
+    """Real axolotl: wide flat head, three feathery gill stalks per side, dorsal fin from mid-back
+    around a laterally flattened tail, short splayed legs."""
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 4, 0), cubes=[box(-3, 2, -6, 6, 4, 12)]),
-         Bone("head", "body", (0, 4, -6), cubes=[box(-4, 1.5, -11, 8, 5, 5)]),
-         Bone("tail", "body", (0, 4, 6), cubes=[box(-2, 2.5, 6, 4, 3, 6), box(0, 5.5, 6, 0, 2, 6)]),
-         Bone("tail_tip", "tail", (0, 4, 12), cubes=[box(-1, 3, 12, 2, 2, 6), box(0, 1, 12, 0, 6, 7)])]
+         Bone("body", "root", (0, 4, 0), cubes=[box(-3, 1.5, -7, 6, 4, 14), box(0, 5.5, -1, 0, 2, 8)]),
+         Bone("head", "body", (0, 4, -7), cubes=[box(-4.5, 1, -12, 9, 5, 5)]),
+         Bone("tail", "body", (0, 4, 7), cubes=[box(-2, 2, 7, 4, 3, 7), box(0, 5, 7, 0, 2, 7), box(0, 0, 9, 0, 2, 5)]),
+         Bone("tail_tip", "tail", (0, 4, 14), cubes=[box(-1, 2.5, 14, 2, 2, 7), box(0, 0.5, 14, 0, 6, 8)])]
     gills = []
-    for i, (y, rz) in enumerate(((6.5, -35), (5, -5), (3.5, 25))):
-        gills.append(Bone(f"gill_{i}_left", "head", (4, y, -7.5), rotation=(0, -20, rz), cubes=[box(4, y - 0.5, -8, 4, 1, 1)]))
+    for i, (y, rz) in enumerate(((5.5, -35), (4, -5), (2.5, 25))):
+        gills.append(Bone(f"gill_{i}_left", "head", (4.5, y, -9), rotation=(0, -25, rz),
+                          cubes=[box(4.5, y - 0.5, -9.5, 4, 1, 1), box(5, y + 0.5, -9, 3, 2, 0)]))
     legs = []
-    for z, label in ((-4, "front"), (4, "back")):
-        legs.append(Bone(f"leg_{label}_left", "body", (3, 3, z), rotation=(0, 0, 30), cubes=[box(3, 0, z - 1, 2, 3, 2)]))
+    for z, label in ((-5, "front"), (5, "back")):
+        legs.append(Bone(f"leg_{label}_left", "body", (3, 3, z), rotation=(0, 0, 35),
+                         cubes=[box(3, 0, z - 1, 2, 3, 2), box(3, 0, z - 1.5, 3, 0, 3)]))
     return b + gills + legs + mirror(b + gills + legs)
 
 
-def paint_body(p, cube, name):
-    f = p.shade(cube, TEAL)
-    p.fill(f["down"], BELLY)
-    for key in ("up", "east", "west"):
-        p.speckle(f[key], [SPOT], every=4, seed=len(name))
-    if name == "head":
-        for key, ex in (("east", 1), ("west", None)):
-            r = f[key]
-            p.px(r, ex if ex is not None else r[2] - 2, 1, EYE)
-        r = f["north"]
-        p.px(r, 2, r[3] - 2, EYE); p.px(r, r[2] - 3, r[3] - 2, EYE)  # eyes on the face corners
-        for dx in range(2, r[2] - 2):
-            p.px(r, dx, r[3] - 1, TEAL[1])  # smile line
-
-
-def paint_fin(p, cube, name):
-    f = p.shade(cube, TEAL)
-    for key in ("east", "west"):
-        r = f[key]
-        if r[2] and r[3]:
-            p.fill(r, TEAL[3], alpha=220)
-            for dx in range(r[2]):
-                p.px(r, dx, 0, TEAL[4])
-    if name.startswith("tail"):
-        p.speckle(f["up"], [SPOT], every=3)
-
-
-def paint_gill(p, cube, name):
-    f = p.shade(cube, GILL + [GILL[2]])
-    for key in ("north", "south", "up"):
-        r = f[key]
-        for dx in range(0, r[2], 2):
-            p.px(r, dx, 0, GILL[2])
-
+def _materials() -> list:
+    from umr_mob import sheet_mat
+    return [("gill_", sheet_mat("living_axolotl", {"*": 4}, shade=0.05)),
+            ("head", sheet_mat("living_axolotl", {"north": 3, "down": 2, "*": 8}, fit=(3,), fit_faces=("north",))),
+            ("tail", sheet_mat("living_axolotl", {"up": 6, "down": 2, "east": 5, "west": 5, "*": 6})),
+            ("leg_", sheet_mat("living_axolotl", {"down": 7, "up": 7, "*": 1})),
+            ("*", sheet_mat("living_axolotl", {"up": 0, "down": 2, "east": 1, "west": 1, "*": 1}))]
 
 def clips() -> dict:
     gill = lambda period, amp: {f"gill_{i}_{s}": {"rotation": cycle(period, 6, lambda ph, i=i, s=s: [0, 0, (1 if s == "left" else -1) * -amp * wave(ph, i * 0.15)])}
@@ -87,6 +64,6 @@ SPEC = {
     "summary": "Türkiser Axolotl mit violetten Kiemen: jagt im Wasser mit Schwanzschlägen und schnappt nach Beute.",
     "abilities": ["Schnapp-Biss", "Schneller Schwanzschlag-Schwimmer", "Krabbelt an Land"],
     "sounds": [],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
-    "materials": [("gill_", paint_gill), ("tail", paint_fin), ("*", paint_body)],
+    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1), "density": 2,
+    "materials": _materials(),
 }

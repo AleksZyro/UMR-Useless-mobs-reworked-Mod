@@ -2,10 +2,10 @@
   "name": "Rooted Husk",
   "name_de": "Verwurzelter Wüstenzombie",
   "faction": "Living",
-  "summary": "Von Wurzeln durchwachsener Husk mit Steinaxt; holt weit aus und schlägt beidhändig zu.",
+  "summary": "Gebeugter Husk, von Wurzeln durchwachsen: Wurzelgeweih, hängender Kiefer und eine schwere Steinaxt, die er beidhändig niederschlägt.",
   "abilities": [
-    "Beidhändiger Axthieb",
-    "Wurzelranken an Beinen und Kopf",
+    "Beidhändiger Axthieb mit Ausholbewegung",
+    "Wurzelranken an Armen, Beinen und Kopf",
     "Leuchtende Augenschlitze"
   ],
   "sounds": [

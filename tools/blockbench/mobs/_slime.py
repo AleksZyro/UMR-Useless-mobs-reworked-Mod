@@ -42,8 +42,18 @@ def painter(ramp: list[str], core: str, eye: str, eye_glow: bool, sparkle: str |
 
 
 def clips() -> dict:
-    idle = {"body": {"scale": cycle(2.0, 8, lambda ph: [1 + 0.04 * wave(ph), 1 - 0.05 * wave(ph), 1 + 0.04 * wave(ph)])}}
-    jump = {"body": {"scale": kf({0: [1, 1, 1], 0.1: [1.25, 0.7, 1.25], 0.25: [0.85, 1.25, 0.85], 0.4: [1.1, 0.9, 1.1], 0.5: [1, 1, 1]})}}
-    death = {"body": {"scale": kf({0: [1, 1, 1], 0.3: [1.3, 0.6, 1.3], 0.7: [1.6, 0.25, 1.6], 1.0: [1.8, 0.05, 1.8]})}}
+    """Jelly physics: volume-preserving squash/stretch (x*y*z ~ 1) with a damped wobble after
+    every impact, plus a slow wobble lean so the cube never looks rigid."""
+    def vol(y: float) -> list[float]:
+        side = round((1 / y) ** 0.5, 3)
+        return [side, y, side]
+
+    idle = {"body": {"scale": cycle(2.0, 12, lambda ph: vol(1 - 0.05 * wave(ph) - 0.015 * wave(ph, 0.33) * wave(2 * ph))),
+                     "rotation": cycle(2.0, 12, lambda ph: [1.5 * wave(ph, 0.25), 0, 1.5 * wave(ph)])}}
+    jump = {"body": {"scale": kf({0: vol(1), 0.08: vol(0.72), 0.14: vol(0.66), 0.22: vol(1.3), 0.32: vol(1.08),
+                                  0.4: vol(0.8), 0.44: vol(0.88), 0.47: vol(1.06), 0.5: vol(1)}),
+                     "rotation": kf({0: [0, 0, 0], 0.14: [-4, 0, 0], 0.22: [6, 0, 0], 0.4: [-3, 0, 0], 0.5: [0, 0, 0]})}}
+    death = {"body": {"scale": kf({0: vol(1), 0.15: vol(1.15), 0.35: vol(0.6), 0.6: [1.6, 0.25, 1.6], 0.85: [1.8, 0.1, 1.8], 1.0: [1.9, 0.04, 1.9]}),
+                      "rotation": kf({0: [0, 0, 0], 0.15: [0, 0, 4], 0.35: [0, 0, -3], 0.6: [0, 0, 0]})}}
     return {"idle": clip(2.0, idle, loop=True), "jump": clip(0.5, jump, loop=True),
             "death": clip(1.0, death, loop="hold_on_last_frame")}

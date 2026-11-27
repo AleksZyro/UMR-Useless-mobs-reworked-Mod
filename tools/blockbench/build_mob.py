@@ -42,7 +42,16 @@ def build(mob_id: str, install: bool) -> bool:
     painter = umr_mob.paint(geo, spec["materials"], skip=tuple(spec.get("verbatim_bones", ())))
     if "details" in spec:
         spec["details"](painter, geo)
-    anim = umr_mob.animation_file(mob_id, spec["clips"]())
+    clips = spec["clips"]()
+    if spec.get("clips_absolute"):  # clips state full poses; GeckoLib adds them to the rest rotation
+        rest = {b.name: b.rotation for b in bones if any(b.rotation)}
+        for clip in clips.values():
+            for bone, ch in clip.get("bones", {}).items():
+                if bone in rest and isinstance(ch.get("rotation"), dict):
+                    ch["rotation"] = {t: [round(v - r, 3) for v, r in zip(val, rest[bone])]
+                                      for t, val in ch["rotation"].items()}
+    umr_mob.normalize_clip_timing(clips)
+    anim = umr_mob.animation_file(mob_id, clips)
     names = {b["name"] for b in geo["minecraft:geometry"][0]["bones"]}
     tex_name = spec.get("texture_name", mob_id)
     for clip_name, clip in anim["animations"].items():
@@ -67,6 +76,8 @@ def build(mob_id: str, install: bool) -> bool:
     gate_args = [str(folder / f"{mob_id}.geo.json"), "--texture", str(folder / f"{tex_name}.png")]
     if spec.get("boss"):
         gate_args.append("--boss")
+    if spec.get("density", 1) > 1:  # HD per-face textures: resolution follows the texel density
+        gate_args += ["--max-size", "1024"]
     ok = asset_gate.main(gate_args) == 0
     if install and ok:
         for sub, name in (("geo", f"{mob_id}.geo.json"), ("animations", f"{mob_id}.animation.json"),

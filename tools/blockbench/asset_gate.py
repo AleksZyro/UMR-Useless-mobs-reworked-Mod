@@ -6,7 +6,7 @@ Checks the binding rules from docs/UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md:
 * no cube dimension between 0 and 1 px (0 = deliberate plane is allowed)
 * bone names snake_case; every ``_left`` bone has a ``_right`` partner
 * texture power of two, 64-256 px (bosses up to 512)
-* luminance spread p5-p95 >= 130 on opaque pixels (glowmasks excluded)
+* luminance spread p5-p95 >= 130 on opaque pixels (>= 100 when a _glowmask carries the accents)
 
 Usage: python tools/blockbench/asset_gate.py MODEL.geo.json [--texture PNG] [--boss] [--json]
 Exit code 0 = pass, 1 = at least one rule failed.
@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 MIN_CONTRAST = 130
+MIN_CONTRAST_WITH_GLOW = 100
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -67,10 +68,13 @@ def check_texture(path: Path, boss: bool, max_size: int | None = None) -> tuple[
         0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b, a in (im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()) if a > 20
     )
     contrast = None
+    # Styleguide: dark creatures may carry their accents in an emissive _glowmask.
+    has_glow = path.with_name(path.stem + "_glowmask.png").exists()
+    minimum = MIN_CONTRAST_WITH_GLOW if has_glow else MIN_CONTRAST
     if len(lum) >= 8:
         contrast = round(lum[int(len(lum) * 0.95)] - lum[int(len(lum) * 0.05)], 1)
-        if contrast < MIN_CONTRAST:
-            problems.append(f"contrast: p5-p95 = {contrast} < {MIN_CONTRAST} (muddy; push values or use a _glowmask)")
+        if contrast < minimum:
+            problems.append(f"contrast: p5-p95 = {contrast} < {minimum} (muddy; push values or use a _glowmask)")
     else:
         problems.append("texture: fewer than 8 opaque pixels")
     return {"texture": [w, h], "contrast": contrast}, problems

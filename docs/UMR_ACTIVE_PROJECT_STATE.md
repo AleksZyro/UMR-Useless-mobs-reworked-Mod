@@ -29,22 +29,17 @@ git status --short
 - Menschlich freigegeben (Belege im Archiv-Journal): Augen V06 («So passt es»), Rückenformation A, Biss («Der Biss passt»), Death-Endpose von A («Passt so»). Keine Freigabe für ganze Form im Client.
 - Geschützter Altvertrag: Das frühere Tripo-Mesh (8 Bones, 0 Cubes, 7 Mesh-Regionen, 101,723 Dreiecke, 4096 × 4096 Textur) bleibt als Ressource erhalten und wird vom Prüfer als `legacy_preserved` kontrolliert. Entfernen erst in Phase 5 des Plans zusammen mit Prüfer und Tests.
 
-## Übrige Mobs (Laufzeit heute)
+## Übrige Mobs (Laufzeit heute, Stand 27.11.2026 abends)
 
-Alle folgenden Mobs laufen noch als Tripo-Mesh mit eigenem Mesh-Renderer und 4096-px-Textur (0 Cubes). Sie werden laut Plan einzeln durch Blockbench-Modelle ersetzt.
+Alle übrigen Mobs laufen als **Blockbench-Cuboid-Modelle (GeckoLib)** aus dem Toolkit `tools/blockbench/` (ein Modul pro Mob unter `tools/blockbench/mobs/`, Build mit `python tools/blockbench/build_mob.py <id> --install`). Texturen: HD-Dichte 2 mit Codex-Materialstudie (`Modelle/Blockbench/<id>/material/`), auf 32 Farben quantisiert, binäres Alpha, optional Glowmask.
 
-| Mob | Laufzeit-Dreiecke | Rig |
-|---|---|---|
-| frost_stray | 98’103 | Weighted-Rig |
-| coral_drowned | 102’563 | Weighted-Rig, segmentiert |
-| living_axolotl | 98’535 | Weighted-Rig, 24 Bones |
-| living_polar_bear | 84’682 | ungewichtete Regionen |
-| living_ocelot, rooted_husk, helping_allay | siehe `*.report.json` | Weighted-Rig |
-| living_squid, living_glow_squid, giant_squid, octopus, living_bat, witch_boss, living_boss | siehe `*.report.json` | Tripo-Mesh |
+- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid 1,6 · living_glow_squid · living_polar_bear · living_axolotl · living_ocelot · living_bat · rooted_husk.
+- Eigene GeckoLib-Renderer mit denselben Toolkit-Assets: web_cave_spider (0,7), void_reaper, soul_endermite, king_schleim (Krone verbatim, UV auf normierter Ecke 60/64..1 für `KingSlimeCrownUv`), celestial_slime.
+- Vanilla-Slime-Renderer: blauer_schleim, ender_schleim.
 
-**Blockbench-Cuboid (neu):** web_cave_spider (Pilot, 27.11.2026; 25 Bones, 24 Cubes, 64 px, Glowmask, Massstab 0,7). Client-QA: `tools/visual_qa/run-blockbench-mob-qa.ps1 -Mob <id>`.
+Pflichtprüfungen nach jedem Mob-Build: Gate (`asset_gate.py`, läuft im Build), `python tools/blockbench/audit_rest_offsets.py` (Clips dürfen die Ruherotation nicht doppelt enthalten, GeckoLib addiert sie; Module mit vollen Posen setzen `clips_absolute`), `python tools/blockbench/audit_clip_timing.py` (jede Spur endet am Clipende; der Build normalisiert kurze Zyklen automatisch), danach Client-QA `tools/visual_qa/run-blockbench-qa-batch.ps1`.
 
-GeckoLib: void_reaper, soul_endermite, king_schleim, celestial_slime. Vanilla-Slime-Renderer: blauer_schleim, ender_schleim.
+Bekannte rote Tests (nicht durch die Blockbench-Modelle verursacht, Bereinigung in Phase 5): alte Tripo-/Pilot-Pipelines (Ozelot-/Husk-Authoring, Pose-Replay, offizieller Export, UMR-Studio), deren Quelldateien im Archiv liegen; 5 scipy-Importfehler; `test_giant_squid_boss` (alter Exact-Mesh-Vertrag). Offen zur Entscheidung durch Andrin: `test_approved_slime_textures` schützt die freigegebene Schleim-Pixelart in `Grafiken/entity`, die Laufzeittexturen sind inzwischen HD.
 
 Entwicklungs-Pilotrenderer (`GeckoIdlePilotRenderer`, `GeckoHuskPilotRenderer`, `BackgroundVisualQa`) sind nur ausserhalb von Production und mit `umr.qa.*`-Properties aktiv. Sie fallen mit dem Ersatz von Ozelot und Husk weg.
 
