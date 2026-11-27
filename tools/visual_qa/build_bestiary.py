@@ -143,7 +143,8 @@ def main() -> None:
             "anim": copy(anim_path, f"{asset}.animation.json"),
             "texture": copy(ASSETS / "textures/entity" / f"{tex}.png", f"{tex}.png"),
             "glow": copy(ASSETS / "textures/entity" / f"{tex}_glowmask.png", f"{tex}_glowmask.png"),
-            "crown": copy(ASSETS / "textures/item/crown_band.png", "crown_band.png") if asset == "king_slime" else None,
+            "crown": copy(ASSETS / "textures/entity/king_slime_crown.png", "king_slime_crown.png") if asset == "king_slime" else None,
+            "crown_size": 256 if asset == "king_slime" else None,
             "sounds": [], "vanilla_sounds": VANILLA_SOUNDS.get(entity_id),
         })
     # Corrupted Silverfish (approved V07 geometry, V08 animation, V06 texture)

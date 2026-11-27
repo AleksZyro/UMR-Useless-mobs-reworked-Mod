@@ -102,6 +102,7 @@
   "texture": "assets/web_cave_spider.png",
   "glow": "assets/web_cave_spider_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "entity.spider.* + block.wool.place"
  },
@@ -141,6 +142,7 @@
   "texture": "assets/living_squid.png",
   "glow": "assets/living_squid_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -179,6 +181,7 @@
   "texture": "assets/living_glow_squid.png",
   "glow": "assets/living_glow_squid_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -221,6 +224,7 @@
   "texture": "assets/giant_squid.png",
   "glow": "assets/giant_squid_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -267,6 +271,7 @@
   "texture": "assets/octopus.png",
   "glow": null,
   "crown": null,
+  "crown_size": null,
   "sounds": [
    {
     "label": "ambient",
@@ -324,6 +329,7 @@
   "texture": "assets/living_bat.png",
   "glow": "assets/living_bat_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "entity.bat.*"
  },
@@ -366,6 +372,7 @@
   "texture": "assets/living_ocelot.png",
   "glow": null,
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -406,6 +413,7 @@
   "texture": "assets/living_polar_bear.png",
   "glow": null,
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "entity.polar_bear.*"
  },
@@ -446,6 +454,7 @@
   "texture": "assets/living_axolotl.png",
   "glow": null,
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -482,6 +491,7 @@
   "texture": "assets/rooted_husk.png",
   "glow": "assets/rooted_husk_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "entity.husk.*"
  },
@@ -521,6 +531,7 @@
   "texture": "assets/frost_stray.png",
   "glow": "assets/frost_stray_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "entity.stray.* + entity.skeleton.shoot"
  },
@@ -563,6 +574,7 @@
   "texture": "assets/coral_drowned.png",
   "glow": "assets/coral_drowned_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "entity.drowned.*_water + item.trident.riptide"
  },
@@ -612,6 +624,7 @@
   "texture": "assets/helping_allay.png",
   "glow": "assets/helping_allay_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": "block.amethyst_block.* + block.beacon.*"
  },
@@ -658,6 +671,7 @@
   "texture": "assets/witch_boss.png",
   "glow": "assets/witch_boss_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -707,6 +721,7 @@
   "texture": "assets/living_boss.png",
   "glow": "assets/living_boss_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -758,6 +773,7 @@
   "texture": "assets/void_reaper.png",
   "glow": "assets/void_reaper_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -794,6 +810,7 @@
   "texture": "assets/soul_endermite.png",
   "glow": "assets/soul_endermite_glowmask.png",
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -827,7 +844,8 @@
   "anim": "assets/king_slime.animation.json",
   "texture": "assets/king_slime_geo.png",
   "glow": null,
-  "crown": "assets/crown_band.png",
+  "crown": "assets/king_slime_crown.png",
+  "crown_size": 256,
   "sounds": [],
   "vanilla_sounds": null
  },
@@ -862,6 +880,7 @@
   "texture": "assets/celestial_slime.png",
   "glow": null,
   "crown": null,
+  "crown_size": null,
   "sounds": [],
   "vanilla_sounds": null
  },

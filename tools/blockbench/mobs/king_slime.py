@@ -18,23 +18,8 @@ CROWN = Path(__file__).resolve().parents[3] / "Modelle" / "Blockbench" / "king_s
 
 
 def post_geo(geo: dict) -> None:
-    """Append the verbatim crown and keep its UVs on the same *normalised* atlas corner
-    (60/64..1) that KingSlimeCrownUv remaps to crown_band.png, whatever the HD atlas size is."""
-    g = geo["minecraft:geometry"][0]
-    k = g["description"]["texture_width"] / 64
-    crown = json.loads(CROWN.read_text(encoding="utf-8"))
-    for cube in crown["cubes"]:
-        for face in cube["uv"].values():
-            face["uv"] = [v * k for v in face["uv"]]
-            face["uv_size"] = [v * k for v in face["uv_size"]]
-    lo = 60 * k
-    for bone in g["bones"]:  # the body must not paint into the crown's corner
-        for cube in bone.get("cubes", ()):
-            for face in cube.get("uv", {}).values():
-                (u, v), (w, h) = face["uv"], face["uv_size"]
-                if max(u, u + w) > lo and max(v, v + h) > lo:
-                    raise ValueError(f"{bone['name']} UV {face} overlaps the crown corner >= {lo}")
-    g["bones"].append(crown)
+    """Append the crown (own texture king_slime_crown.png, built by tools/blockbench/king_slime_crown.py)."""
+    geo["minecraft:geometry"][0]["bones"].append(json.loads(CROWN.read_text(encoding="utf-8")))
 
 
 def clips() -> dict:

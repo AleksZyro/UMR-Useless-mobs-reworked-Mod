@@ -54,6 +54,8 @@ def test_king_slime_texture_matches_every_declared_geo_uv():
         assert image.size == atlas_size == (64, 64)
 
     for bone in geometry["bones"]:
+        if bone["name"] == "crown":
+            continue  # the crown has its own texture (king_slime_crown.png); see test_king_slime_crown_material
         for cube in bone.get("cubes", ()):
             for face, mapping in cube["uv"].items():
                 start = mapping["uv"]
