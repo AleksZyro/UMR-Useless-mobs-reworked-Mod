@@ -59,6 +59,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     private Attack pendingAttack = Attack.NONE;
     private int attackSequence;
     private int dashTicks;
+    private Vec3 dashVelocity = Vec3.ZERO;
     private boolean dashHit;
 
     public GiantSquidEntity(EntityType<? extends Squid> type, Level level) {
@@ -212,7 +213,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
                 180, 4.5D, 2.2D, 4.5D, 0.06D);
     }
 
-    private void tentacleGrab(ServerLevel level, ServerPlayer target) {
+    private void tentacleGrab(ServerLevel level, LivingEntity target) {
         // The tentacles reach about ten blocks and cannot pass through walls.
         if (distanceToSqr(target) > TENTACLE_REACH * TENTACLE_REACH || !hasLineOfSight(target)) {
             return;
@@ -238,7 +239,8 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     private void dashAt(LivingEntity target) {
         Vec3 direction = target.position().subtract(position()).normalize();
-        setDeltaMovement(direction.scale(1.35D));
+        dashVelocity = direction.scale(0.9D);
+        setDeltaMovement(dashVelocity);
         hurtMarked = true;
         dashTicks = 12; // the ram only hurts if the body actually reaches the player
         dashHit = false;
@@ -249,7 +251,8 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             return;
         }
         dashTicks--;
-        if (!dashHit && getBoundingBox().inflate(0.6D).intersects(target.getBoundingBox())) {
+        // contact and a clear line: the ram cannot hit through glass or walls (measured in QA)
+        if (!dashHit && getBoundingBox().inflate(0.3D).intersects(target.getBoundingBox()) && hasLineOfSight(target)) {
             dashHit = true;
             target.hurt(damageSources().mobAttack(this), scaledDamage(12.0F));
         }
@@ -339,6 +342,14 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (dashTicks > 0 && !this.level().isClientSide) {
+            // vanilla squid swimming resets the velocity every tick; keep the ram going (measured in QA)
+            setDeltaMovement(dashVelocity);
+            hurtMarked = true;
+        }
+        if (qaVictim != null && this.level() instanceof ServerLevel) {
+            qaTick();
+        }
         if (this.level().isClientSide && isGlowingVariant() && this.random.nextFloat() < 0.35F) {
             // drifting bioluminescent sparks around the mantle and arm crown
             this.level().addParticle(ParticleTypes.GLOW, this.getRandomX(1.2D), this.getRandomY(), this.getRandomZ(1.2D),
@@ -352,7 +363,80 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             setGlowingVariant(true);
             return true;
         }
+        if (action.startsWith("qa_") && this.level() instanceof ServerLevel level) {
+            qaCombatCase(level, action.substring(3));
+            return true;
+        }
         return false;
+    }
+
+    // ---------------------------------------------------------------- development QA: measured combat cases
+    private static final org.slf4j.Logger QA_LOG = com.mojang.logging.LogUtils.getLogger();
+    @Nullable
+    private LivingEntity qaVictim;
+    private String qaCase = "";
+    private float qaHealthBefore;
+    private int qaTicks;
+    private Vec3 qaStart = Vec3.ZERO;
+    @Nullable
+    private Vec3 qaHome;
+
+    /**
+     * Puts a villager in front of the squid and runs one attack against it; the damage is logged
+     * as BBQA_SQUID. Cases: grab_open (in reach, clear water), grab_wall (behind the pool's glass),
+     * dash_near (close, clear water) and dash_wall (behind glass: the ram cannot reach it).
+     */
+    private void qaCombatCase(ServerLevel level, String which) {
+        if (qaVictim != null) {
+            qaVictim.discard();
+        }
+        if (qaHome == null) {
+            qaHome = position();
+        }
+        moveTo(qaHome.x, qaHome.y, qaHome.z, getYRot(), 0F); // every case starts from the same spot
+        setDeltaMovement(Vec3.ZERO);
+        dashTicks = 0;
+        boolean wall = which.endsWith("wall");
+        double distance = wall ? 7.5D : which.startsWith("grab") ? 5.0D : 4.5D;
+        Vec3 forward = Vec3.directionFromRotation(0, getYRot());
+        Vec3 at = position().add(forward.scale(distance));
+        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        if (villager == null) {
+            return;
+        }
+        villager.moveTo(at.x, Math.floor(at.y), at.z, 0F, 0F);
+        villager.setNoAi(true);
+        villager.setNoGravity(true);
+        level.addFreshEntity(villager);
+        qaVictim = villager;
+        qaCase = which;
+        qaHealthBefore = villager.getHealth();
+        qaTicks = 20;
+        qaStart = position();
+        if (which.startsWith("grab")) {
+            tentacleGrab(level, villager);
+        } else {
+            setYRot((float) Math.toDegrees(Math.atan2(-(at.x - getX()), at.z - getZ())));
+            dashAt(villager);
+        }
+    }
+
+    private void qaTick() {
+        tickDash(qaVictim);
+        if (--qaTicks > 0) {
+            return;
+        }
+        net.minecraft.world.phys.BlockHitResult sight = level().clip(new net.minecraft.world.level.ClipContext(
+                new Vec3(getX(), getEyeY(), getZ()), new Vec3(qaVictim.getX(), qaVictim.getEyeY(), qaVictim.getZ()),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        QA_LOG.info("BBQA_SQUID case={} distance={} lineOfSight={} blockedAt={} moved={} damage={}", qaCase,
+                String.format(java.util.Locale.ROOT, "%.1f", distanceTo(qaVictim)), hasLineOfSight(qaVictim),
+                sight.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? "-"
+                        : sight.getBlockPos().toShortString() + " " + level().getBlockState(sight.getBlockPos()).getBlock(),
+                String.format(java.util.Locale.ROOT, "%.1f", position().distanceTo(qaStart)),
+                String.format(java.util.Locale.ROOT, "%.1f", qaHealthBefore - qaVictim.getHealth()));
+        qaVictim.discard();
+        qaVictim = null;
     }
 
     @Override

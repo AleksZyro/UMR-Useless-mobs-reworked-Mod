@@ -64,6 +64,12 @@ public final class BlockbenchMobQa {
     private static final float HEALTH = Float.parseFloat(System.getProperty("umr.qa.bbhealth", "1"));
     /** Optional floor block for the stage, e.g. {@code minecraft:sand} (camouflage colour). */
     private static final String FLOOR = System.getProperty("umr.qa.bbfloor", "minecraft:smooth_stone");
+    /**
+     * Stage around the subject: {@code open} (floor only), {@code water} (a pool the subject floats
+     * in without gravity, for swim clips) or {@code ceiling} (a roof one block above, the subject
+     * hangs under it, for a bat's roost).
+     */
+    private static final String STAGE = System.getProperty("umr.qa.bbstage", "open");
     private static volatile double walkTargetX = -3D;
     private static final Queue<String> captures = new ArrayDeque<>();
 
@@ -189,10 +195,22 @@ public final class BlockbenchMobQa {
                 for (int z = -6; z <= 6; z++) {
                     level.setBlockAndUpdate(base.offset(x, -1, z), ForgeRegistries.BLOCKS.getValue(
                             ResourceLocation.tryParse(FLOOR)).defaultBlockState());
-                    for (int y = 0; y < 5; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    for (int y = 0; y < 5; y++) {
+                        boolean water = "water".equals(STAGE) && y < 4 && Math.abs(x) < 6 && Math.abs(z) < 6;
+                        level.setBlockAndUpdate(base.offset(x, y, z), water
+                                ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                    }
+                    if ("water".equals(STAGE) && (Math.abs(x) == 6 || Math.abs(z) == 6)) {
+                        for (int y = 0; y < 4; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.GLASS.defaultBlockState());
+                    }
+                    if ("ceiling".equals(STAGE) && Math.abs(x) <= 2 && Math.abs(z) <= 2) {
+                        level.setBlockAndUpdate(base.offset(x, 2, z), Blocks.STONE.defaultBlockState());
+                    }
                 }
             }
             stage = Vec3.atBottomCenterOf(base);
+            if ("water".equals(STAGE)) stage = stage.add(0, 1.5, 0);
+            if ("ceiling".equals(STAGE)) stage = stage.add(0, 2.0 - 0.65, 0); // hitbox top touches the roof
             ResourceLocation id = ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
             // getValue falls back to the default entry (a pig) for unknown ids, so check membership.
             if (id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) throw new IllegalStateException("unknown entity " + MOB);
@@ -203,6 +221,7 @@ public final class BlockbenchMobQa {
             }
             subject = mob;
             mob.setNoAi(true);
+            if (!"open".equals(STAGE)) mob.setNoGravity(true); // floats in the pool / stays under the roof
             mob.setPersistenceRequired();
             if (HEALTH < 1.0F) mob.setHealth(mob.getMaxHealth() * HEALTH);
             // Vanilla undead do not sun-burn with a filled head slot; GeckoLib renderers draw no armour.
