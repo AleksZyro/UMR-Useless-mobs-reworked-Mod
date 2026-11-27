@@ -28,10 +28,11 @@ def bones() -> list[Bone]:
         Bone("coral_hip", "waist", (-3, 11, -2), cubes=[box(-4, 10, -3, 2, 2, 1), box(-4.5, 12, -3, 1, 2, 1)]),
     ]
     left = [
-        Bone("antler_left", "head", (2, 32, 0), rotation=(0, 0, -20), cubes=[
-            box(1.5, 32, -0.5, 1, 4, 1), box(2.5, 34, -0.5, 2, 1, 1), box(0.5, 35, -0.5, 1, 2, 1)]),
-        Bone("antler_left_tip", "antler_left", (2, 36, 0), rotation=(0, 0, -15), cubes=[
-            box(1.5, 36, -0.5, 1, 3, 1), box(2.5, 38, -0.5, 1, 1, 1), box(4, 35, -0.5, 1, 2, 1)]),
+        # staghorn coral grows out of the temple and branches sideways and up (Andrin: corals at the side)
+        Bone("antler_left", "head", (4, 29.5, 0.5), rotation=(0, 0, -15), cubes=[
+            box(4, 29, 0, 4, 1, 1), box(5.5, 30, 0, 1, 2, 1), box(6.5, 28, 0, 1, 1, 1)]),
+        Bone("antler_left_tip", "antler_left", (8, 29.5, 0.5), rotation=(0, 0, -30), cubes=[
+            box(8, 29, 0, 3, 1, 1), box(9.5, 30, 0, 1, 2, 1), box(10.5, 28, 0, 1, 1, 1)]),
         Bone("barnacle_left", "body", (5, 23, 0), cubes=[box(3.5, 22, -2.5, 4, 3, 5), box(5, 25, -1, 2, 1, 2)]),
         Bone("arm_left", "body", (6, 22, 0), rotation=(-70, 0, 0), cubes=[box(4, 16, -2, 4, 7, 4)]),
         Bone("arm_left_layer", "arm_left", (6, 22, 0), cubes=[box(4, 16, -2, 4, 7, 4, inflate=0.25)]),
@@ -171,7 +172,7 @@ def _paint(bone, p, n):
             return None
         return _c(SHIRT[int(_h(_m.floor(x), _m.floor(y), 16) * 3)])
     if bone.startswith("antler") or bone == "coral_hip":  # pink staghorn with pale tips
-        tip = y > 36.5 or bone.endswith("_tip") and y > 37.5
+        tip = (bone.startswith("antler") and (ax > 9.8 or y > 31.5)) or (bone == "coral_hip" and y > 13.5)
         return _c(CORAL[3] if tip else CORAL[2] if n[1] > 0 else CORAL[1])
     if bone == "brain_coral":  # meandering ridges
         v = _m.sin(x * 2.2 + _m.sin(z * 1.7) * 2) + _m.sin(y * 2.0 + _m.sin(x * 1.3) * 2)
