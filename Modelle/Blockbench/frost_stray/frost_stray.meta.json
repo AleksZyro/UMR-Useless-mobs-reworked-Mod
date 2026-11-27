@@ -2,7 +2,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Eisblaues Skelett mit Eiskrone: spannt den Eisbogen, öffnet beim Laden der Eissalve den Kiefer und lässt die Krone aufleuchten.",
+  "summary": "Vanilla-Streuner mit Eiskrone: dünne Knochen mit echten Rippen, darüber die zerfetzte Eiskutte als Aussenschicht, frostblau leuchtende Augenhöhlen. Hält den Bogen wie ein Vanilla-Skelett, spannt ihn seitlich stehend und lässt die Wurfarme zurückschnellen.",
   "abilities": [
     "Eisbogen-Schuss mit Verlangsamung",
     "Aufgeladene Eissalve",
