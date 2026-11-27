@@ -35,6 +35,27 @@ public interface UmrBlockbenchMob extends GeoEntity {
     }
 
     /**
+     * Texture variant suffix (client side), e.g. {@code "_glow"} or {@code "_camo"}: the renderer then uses
+     * {@code textures/entity/<id><suffix>.png}. Empty = the base texture.
+     */
+    default String umrTextureVariant() {
+        return "";
+    }
+
+    /**
+     * Development QA hook: start an ability by name the way the AI would (e.g. the octopus
+     * "camouflage"). Returns false when the mob has no such ability; QA then only plays the clip.
+     */
+    default boolean umrQaAction(String action) {
+        return false;
+    }
+
+    /** ARGB tint the renderer multiplies the model with (client side); alpha below 255 renders translucent. */
+    default int umrRenderTint(float partialTick) {
+        return 0xFFFFFFFF;
+    }
+
+    /**
      * Looping clip for the movement controller. Default: {@code walk} while moving, else {@code idle}.
      * Mobs with gaits override this (e.g. {@code sneak} while crouching, {@code run} while sprinting).
      */

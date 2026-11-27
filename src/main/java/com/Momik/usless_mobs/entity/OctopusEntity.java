@@ -123,10 +123,75 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         refreshDimensions();
     }
 
+    // ---- camouflage like a real octopus (client side): the skin takes the colour of the ground,
+    // the papillae rise ("camo" clip) and it fades, instead of an invisibility potion.
+    private float camoProgress;
+    private float prevCamoProgress;
+    private int camoColor = 0xFFFFFF;
+
+    public boolean isCamouflaging() {
+        byte state = getActionState();
+        return state == ACTION_CAMOUFLAGE || state == ACTION_AMBUSH;
+    }
+
+    private void tickCamouflageVisuals() {
+        this.prevCamoProgress = this.camoProgress;
+        float target = isCamouflaging() ? 1.0F : 0.0F;
+        this.camoProgress += Math.signum(target - this.camoProgress) * Math.min(0.06F, Math.abs(target - this.camoProgress));
+        if (this.tickCount % 5 == 0) {
+            net.minecraft.core.BlockPos below = this.blockPosition().below();
+            int color = this.level().getBlockState(below).getMapColor(this.level(), below).col;
+            if (color != 0) {
+                this.camoColor = color;
+            }
+        }
+    }
+
+    @Override
+    public boolean umrQaAction(String action) {
+        if ("camouflage".equals(action)) {
+            beginCamouflage();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public String umrTextureVariant() {
+        return this.camoProgress > 0.45F ? "_camo" : "";
+    }
+
+    @Override
+    public int umrRenderTint(float partialTick) {
+        float p = this.prevCamoProgress + (this.camoProgress - this.prevCamoProgress) * partialTick;
+        if (p <= 0.001F) {
+            return 0xFFFFFFFF;
+        }
+        int argb = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {  // the near-white camo skin times the ground colour
+            int target = Math.min(255, (int) (((this.camoColor >> shift) & 0xFF) * 1.08F));
+            argb |= ((int) (255 + (target - 255) * p) & 0xFF) << shift;
+        }
+        int alpha = (int) (255 - 140 * p);
+        return (alpha << 24) | argb;
+    }
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        if (isCamouflaging() && !moving) {
+            return "camo";
+        }
+        if (!moving) {
+            return "idle";
+        }
+        return this.onGround() || isCamouflaging() ? "walk" : "swim";
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide) {
+            tickCamouflageVisuals();
             return;
         }
 
@@ -216,7 +281,6 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
 
     private void beginCamouflage() {
         inkCloud();
-        this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 110, 0));
         this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 110, 1));
         camouflageCooldown = 260;
         startTimedAction(ACTION_CAMOUFLAGE, 110);
@@ -228,7 +292,6 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         this.ambushTargetId = target.getUUID();
         this.ambushWarmup = 36 + this.random.nextInt(10);
         this.ambushCooldown = 180;
-        this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, this.ambushWarmup, 0));
         setActionState(ACTION_AMBUSH);
         this.level().playSound(null, this.blockPosition(), ModSounds.OCTOPUS_CAMOUFLAGE.get(),
                 SoundSource.HOSTILE, 0.62F, 1.08F);

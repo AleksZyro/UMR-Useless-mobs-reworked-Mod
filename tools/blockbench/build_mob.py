@@ -70,6 +70,21 @@ def build(mob_id: str, install: bool) -> bool:
         painter.glow.save(stale_glow)
     elif stale_glow.exists():
         stale_glow.unlink()  # an old glowmask of another size would crash the renderer
+    # Texture variants share the UV layout (e.g. octopus "_camo", giant squid "_glow"). When the base
+    # texture glows, every variant needs a glowmask too: GeckoLib's glow layer asks for
+    # <variant>_glowmask.png and would fail on a missing file.
+    variant_files = []
+    for suffix, mats in spec.get("texture_variants", {}).items():
+        vp = umr_mob.paint(geo, mats, skip=tuple(spec.get("verbatim_bones", ())))
+        vname = f"{tex_name}{suffix}"
+        vp.img.save(folder / f"{vname}.png")
+        variant_files.append(f"{vname}.png")
+        vglow = folder / f"{vname}_glowmask.png"
+        if has_glow or vp.glow.getbbox() is not None:
+            vp.glow.save(vglow)
+            variant_files.append(vglow.name)
+        elif vglow.exists():
+            vglow.unlink()
     meta = {k: spec[k] for k in ("name", "name_de", "faction", "summary", "abilities", "sounds") if k in spec}
     meta.update({"id": mob_id, "scale": spec.get("scale", 1.0), "glow": has_glow,
                  "clips": sorted(c.rsplit(".", 1)[1] for c in anim["animations"]),
@@ -93,6 +108,8 @@ def build(mob_id: str, install: bool) -> bool:
             (ASSETS / sub).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder / name, ASSETS / sub / name)
         glow_target = ASSETS / "textures" / "entity" / f"{tex_name}_glowmask.png"
+        for name in variant_files:
+            shutil.copyfile(folder / name, ASSETS / "textures" / "entity" / name)
         if has_glow:
             shutil.copyfile(folder / f"{tex_name}_glowmask.png", glow_target)
         elif glow_target.exists():

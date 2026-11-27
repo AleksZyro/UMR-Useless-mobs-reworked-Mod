@@ -2,12 +2,12 @@
   "name": "Octopus",
   "name_de": "Oktopus",
   "faction": "Living",
-  "summary": "Kluger Riffoktopus: packt mit den Vorderarmen zu, quetscht Beute, versprüht Tinte und tarnt sich.",
+  "summary": "Gemeiner Krake im Minecraft-Stil: kriecht mit einer Wellenbewegung über die Arme, schwimmt mit Schirmstössen und tarnt sich wie in echt, die Haut nimmt die Farbe des Untergrunds an und Hautwarzen richten sich auf.",
   "abilities": [
-    "Fangarm-Griff",
-    "Würgegriff (Squeeze)",
+    "Echte Tarnung: Farbe des Untergrunds, aufgerichtete Papillen, flach angelegt",
+    "Tentakelgriff mit Würgen",
     "Tintenwolke",
-    "Tarnung"
+    "Hinterhalt aus der Tarnung"
   ],
   "sounds": [
     "octopus/ambient",
@@ -21,12 +21,14 @@
   "glow": false,
   "clips": [
     "attack",
+    "camo",
     "death",
     "grab",
     "hurt",
     "idle",
     "ink",
     "squeeze",
+    "swim",
     "walk"
   ],
   "triggers": [
