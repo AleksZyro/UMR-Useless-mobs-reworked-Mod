@@ -1,0 +1,23 @@
+{
+  "name": "Living Squid",
+  "name_de": "Lebendiger Tintenfisch",
+  "faction": "Living",
+  "summary": "Friedlicher Tiefseekalmar mit leuchtend hellen Rückenzeichen; schwimmt mit pulsierendem Mantel.",
+  "abilities": [
+    "Friedlich",
+    "Schwimmt mit Rückstoss aus dem Mantel",
+    "Flieht bei Treffern"
+  ],
+  "sounds": [],
+  "id": "living_squid",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

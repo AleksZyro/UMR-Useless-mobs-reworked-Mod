@@ -37,7 +37,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.OCTOPUS.get(), OctopusRenderer::new);
         event.registerEntityRenderer(ModEntities.WITCH_BOSS.get(), WitchBossRenderer::new);
         event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(), HelpingAllayRenderer::new);
-        event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(), LivingSquidRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_squid", 1.0F, 0.8F, false));
         event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(), GiantSquidRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(), LivingGlowSquidRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(), LivingPolarBearRenderer::new);
