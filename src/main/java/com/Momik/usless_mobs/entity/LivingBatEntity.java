@@ -51,6 +51,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         }
 
         this.echoAttackCooldown = ECHO_ATTACK_COOLDOWN_TICKS;
+        this.triggerAnim(ACTION, "attack");
         boolean night = isNight(serverLevel);
         player.hurt(this.damageSources().mobAttack(this), night ? 3.0F : 2.0F);
         player.addEffect(new MobEffectInstance(MobEffects.POISON, 45, 0));
@@ -104,6 +105,22 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
     @Override
     public String umrAssetId() {
         return "living_bat";
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false; // the bite is triggered in aiStep when it lands
+    }
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        // a resting bat hangs head down from the ceiling; flying: level flight or hovering
+        return this.isResting() ? "roost" : moving ? "walk" : "idle";
+    }
+
+    @Override
+    public double umrLocomotionSpeed(String clip, float limbSwingAmount) {
+        return 1.0D; // wingbeats keep their natural rate, a flyer has no limb swing to match
     }
 
     @Override
