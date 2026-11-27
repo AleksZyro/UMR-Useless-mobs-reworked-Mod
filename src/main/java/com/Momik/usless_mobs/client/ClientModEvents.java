@@ -42,9 +42,17 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(), LivingGlowSquidRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(), LivingPolarBearRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(), LivingAxolotlRenderer::new);
-        event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(), LivingOcelotRenderer::new);
+        if (GeckoIdlePilotRenderer.enabled()) {
+            event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(), GeckoIdlePilotRenderer::new);
+        } else {
+            event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(), LivingOcelotRenderer::new);
+        }
         event.registerEntityRenderer(ModEntities.LIVING_BAT.get(), LivingBatRenderer::new);
-        event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(), RootedHuskRenderer::new);
+        if (GeckoHuskPilotRenderer.enabled()) {
+            event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(), GeckoHuskPilotRenderer::new);
+        } else {
+            event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(), RootedHuskRenderer::new);
+        }
         event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
     }
 

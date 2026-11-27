@@ -68,7 +68,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<CorruptedSilverfishEntity>> CORRUPTED_SILVERFISH = ENTITY_TYPES.register("corrupted_silverfish",
             () -> EntityType.Builder.of(CorruptedSilverfishEntity::new, MobCategory.MONSTER)
-                    .sized(1.10F, 0.92F)
+                    .sized(CorruptedSilverfishEntity.BODY_WIDTH, CorruptedSilverfishEntity.BODY_HEIGHT)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":corrupted_silverfish"));
 
@@ -145,14 +145,15 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingAxolotlEntity>> LIVING_AXOLOTL = ENTITY_TYPES.register("living_axolotl",
             () -> EntityType.Builder.of(LivingAxolotlEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(1.35F, 0.65F)
+                    .sized(1.60F, 0.65F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_axolotl"));
 
     public static final RegistryObject<EntityType<LivingOcelotEntity>> LIVING_OCELOT = ENTITY_TYPES.register("living_ocelot",
             () -> EntityType.Builder.of(LivingOcelotEntity::new, MobCategory.CREATURE)
-                    .sized(1.45F, 0.90F)
+                    // Covers the native body/head at any yaw; tail is cosmetic.
+                    .sized(1.70F, 1.15F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_ocelot"));

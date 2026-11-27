@@ -8,6 +8,7 @@ import org.joml.Matrix4f;
 
 /** Hierarchical, allocation-free pose state for approved weighted Tripo rigs. */
 final class ExactWeightedRigPose {
+    private static final com.google.gson.Gson SNAPSHOT_JSON = new com.google.gson.Gson();
     private static final byte ATTACK_NONE = 0;
     private static final byte ATTACK_POUNCE_BITE = 1;
     private static final byte ATTACK_REAR_SCRATCH = 2;
@@ -31,6 +32,7 @@ final class ExactWeightedRigPose {
     private final int HUSK_SHIN_RIGHT;
     private final int HUSK_FOOT_RIGHT;
 
+    private final int OCELOT_PELVIS;
     private final int OCELOT_SPINE_MID;
     private final int OCELOT_CHEST;
     private final int OCELOT_HEAD;
@@ -51,7 +53,9 @@ final class ExactWeightedRigPose {
     private final int OCELOT_HIND_PAW_RIGHT;
     private final int OCELOT_TAIL_BASE;
     private final int OCELOT_TAIL_MID;
+    private final int OCELOT_TAIL_CURVE;
     private final int OCELOT_TAIL_TIP;
+    private final int OCELOT_TAIL_TIP_END;
 
     private final int SPIDER_BODY;
     private final int SPIDER_LEG_0;
@@ -148,6 +152,7 @@ final class ExactWeightedRigPose {
         this.HUSK_SHIN_RIGHT = mesh.boneIndex("shin_right");
         this.HUSK_FOOT_RIGHT = mesh.boneIndex("foot_right");
 
+        this.OCELOT_PELVIS = mesh.boneIndex("pelvis");
         this.OCELOT_SPINE_MID = mesh.boneIndex("spine_mid");
         this.OCELOT_CHEST = mesh.boneIndex("chest");
         this.OCELOT_HEAD = mesh.boneIndex("head");
@@ -168,7 +173,9 @@ final class ExactWeightedRigPose {
         this.OCELOT_HIND_PAW_RIGHT = mesh.boneIndex("hind_paw_right");
         this.OCELOT_TAIL_BASE = mesh.boneIndex("tail_base");
         this.OCELOT_TAIL_MID = mesh.boneIndex("tail_mid");
+        this.OCELOT_TAIL_CURVE = mesh.boneIndex("tail_curve");
         this.OCELOT_TAIL_TIP = mesh.boneIndex("tail_tip");
+        this.OCELOT_TAIL_TIP_END = mesh.boneIndex("tail_tip_end");
         this.SPIDER_BODY = mesh.boneIndex("body");
         this.SPIDER_LEG_0 = mesh.boneIndex("web_leg_0");
         this.SPIDER_LEG_1 = mesh.boneIndex("web_leg_1");
@@ -267,14 +274,20 @@ final class ExactWeightedRigPose {
         require(this.OCELOT_HEAD, "ocelot");
         resetLocalTransforms();
         float phase = limbSwing * (sprinting ? 1.05F : 0.72F);
+        float attackEnvelope = Mth.sin(Mth.clamp(attackProgress, 0.0F, 1.0F) * Mth.PI);
+        float locomotionAmount = amount * (1.0F - attackEnvelope * 0.82F);
         setOcelotLeg(this.OCELOT_FRONT_UPPER_LEFT, this.OCELOT_FRONT_LOWER_LEFT,
-                this.OCELOT_FRONT_PAW_LEFT, Mth.cos(phase), amount, airborne);
+                this.OCELOT_FRONT_PAW_LEFT, Mth.cos(phase), locomotionAmount, airborne);
         setOcelotLeg(this.OCELOT_HIND_THIGH_RIGHT, this.OCELOT_HIND_SHIN_RIGHT,
-                this.OCELOT_HIND_PAW_RIGHT, Mth.cos(phase), amount, airborne);
+                this.OCELOT_HIND_PAW_RIGHT, Mth.cos(phase), locomotionAmount, airborne);
         setOcelotLeg(this.OCELOT_FRONT_UPPER_RIGHT, this.OCELOT_FRONT_LOWER_RIGHT,
-                this.OCELOT_FRONT_PAW_RIGHT, Mth.cos(phase + Mth.PI), amount, airborne);
+                this.OCELOT_FRONT_PAW_RIGHT, Mth.cos(phase + Mth.PI), locomotionAmount, airborne);
         setOcelotLeg(this.OCELOT_HIND_THIGH_LEFT, this.OCELOT_HIND_SHIN_LEFT,
-                this.OCELOT_HIND_PAW_LEFT, Mth.cos(phase + Mth.PI), amount, airborne);
+                this.OCELOT_HIND_PAW_LEFT, Mth.cos(phase + Mth.PI), locomotionAmount, airborne);
+        float bodyCompression = Mth.abs(Mth.sin(phase)) * locomotionAmount;
+        translate(this.OCELOT_SPINE_MID, 0.0F, bodyCompression * 0.018F, 0.0F);
+        rotateX(this.OCELOT_CHEST, Mth.sin(phase) * locomotionAmount * 0.025F);
+        rotateX(this.OCELOT_PELVIS, -Mth.sin(phase) * locomotionAmount * 0.018F);
         setOcelotAttack(attackState, attackProgress);
         setOcelotEars(ageInTicks, attackState, attackProgress);
         setOcelotTail(ageInTicks, amount, sprinting);
@@ -462,6 +475,25 @@ final class ExactWeightedRigPose {
         buildWorldMatrices();
     }
 
+    com.google.gson.JsonObject snapshot() {
+        var result = new com.google.gson.JsonObject();
+        result.addProperty("coordinate_space", "runtime_model_blocks_y_down");
+        result.addProperty("matrix_order", "column_major");
+        var bones = new com.google.gson.JsonArray();
+        for (int bone = 0; bone < this.mesh.boneCount(); bone++) {
+            var value = new com.google.gson.JsonObject();
+            value.addProperty("name", this.mesh.boneName(bone));
+            value.addProperty("parent", this.mesh.parent(bone));
+            value.add("pivot", SNAPSHOT_JSON.toJsonTree(new float[]{
+                    this.mesh.pivotX(bone), this.mesh.pivotY(bone), this.mesh.pivotZ(bone)}));
+            value.add("local", SNAPSHOT_JSON.toJsonTree(this.local[bone].get(new float[16])));
+            value.add("world", SNAPSHOT_JSON.toJsonTree(this.world[bone].get(new float[16])));
+            bones.add(value);
+        }
+        result.add("bones", bones);
+        return result;
+    }
+
     Matrix4f[] matrices() {
         return this.world;
     }
@@ -493,12 +525,20 @@ final class ExactWeightedRigPose {
 
     private void setHuskArm(int upper, int lower, int hand, float step,
                             float attackProgress) {
-        float strike = Mth.sin(Mth.clamp(attackProgress, 0.0F, 1.0F) * Mth.PI);
-        float upperAngle = Mth.lerp(strike, step * 0.82F, -1.35F);
-        float elbowAngle = Mth.lerp(strike, Math.max(0.0F, -step) * 0.25F, -0.72F);
+        float strike = huskAxeLift(attackProgress);
+        float upperAngle = Mth.lerp(strike, step * 0.82F, -1.65F);
+        float elbowAngle = Mth.lerp(strike, Math.max(0.0F, -step) * 0.25F, -0.65F);
         rotateX(upper, upperAngle);
         rotateX(lower, elbowAngle);
         rotateX(hand, Mth.lerp(strike, -elbowAngle * 0.35F, 0.22F));
+    }
+
+    private static float huskAxeLift(float progress) {
+        // Slower anticipation, then a decisive downward chop at the server contact.
+        float p = Mth.clamp(progress, 0.0F, 1.0F);
+        float t = p < 0.35F ? p / 0.35F : 1.0F - (p - 0.35F) / (2.0F / 3.0F - 0.35F);
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
     }
 
     private void setFrostBowArm(int upper, int lower, int hand,
@@ -513,10 +553,13 @@ final class ExactWeightedRigPose {
     private void setOcelotLeg(int upper, int lower, int paw,
                               float phase, float amount, boolean airborne) {
         float step = phase * amount;
-        float lift = airborne ? 0.35F : Math.max(0.0F, step);
-        rotateX(upper, step * 0.72F);
-        rotateX(lower, lift * 0.58F - step * 0.16F);
-        rotateX(paw, -lift * 0.42F - step * 0.12F);
+        float swingWeight = airborne ? 0.72F : Math.max(0.0F, phase) * amount;
+        float supportWeight = airborne ? 0.0F : Math.max(0.0F, -phase) * amount;
+        rotateX(upper, step * 0.62F - supportWeight * 0.08F);
+        rotateX(lower, swingWeight * 0.68F + supportWeight * 0.12F - step * 0.12F);
+        // Counter-rotation keeps the complete paw level through stance, then
+        // folds the wrist/ankle only during the airborne swing phase.
+        rotateX(paw, -swingWeight * 0.58F - step * 0.10F + supportWeight * 0.08F);
     }
 
     private void setSpiderLeg(int leg, float stridePhase, float liftPhase,
@@ -545,8 +588,22 @@ final class ExactWeightedRigPose {
     private void setOcelotAttack(byte state, float progress) {
         float contact = Mth.sin(Mth.clamp(progress, 0.0F, 1.0F) * Mth.PI);
         if (state == ATTACK_POUNCE_BITE) {
-            rotateX(this.OCELOT_JAW, contact * 0.42F);
-            rotateX(this.OCELOT_SPINE_MID, -contact * 0.18F);
+            rotateX(this.OCELOT_JAW, contact * 0.58F);
+            rotateX(this.OCELOT_SPINE_MID, -contact * 0.14F);
+            rotateX(this.OCELOT_CHEST, contact * 0.10F);
+            rotateX(this.OCELOT_FRONT_UPPER_LEFT, -contact * 0.72F);
+            rotateX(this.OCELOT_FRONT_LOWER_LEFT, contact * 0.20F);
+            rotateX(this.OCELOT_FRONT_PAW_LEFT, contact * 0.18F);
+            rotateX(this.OCELOT_FRONT_UPPER_RIGHT, -contact * 0.72F);
+            rotateX(this.OCELOT_FRONT_LOWER_RIGHT, contact * 0.20F);
+            rotateX(this.OCELOT_FRONT_PAW_RIGHT, contact * 0.18F);
+            rotateX(this.OCELOT_HIND_THIGH_LEFT, contact * 0.64F);
+            rotateX(this.OCELOT_HIND_SHIN_LEFT, -contact * 0.82F);
+            rotateX(this.OCELOT_HIND_PAW_LEFT, contact * 0.34F);
+            rotateX(this.OCELOT_HIND_THIGH_RIGHT, contact * 0.64F);
+            rotateX(this.OCELOT_HIND_SHIN_RIGHT, -contact * 0.82F);
+            rotateX(this.OCELOT_HIND_PAW_RIGHT, contact * 0.34F);
+            translate(this.OCELOT_HEAD, 0.0F, contact * 0.035F, -contact * 0.055F);
         } else if (state == ATTACK_REAR_SCRATCH) {
             float scratchPhase = Mth.clamp(progress, 0.0F, 1.0F) * Mth.TWO_PI;
             float leftScratch = Math.max(0.0F, Mth.sin(scratchPhase)) * contact;
@@ -555,8 +612,10 @@ final class ExactWeightedRigPose {
             // Rise onto a broad, flexed hind-leg base while the two front paws
             // strike on opposite halves of the attack. Every rotation is
             // multiplied by contact so the pose closes cleanly at both ends.
-            rotateX(this.OCELOT_SPINE_MID, -contact * 0.24F);
-            rotateX(this.OCELOT_CHEST, -contact * 0.68F);
+            rotateX(this.OCELOT_PELVIS, contact * 0.18F);
+            rotateX(this.OCELOT_SPINE_MID, -contact * 0.34F);
+            rotateX(this.OCELOT_CHEST, -contact * 0.74F);
+            translate(this.OCELOT_CHEST, 0.0F, -contact * 0.055F, contact * 0.025F);
 
             rotateX(this.OCELOT_HIND_THIGH_LEFT, contact * 0.46F);
             rotateX(this.OCELOT_HIND_SHIN_LEFT, -contact * 0.62F);
@@ -565,12 +624,10 @@ final class ExactWeightedRigPose {
             rotateX(this.OCELOT_HIND_SHIN_RIGHT, -contact * 0.62F);
             rotateX(this.OCELOT_HIND_PAW_RIGHT, contact * 0.24F);
 
-            rotateX(this.OCELOT_FRONT_UPPER_LEFT, -contact * 0.58F - leftScratch * 0.52F);
-            rotateX(this.OCELOT_FRONT_LOWER_LEFT, -contact * 0.18F + leftScratch * 0.72F);
-            rotateX(this.OCELOT_FRONT_PAW_LEFT, -leftScratch * 0.48F);
-            rotateX(this.OCELOT_FRONT_UPPER_RIGHT, -contact * 0.58F - rightScratch * 0.52F);
-            rotateX(this.OCELOT_FRONT_LOWER_RIGHT, -contact * 0.18F + rightScratch * 0.72F);
-            rotateX(this.OCELOT_FRONT_PAW_RIGHT, -rightScratch * 0.48F);
+            rotateX(this.OCELOT_FRONT_UPPER_LEFT, -contact * 0.44F - leftScratch * 0.18F);
+            rotateX(this.OCELOT_FRONT_UPPER_RIGHT, -contact * 0.44F - rightScratch * 0.18F);
+            rotateZ(this.OCELOT_FRONT_UPPER_LEFT, -contact * 0.18F);
+            rotateZ(this.OCELOT_FRONT_UPPER_RIGHT, contact * 0.18F);
         }
     }
 
@@ -582,11 +639,15 @@ final class ExactWeightedRigPose {
     }
 
     private void setOcelotTail(float ageInTicks, float amount, boolean sprinting) {
-        float sway = Mth.sin(ageInTicks * (sprinting ? 0.22F : 0.12F))
-                * (0.16F + amount * 0.12F);
-        rotateY(this.OCELOT_TAIL_BASE, sway);
-        rotateY(this.OCELOT_TAIL_MID, sway * 0.72F);
-        rotateY(this.OCELOT_TAIL_TIP, sway * 0.48F);
+        float speed = sprinting ? 0.22F : 0.12F;
+        float strength = 0.12F + amount * 0.13F;
+        rotateY(this.OCELOT_TAIL_BASE, Mth.sin(ageInTicks * speed) * strength * 0.46F);
+        rotateY(this.OCELOT_TAIL_MID, Mth.sin(ageInTicks * speed - 0.32F) * strength * 0.64F);
+        rotateY(this.OCELOT_TAIL_CURVE, Mth.sin(ageInTicks * speed - 0.64F) * strength * 0.82F);
+        rotateY(this.OCELOT_TAIL_TIP, Mth.sin(ageInTicks * speed - 0.96F) * strength);
+        rotateY(this.OCELOT_TAIL_TIP_END, Mth.sin(ageInTicks * speed - 1.24F) * strength * 1.08F);
+        rotateX(this.OCELOT_TAIL_CURVE, Mth.sin(ageInTicks * 0.08F) * 0.035F);
+        rotateX(this.OCELOT_TAIL_TIP_END, Mth.sin(ageInTicks * 0.08F - 0.8F) * 0.045F);
     }
 
     private void rotateHead(int head, float yaw, float pitch,

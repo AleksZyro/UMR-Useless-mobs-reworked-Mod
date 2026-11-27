@@ -1,6 +1,11 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.UUID;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -25,6 +30,12 @@ import net.minecraft.world.level.Level;
 
 /** Dedicated UMR rooted husk; vanilla husks remain visually unchanged. */
 public final class RootedHuskEntity extends Husk {
+    private static final int AXE_DURATION = 12;
+    private static final int AXE_CONTACT_REMAINING = 4;
+    private static final EntityDataAccessor<Integer> AXE_TICKS =
+            SynchedEntityData.defineId(RootedHuskEntity.class, EntityDataSerializers.INT);
+    private UUID axeTargetId;
+
     public RootedHuskEntity(EntityType<? extends Husk> type, Level level) {
         super(type, level);
     }
@@ -33,6 +44,31 @@ public final class RootedHuskEntity extends Husk {
         return Zombie.createAttributes()
                 .add(Attributes.MAX_HEALTH, 32.0D)
                 .add(Attributes.ARMOR, 5.0D);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(AXE_TICKS, 0);
+    }
+
+    public boolean isAxeAttacking() {
+        return this.entityData.get(AXE_TICKS) > 0;
+    }
+
+    public int getAxeAttackDurationTicks() {
+        return AXE_DURATION;
+    }
+
+    public float getAxeAttackProgress(float partialTicks) {
+        if (!isAxeAttacking()) return 0.0F;
+        return Mth.clamp(1.0F - (this.entityData.get(AXE_TICKS) - partialTicks) / AXE_DURATION, 0.0F, 1.0F);
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide) tickAxeContact();
     }
 
     @Override
@@ -45,6 +81,35 @@ public final class RootedHuskEntity extends Husk {
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (this.level().isClientSide || !this.isAlive() || this.isNoAi() || !canAxeContact(target)) return false;
+        if (isAxeAttacking()) return true;
+        this.axeTargetId = target.getUUID();
+        this.entityData.set(AXE_TICKS, AXE_DURATION);
+        return true;
+    }
+
+    private void tickAxeContact() {
+        int remaining = this.entityData.get(AXE_TICKS);
+        if (remaining <= 0) return;
+        Entity target = this.axeTargetId != null && this.level() instanceof ServerLevel server
+                ? server.getEntity(this.axeTargetId) : null;
+        if (!this.isAlive() || this.isNoAi() || target == null || !target.isAlive() || this.getTarget() != target) {
+            this.entityData.set(AXE_TICKS, 0);
+            this.axeTargetId = null;
+            return;
+        }
+        if (remaining == AXE_CONTACT_REMAINING && canAxeContact(target)) applyAxeHit(target);
+        this.entityData.set(AXE_TICKS, remaining - 1);
+        if (remaining == 1) this.axeTargetId = null;
+    }
+
+    private boolean canAxeContact(Entity target) {
+        return target instanceof LivingEntity && target.isAlive()
+                && this.getBoundingBox().inflate(0.45D).intersects(target.getBoundingBox())
+                && this.hasLineOfSight(target);
+    }
+
+    private boolean applyAxeHit(Entity target) {
         boolean hurt = super.doHurtTarget(target);
         if (!hurt || !(target instanceof LivingEntity living)) {
             return hurt;

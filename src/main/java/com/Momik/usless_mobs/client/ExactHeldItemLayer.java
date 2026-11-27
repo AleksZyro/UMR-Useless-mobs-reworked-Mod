@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 /** Renders held items from anchors defined by the visible exact-mesh pose. */
 final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         extends RenderLayer<T, M> {
+    private static final float HELPING_ALLAY_MODEL_YAW = 180.0F;
     private final ItemInHandRenderer itemRenderer;
     private final CustomMob3DModel.Variant variant;
     private final boolean helpingAllay;
@@ -154,6 +155,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         if (this.helpingAllay) {
             float modelScale = 1.35F;
             poseStack.scale(modelScale, modelScale, modelScale);
+            poseStack.mulPose(Axis.YP.rotationDegrees(HELPING_ALLAY_MODEL_YAW));
             poseStack.translate(0F, 1.5F / modelScale - 1.5F, 0F);
             ExactHurtPose.applyHelpingAllay(poseStack, entity, partialTicks);
             ExactDeathPose.applyHelpingAllay(poseStack, entity, partialTicks);
@@ -220,12 +222,15 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
         }
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        poseStack.translate((leftHand ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
         if (weightedHuskGrip) {
-            // The Tripo source faces the opposite model axis. Keep the weighted
-            // hand endpoint, then turn Minecraft's flat item plane towards the
-            // same visible front so axes do not appear as a one-pixel edge.
-            poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+            // The weighted anchor already is the grip point. Reapplying the
+            // vanilla shoulder-to-hand offset would lift the axe ten pixels
+            // above the complete hand chain.
+            poseStack.translate((leftHand ? -1.0F : 1.0F) / 16.0F, 0.0F, 0.0F);
+            // Preserve handheld.json's own third-person yaw. An extra 90-degree
+            // turn cancels it and lays the axe blade flat instead of upright.
+        } else {
+            poseStack.translate((leftHand ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
         }
         this.itemRenderer.renderItem(entity, item, displayContext, leftHand,
                 poseStack, bufferSource, packedLight);
@@ -255,7 +260,7 @@ final class ExactHeldItemLayer<T extends LivingEntity, M extends EntityModel<T>>
 
     private float exactModelYaw() {
         return switch (this.variant) {
-            case ROOTED_HUSK -> 180F;
+            case ROOTED_HUSK -> 0F;
             default -> 0F;
         };
     }

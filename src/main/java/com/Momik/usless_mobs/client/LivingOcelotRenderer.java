@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-/** Renders only the dedicated UMR ocelot with its exact 4K Tripo surface. */
+/** Renders the dedicated UMR ocelot with its rigid Minecraft-native cuboid rig. */
 public final class LivingOcelotRenderer extends MobRenderer<LivingOcelotEntity, OcelotModel<LivingOcelotEntity>> {
     public LivingOcelotRenderer(EntityRendererProvider.Context context) {
         super(context, new OcelotModel<>(context.bakeLayer(ModelLayers.OCELOT)), 0.50F);
@@ -16,7 +16,7 @@ public final class LivingOcelotRenderer extends MobRenderer<LivingOcelotEntity, 
                 context.getResourceManager(), CustomMob3DModel.Variant.OCELOT);
         this.addLayer(new ExactMobMeshLayer<>(this, context.getResourceManager(),
                 CustomMob3DModel.Variant.OCELOT,
-                CustomMobModelLayers.OCELOT_EXACT_TEXTURE, weightedRig));
+                CustomMobModelLayers.OCELOT_MINECRAFT_NATIVE_TEXTURE, weightedRig));
     }
 
     @Override
