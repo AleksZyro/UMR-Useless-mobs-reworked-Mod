@@ -737,5 +737,11 @@
   "item.usless_mobs.web_gland": "Webdrüse",
   "item.usless_mobs.pressurized_ink_sac": "Drucktintenbeutel",
   "item.usless_mobs.giant_ink_heart": "Riesentintenherz",
-  "item.usless_mobs.giant_squid_trophy": "Riesenkalmar-Trophäe"
+  "item.usless_mobs.giant_squid_trophy": "Riesenkalmar-Trophäe",
+  "itemGroup.usless_mobs.items": "UMR – Blöcke & Items",
+  "itemGroup.usless_mobs.combat": "UMR – Kampf & Ausrüstung",
+  "itemGroup.usless_mobs.mobs": "UMR – Mobs & Bosse",
+  "pack.usless_mobs.repath.title": "UMR Repath – Die drei Wege",
+  "pack.usless_mobs.repath.description": "Bosse, Pfadsystem (Void, Celestial, Living) und Spezial-Drops",
+  "pack.source.usless_mobs": "UMR"
 }

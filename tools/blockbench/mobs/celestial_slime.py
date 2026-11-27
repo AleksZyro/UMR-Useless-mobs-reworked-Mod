@@ -10,6 +10,7 @@ from mobs import _slime
 NIGHT = ["#0b0418", "#25104a", "#47208a", "#7a45d1", "#c7a6ff"]
 
 SPEC = {
+    "locked": "Andrins freigegebene Schleim-Kunst (Grafiken/entity) ist die Laufzeit; nur auf ausdrücklichen Wunsch ersetzen",
     "name": "Celestial Slime", "name_de": "Himmelsschleim", "faction": "Celestial",
     "summary": "Violetter Sternenschleim: Glitzersterne im Gelee und leuchtende Augen; Ender-Teleport wie der Enderschleim.",
     "abilities": ["Teleportiert wie ein Enderschleim", "Sternenglitzer", "Leuchtende Augen"],

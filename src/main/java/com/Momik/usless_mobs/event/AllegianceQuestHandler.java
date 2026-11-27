@@ -36,6 +36,7 @@ public final class AllegianceQuestHandler {
     @SubscribeEvent
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
         AllegianceStage stage = AllegianceUtil.getStage(player);
 
         // Stage NONE → INITIATED: Kill King Slime for the first time
@@ -125,6 +126,7 @@ public final class AllegianceQuestHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
         if (AllegianceUtil.getStage(player) != AllegianceStage.PATH_TRIAL) return;
 
         TruePathArmorItem.Path armorPath = TruePathArmorItem.getWornFullSetPath(player);
@@ -152,6 +154,7 @@ public final class AllegianceQuestHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
         if (player.tickCount % 100 != 0) return;
 
         AllegianceStage stage = AllegianceUtil.getStage(player);

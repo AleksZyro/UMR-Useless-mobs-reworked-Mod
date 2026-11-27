@@ -102,6 +102,10 @@ minecraft {
                 property 'umr.qa.bbdistance', project.findProperty('umrQaBbDistance') ?: '2.0'
                 property 'umr.qa.bbheight', project.findProperty('umrQaBbHeight') ?: '0.9'
             }
+            // UI QA (UmrUiQa): Repath pack availability and the three creative tabs.
+            if (project.hasProperty('umrQaUi')) {
+                property 'umr.qa.ui', project.property('umrQaUi')
+            }
             if (project.hasProperty('umrQaExit')) {
                 property 'umr.qa.exit', project.property('umrQaExit')
             }

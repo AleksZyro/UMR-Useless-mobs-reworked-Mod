@@ -46,6 +46,7 @@ def clips() -> dict:
 
 
 SPEC = {
+    "locked": "Andrins freigegebene Schleim-Kunst (Grafiken/entity) ist die Laufzeit; nur auf ausdrücklichen Wunsch ersetzen",
     "name": "King Slime", "name_de": "Königsschleim", "faction": "Slime", "boss": True,
     "summary": "Königsblauer Riesenschleim mit Goldkrone; springt wuchtig und teilt sich in kleinere Schleime.",
     "abilities": ["Wuchtige Sprünge", "Teilt sich beim Tod", "Krone als Beute (Curios)"],

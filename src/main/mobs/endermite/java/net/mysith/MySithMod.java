@@ -5,7 +5,6 @@ import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.mysith.network.ModNetworking;
-import net.mysith.registry.ModCreativeTabs;
 import net.mysith.registry.ModEffects;
 import net.mysith.registry.ModEnchantments;
 import net.mysith.registry.ModEntities;
@@ -29,7 +28,7 @@ public class MySithMod {
         }
         bootstrapped = true;
         ModItems.ITEMS.register(modBus);
-        ModCreativeTabs.TABS.register(modBus);
+        // Void items now live in the three content tabs of com.Momik.usless_mobs.registry.ModCreativeTabs.
         ModEnchantments.ENCHANTMENTS.register(modBus);
         ModEffects.EFFECTS.register(modBus);
         ModEntities.ENTITIES.register(modBus);

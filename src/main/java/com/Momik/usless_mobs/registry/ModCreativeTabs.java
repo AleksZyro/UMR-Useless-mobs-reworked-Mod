@@ -1,143 +1,121 @@
 package com.Momik.usless_mobs.registry;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.repath.RepathContent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Three content-sorted tabs (like larger mods) instead of one tab per allegiance path.
+ * Every item registered under the mod id lands in exactly one tab, so nothing can be forgotten;
+ * UMR content comes first, UMR Repath content follows at the end of each tab.
+ */
 public final class ModCreativeTabs {
     private ModCreativeTabs() {}
 
+    public enum Section { ITEMS, COMBAT, MOBS }
+
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Usless_mobs.MODID);
 
-    public static final RegistryObject<CreativeModeTab> USLESS_MOBS_TAB = CREATIVE_TABS.register("usless_mobs_tab",
+    public static final RegistryObject<CreativeModeTab> ITEMS_TAB = CREATIVE_TABS.register("usless_mobs_tab",
             () -> CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup.usless_mobs"))
-                    .icon(() -> new ItemStack(ModItems.KING_SLIME_KRONE.get()))
-                    .displayItems((params, output) -> {
-                        // Slime and Celestial ingredients
-                        output.accept(ModItems.BLAUER_SCHLEIMBALL.get());
-                        output.accept(ModItems.GOLDENER_SCHLEIMBALL.get());
-                        output.accept(ModItems.SCHLEIMREAKTOR_SCHMIEDEVORLAGE.get());
-                        output.accept(net.mysith.registry.ModItems.CELESTIAL_CRYSTAL.get());
-                        output.accept(net.mysith.registry.ModItems.AWAKENED_CELESTIAL_CRYSTAL.get());
-                        output.accept(ModItems.HELPING_AMETHYST.get());
-                        output.accept(ModItems.HELPING_SOUL.get());
-                        output.accept(ModItems.CELESTIAL_VITALITY_TEMPLATE.get());
-                        output.accept(ModItems.BALANCE_UPGRADE_TEMPLATE.get());
-                        output.accept(ModItems.TRUE_VOID_TEMPLATE.get());
-                        output.accept(ModItems.TRUE_CELESTIAL_TEMPLATE.get());
-                        output.accept(ModItems.TRUE_LIVING_TEMPLATE.get());
-                        output.accept(ModItems.BALANCE_CATALYST.get());
-                        // Slime cores
-                        output.accept(ModItems.SCHLEIMKERN.get());
-                        output.accept(ModItems.NETHERITE_SCHLEIMKERN.get());
-                        // Slime and Celestial tools/utilities
-                        output.accept(ModItems.SLIME_KOMPASS.get());
-                        output.accept(net.mysith.registry.ModItems.CELESTIAL_SCYTHE.get());
-                        output.accept(net.mysith.registry.ModItems.BALANCE_SCYTHE.get());
-                        output.accept(ModItems.CELESTIAL_AXE.get());
-                        output.accept(ModItems.CELESTIAL_PICKAXE.get());
-                        output.accept(ModItems.CELESTIAL_SHOVEL.get());
-                        output.accept(ModItems.CELESTIAL_HOE.get());
-                        output.accept(ModItems.BALANCE_AXE.get());
-                        output.accept(ModItems.BALANCE_PICKAXE.get());
-                        output.accept(ModItems.BALANCE_SHOVEL.get());
-                        output.accept(ModItems.BALANCE_HOE.get());
-                        // Slime and Celestial combat/armor
-                        output.accept(ModItems.SCHLEIMKERN_SCHWERT.get());
-                        output.accept(ModItems.SCHLEIMREAKTOR_BRUSTPANZER.get());
-                        output.accept(ModItems.KING_SLIME_KRONE.get());
-                        output.accept(ModItems.NETHERITE_KINGS_KRONE.get());
-                        output.accept(ModItems.NETHERITE_SLIME_CORE_SWORD.get());
-                        output.accept(ModItems.CELESTIAL_SLIME_CORE_SWORD.get());
-                        output.accept(ModItems.BALANCE_SLIME_CORE_SWORD.get());
-                        output.accept(ModItems.CELESTIAL_SHIELD.get());
-                        output.accept(ModItems.BALANCE_SHIELD.get());
-                        output.accept(ModItems.ARMOR_OF_BALANCE_HELMET.get());
-                        output.accept(ModItems.ARMOR_OF_BALANCE_CHESTPLATE.get());
-                        output.accept(ModItems.ARMOR_OF_BALANCE_LEGGINGS.get());
-                        output.accept(ModItems.ARMOR_OF_BALANCE_BOOTS.get());
-                        output.accept(ModItems.TRUE_CROWN.get());
-                        output.accept(ModItems.LORE_TOME.get());
-                        // Slime spawner/trophy
-                        output.accept(ModItems.KING_SLIME_SPAWNER.get());
-                        output.accept(ModItems.KING_SLIME_TROPHY.get());
-                        // Slime and Celestial blocks
-                        output.accept(ModItems.BLAUER_SCHLEIMBLOCK_ITEM.get());
-                        output.accept(ModItems.GOLDENER_SCHLEIMBLOCK_ITEM.get());
-                        output.accept(ModItems.CELESTIAL_ALTAR_ITEM.get());
-                        // Neue Kristall-Blöcke
-                        output.accept(ModItems.LIVING_CRYSTAL_BLOCK_ITEM.get());
-                        output.accept(ModItems.VOID_FRAGMENT_BLOCK_ITEM.get());
-                        output.accept(ModItems.CELESTIAL_AETHER_BLOCK_ITEM.get());
-                        // Slime and Celestial spawn eggs
-                        output.accept(ModItems.BLAUER_SCHLEIM_SPAWN_EGG.get());
-                        output.accept(ModItems.GOLDENER_SCHLEIM_SPAWN_EGG.get().getDefaultInstance());
-                        output.accept(ModItems.KING_SCHLEIM_SPAWN_EGG.get());
-                        output.accept(ModItems.ENDER_SCHLEIM_SPAWN_EGG.get());
-                        output.accept(ModItems.CELESTIAL_SLIME_SPAWN_EGG.get());
-                        output.accept(ModItems.HELPING_ALLAY_SPAWN_EGG.get());
-                    })
+                    .title(Component.translatable("itemGroup.usless_mobs.items"))
+                    .icon(() -> new ItemStack(ModItems.BLAUER_SCHLEIMBLOCK_ITEM.get()))
+                    .displayItems((params, output) -> itemsFor(Section.ITEMS).forEach(output::accept))
                     .build());
 
-    public static final RegistryObject<CreativeModeTab> LIVING_TAB = CREATIVE_TABS.register("living_tab",
+    public static final RegistryObject<CreativeModeTab> COMBAT_TAB = CREATIVE_TABS.register("combat_tab",
             () -> CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup.usless_mobs.living"))
-                    .icon(() -> new ItemStack(ModItems.NATURE_CRYSTAL.get()))
-                    .displayItems((params, output) -> {
-                        output.accept(ModItems.NATURE_CRYSTAL.get());
-                        output.accept(ModItems.LIVING_TISSUE.get());
-                        output.accept(ModItems.FROST_CORE.get());
-                        output.accept(ModItems.LIVING_CORE.get());
-                        output.accept(ModItems.LIVING_CRYSTAL.get());
-                        output.accept(ModItems.AWAKENED_LIVING_CRYSTAL.get());
-                        output.accept(ModItems.LIVING_ALTAR_ITEM.get());
-                        output.accept(ModItems.AXOLOTL_GILLS.get());
-                        output.accept(ModItems.BAT_WING.get());
-                        output.accept(ModItems.SHADOWTOOTH.get());
-                        output.accept(ModItems.TENTACLE.get());
-                        output.accept(ModItems.GLOW_FLARE.get());
-                        output.accept(ModItems.POTION_OF_LIFE.get());
-                        output.accept(ModItems.CORAL_SCALE.get());
-                        output.accept(ModItems.BEAR_CLAW.get());
-                        output.accept(ModItems.BEARCLAW_NECKLACE.get());
-                        output.accept(ModItems.AWAKENED_BEARCLAW_NECKLACE.get());
-                        output.accept(ModItems.GLOWBAIT_FISHING_ROD.get());
-                        output.accept(ModItems.ICE_ARROW.get());
-                        output.accept(ModItems.LIVING_CRYSTAL_HELMET.get());
-                        output.accept(ModItems.LIVING_ROOT_BOOTS.get());
-                        // Endgame Nature gear (parallel zu Celestial/Sith): Sense, Tools, True-Living-Armor, Krone
-                        output.accept(net.mysith.registry.ModItems.LIVING_SCYTHE.get());
-                        output.accept(ModItems.LIVING_AXE.get());
-                        output.accept(ModItems.LIVING_PICKAXE.get());
-                        output.accept(ModItems.LIVING_SHOVEL.get());
-                        output.accept(ModItems.LIVING_HOE.get());
-                        output.accept(ModItems.LIVING_SHIELD.get());
-                        output.accept(ModItems.TRUE_LIVING_HELMET.get());
-                        output.accept(ModItems.TRUE_LIVING_CHESTPLATE.get());
-                        output.accept(ModItems.TRUE_LIVING_LEGGINGS.get());
-                        output.accept(ModItems.TRUE_LIVING_BOOTS.get());
-                        output.accept(ModItems.LIVING_KING.get());
-                        output.accept(ModItems.LIVING_BOSS_SPAWN_EGG.get());
-                        output.accept(ModItems.CORRUPTED_SILVERFISH_SPAWN_EGG.get());
-                        output.accept(ModItems.FROST_STRAY_SPAWN_EGG.get());
-                        output.accept(ModItems.WEB_CAVE_SPIDER_SPAWN_EGG.get());
-                        output.accept(ModItems.CORAL_DROWNED_SPAWN_EGG.get());
-                        output.accept(ModItems.OCTOPUS_SPAWN_EGG.get());
-                        output.accept(ModItems.WITCH_BOSS_SPAWN_EGG.get());
-                        output.accept(ModItems.LIVING_SQUID_SPAWN_EGG.get());
-                        output.accept(ModItems.GIANT_SQUID_SPAWN_EGG.get());
-                        output.accept(ModItems.LIVING_GLOW_SQUID_SPAWN_EGG.get());
-                        output.accept(ModItems.LIVING_POLAR_BEAR_SPAWN_EGG.get());
-                        output.accept(ModItems.LIVING_AXOLOTL_SPAWN_EGG.get());
-                        output.accept(ModItems.LIVING_OCELOT_SPAWN_EGG.get());
-                        output.accept(ModItems.LIVING_BAT_SPAWN_EGG.get());
-                        output.accept(ModItems.ROOTED_HUSK_SPAWN_EGG.get());
-                    })
+                    .title(Component.translatable("itemGroup.usless_mobs.combat"))
+                    .icon(() -> new ItemStack(ModItems.SCHLEIMKERN_SCHWERT.get()))
+                    .withTabsBefore(ITEMS_TAB.getKey())
+                    .displayItems((params, output) -> itemsFor(Section.COMBAT).forEach(output::accept))
                     .build());
+
+    public static final RegistryObject<CreativeModeTab> MOBS_TAB = CREATIVE_TABS.register("mobs_tab",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.usless_mobs.mobs"))
+                    .icon(() -> new ItemStack(ModItems.BLAUER_SCHLEIM_SPAWN_EGG.get()))
+                    .withTabsBefore(COMBAT_TAB.getKey())
+                    .displayItems((params, output) -> itemsFor(Section.MOBS).forEach(output::accept))
+                    .build());
+
+    /** Raw mob drops belong with the mobs. */
+    private static final Set<String> MOB_DROPS = Set.of(
+            "blauer_schleimball", "goldener_schleimball", "void_schleimball", "axolotl_gills", "bat_wing",
+            "shadowtooth", "tentacle", "coral_scale", "bear_claw", "web_gland", "pressurized_ink_sac",
+            "giant_ink_heart", "corrupted_chitin", "infested_stone_fragment", "silver_dust", "frost_core",
+            "living_tissue", "soul_fragment", "helping_soul");
+
+    /** Items whose id reveals them as mob-related: summons, trophies, baits, mob trackers. */
+    private static final List<String> MOB_MARKERS = List.of(
+            "spawn_egg", "spawner", "summoner", "trophy", "infested_bait", "soul_container", "soul_codex", "soul_compass",
+            "slime_kompass");
+
+    /** Equipment worn or wielded but not a vanilla weapon/armour class. */
+    private static final List<String> EQUIPMENT_MARKERS = List.of(
+            "scythe", "talisman", "krone", "crown", "necklace", "_king", "god_king", "bomb", "potion_of_life");
+
+    /** Families keep related items together inside a tab (lower first). */
+    private static final List<String> FAMILY_ORDER = List.of(
+            "schleim|slime", "living", "frost", "coral", "corrupt|silver", "void", "celestial", "balance", "true_");
+
+    public static Section sectionOf(Item item, String id) {
+        if (item instanceof SpawnEggItem || MOB_DROPS.contains(id) || MOB_MARKERS.stream().anyMatch(id::contains)) {
+            return Section.MOBS;
+        }
+        if (item instanceof ArmorItem || item instanceof SwordItem || item instanceof ShieldItem
+                || item instanceof ProjectileWeaponItem || item instanceof ArrowItem || item instanceof TridentItem
+                || EQUIPMENT_MARKERS.stream().anyMatch(id::contains)) {
+            return Section.COMBAT;
+        }
+        return Section.ITEMS;
+    }
+
+    private static int family(String id) {
+        for (int i = 0; i < FAMILY_ORDER.size(); i++) {
+            for (String key : FAMILY_ORDER.get(i).split("[|]")) {
+                if (id.contains(key)) {
+                    return i;
+                }
+            }
+        }
+        return FAMILY_ORDER.size();
+    }
+
+    public static List<ItemStack> itemsFor(Section section) {
+        return ForgeRegistries.ITEMS.getEntries().stream()
+                .filter(e -> e.getKey().location().getNamespace().equals(Usless_mobs.MODID))
+                .filter(e -> sectionOf(e.getValue(), e.getKey().location().getPath()) == section)
+                .sorted(Comparator.<Map.Entry<net.minecraft.resources.ResourceKey<Item>, Item>>comparingInt(
+                                e -> RepathContent.isRepath(e.getKey().location()) ? 1 : 0)
+                        .thenComparingInt(e -> family(e.getKey().location().getPath()))
+                        .thenComparing(e -> e.getKey().location().getPath()))
+                .map(e -> e.getValue().getDefaultInstance())
+                .toList();
+    }
+
+    /** Exposed for tests and the JEI plugin. */
+    public static boolean isRepath(ResourceLocation id) {
+        return RepathContent.isRepath(id);
+    }
 }
