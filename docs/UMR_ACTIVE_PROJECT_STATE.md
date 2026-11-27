@@ -39,8 +39,10 @@ Alle folgenden Mobs laufen noch als Tripo-Mesh mit eigenem Mesh-Renderer und 409
 | coral_drowned | 102’563 | Weighted-Rig, segmentiert |
 | living_axolotl | 98’535 | Weighted-Rig, 24 Bones |
 | living_polar_bear | 84’682 | ungewichtete Regionen |
-| living_ocelot, rooted_husk, web_cave_spider, helping_allay | siehe `*.report.json` | Weighted-Rig |
+| living_ocelot, rooted_husk, helping_allay | siehe `*.report.json` | Weighted-Rig |
 | living_squid, living_glow_squid, giant_squid, octopus, living_bat, witch_boss, living_boss | siehe `*.report.json` | Tripo-Mesh |
+
+**Blockbench-Cuboid (neu):** web_cave_spider (Pilot, 27.11.2026; 25 Bones, 24 Cubes, 64 px, Glowmask, Massstab 0,7). Client-QA: `tools/visual_qa/run-blockbench-mob-qa.ps1 -Mob <id>`.
 
 GeckoLib: void_reaper, soul_endermite, king_schleim, celestial_slime. Vanilla-Slime-Renderer: blauer_schleim, ender_schleim.
 

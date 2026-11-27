@@ -22,7 +22,6 @@ EXACT_MOBS = {
     "polar_bear",
     "rooted_husk",
     "squid",
-    "web_cave_spider",
     "witch_boss",
 }
 WEIGHTED_MOBS = {
@@ -32,6 +31,9 @@ WEIGHTED_MOBS = {
     "helping_allay",
     "ocelot",
     "rooted_husk",
+}
+# Rebuilt as Blockbench cuboid models (GeckoLib); see docs/UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md.
+GECKO_CUBOID_MOBS = {
     "web_cave_spider",
 }
 SILVERFISH_SOUND_VARIANTS = {
@@ -67,6 +69,11 @@ def required_entries() -> set[str]:
     for mob in EXACT_MOBS:
         entries.add(f"assets/usless_mobs/meshes/entity/custom3d/{mob}.mesh")
         entries.add(f"assets/usless_mobs/textures/entity/custom3d/exact/{mob}.png")
+    for mob in GECKO_CUBOID_MOBS:
+        entries.add(f"assets/usless_mobs/geo/{mob}.geo.json")
+        entries.add(f"assets/usless_mobs/animations/{mob}.animation.json")
+        entries.add(f"assets/usless_mobs/textures/entity/{mob}.png")
+        entries.add(f"assets/usless_mobs/textures/entity/{mob}_glowmask.png")
     for mob in WEIGHTED_MOBS:
         entries.add(f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh")
     for sound, count in SILVERFISH_SOUND_VARIANTS.items():

@@ -33,7 +33,7 @@ Stand aus Renderer-Klassen und `ModEntities.java`, 27.11.2026.
 
 | Mob | Heute | Gruppe | Status |
 |---|---|---|---|
-| web_cave_spider | Tripo-Mesh + Weighted-Rig | A Pilot | offen |
+| web_cave_spider | **Blockbench-Cuboid (GeckoLib)**, 25 Bones / 24 Cubes, 64 px, Glowmask | A Pilot | **Client-QA bestanden** (27.11.); Form von Claude gewählt (Andrin hat delegiert), menschliche Sichtprüfung im Spiel offen |
 | living_squid, living_glow_squid, giant_squid, octopus | Tripo-Mesh | A einfach | offen |
 | living_bat | Tripo-Mesh | A einfach | offen |
 | living_ocelot, living_polar_bear, living_axolotl | Tripo-Mesh (+Rig) | B Vierbeiner | offen |
@@ -87,13 +87,25 @@ Gemessen am 27.11.2026 im Ordner `Desktop\Projekte\UMR`:
 ### Phase 0b: Fundament für neue Modelle
 
 - [x] Blockbench-Vorlagen anlegen: `quadruped`, `biped`, `arthropod`, `cephalopod`, `flyer` mit Standard-Bones und Pivots. *27.11.: `Modelle/Blockbench/vorlagen/`, erzeugt von `tools/blockbench/make_templates.py`, Blockbench-Rückexport 0 Abweichungen, Test `test_blockbench_templates`.*
-- [ ] Pipeline-Probe: Vorlage → `.geo.json` + `.animation.json` → GeckoLib 4.8.4 → Client lädt ohne Fehler. *Teil 1 erledigt: Blockbench-Rundweg geo.json ↔ bbmodel verlustfrei. Offen: Laden im Client; braucht einen Client-Start, Andrin fragen.*
+- [x] Pipeline-Probe: Vorlage → `.geo.json` + `.animation.json` → GeckoLib 4.8.4 → Client lädt ohne Fehler. *27.11.: mit der Web Cave Spider im echten Client bewiesen (`BlockbenchMobQa`, `tools/visual_qa/run-blockbench-mob-qa.ps1`), keine GeckoLib-Fehler im Log.*
 - [x] Mess-Skript als Gate: `python tools/blockbench/asset_gate.py MODEL.geo.json --texture PNG [--boss]` (Subpixel, Namen, Texturgrösse, Kontrast hart; Rig-Verhältnis als Warnung). *27.11.: Vorlagen PASS. Silverfish V07 FAIL (29 Subpixel-Cubes, Namen `leg_0_-1`), Kontrast 141 ok. Tripo-Eisbär-Textur FAIL (2048 px, Kontrast 95).*
 
 ### Phase 1: Pilot Web Cave Spider
 
 Ein Mob komplett durch alle sechs UMR-Studio-Stufen. Zeit pro Stufe messen und damit den Rest des Plans schätzen.
 
+**Ergebnis 27.11.2026 (Branch `feat/bb-web_cave_spider`):**
+
+1. Referenz: drei Silhouetten (A Netzsack, B Lauerjäger, C Spinner) in `Modelle/Blockbench/web_cave_spider/varianten/`; gewählt A + Spinnwarzen/Netzfäden aus C.
+2. Modell: `tools/blockbench/web_cave_spider.py`, Gate PASS. Rotationsvorzeichen in Blockbench gemessen (im Docstring festgehalten).
+3. Textur: `tools/blockbench/web_cave_spider_texture.py`, 64 px, Kontrast 218, Radnetz auf dem Hinterleib, Augen als Glowmask. Zwei Iterationen, weil das erste Netz als Rauschen las.
+4. Animation: idle, walk (Tetrapoden-Gang), attack, web_cast, hurt, death (hold); jeder Clip < 1 px unter Boden.
+5. Gameplay: bestehende Netz-/Fallenlogik unverändert, löst jetzt `web_cast` aus; Angriff, Treffer, Tod triggern ihre Clips. Massstab 0,7 wie Vanilla-Höhlenspinne passt zur Hitbox 1,30 × 0,56.
+6. QA: echter Client, alle Clips aufgenommen (`qa/client_qa_v1.png`, `qa/client_qa_walk.png`).
+
+Alte Tripo-Assets der Spinne archiviert (`UMR-Archiv/2026-11-27/.../replaced-by-blockbench/`, mit SHA-256) und aus dem Repo entfernt. Gemeinsamer Tripo-Code für die Spinne (`ExactRigPose`, `ExactWeightedRigPose`, Layer-Konstanten) bleibt bis Phase 5.
+
+**Zeit:** Nicht pro Stufe gemessen. Der Pilot enthielt einmalige Infrastruktur (Vorlagen, Gate, Client-QA-Treiber), die weitere Mobs nicht mehr brauchen. Für den nächsten Mob die Stufen einzeln stoppen.
 ### Phase 2: Mobs nach Gruppen A → B → C → D
 
 Pro Mob ein eigener Branch und eine Session. Reihenfolge innerhalb der Gruppe nach Spielrelevanz.

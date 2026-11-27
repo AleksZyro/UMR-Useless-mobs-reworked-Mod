@@ -32,7 +32,6 @@ def test_release_contract_requires_every_weighted_runtime_mesh_and_loader_class(
     for mob in (
         "rooted_husk",
         "ocelot",
-        "web_cave_spider",
         "helping_allay",
         "frost_stray",
         "coral_drowned",
@@ -86,3 +85,15 @@ def test_missing_custom_silverfish_effect_fails(tmp_path, missing):
     _write_jar(jar, verify_release_jar.required_entries() - {missing})
     with pytest.raises(ValueError, match="missing required entries"):
         verify_release_jar.verify(jar, "1.0.0-alpha.3")
+
+
+def test_release_contract_requires_blockbench_cuboid_spider_assets():
+    entries = verify_release_jar.required_entries()
+    for path in (
+        "assets/usless_mobs/geo/web_cave_spider.geo.json",
+        "assets/usless_mobs/animations/web_cave_spider.animation.json",
+        "assets/usless_mobs/textures/entity/web_cave_spider.png",
+        "assets/usless_mobs/textures/entity/web_cave_spider_glowmask.png",
+    ):
+        assert path in entries
+    assert "assets/usless_mobs/meshes/entity/custom3d/weighted/web_cave_spider.skinmesh" not in entries
