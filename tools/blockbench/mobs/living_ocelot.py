@@ -63,11 +63,11 @@ def _wobble(z: float, y: float = 0.0) -> float:
     return 0.35 * math.sin(z * 0.9 + y) + 0.25 * math.sin(z * 2.1 + 1.3)
 
 
-def _rosettes(p, n, cell: float, salt: int, density: float = 0.85):
+def _rosettes(p, n, cell: float, salt: int, density: float = 0.95):
     """Bold broken rosettes like the concept (2-3 px across, stretched along the body): dark broken
     ring around a warm tan centre, some solid spots; a few cells stay empty for calm fur."""
     s_ = [math.floor(c) + 0.5 for c in p]  # one decision per model pixel (2x2 texels)
-    q = (s_[0], s_[1] / 1.1, s_[2] / 1.6)
+    q = (s_[0], s_[1] / 1.1, s_[2] / 2.0)  # chains stretched along the body like the real coat
     d, cid = cell_spots(q, cell, jitter=0.28, salt=salt)
     if hash01(cid, salt, 1) > density:
         return None
@@ -117,11 +117,11 @@ def _paint(bone: str, p, n):
     if bone == "body":
         if n[2] < 0:  # chest front: ivory bib framed by tan
             return hexc(IVORY_LIGHT if ax < 2.2 - (y - 8) * 0.12 else TAN_LIGHT)
-        return _rosettes(p, n, 2.6, 1) or _coat(p, n, 8, 16)
+        return _rosettes(p, n, 2.0, 1) or _coat(p, n, 8, 16)  # about five rosettes per flank square (concept)
     if bone == "hips":
         if n[2] > 0:  # rump
             return hexc(IVORY) if y < 10.5 and ax < 1.6 else (_rosettes(p, n, 2.6, 2, 0.6) or hexc(TAN))
-        return _rosettes(p, n, 2.6, 2) or _coat(p, n, 9, 15)
+        return _rosettes(p, n, 2.0, 2) or _coat(p, n, 9, 15)
     if bone == "chest_layer":  # soft ivory fringe along the bib and belly edge
         if n[2] < 0 and y < 10.0 and ax < 2.0:
             return hexc(IVORY_LIGHT if int(x * 2) % 3 else IVORY)  # bib tuft
@@ -220,8 +220,8 @@ def _paint(bone: str, p, n):
         if lower and y < 3.3:
             return hexc(TAN_LIGHT)
         d, cid = cell_spots((p[0], p[1] / 1.6, p[2]), 1.25, jitter=0.3, salt=7)
-        if d < 0.17 and hash01(cid, 8) < 0.55:
-            return hexc(MARK)  # slim leg spots
+        if d < 0.24 and hash01(cid, 8) < 0.8:
+            return hexc(MARK)  # solid leg spots, smaller towards the paw like the real animal
         return hexc(TAN_LIGHT if n[2] < 0 else TAN)
     return hexc(TAN)
 
