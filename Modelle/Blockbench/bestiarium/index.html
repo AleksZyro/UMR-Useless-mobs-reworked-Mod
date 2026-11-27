@@ -492,6 +492,17 @@ window.umrPose = (name, sec = 0) => {
   frozenAt = performance.now(); player.action = name; player.start = frozenAt - sec * 1000; setClipTag();
   return name + " @ " + sec + "s";
 };
+// QA hook: umrInspect(theta, phi, radius) shows the stage full-window and frames the model.
+window.umrInspect = (theta, phi, radius, dy = 0, dz = 0) => {
+  const st = renderer.domElement.parentElement;
+  st.style.cssText = "position:fixed;inset:0;z-index:9999;width:100vw;height:100vh";
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  const box = new THREE.Box3().setFromObject(model.root);
+  orbit.target.copy(box.getCenter(new THREE.Vector3())).add(new THREE.Vector3(0, dy, dz));
+  orbit.theta = theta; orbit.phi = phi; orbit.radius = radius; spin.checked = false;
+  return "inspect";
+};
 function frame(now) {
   if (frozenAt !== null) now = frozenAt;
   const dt = Math.min(.05, (now - last) / 1000); last = now;

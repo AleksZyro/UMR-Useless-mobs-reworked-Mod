@@ -31,8 +31,10 @@ class Bone:
     cubes: list[Cube] = field(default_factory=list)
 
 
-def box(x0: float, y0: float, z0: float, sx: int, sy: int, sz: int) -> Cube:
-    return ((x0, y0, z0), (sx, sy, sz))
+def box(x0: float, y0: float, z0: float, sx: int, sy: int, sz: int, inflate: float = 0.0) -> Cube:
+    """A cube; ``inflate`` > 0 makes an overlay layer (like a player's jacket layer) that grows
+    outwards by that many pixels on every side while keeping the same texture size."""
+    return ((x0, y0, z0), (sx, sy, sz)) if not inflate else ((x0, y0, z0), (sx, sy, sz), inflate)
 
 
 def centered(cx: float, y0: float, cz: float, sx: int, sy: int, sz: int) -> Cube:
@@ -50,7 +52,7 @@ def mirror(bones: list[Bone]) -> list[Bone]:
             b.parent.replace("_left", "_right") if b.parent else None,
             (-b.pivot[0], b.pivot[1], b.pivot[2]),
             (b.rotation[0], -b.rotation[1], -b.rotation[2]),
-            [((-(o[0] + s[0]), o[1], o[2]), s) for o, s in b.cubes],
+            [((-(c[0][0] + c[1][0]), c[0][1], c[0][2]),) + tuple(c[1:]) for c in b.cubes],
         ))
     return out
 
@@ -58,7 +60,7 @@ def mirror(bones: list[Bone]) -> list[Bone]:
 def pack_uvs(bones: list[Bone], sizes: tuple[int, ...] = (64, 128, 256)) -> tuple[int, list[list[tuple[int, int]]]]:
     """Shelf-pack box-UV footprints, tallest first for density; returns size and per-bone UVs."""
     items = [(bi, ci, 2 * (s[0] + s[2]), s[1] + s[2])
-             for bi, b in enumerate(bones) for ci, (_, s) in enumerate(b.cubes)]
+             for bi, b in enumerate(bones) for ci, (_, s, *_) in enumerate(b.cubes)]
     order = sorted(items, key=lambda it: (-it[3], -it[2]))
     for size in sizes:
         x = y = row = 0
@@ -89,7 +91,7 @@ def to_geo(bones: list[Bone], identifier: str, uvs: tuple[int, list] | None = No
             d["rotation"] = [round(v, 3) for v in b.rotation]
         if b.cubes:
             d["cubes"] = [{"origin": [round(v, 3) for v in o], "size": list(s), "uv": list(uv)}
-                          for (o, s), uv in zip(b.cubes, bone_uvs)]
+                          for (o, s, *_), uv in zip(b.cubes, bone_uvs)]
         out.append(d)
     return {
         "format_version": "1.12.0",
@@ -302,7 +304,7 @@ def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tupl
     """Like to_geo, but every face gets its own UV rect at ``density`` texels per model pixel."""
     items = []
     for bi, b in enumerate(bones):
-        for ci, (_, s) in enumerate(b.cubes):
+        for ci, (_, s, *_) in enumerate(b.cubes):
             for face, (a, c) in FACE_DIMS.items():
                 w, h = round(s[a] * density), round(s[c] * density)
                 if w > 0 and h > 0:
@@ -331,10 +333,13 @@ def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tupl
         if any(b.rotation):
             d["rotation"] = [round(v, 3) for v in b.rotation]
         cubes = []
-        for ci, (o, s) in enumerate(b.cubes):
+        for ci, (o, s, *rest) in enumerate(b.cubes):
             uv = {face: {"uv": [r[0], r[1]], "uv_size": [r[2], r[3]]}
                   for face in FACE_DIMS if (r := placed.get((bi, ci, face)))}
-            cubes.append({"origin": [round(v, 3) for v in o], "size": list(s), "uv": uv})
+            cube = {"origin": [round(v, 3) for v in o], "size": list(s), "uv": uv}
+            if rest and rest[0]:
+                cube["inflate"] = rest[0]
+            cubes.append(cube)
         if cubes:
             d["cubes"] = cubes
         out.append(d)

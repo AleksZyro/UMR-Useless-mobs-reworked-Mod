@@ -54,7 +54,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_axolotl", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_ocelot", 1.0F, 0.5F));
+                context -> new BlockbenchMobRenderer<>(context, "living_ocelot", 0.8F, 0.5F));
         event.registerEntityRenderer(ModEntities.LIVING_BAT.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_bat", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(),
