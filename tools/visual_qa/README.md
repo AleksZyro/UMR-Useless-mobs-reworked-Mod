@@ -112,7 +112,7 @@ KI-Test. Die Prüfung in `tools/tests/test_gecko_entity_attack.py` vergleicht
 die gesicherten aktuellen Belege mit Controllerphase, Autorenwerten und
 Serverereignissen. Der Einzelclip-Auditor für Loop-Vorschauen passt nicht auf
 diesen Ablauf mit mehreren Clips. Grenzen und letzter Befund stehen in
-`docs/UMR_OCELOT_ENTITY_ATTACK_SYNC_2026-09-03.md`.
+`docs/archive/2026-q4/UMR_OCELOT_ENTITY_ATTACK_SYNC_2026-09-03.md`.
 
 Dieser native Entity-Prüfmodus testet jetzt zusätzlich die grössere Kratzbox
 und den Biss als Ersatz bei zu niedriger Decke. Die normale Mod bleibt bei
@@ -124,7 +124,7 @@ ihren bisherigen Abmessungen. Serverprüfung beider Varianten:
 ```
 
 Nur nacheinander und ohne parallelen Client/Build starten. Details und offene
-Biss-/Culling-Grenzen: `docs/UMR_OCELOT_NATIVE_DIMENSIONS_2026-09-03.md`.
+Biss-/Culling-Grenzen: `docs/archive/2026-q4/UMR_OCELOT_NATIVE_DIMENSIONS_2026-09-03.md`.
 
 ## Husk mit echter Axt am Hand-Bone
 
@@ -135,7 +135,7 @@ python -m tools.visual_qa.audit_gecko_idle Modelle/Exports/model_qa/unique-husk-
 
 Nur Idle; Lauf-/Körper-/Angriffsoptionen sind für diesen Mob noch nicht
 angeschlossen und werden abgewiesen. Normaler Renderer und Produktionsassets
-bleiben erhalten. Siehe `docs/UMR_HUSK_GECKO_CLIENT_2026-09-03.md` für
+bleiben erhalten. Siehe `docs/archive/2026-q4/UMR_HUSK_GECKO_CLIENT_2026-09-03.md` für
 visuelle Befunde und ausdrücklich nicht geprüfte Punkte.
 
 Der separate Kopf-Neuaufbau wird nur mit zusätzlichem `-HeadStudy` geladen:
