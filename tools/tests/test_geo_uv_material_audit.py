@@ -69,9 +69,18 @@ def test_current_king_slime_is_auditable_without_changing_files():
     assets = root / "src/main/resources/assets/usless_mobs"
     geo = assets / "geo/king_slime.geo.json"
     texture = assets / "textures/entity/king_slime_geo.png"
-    before = (geo.read_bytes(), texture.read_bytes())
+    crown_texture = assets / "textures/entity/king_slime_crown.png"
+    before = (geo.read_bytes(), texture.read_bytes(), crown_texture.read_bytes())
+    geometry = json.loads(before[0])["minecraft:geometry"][0]
+    # KingSlimeRenderer draws the crown bone with its own texture, so each part is audited against
+    # the texture it is really rendered with
+    body = {**geometry, "bones": [b for b in geometry["bones"] if b["name"] != "crown"]}
+    crown = {**geometry, "bones": [b for b in geometry["bones"] if b["name"] == "crown"]}
     with Image.open(texture) as image:
-        report = audit.inspect(json.loads(before[0])["minecraft:geometry"][0], image)
-    assert set(report["bones"]) == {"body", "crown"}
-    assert report["visual_approval"] is False
-    assert before == (geo.read_bytes(), texture.read_bytes())
+        body_report = audit.inspect(body, image)
+    with Image.open(crown_texture) as image:
+        crown_report = audit.inspect({**crown, "description": {**crown["description"],
+                                      "texture_width": image.width, "texture_height": image.height}}, image)
+    assert set(body_report["bones"]) | set(crown_report["bones"]) == {"body", "crown"}
+    assert body_report["visual_approval"] is False and crown_report["visual_approval"] is False
+    assert before == (geo.read_bytes(), texture.read_bytes(), crown_texture.read_bytes())

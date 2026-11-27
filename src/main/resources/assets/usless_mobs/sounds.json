@@ -494,6 +494,9 @@
     "sounds": [
       {
         "name": "usless_mobs:entity/web_cave_spider/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/web_cave_spider/death_2"
       }
     ]
   },
