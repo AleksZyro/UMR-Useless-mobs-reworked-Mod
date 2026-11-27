@@ -300,13 +300,17 @@ def faces_any(cube: dict) -> dict[str, tuple[int, int, int, int]]:
 
 
 def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tuple[float, float] = (3, 2),
-              sizes: tuple[int, ...] = (128, 256, 512, 1024)) -> dict:
-    """Like to_geo, but every face gets its own UV rect at ``density`` texels per model pixel."""
+              sizes: tuple[int, ...] = (128, 256, 512, 1024), face_density: dict | None = None) -> dict:
+    """Like to_geo, but every face gets its own UV rect at ``density`` texels per model pixel.
+    ``face_density`` gives single faces their own resolution, e.g. {"head:north": 6}: a face can
+    carry a sharp, complete picture without changing the model (GeckoLib maps any UV rect size)."""
+    face_density = face_density or {}
     items = []
     for bi, b in enumerate(bones):
         for ci, (_, s, *_) in enumerate(b.cubes):
             for face, (a, c) in FACE_DIMS.items():
-                w, h = round(s[a] * density), round(s[c] * density)
+                den = face_density.get(f"{b.name}:{face}", density)
+                w, h = round(s[a] * den), round(s[c] * den)
                 if w > 0 and h > 0:
                     items.append((bi, ci, face, w, h))
     order = sorted(items, key=lambda it: (-it[4], -it[3]))
@@ -378,7 +382,12 @@ class MaterialSheet:
             return
         bx0, by0, bx1, by1 = self.tile_box(index)
         if fit:
-            crop = self.img.crop((int(bx0), int(by0), int(bx1), int(by1))).resize((w, h), Image.BOX)
+            # Snap the study to its own pixel-art grid first, then scale with NEAREST: the whole
+            # picture lands on the face and stays crisp. Give the face a matching resolution
+            # (face_density) and it maps 1:1 instead of being squashed into a blur.
+            tile = self.img.crop((int(bx0), int(by0), int(bx1), int(by1)))
+            n = max(1, round((bx1 - bx0) / self.art_px))
+            crop = tile.resize((n, n), Image.BOX).resize((w, h), Image.NEAREST)
         else:
             tw, th = bx1 - bx0, by1 - by0
             need_w, need_h = w * self.art_px, h * self.art_px
@@ -536,3 +545,9 @@ def normalize_clip_timing(clips: dict[str, dict]) -> None:
                     chans[ch] = {f"{t:.4g}": v for t, v in sorted(out.items())}
                 elif name != "death" and frames[-1][0] < length:
                     chans[ch] = dict(keys, **{f"{length:.4g}": frames[-1][1]})
+
+
+def native_face_density(face_px: float, art_px: float = 9.0, study_px: int = 1228, grid: int = 3, gap: int = 8) -> int:
+    """Texels per model pixel so a fitted study tile maps 1:1 onto a face ``face_px`` model px wide."""
+    tile = (study_px - gap * (grid + 1)) / grid * 0.92
+    return max(2, math.ceil(tile / art_px / face_px))

@@ -85,6 +85,7 @@ def _axe(p, cube, name):
 
 
 SPEC = {
+    "face_density": {'head:north': 6},  # whole study tile, crisp 1:1 on the face (no squashed blur)
     "name": "Rooted Husk", "name_de": "Verwurzelter Wüstenzombie", "faction": "Living",
     "summary": "Gebeugter Husk, von Wurzeln durchwachsen: Wurzelgeweih, hängender Kiefer und eine schwere Steinaxt, die er beidhändig niederschlägt.",
     "abilities": ["Beidhändiger Axthieb mit Ausholbewegung", "Wurzelranken an Armen, Beinen und Kopf", "Leuchtende Augenschlitze"],

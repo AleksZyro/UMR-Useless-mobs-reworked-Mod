@@ -34,7 +34,8 @@ def build(mob_id: str, install: bool) -> bool:
     spec = importlib.import_module(f"mobs.{mob_id}").SPEC
     bones = spec["bones"]()
     if spec.get("density", 1) > 1:
-        geo = umr_mob.to_geo_hd(bones, f"geometry.{mob_id}", spec["density"], bounds=spec.get("bounds", (3, 2)))
+        geo = umr_mob.to_geo_hd(bones, f"geometry.{mob_id}", spec["density"], bounds=spec.get("bounds", (3, 2)),
+                                face_density=spec.get("face_density"))
     else:
         geo = umr_mob.to_geo(bones, f"geometry.{mob_id}", bounds=spec.get("bounds", (3, 2)))
     if "post_geo" in spec:  # e.g. bones with per-face UVs that must stay byte-identical
