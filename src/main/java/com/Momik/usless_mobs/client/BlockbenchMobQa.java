@@ -60,6 +60,10 @@ public final class BlockbenchMobQa {
     /** Optional live target, e.g. {@code minecraft:villager}: the mob gets 80 ticks of free AI to use its abilities. */
     private static final String TARGET = System.getProperty("umr.qa.bbtarget", "");
     private static volatile int projectiles;
+    /** Optional health fraction set at setup (e.g. 0.3 makes the octopus camouflage). */
+    private static final float HEALTH = Float.parseFloat(System.getProperty("umr.qa.bbhealth", "1"));
+    /** Optional floor block for the stage, e.g. {@code minecraft:sand} (camouflage colour). */
+    private static final String FLOOR = System.getProperty("umr.qa.bbfloor", "minecraft:smooth_stone");
     private static volatile double walkTargetX = -3D;
     private static final Queue<String> captures = new ArrayDeque<>();
 
@@ -118,11 +122,14 @@ public final class BlockbenchMobQa {
         else if (t == 74) capture("walk_b");
         else if (t == 80) server.execute(() -> stopWalk(server));
         for (int i = 0; i < ACTIONS.length; i++) {
-            String action = ACTIONS[i].trim();
+            // "name" captures 4 and 8 ticks in; "name@20" captures at 20 and 26 (slow abilities)
+            String[] spec = ACTIONS[i].trim().split("@");
+            String action = spec[0];
+            int at = spec.length > 1 ? Integer.parseInt(spec[1]) : 4;
             int start = actionStart + i * 30;
             if (t == start) server.execute(() -> trigger(action));
-            else if (t == start + 4) capture(action + "_a");
-            else if (t == start + 8) capture(action + "_b");
+            else if (t == start + at) capture(action + "_a");
+            else if (t == start + at + (spec.length > 1 ? 6 : 4)) capture(action + "_b");
         }
         int deathStart = actionStart + ACTIONS.length * 30 + 10;
         if (t == deathStart) server.execute(() -> subject.kill());
@@ -180,7 +187,8 @@ public final class BlockbenchMobQa {
             BlockPos base = BlockPos.containing(player.getX(), 200, player.getZ());
             for (int x = -6; x <= 6; x++) {
                 for (int z = -6; z <= 6; z++) {
-                    level.setBlockAndUpdate(base.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+                    level.setBlockAndUpdate(base.offset(x, -1, z), ForgeRegistries.BLOCKS.getValue(
+                            ResourceLocation.tryParse(FLOOR)).defaultBlockState());
                     for (int y = 0; y < 5; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
                 }
             }
@@ -196,6 +204,7 @@ public final class BlockbenchMobQa {
             subject = mob;
             mob.setNoAi(true);
             mob.setPersistenceRequired();
+            if (HEALTH < 1.0F) mob.setHealth(mob.getMaxHealth() * HEALTH);
             // Vanilla undead do not sun-burn with a filled head slot; GeckoLib renderers draw no armour.
             mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STRUCTURE_VOID));
             mob.setDropChance(EquipmentSlot.HEAD, 0F);
@@ -271,6 +280,7 @@ public final class BlockbenchMobQa {
     }
 
     private static void trigger(String action) {
+        if (subject instanceof com.Momik.usless_mobs.entity.UmrBlockbenchMob mob && mob.umrQaAction(action)) return;
         if (subject instanceof GeoEntity geo) geo.triggerAnim("action", action);
     }
 }

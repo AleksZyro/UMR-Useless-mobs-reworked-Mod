@@ -103,6 +103,8 @@ minecraft {
                 property 'umr.qa.bbheight', project.findProperty('umrQaBbHeight') ?: '0.9'
                 property 'umr.qa.bbgaits', project.findProperty('umrQaBbGaits') ?: ''
                 property 'umr.qa.bbtarget', project.findProperty('umrQaBbTarget') ?: ''
+                property 'umr.qa.bbhealth', project.findProperty('umrQaBbHealth') ?: '1'
+                property 'umr.qa.bbfloor', project.findProperty('umrQaBbFloor') ?: 'minecraft:smooth_stone'
             }
             // UI QA (UmrUiQa): Repath pack availability and the three creative tabs.
             if (project.hasProperty('umrQaUi')) {
