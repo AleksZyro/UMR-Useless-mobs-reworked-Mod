@@ -4,7 +4,7 @@ Hitbox 1.45 x 0.90. Hostile hunter: scratch attack and a pounce bite.
 """
 from __future__ import annotations
 
-from umr_mob import (Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, quad_walk, shaded, wave)
+from umr_mob import (natural_quad, Bone, box, clip, cycle, death_topple, faces_any, hurt_flinch, kf, mirror, quad_walk, shaded, wave)
 
 GOLD = ["#5a3a0c", "#9a6414", "#d39a26", "#ecbd4a", "#f8dc86"]
 BELLY = "#f6ebcf"
@@ -13,58 +13,44 @@ EYE = ["#7fd34a", "#0b0d08"]
 
 
 def bones() -> list[Bone]:
+    """Real ocelot: slim body, small head on a short neck, round ears, short thick ringed tail."""
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 10, 0), cubes=[box(-3, 7, -8, 6, 6, 16)]),
-         Bone("head", "body", (0, 12, -8), cubes=[box(-3, 9, -13, 6, 6, 5)]),
-         Bone("muzzle", "head", (0, 10, -13), cubes=[box(-1.5, 9, -15, 3, 2, 2)]),
-         Bone("ear_left", "head", (2, 15, -11), cubes=[box(1, 15, -12, 2, 2, 1)]),
-         Bone("tail", "body", (0, 12, 8), rotation=(-25, 0, 0), cubes=[box(-1, 11, 8, 2, 2, 6)]),
-         Bone("tail_2", "tail", (0, 12, 14), rotation=(25, 0, 0), cubes=[box(-1, 11, 14, 2, 2, 6)]),
-         Bone("tail_3", "tail_2", (0, 12, 20), rotation=(15, 0, 0), cubes=[box(-0.5, 11.5, 20, 1, 1, 5)])]
+         Bone("body", "root", (0, 10, 0), cubes=[box(-3.5, 7, -9, 7, 7, 18)]),
+         Bone("neck", "body", (0, 12, -9), rotation=(12, 0, 0), cubes=[box(-2.5, 9, -12, 5, 5, 4)]),
+         Bone("head", "neck", (0, 13, -12), cubes=[box(-3, 10, -17, 6, 6, 5)]),
+         Bone("muzzle", "head", (0, 11, -17), cubes=[box(-1.5, 10, -19, 3, 3, 2)]),
+         Bone("ear_left", "head", (2, 16, -14), cubes=[box(1, 16, -14.5, 2, 2, 1)]),
+         Bone("tail", "body", (0, 13, 9), rotation=(-30, 0, 0), cubes=[box(-1.5, 11.5, 9, 3, 3, 5)]),
+         Bone("tail_2", "tail", (0, 13, 14), rotation=(20, 0, 0), cubes=[box(-1, 12, 14, 2, 2, 5)]),
+         Bone("tail_3", "tail_2", (0, 13, 19), rotation=(15, 0, 0), cubes=[box(-1, 12, 19, 2, 2, 3)])]
     legs = []
-    for z, label in ((-6, "front"), (6, "back")):
+    for z, label, top in ((-6, "front", 8), (6, "back", 9)):
         upper = f"leg_{label}_left"
-        legs.append(Bone(upper, "body", (2, 8, z), cubes=[box(1, 4, z - 1, 2, 4, 2)]))
-        legs.append(Bone(f"{upper}_lower", upper, (2, 4, z), cubes=[box(1, 0, z - 1, 2, 4, 2)]))
+        legs.append(Bone(upper, "body", (2.5, top, z), cubes=[box(1, 4, z - 1.5, 3, top - 4, 3)]))
+        legs.append(Bone(f"{upper}_lower", upper, (2.5, 4, z), cubes=[box(1, 0, z - 1.5, 3, 4, 3)]))
     return b + legs + mirror(b + legs)
 
 
-def paint_coat(p, cube, name):
-    f = p.shade(cube, GOLD)
-    p.fill(f["down"], BELLY)
-    for key in ("up", "east", "west"):  # open rosettes: ring of 3 dark pixels around a gold centre
-        r = f[key]
-        for cy in range(1, r[3] - 1, 3):
-            for cx in range(1 + (cy // 3) % 2 * 2, r[2] - 1, 4):
-                for dx, dy in ((-1, 0), (1, 0), (0, -1)):
-                    p.px(r, cx + dx, cy + dy, SPOT)
-    if name.startswith("tail"):
-        for key in ("north", "south", "east", "west", "up", "down"):
-            p.stripes(f[key], SPOT, every=3, vertical=True)
+def _materials() -> list:
+    from umr_mob import sheet_mat
+    muzzle_base = sheet_mat("living_ocelot", {"*": 2})
 
-
-def paint_head(p, cube, name):
-    f = p.shade(cube, GOLD)
-    if name == "head":
-        r = f["north"]
-        for ex in (1, r[2] - 2):
-            p.px(r, ex, 2, EYE[0], glow=True)
-            p.px(r, ex, 3, EYE[1])
-        p.px(r, r[2] // 2 - 1, 0, SPOT); p.px(r, r[2] // 2, 0, SPOT)  # forehead stripe
-    if name == "muzzle":
-        p.fill(f["north"], BELLY)
-        p.px(f["north"], 1, 0, "#e88a9a")
-    if name.startswith("ear"):
-        p.fill(f["north"], SPOT)
-
-
-def paint_leg(p, cube, name):
-    f = p.shade(cube, GOLD)
-    p.speckle(f["east"], [SPOT], every=2)
-    p.speckle(f["west"], [SPOT], every=2, seed=1)
-    if name.endswith("_lower"):
-        p.fill(f["down"], BELLY)
-
+    def muzzle(p, cube, name):
+        muzzle_base(p, cube, name)
+        r = faces_any(cube)["north"]
+        p.fill((r[0] + r[2] // 2 - 2, r[1], 4, 3), "#d98a99")  # pink nose
+        p.fill((r[0] + r[2] // 2 - 1, r[1] + 3, 2, 4), "#3a2a20")  # philtrum
+    return [("muzzle", muzzle),
+            ("head", sheet_mat("living_ocelot", {"north": 3, "*": 4, "down": 2}, fit=(3,), fit_faces=("north",))),
+            ("ear_", sheet_mat("living_ocelot", {"*": 5})),
+            ("neck", sheet_mat("living_ocelot", {"down": 2, "*": 4})),
+            ("tail", sheet_mat("living_ocelot", {"*": 7}, shade=0.1)),
+            ("leg_front_left_lower", sheet_mat("living_ocelot", {"down": 8, "*": 6})),
+            ("leg_front_right_lower", sheet_mat("living_ocelot", {"down": 8, "*": 6})),
+            ("leg_back_left_lower", sheet_mat("living_ocelot", {"down": 8, "*": 6})),
+            ("leg_back_right_lower", sheet_mat("living_ocelot", {"down": 8, "*": 6})),
+            ("leg_", sheet_mat("living_ocelot", {"*": 6})),
+            ("*", sheet_mat("living_ocelot", {"up": 0, "down": 2, "*": 1}))]
 
 def clips() -> dict:
     tail_idle = lambda amp, off: {"rotation": cycle(2.4, 8, lambda ph: [0, amp * wave(ph, off), 0])}
@@ -72,11 +58,8 @@ def clips() -> dict:
             "head": {"rotation": cycle(3.6, 8, lambda ph: [0, 12 * wave(ph), 0])},
             "ear_left": {"rotation": kf({0: [0, 0, 0], 1.6: [0, 0, 0], 1.7: [0, 0, -25], 1.9: [0, 0, 0], 3.6: [0, 0, 0]})}}
     idle["head"] = {"rotation": cycle(2.4, 8, lambda ph: [0, 10 * wave(ph), 0])}
-    walk = quad_walk(0.6, swing=30, knee=24, bob=0.3)
-    walk.update({"tail": tail_idle(10, 0), "tail_2": tail_idle(12, 0.2)})
-    for k in ("tail", "tail_2"):
-        walk[k] = {"rotation": cycle(0.6, 8, lambda ph, k=k: [0, 10 * wave(ph, 0.2 if k == "tail_2" else 0), 0])}
-    scratch = {"leg_front_left": {"rotation": kf({0: [0, 0, 0], 0.12: [-70, 0, 0], 0.22: [20, 0, 0], 0.4: [0, 0, 0]})},
+    walk = natural_quad(0.75, swing=26, knee=32, tail=("tail", "tail_2", "tail_3"), roll=2.5, bob=0.35, head_counter=3)
+    scratch = {"leg_front_left": {"rotation": kf({0: [0, 0, 0], 0.1: [-20, 0, 8], 0.22: [-75, 0, 0], 0.3: [25, 0, 0], 0.36: [10, 0, 0], 0.5: [0, 0, 0]})},
                "body": {"rotation": kf({0: [0, 0, 0], 0.12: [-10, 0, 0], 0.4: [0, 0, 0]})},
                "head": {"rotation": kf({0: [0, 0, 0], 0.12: [10, 0, 0], 0.4: [0, 0, 0]})}}
     pounce = {"body": {"rotation": kf({0: [0, 0, 0], 0.25: [8, 0, 0], 0.45: [-25, 0, 0], 0.7: [12, 0, 0], 1.0: [0, 0, 0]}),
@@ -85,7 +68,7 @@ def clips() -> dict:
     for side in ("left", "right"):
         pounce[f"leg_front_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.25: [20, 0, 0], 0.45: [-75, 0, 0], 0.7: [-20, 0, 0], 1.0: [0, 0, 0]})}
         pounce[f"leg_back_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.25: [-25, 0, 0], 0.45: [55, 0, 0], 0.7: [10, 0, 0], 1.0: [0, 0, 0]})}
-    return {"idle": clip(2.4, idle, loop=True), "walk": clip(0.6, walk, loop=True), "attack": clip(0.4, scratch),
+    return {"idle": clip(2.4, idle, loop=True), "walk": clip(0.6, walk, loop=True), "attack": clip(0.5, scratch),
             "pounce": clip(1.0, pounce), "hurt": hurt_flinch("body", 10),
             "death": death_topple("root", lift=3, roll=90, length=1.0)}
 
@@ -95,7 +78,6 @@ SPEC = {
     "summary": "Goldener Jäger mit offenen Rosetten: schleicht, kratzt und springt Beute mit einem Biss an.",
     "abilities": ["Prankenkratzer", "Sprungbiss (Pounce)", "Geschmeidiges Schleichen"],
     "sounds": [], "triggers": ["pounce"],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1.5),
-    "materials": [("head", paint_head), ("muzzle", paint_head), ("ear_", paint_head), ("leg_", paint_leg),
-                  ("*", paint_coat)],
+    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1.5), "density": 2,
+    "materials": _materials(),
 }

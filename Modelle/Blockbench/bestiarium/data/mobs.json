@@ -111,23 +111,26 @@
   "name": "Living Squid",
   "name_de": "Lebendiger Tintenfisch",
   "faction": "Living",
-  "summary": "Friedlicher Tiefseekalmar mit leuchtend hellen Rückenzeichen; schwimmt mit pulsierendem Mantel.",
+  "summary": "Friedlicher Kalmar nach dem Vorbild des Gemeinen Kalmars: schlanker Mantel mit Rautenflossen, helle Rückenzeichnung, flieht bei Gefahr mit Rückstoss.",
   "abilities": [
    "Friedlich",
-   "Schwimmt mit Rückstoss aus dem Mantel",
+   "Rückstoss-Schwimmen mit Mantelpuls",
+   "Flossenschlag beim Gleiten",
    "Flieht bei Treffern"
   ],
   "triggers": [],
   "clips": [
    "attack",
    "death",
+   "grab",
    "hurt",
    "idle",
+   "ink",
    "walk"
   ],
   "base": "idle",
   "walk": "walk",
-  "scale": 1.0,
+  "scale": 0.7,
   "hp": 14.0,
   "hitbox": [
    2.6,
@@ -136,7 +139,7 @@
   "geo": "assets/living_squid.geo.json",
   "anim": "assets/living_squid.animation.json",
   "texture": "assets/living_squid.png",
-  "glow": null,
+  "glow": "assets/living_squid_glowmask.png",
   "crown": null,
   "sounds": [],
   "vanilla_sounds": null
@@ -183,12 +186,12 @@
   "name": "Giant Squid",
   "name_de": "Riesenkalmar",
   "faction": "Living",
-  "summary": "Abyssischer Riesenkalmar der Walruinen, über zehn Blöcke lang: kündigt Angriffe an, schleudert die Hakententakel nach vorn und hüllt Gegner in Tinte.",
+  "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang: öffnet die Armkrone, schiesst die Hakententakel vor, zieht die Beute zum Schnabel und flieht in einer Tintenwolke.",
   "abilities": [
-   "Fangtentakel-Griff mit Ankündigung (Reichweite nach vorn)",
-   "Tintenstoss mit Blindheit",
-   "Leuchtende Riesenaugen in der Tiefe",
-   "Hakenkeulen an den Fangtentakeln"
+   "Fangschuss: Fangtentakel schnellen vor und packen (Ankündigung)",
+   "Armkrone schliesst sich, Schnabelbiss",
+   "Tintenstoss mit Blindheit und Rückstoss-Flucht",
+   "Riesige leuchtende Augen in der Tiefe"
   ],
   "triggers": [
    "grab",
@@ -437,10 +440,10 @@
   "name": "Rooted Husk",
   "name_de": "Verwurzelter Wüstenzombie",
   "faction": "Living",
-  "summary": "Von Wurzeln durchwachsener Husk mit Steinaxt; holt weit aus und schlägt beidhändig zu.",
+  "summary": "Gebeugter Husk, von Wurzeln durchwachsen: Wurzelgeweih, hängender Kiefer und eine schwere Steinaxt, die er beidhändig niederschlägt.",
   "abilities": [
-   "Beidhändiger Axthieb",
-   "Wurzelranken an Beinen und Kopf",
+   "Beidhändiger Axthieb mit Ausholbewegung",
+   "Wurzelranken an Armen, Beinen und Kopf",
    "Leuchtende Augenschlitze"
   ],
   "triggers": [],
@@ -473,7 +476,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Eisblaues Skelett mit Eiskrone: schiesst mit dem Eisbogen und lädt eine Salve aus Eissplittern.",
+  "summary": "Eisblaues Skelett mit Eiskrone: spannt den Eisbogen, öffnet beim Laden der Eissalve den Kiefer und lässt die Krone aufleuchten.",
   "abilities": [
    "Eisbogen-Schuss mit Verlangsamung",
    "Aufgeladene Eissalve",
@@ -512,10 +515,10 @@
   "name": "Coral Drowned",
   "name_de": "Korallen-Ertrunkener",
   "faction": "Living",
-  "summary": "Ertrunkener mit Korallengeweih: stürmt durchs Wasser und schleudert eine Korallen-Brandungswelle.",
+  "summary": "Ertrunkener, von Korallen überwuchert: Hirschhorn-Korallengeweih, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
    "Korallenwelle (Surge) nach vorne",
-   "Nahkampfschlag",
+   "Prankenhieb mit Ausholbewegung",
    "Leuchtende Augen unter Wasser"
   ],
   "triggers": [
@@ -600,7 +603,7 @@
   "name": "Witch Boss",
   "name_de": "Hexenmeisterin",
   "faction": "Living",
-  "summary": "Hohe Hexe in violetter Robe: stösst eine Schreckwelle aus, ruft Wurzelgeister, braut Lebenstränke und verflucht Spieler.",
+  "summary": "Gebeugte Hexenkönigin mit krummem Hut, Hakennase und weiten Ärmeln: stösst eine Schreckwelle aus, ruft Wurzelgeister, braut Lebenstränke und verflucht Spieler.",
   "abilities": [
    "Schreckpuls",
    "Wurzelgeister beschwören",
@@ -695,7 +698,7 @@
   "name": "Void Reaper",
   "name_de": "Leerensensenmann",
   "faction": "Void",
-  "summary": "Schwebender Kapuzenschnitter der Leere: spaltet mit der Sense, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
+  "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
   "abilities": [
    "Sensenspalter (Cleave)",
    "Leerenriss",
@@ -746,9 +749,9 @@
   "name": "Soul Endermite",
   "name_de": "Seelen-Endermite",
   "faction": "Void",
-  "summary": "Winzige Seelenmilbe: schwarzrote Panzersegmente mit glühenden Seelenpunkten, flinke Bisse.",
+  "summary": "Winzige Seelenmilbe: glänzende schwarze Panzersegmente mit purpurnen Rändern, glühende Seelenpunkte, sechs Gelenkbeine und schnappende Mandibeln.",
   "abilities": [
-   "Schneller Biss",
+   "Schneller Mandibelbiss",
    "Glühende Seelenpunkte",
    "Schwärmt um Leerenkreaturen"
   ],

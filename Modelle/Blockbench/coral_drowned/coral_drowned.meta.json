@@ -2,10 +2,10 @@
   "name": "Coral Drowned",
   "name_de": "Korallen-Ertrunkener",
   "faction": "Living",
-  "summary": "Ertrunkener mit Korallengeweih: stürmt durchs Wasser und schleudert eine Korallen-Brandungswelle.",
+  "summary": "Ertrunkener, von Korallen überwuchert: Hirschhorn-Korallengeweih, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
     "Korallenwelle (Surge) nach vorne",
-    "Nahkampfschlag",
+    "Prankenhieb mit Ausholbewegung",
     "Leuchtende Augen unter Wasser"
   ],
   "sounds": [

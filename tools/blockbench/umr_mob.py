@@ -392,3 +392,142 @@ class MaterialSheet:
                 p.img.putpixel((x + xx, y + yy), col)
                 if glow:
                     p.glow.putpixel((x + xx, y + yy), col)
+
+
+# --------------------------------------------------------------------------- HD material helper
+import zlib
+from pathlib import Path as _Path
+
+_SHEETS: dict = {}
+_SIDES = ("north", "south", "east", "west")
+# Per-mob study corrections, e.g. {"living_bat": {"autocontrast": 2.0}} spreads the tonal range
+# of a study that came out mid-toned (percent of pixels clipped at each end).
+SHEET_TWEAKS: dict = {}
+
+
+def sheet_for(mob_id: str, art_px: float = 9.0) -> "MaterialSheet":
+    """Material study of a mob: Modelle/Blockbench/<id>/material/<id>_materials.png (3x3 tiles)."""
+    key = (mob_id, art_px)
+    if key not in _SHEETS:
+        path = _Path(__file__).resolve().parents[2] / "Modelle" / "Blockbench" / mob_id / "material" / f"{mob_id}_materials.png"
+        sheet = MaterialSheet(path, grid=3, art_px=art_px, gap=8)
+        tweak = SHEET_TWEAKS.get(mob_id, {})
+        if tweak.get("autocontrast"):
+            from PIL import ImageOps
+            sheet.img = ImageOps.autocontrast(sheet.img, cutoff=tweak["autocontrast"], preserve_tone=True)
+        _SHEETS[key] = sheet
+    return _SHEETS[key]
+
+
+def sheet_mat(mob_id: str, plan: dict, fit: tuple[int, ...] = (), glow: tuple[int, ...] = (),
+              shade: float = 0.22, art_px: float = 9.0, fit_faces: tuple[str, ...] = ()) -> Material:
+    """Material from a study: ``plan`` maps face -> tile index ('*' = default). Tiles in ``fit``
+    are squeezed whole onto the face (faces, eyes); ``fit_faces`` limits that to some faces.
+    Tiles in ``glow`` also go to the glowmask. Deterministic per bone name (crc32 seed)."""
+    def material(p: Painter, cube: dict, name: str) -> None:
+        s = sheet_for(mob_id, art_px)
+        seed = zlib.crc32(name.encode("utf-8")) % 997
+        for face, r in faces_any(cube).items():
+            tile = plan.get(face, plan.get("*"))
+            if tile is None:
+                continue
+            is_fit = tile in fit and (not fit_faces or face in fit_faces)
+            s.apply(p, r, tile, offset=(seed * 37 + r[0] * 3, seed * 53 + r[1] * 5), fit=is_fit,
+                    shade=shade if face in _SIDES and not is_fit else 0.0, glow=tile in glow)
+    return material
+
+
+# --------------------------------------------------------------------------- natural motion
+def natural_quad(period: float = 1.0, swing: float = 22, knee: float = 24, body: str = "body",
+                 head: str | None = "head", tail: tuple[str, ...] = (), roll: float = 3.0, bob: float = 0.5,
+                 head_counter: float = 4.0, legs: tuple[str, ...] = ("front", "back")) -> dict:
+    """Lateral-sequence walk (hind-left, fore-left, hind-right, fore-right a quarter apart) as real
+    bears and cats walk; the knee folds while the foot is lifted, the trunk rolls towards the
+    supporting side, the head counter-nods and tail bones follow with a growing delay."""
+    phase = {"back_left": 0.0, "front_left": 0.25, "back_right": 0.5, "front_right": 0.75}
+    out: dict = {}
+    for leg, off in phase.items():
+        if leg.split("_")[0] not in legs:
+            continue
+        name = f"leg_{leg}"
+        out[name] = {"rotation": cycle(period, 12, lambda ph, off=off: [swing * wave(ph, off), 0, 0])}
+        out[f"{name}_lower"] = {"rotation": cycle(period, 12, lambda ph, off=off: [knee * max(0.0, wave(ph, off - 0.2)), 0, 0])}
+    out[body] = {"rotation": cycle(period, 12, lambda ph: [0.8 * wave(2 * ph), 0, roll * wave(ph, 0.125)]),
+                 "position": cycle(period, 12, lambda ph: [0, bob * abs(wave(ph)), 0])}
+    if head:
+        out[head] = {"rotation": cycle(period, 12, lambda ph: [head_counter * wave(2 * ph, 0.25), 2 * wave(ph), 0])}
+    for i, t in enumerate(tail):
+        out[t] = {"rotation": cycle(period, 12, lambda ph, i=i: [3 * wave(2 * ph, 0.1 * i), (6 + 4 * i) * wave(ph, 0.12 * (i + 1)), 0])}
+    return out
+
+
+def natural_biped(period: float = 1.1, swing: float = 26, knee: float = 30, arm_swing: float = 22,
+                  lower_arm: float = 12, body: str = "body", head: str | None = "head", waist: str | None = "waist") -> dict:
+    """Human-like walk: knee folds in the swing phase, arms counter-swing with a lagging forearm,
+    the torso twists against the hips, the body rises at mid-stance, the head stays level."""
+    out: dict = {}
+    for side, off in (("left", 0.0), ("right", 0.5)):
+        out[f"leg_{side}"] = {"rotation": cycle(period, 12, lambda ph, off=off: [swing * wave(ph, off), 0, 0])}
+        out[f"leg_{side}_lower"] = {"rotation": cycle(period, 12, lambda ph, off=off: [knee * max(0.0, wave(ph, off - 0.15)), 0, 0])}
+        out[f"arm_{side}"] = {"rotation": cycle(period, 12, lambda ph, off=off: [-arm_swing * wave(ph, off), 0, 0])}
+        out[f"arm_{side}_lower"] = {"rotation": cycle(period, 12, lambda ph, off=off: [-lower_arm * (0.6 + 0.4 * wave(ph, off + 0.1)), 0, 0])}
+    out[body] = {"rotation": cycle(period, 12, lambda ph: [2, 5 * wave(ph), 1.5 * wave(ph, 0.25)])}
+    if waist:
+        out[waist] = {"position": cycle(period, 12, lambda ph: [0, 0.5 * abs(wave(ph, 0.25)) - 0.25, 0]),
+                      "rotation": cycle(period, 12, lambda ph: [0, -3 * wave(ph), 0])}
+    if head:
+        out[head] = {"rotation": cycle(period, 12, lambda ph: [1.5 * wave(2 * ph), -4 * wave(ph), 0])}
+    return out
+
+
+def strike(times: tuple[float, float, float, float], poses: dict[str, tuple[list, list, list]]) -> dict:
+    """Anticipation -> hit -> overshoot -> settle. ``times`` = (wind-up, hit, overshoot, end);
+    ``poses`` maps bone -> (wind-up rotation, hit rotation, overshoot rotation)."""
+    t1, t2, t3, t4 = times
+    return {bone: {"rotation": kf({0: [0, 0, 0], t1: a, t2: b, t3: c, t4: [0, 0, 0]})} for bone, (a, b, c) in poses.items()}
+
+
+def quantize(img: "Image.Image", colors: int) -> "Image.Image":
+    """Reduce an RGBA texture to ``colors`` RGB colours (median cut, no dithering) and keep the
+    alpha channel binary, as hand-made Minecraft textures are."""
+    from PIL import Image as _Image
+    alpha = img.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+    if alpha.getbbox() is None:
+        return img
+    rgb = img.convert("RGB").quantize(colors=colors, method=_Image.Quantize.MEDIANCUT,
+                                      dither=_Image.Dither.NONE).convert("RGB")
+    out = rgb.convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
+def normalize_clip_timing(clips: dict[str, dict]) -> None:
+    """Make every keyed channel span its whole clip, in place.
+
+    GeckoLib holds a channel's last key once that channel ends, so a 0.4 s wing cycle inside a
+    1.6 s idle loop would beat once and then freeze for 1.2 s of every loop. Looping clips get
+    each closed cycle tiled ``round(length / span)`` times and retimed to end exactly at the clip
+    length (a small tempo change instead of a freeze); one-shot clips get a closing key at the
+    clip end that holds the channel's final pose. Death clips are left alone.
+    """
+    for name, c in clips.items():
+        length = float(c["animation_length"])
+        looping = c.get("loop") is True
+        for chans in c.get("bones", {}).values():
+            for ch, keys in list(chans.items()):
+                if not isinstance(keys, dict) or "vector" in keys or len(keys) < 2:
+                    continue
+                frames = sorted((float(t), v) for t, v in keys.items())
+                span = frames[-1][0] - frames[0][0]
+                if abs(frames[-1][0] - length) < 1e-6 or span <= 0:
+                    continue
+                if looping:
+                    reps = max(1, round(length / span))
+                    scale = length / (span * reps)
+                    out: dict[float, list] = {}
+                    for r in range(reps):
+                        for t, v in frames:
+                            out[round((r * span + t - frames[0][0]) * scale, 4)] = v
+                    chans[ch] = {f"{t:.4g}": v for t, v in sorted(out.items())}
+                elif name != "death" and frames[-1][0] < length:
+                    chans[ch] = dict(keys, **{f"{length:.4g}": frames[-1][1]})

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, shaded, wave
+from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, shaded, wave
 
 BLUE = ["#08132e", "#102552", "#1b3c80", "#2c5cb3", "#4f86dc"]
 SPOT = ["#7fd7ff", "#d6f6ff"]
@@ -18,37 +18,26 @@ ARMS = 8
 
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 5, 0), cubes=[box(-4, 3, -4, 8, 5, 8)]),
-         Bone("mantle", "body", (0, 8, 1), rotation=(-12, 0, 0),
-              cubes=[box(-4.5, 8, -3.5, 9, 8, 9), box(-3.5, 16, -2.5, 7, 3, 7)])]
+         Bone("body", "root", (0, 6, 0), cubes=[box(-4.5, 2, -4.5, 9, 7, 9)]),
+         Bone("eye_left", "body", (3.5, 9, -2), cubes=[box(3, 8, -3.5, 2, 3, 3)]),
+         Bone("siphon", "body", (-4.5, 5, 1), rotation=(0, 0, 20), cubes=[box(-6, 4, 0, 2, 2, 3)]),
+         Bone("mantle", "body", (0, 9, 2), rotation=(-28, 0, 0),
+              cubes=[box(-5, 8, -3, 10, 8, 11), box(-4, 16, -2, 8, 5, 9), box(-2.5, 21, -0.5, 5, 3, 6)])]
     for i in range(ARMS):
         yaw = 22.5 + i * 45
-        b.append(Bone(f"arm_{i}", "body", (0, 4, 0), rotation=(0, yaw, 0), cubes=[box(-1, 2, -9, 2, 2, 6)]))
-        b.append(Bone(f"arm_{i}_mid", f"arm_{i}", (0, 3, -9), rotation=(-12, 0, 0), cubes=[box(-1, 2, -13, 2, 1, 4)]))
-        b.append(Bone(f"arm_{i}_tip", f"arm_{i}_mid", (0, 3, -13), rotation=(-35, 0, 0), cubes=[box(-0.5, 2, -16, 1, 1, 3)]))
-    return b
+        b.append(Bone(f"arm_{i}", "body", (0, 3, 0), rotation=(0, yaw, 0), cubes=[box(-1.5, 1, -11, 3, 2, 7)]))
+        b.append(Bone(f"arm_{i}_mid", f"arm_{i}", (0, 2, -11), rotation=(-10, 0, 0), cubes=[box(-1, 1, -17, 2, 2, 6)]))
+        b.append(Bone(f"arm_{i}_tip", f"arm_{i}_mid", (0, 2, -17), rotation=(-40, 0, 0), cubes=[box(-0.5, 1.5, -22, 1, 1, 5)]))
+    return b + mirror([x for x in b if x.name == "eye_left"])
 
 
-def paint_mantle(p, cube, name):
-    f = p.shade(cube, BLUE)
-    for key in ("up", "north", "south", "east", "west"):
-        p.speckle(f[key], [SPOT[0], SPOT[1]], every=3, seed=len(key))
-
-
-def paint_body(p, cube, name):
-    f = p.shade(cube, BLUE)
-    for key in ("east", "west"):  # goat-like slit eyes on the sides
-        r = f[key]
-        cx = r[2] // 2 - 1
-        p.fill((r[0] + cx, r[1] + 1, 3, 2), EYE[0])
-        p.px(r, cx, 1, EYE[1]); p.px(r, cx + 1, 1, EYE[1]); p.px(r, cx + 2, 1, EYE[1])
-
-
-def paint_arm(p, cube, name):
-    f = p.shade(cube, BLUE)
-    p.speckle(f["down"], [SUCKER], every=1)
-    p.speckle(f["up"], [SPOT[0]], every=4, seed=1)
-
+def _materials() -> list:
+    from umr_mob import sheet_mat
+    return [("mantle", sheet_mat("octopus", {"up": 0, "down": 2, "*": 1})),
+            ("eye_", sheet_mat("octopus", {"east": 3, "west": 3, "*": 2}, fit=(3,))),
+            ("siphon", sheet_mat("octopus", {"*": 7})),
+            ("body", sheet_mat("octopus", {"up": 0, "down": 5, "*": 2})),
+            ("arm_", sheet_mat("octopus", {"down": 5, "*": 4}, shade=0.12))]
 
 def arm_curl(i: int, base: float, amp: float, phase_shift: float = 0.0):
     return lambda ph: [base + amp * wave(ph, i / ARMS + phase_shift), 0, 0]
@@ -88,6 +77,6 @@ SPEC = {
     "abilities": ["Fangarm-Griff", "Würgegriff (Squeeze)", "Tintenwolke", "Tarnung"],
     "sounds": ["octopus/ambient", "octopus/grab", "octopus/squeeze", "octopus/ink", "octopus/camouflage"],
     "triggers": ["grab", "squeeze", "ink"],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2),
-    "materials": [("mantle", paint_mantle), ("body", paint_body), ("arm_", paint_arm), ("*", shaded(BLUE))],
+    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2), "density": 2,
+    "materials": _materials(),
 }

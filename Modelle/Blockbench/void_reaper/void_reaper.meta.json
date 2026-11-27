@@ -2,7 +2,7 @@
   "name": "Void Reaper",
   "name_de": "Leerensensenmann",
   "faction": "Void",
-  "summary": "Schwebender Kapuzenschnitter der Leere: spaltet mit der Sense, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
+  "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
   "abilities": [
     "Sensenspalter (Cleave)",
     "Leerenriss",

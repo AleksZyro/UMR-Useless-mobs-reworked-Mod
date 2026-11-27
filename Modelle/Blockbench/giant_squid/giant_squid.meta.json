@@ -2,12 +2,12 @@
   "name": "Giant Squid",
   "name_de": "Riesenkalmar",
   "faction": "Living",
-  "summary": "Abyssischer Riesenkalmar der Walruinen, über zehn Blöcke lang: kündigt Angriffe an, schleudert die Hakententakel nach vorn und hüllt Gegner in Tinte.",
+  "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang: öffnet die Armkrone, schiesst die Hakententakel vor, zieht die Beute zum Schnabel und flieht in einer Tintenwolke.",
   "abilities": [
-    "Fangtentakel-Griff mit Ankündigung (Reichweite nach vorn)",
-    "Tintenstoss mit Blindheit",
-    "Leuchtende Riesenaugen in der Tiefe",
-    "Hakenkeulen an den Fangtentakeln"
+    "Fangschuss: Fangtentakel schnellen vor und packen (Ankündigung)",
+    "Armkrone schliesst sich, Schnabelbiss",
+    "Tintenstoss mit Blindheit und Rückstoss-Flucht",
+    "Riesige leuchtende Augen in der Tiefe"
   ],
   "sounds": [],
   "id": "giant_squid",

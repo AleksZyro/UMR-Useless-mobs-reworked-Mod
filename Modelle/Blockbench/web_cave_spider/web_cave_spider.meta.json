@@ -1,0 +1,27 @@
+{
+  "name": "Webbed Cave Spider",
+  "name_de": "Netz-Höhlenspinne",
+  "faction": "Living",
+  "summary": "Höhlenspinne mit eingesponnenem Hinterleib: verschiesst lähmende Netze und legt Netzfallen unter ihre Beute.",
+  "abilities": [
+    "Netzschuss: Langsamkeit IV, Schwäche, Abbaulähmung",
+    "Netzfalle als Wolke am Boden",
+    "Giftbiss der Höhlenspinne",
+    "Wird schneller, wenn sie an Wänden hängt"
+  ],
+  "sounds": [],
+  "id": "web_cave_spider",
+  "scale": 0.7,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk",
+    "web_cast"
+  ],
+  "triggers": [
+    "web_cast"
+  ]
+}
