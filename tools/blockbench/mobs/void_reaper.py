@@ -10,10 +10,9 @@ Faces -Z; model left = +X.
 """
 from __future__ import annotations
 
-from umr_mob import SHEET_TWEAKS, Bone, box, clip, cycle, kf, mirror, sheet_mat, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 HOVER = 3
-SHEET_TWEAKS["void_reaper"] = {"autocontrast": 4.0}  # near-black study; spread the folds
 ARM_REST = {"arm_left": (-10, 0, -5), "arm_right": (-25, 0, 5)}
 
 
@@ -118,24 +117,105 @@ def clips() -> dict:
             "death": {**clip(1.0, death), "loop": False}}  # entity is removed after 20 ticks
 
 
-def _scythe(p, cube, name):
-    shaft = cube["size"][1] == 28 or cube["size"][0] == 2 and cube["size"][1] == 1
-    sheet_mat("void_reaper", {"*": 6 if shaft else 5}, glow=() if shaft else (5,))(p, cube, name)
+# ---------------------------------------------------------------- texture (one material per part)
+import math as _m
+
+from surface import hash01 as _h, hexc as _c, surface_material as _surface
+
+CLOTH = ["#07050b", "#0e0a16", "#171026", "#221836", "#2f2247"]
+TRIM = ["#5a0a18", "#9a1426", "#e0283c"]
+BONE_C = ["#6e6658", "#9c9282", "#c8c0aa", "#e4dcc8"]
+VOID = ["#030106", "#1a0a2a", "#5a1e8a", "#b060f0"]
+SHAFT = ["#120c14", "#22182a", "#34263c"]
+
+
+def _cloth(p, n, salt: int = 1):
+    """Heavy void robe: vertical folds on the sides, darker towards the hem, a faint violet sheen
+    on the upper folds."""
+    x, y, z = p
+    k = _h(_m.floor(x * 3), _m.floor(y * 2), _m.floor(z * 3), salt)
+    if n[1] < 0:
+        return _c(CLOTH[0])
+    if n[1] > 0:
+        return _c(CLOTH[3] if k < 0.7 else CLOTH[2])
+    along = x if abs(n[2]) > abs(n[0]) else z
+    fold = _m.sin(along * 1.6 + 0.4 * _m.sin(y * 0.5))
+    height = max(0.0, min(1.0, (y - HOVER) / 26))  # 0 at the hem, 1 at the shoulders
+    idx = 1 + int(round(2.2 * height * (0.5 + 0.5 * fold)))
+    if k > 0.94:
+        idx = min(4, idx + 1)
+    return _c(CLOTH[max(0, min(4, idx))])
+
+
+def _ragged(p, cube) -> bool:
+    """True where a tatter's lower edge is torn away (cut-out notches)."""
+    (x0, y0, _), _ = cube["origin"], cube["size"]
+    depth = 0.6 + 1.4 * _h(_m.floor(p[0] * 2 + p[2] * 2), 7, 3, 71)
+    return p[1] - y0 < depth
+
+
+def _reaper_material():
+    def material(pt, cube, name):
+        size = cube["size"]
+
+        def fn(bone, p, n):
+            x, y, z = p
+            if bone == "scythe_gem":
+                edge = abs(y - (24 + HOVER)) > 0.8 or abs(x + 5.5) > 0.8
+                return (_c(VOID[3] if n[1] > 0 or edge else VOID[2]), True)
+            if bone == "scythe_blade":
+                y0 = cube["origin"][1]
+                if y - y0 < 0.45 and n[1] <= 0:
+                    return (_c(TRIM[2]), True)  # the cutting edge glows
+                k = _h(_m.floor(z * 3), _m.floor(y * 3), 1, 73)
+                return _c(VOID[1] if k < 0.75 else VOID[2]) if n[1] >= 0 else _c(VOID[0])
+            if bone == "scythe":
+                if size == [2, 1, 1]:
+                    return _c(TRIM[1])  # guard
+                if 10 + HOVER < y < 15 + HOVER:
+                    return _c(TRIM[0] if _m.floor(y * 3) % 2 else SHAFT[0])  # wrapped grip
+                return _c(SHAFT[2] if n[0] > 0 else SHAFT[1])
+            if bone.startswith("hand_") or (bone.endswith("_lower") and size != [3, 1, 4]):
+                k = _h(_m.floor(x * 4), _m.floor(y * 4), _m.floor(z * 4), 79)
+                joint = abs((y * 2) % 2 - 1) < 0.12
+                return _c(BONE_C[0] if joint else BONE_C[3] if n[1] > 0 else BONE_C[2] if k < 0.7 else BONE_C[1])
+            if bone == "void_wisp":
+                k = _h(_m.floor(x * 2), _m.floor(y * 2), _m.floor(z * 2), 83)
+                if k < 0.3:
+                    return None  # the smoke breaks up
+                return (_c(VOID[2] if k > 0.8 else VOID[1]), k > 0.8)
+            if bone == "head":
+                if n[2] < 0 and z < -3.9:
+                    inner = abs(x) < 3.0 and HOVER + 25.0 < y < HOVER + 31.0
+                    if inner:
+                        if HOVER + 28.4 < y < HOVER + 29.3 and 1.0 < abs(x) < 2.3:
+                            return (_c("#ffb0a0" if abs(x) < 1.5 else TRIM[2]), True)  # eyes in the dark
+                        return _c(VOID[0])  # the hood holds only darkness
+                    return _c(CLOTH[3])  # hood rim
+                return _cloth(p, n, 5)
+            if bone == "mantle":
+                if n[2] < 0 and abs(x) < 0.8 and y < HOVER + 22.0:
+                    return (_c(TRIM[2]), True)  # crimson clasp
+                if n[1] == 0 and y < HOVER + 20.4:
+                    return _c(TRIM[0])  # trimmed mantle edge
+                return _cloth(p, n, 9)
+            if bone.startswith("tatter"):
+                if _ragged(p, cube) and n[1] == 0:
+                    return None
+                return _cloth(p, n, 11)
+            if bone == "robe" and n[1] == 0 and y - cube["origin"][1] < 0.5:
+                return _c(TRIM[0])  # crimson hem line
+            return _cloth(p, n, 13)
+        _surface(fn)(pt, cube, name)
+    return material
 
 
 SPEC = {
-    "face_density": {'head:north': 6},  # whole study tile, crisp 1:1 on the face (no squashed blur)
+    "face_density": {"head:north": 8},  # crisp eyes in the hood
     "name": "Void Reaper", "name_de": "Leerensensenmann", "faction": "Void",
     "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
-    "density": 2, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0, "bounds": (2, 3),
-    "materials": [("scythe_blade", sheet_mat("void_reaper", {"*": 5}, glow=(5,))),
-                  ("scythe_gem", sheet_mat("void_reaper", {"*": 7}, glow=(7,))), ("scythe", _scythe),
-                  ("head", sheet_mat("void_reaper", {"north": 2, "*": 8}, fit=(2,), glow=(2,), fit_faces=("north",))),
-                  ("hood_tip", sheet_mat("void_reaper", {"*": 8})), ("mantle", sheet_mat("void_reaper", {"north": 1, "*": 8})),
-                  ("hand_", sheet_mat("void_reaper", {"*": 4})), ("arm_left_lower", sheet_mat("void_reaper", {"*": 4})),
-                  ("arm_right_lower", sheet_mat("void_reaper", {"*": 4})), ("arm_", sheet_mat("void_reaper", {"*": 0})),
-                  ("tatter", sheet_mat("void_reaper", {"*": 3})), ("void_wisp", sheet_mat("void_reaper", {"*": 7}, glow=(7,))),
-                  ("body", sheet_mat("void_reaper", {"north": 1, "*": 0})), ("*", sheet_mat("void_reaper", {"*": 0}))],
+    "density": 4, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0, "bounds": (2, 3),
+    "materials": [("*", _reaper_material())],
 }
