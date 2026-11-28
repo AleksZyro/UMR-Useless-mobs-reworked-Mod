@@ -232,6 +232,14 @@
    {
     "label": "ambient",
     "file": "assets/living_glow_squid_ambient_1.ogg"
+   },
+   {
+    "label": "feed",
+    "file": "assets/living_glow_squid_feed_1.ogg"
+   },
+   {
+    "label": "flash",
+    "file": "assets/living_glow_squid_flash_1.ogg"
    }
   ],
   "vanilla_sounds": null
@@ -362,8 +370,16 @@
     "file": "assets/octopus_camouflage_1.ogg"
    },
    {
+    "label": "death",
+    "file": "assets/octopus_death_1.ogg"
+   },
+   {
     "label": "grab",
     "file": "assets/octopus_grab_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/octopus_hurt_1.ogg"
    },
    {
     "label": "ink",
@@ -372,6 +388,10 @@
    {
     "label": "squeeze",
     "file": "assets/octopus_squeeze_1.ogg"
+   },
+   {
+    "label": "squirt",
+    "file": "assets/octopus_squirt_1.ogg"
    }
   ],
   "vanilla_sounds": null
@@ -437,7 +457,7 @@
   "name": "Living Ocelot",
   "name_de": "Lebendiger Ozelot",
   "faction": "Living",
-  "summary": "Kräftige Raubkatze im Minecraft-Stil: gebrochene Kettenrosetten wie das echte Tier, schleicht geduckt an, sprintet im Galopp und springt mit einem Biss an.",
+  "summary": "Kräftige Raubkatze im Minecraft-Stil: offene Kettenrosetten wie das echte Tier, schleicht geduckt an, sprintet im Galopp und springt mit einem Biss an.",
   "abilities": [
    "Anschleichen (geduckt)",
    "Galopp-Sprint",
@@ -559,7 +579,7 @@
   "name": "Living Axolotl",
   "name_de": "Lebendiger Axolotl",
   "faction": "Living",
-  "summary": "Der Vanilla-Axolotl mit echten gefiederten Kiemenästen, Zehen und Flossensaum: läuft mit S-Schwung, schwimmt mit angelegten Beinen und spuckt einen Blasenstoss.",
+  "summary": "Ein leuzistischer Axolotl mit breitem Lächelkopf, drei gefiederten Kiemenästen pro Seite, Rücken- und Schwanzflosse und gespreizten Zehen: läuft mit S-Schwung, schwimmt mit angelegten Beinen in einer Welle und spuckt einen Blasenstoss.",
   "abilities": [
    "Blasenstoss (kleines Wassergeschoss)",
    "Biss",
@@ -603,6 +623,10 @@
    {
     "label": "death",
     "file": "assets/living_axolotl_death_1.ogg"
+   },
+   {
+    "label": "heal",
+    "file": "assets/living_axolotl_heal_1.ogg"
    },
    {
     "label": "hurt",
@@ -671,7 +695,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Vanilla-Streuner mit Eiskrone: dünne Knochen mit echten Rippen, darüber die zerfetzte Eiskutte als Aussenschicht, frostblau leuchtende Augenhöhlen. Hält den Bogen wie ein Vanilla-Skelett, spannt ihn seitlich stehend und lässt die Wurfarme zurückschnellen.",
+  "summary": "Zum Frost-Wiedergänger gewordener Streuner: bereifte, blassblaue Knochen mit Eiskristallen an Schultern, Gelenken und Wirbelsäule, eine zerrissene, gefrorene Kutte mit Eiszapfen an Saum und Ärmeln, eine Krone aus scharfen Eisstacheln auf der Kapuze und blassblau leuchtende Augenhöhlen. Hält den Bogen wie ein Vanilla-Skelett, spannt ihn seitlich stehend und lässt die Wurfarme zurückschnellen.",
   "abilities": [
    "Eisbogen-Schuss mit Verlangsamung",
    "Aufgeladene Eissalve",
@@ -732,11 +756,11 @@
   "name": "Coral Drowned",
   "name_de": "Korallen-Ertrunkener",
   "faction": "Living",
-  "summary": "Ertrunkener, von Korallen überwuchert: Hirschhorn-Korallengeweih, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
+  "summary": "Ertrunkener, von einem lebenden Riff überwuchert: Hirschhorn-Korallen an den Schläfen, Sonnenkorallen und ein Seefächer auf den Schultern, Hirnkoralle am Rücken, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
    "Wasserbändigen: drei Wassergeschosse im Fächer",
    "Korallenwelle (Surge) nach vorne",
-   "Prankenhieb mit Ausholbewegung",
+   "Dreizackstoss oder Prankenhieb mit Ausholbewegung",
    "Leuchtende Augen unter Wasser"
   ],
   "triggers": [
@@ -796,7 +820,7 @@
   "name": "Helping Allay",
   "name_de": "Helfender Allay",
   "faction": "Living",
-  "summary": "Treuer Begleitgeist mit Kristallflügeln: deckt Gefahren auf, schirmt ab, heilt und teleportiert zum Besitzer zurück.",
+  "summary": "Treuer Begleitgeist mit Florfliegenflügeln, goldenem Stirnreif und violettem Anhänger: deckt Gefahren auf, schirmt ab, heilt und teleportiert zum Besitzer zurück.",
   "abilities": [
    "Gefahren aufdecken (Leuchten)",
    "Schutzschild",
@@ -826,7 +850,7 @@
   "base": "idle",
   "walk": "walk",
   "scale": 1.0,
-  "hp": null,
+  "hp": 20.0,
   "hitbox": [
    0.95,
    0.9
@@ -847,8 +871,16 @@
     "file": "assets/helping_allay_bond_1.ogg"
    },
    {
+    "label": "death",
+    "file": "assets/helping_allay_death_1.ogg"
+   },
+   {
     "label": "heal",
     "file": "assets/helping_allay_heal_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/helping_allay_hurt_1.ogg"
    },
    {
     "label": "return",
@@ -871,7 +903,7 @@
   "name": "Witch Boss",
   "name_de": "Hexenmeisterin",
   "faction": "Living",
-  "summary": "Gebeugte Hexenkönigin mit krummem Hut, Hakennase und weiten Ärmeln: stösst eine Schreckwelle aus, ruft Wurzelgeister, braut Lebenstränke und verflucht Spieler.",
+  "summary": "Uralte Hexe mit fahlgrüner Haut, violett glühenden Augen und hohem krummem Hut: stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler.",
   "abilities": [
    "Schreckpuls",
    "Wurzelgeister beschwören",
@@ -911,6 +943,10 @@
   "crown_size": null,
   "sounds": [
    {
+    "label": "brew_break",
+    "file": "assets/witch_boss_brew_break_1.ogg"
+   },
+   {
     "label": "cackle",
     "file": "assets/witch_boss_cackle_1.ogg"
    },
@@ -923,8 +959,16 @@
     "file": "assets/witch_boss_death_1.ogg"
    },
    {
+    "label": "dodge",
+    "file": "assets/witch_boss_dodge_1.ogg"
+   },
+   {
     "label": "hurt",
     "file": "assets/witch_boss_hurt_1.ogg"
+   },
+   {
+    "label": "throw",
+    "file": "assets/witch_boss_throw_1.ogg"
    }
   ],
   "vanilla_sounds": null
@@ -935,7 +979,7 @@
   "name": "Living Warden",
   "name_de": "Lebendiger Wächter",
   "faction": "Living",
-  "summary": "Waldkoloss aus Borke und Moos mit Geweihkrone und grünen Kristallen: Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
+  "summary": "Uralter Waldwächter aus Borke, Moos und Wurzeln mit Geweihästen und leuchtendem Saftherz: Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
   "abilities": [
    "Wurzelwelle (Stampfen)",
    "Erdbruch (Aufbäumen und Aufschlag)",
@@ -1042,7 +1086,7 @@
   "base": "idle",
   "walk": "float_walk",
   "scale": 1.0,
-  "hp": null,
+  "hp": 180.0,
   "hitbox": [
    0.7,
    2.0
@@ -1099,7 +1143,7 @@
   "name": "Soul Endermite",
   "name_de": "Seelen-Endermite",
   "faction": "Void",
-  "summary": "Neu aufgebaut auf der Vanilla-Endermilbe: schwarzer Chitinpanzer mit Plattenschicht, karmesinrote Plattenränder und glühende Seelenpunkte, vier Beinpaare wie eine echte Milbe und schnappende Mandibeln.",
+  "summary": "Eine verderbte Endermilbe, die Seelen frisst: glänzende schwarz-violette Chitinplatten wie Dachziegel mit glühend karmesinroten Rändern, Seelenpunkte und Augen, vier gegliederte Beinpaare im Wechselschritt und schnappende Mandibeln.",
   "abilities": [
    "Schneller Mandibelbiss",
    "Glühende Seelenpunkte",
@@ -1164,7 +1208,7 @@
   "base": "idle",
   "walk": "jump",
   "scale": 1.0,
-  "hp": null,
+  "hp": 320.0,
   "hitbox": [
    2.04,
    2.04
@@ -1176,6 +1220,14 @@
   "crown": "assets/king_slime_crown.png",
   "crown_size": 256,
   "sounds": [
+   {
+    "label": "absorb",
+    "file": "assets/king_schleim_absorb_1.ogg"
+   },
+   {
+    "label": "attack",
+    "file": "assets/king_schleim_attack_1.ogg"
+   },
    {
     "label": "block",
     "file": "assets/king_schleim_block_1.ogg"
@@ -1193,8 +1245,20 @@
     "file": "assets/king_schleim_death_1.ogg"
    },
    {
+    "label": "herald",
+    "file": "assets/king_schleim_herald_1.ogg"
+   },
+   {
     "label": "hum",
     "file": "assets/king_schleim_hum_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/king_schleim_hurt_1.ogg"
+   },
+   {
+    "label": "jump",
+    "file": "assets/king_schleim_jump_1.ogg"
    },
    {
     "label": "roar",
@@ -1207,6 +1271,10 @@
    {
     "label": "slam",
     "file": "assets/king_schleim_slam_1.ogg"
+   },
+   {
+    "label": "squish",
+    "file": "assets/king_schleim_squish_1.ogg"
    },
    {
     "label": "summon",
@@ -1253,12 +1321,32 @@
   "crown_size": null,
   "sounds": [
    {
+    "label": "attack",
+    "file": "assets/celestial_slime_attack_1.ogg"
+   },
+   {
     "label": "chime",
     "file": "assets/celestial_slime_chime_1.ogg"
    },
    {
+    "label": "death",
+    "file": "assets/celestial_slime_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/celestial_slime_hurt_1.ogg"
+   },
+   {
+    "label": "jump",
+    "file": "assets/celestial_slime_jump_1.ogg"
+   },
+   {
     "label": "radiance",
     "file": "assets/celestial_slime_radiance_1.ogg"
+   },
+   {
+    "label": "squish",
+    "file": "assets/celestial_slime_squish_1.ogg"
    },
    {
     "label": "starfall",
@@ -1354,6 +1442,26 @@
   "glow": null,
   "crown": null,
   "sounds": [
+   {
+    "label": "attack",
+    "file": "assets/ender_schleim_attack_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/ender_schleim_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/ender_schleim_hurt_1.ogg"
+   },
+   {
+    "label": "jump",
+    "file": "assets/ender_schleim_jump_1.ogg"
+   },
+   {
+    "label": "squish",
+    "file": "assets/ender_schleim_squish_1.ogg"
+   },
    {
     "label": "warp",
     "file": "assets/ender_schleim_warp_1.ogg"
