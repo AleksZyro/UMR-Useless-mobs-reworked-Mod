@@ -108,13 +108,37 @@ HOLD_LOWER = -75           # elbow bent, forearm level
 # BlockAndItemGeoLayer applies the hand bone's own rotation a second time to the item, so the bottle
 # direction is forearm chain + 2 x hand. Upright: body 10 + upper + lower + 2 x hand = -90.
 HOLD_HAND = -5             # bottle upright (10 - 15 - 75 - 10 = -90)
-BREW_UPPER_LIFT = [-70, 0, 12]     # 0.35 s: fist comes up in front of the chin, bottle tipping
-BREW_LOWER_LIFT = -80
-BREW_HAND_LIFT = [-8, 0, 0]
-BREW_UPPER = [-98, 0, 25]      # drinking: upper arm level, forearm up, fist in front of the lips,
-BREW_LOWER = -90               # base tipped up and forward, neck in the mouth (sagittal FK solve on
-BREW_HAND = [-20, 0, 0]        # the built geo, head -22, body -8: 10 - 8 - 98 - 90 - 2 x 20 = -226);
-                               # arm Z +25 swings the raised forearm in to the mouth
+# Drinking (FK solve on the built geo with GeckoLib's item layer, which adds the hand rotation a
+# second time to the held potion): the fist comes up in front of the right half of the face, the
+# elbow below it and out to the right so the bell cuff stays beside the bottle (from the front and
+# from the side the cuff is right of the bottle, never over it), the wrist bent in (hand Z) and back
+# so the bottle tips base-up with its neck pointing back and down into the right corner of the
+# mouth, beside the nose. Head -24..-26 and body -8 tip her back while she drinks; the neck tip
+# then sits ~1 px in front of the lips (mouth row y 27.5 at x -1.5, authored frame).
+BREW_UPPER_LIFT = [-55, 0, 0]      # 0.35 s: fist below the chin on the right, bottle already tipping
+BREW_LOWER_LIFT = -100
+BREW_HAND_LIFT = [-25, 10, 20]
+BREW_UPPER = [-85, 1, 0]           # drinking: neck in the mouth corner, base up and forward
+BREW_LOWER = -93
+BREW_HAND = [-16, 22, 42]
+HOLD_KEYS = {"arm_right": list(HOLD_UPPER), "arm_right_lower": [HOLD_LOWER, 0, 0], "hand_right": [HOLD_HAND, 0, 0]}
+
+
+def _from_hold(bones: dict, length: float) -> dict:
+    """Start and end an action clip in the idle bent-arm potion hold (instead of the arm hanging
+    straight with the bottle pointing forward): the first and last keys of the potion arm become
+    the hold pose; a missing track holds it through the clip."""
+    for name, hold in HOLD_KEYS.items():
+        track = bones.setdefault(name, {}).get("rotation")
+        if not track:
+            bones[name]["rotation"] = kf({0: hold, length: hold})
+            continue
+        times = sorted(float(t) for t in track)
+        keys = {float(t): v for t, v in track.items()}
+        keys[times[0]] = hold
+        keys[times[-1]] = hold
+        bones[name]["rotation"] = kf(keys)
+    return bones
 
 
 def clips() -> dict:
@@ -165,6 +189,8 @@ def clips() -> dict:
         "arm_left": ([10, 0, -12], [-20, 0, -8], [-12, 0, -6])})
     strike_clip["skirt_front"] = {"rotation": kf({0: [0, 0, 0], 0.32: [-8, 0, 0], 0.65: [0, 0, 0]})}
     strike_clip["hat_point"] = {"rotation": kf({0: [0, 0, 0], 0.2: [-15, 0, 0], 0.36: [25, 0, 0], 0.65: [0, 0, 0]})}
+    strike_clip["hand_right"] = {"rotation": kf({0: [0, 0, 0], 0.2: [0, 0, 0], 0.42: [0, 0, 0], 0.65: [0, 0, 0]})}
+    _from_hold(strike_clip, 0.65)
 
     # pulse: both arms flung outwards, the robe blown open
     pulse = {"arm_left": {"rotation": kf({0: [0, 0, 0], 0.4: [-20, 0, -20], 0.55: [-15, 0, -95], 1.0: [0, 0, 0]})},
@@ -177,6 +203,7 @@ def clips() -> dict:
              "skirt_back": {"rotation": kf({0: [0, 0, 0], 0.55: [16, 0, 0], 1.0: [0, 0, 0]})},
              "hair_back": {"rotation": kf({0: [0, 0, 0], 0.55: [25, 0, 0], 1.0: [0, 0, 0]})},
              "hat_point": {"rotation": kf({0: [0, 0, 0], 0.55: [35, 0, 0], 1.0: [0, 0, 0]})}}
+    _from_hold(pulse, 1.0)
 
     # summon: both arms raised high and spread (with the arm raised, +Z spreads the left arm outwards), she rises a little on her toes
     up = {0: [0, 0, 0], 0.5: [-155, 0, 0], 1.1: [-162, 0, 0], 1.5: [0, 0, 0]}
@@ -190,6 +217,7 @@ def clips() -> dict:
               "head": {"rotation": kf({0: [0, 0, 0], 0.5: [-18, 0, 0], 1.1: [-22, 0, 0], 1.5: [0, 0, 0]})},
               "hair_back": {"rotation": kf({0: [0, 0, 0], 0.5: [12, 0, 0], 1.1: [16, 0, 0], 1.5: [0, 0, 0]})},
               "root": {"position": kf({0: [0, 0, 0], 0.5: [0, 2, 0], 1.1: [0, 2.5, 0], 1.3: [0, -0.5, 0], 1.5: [0, 0, 0]})}}
+    _from_hold(summon, 1.5)
 
     # brew: lift the potion in the right fist to the mouth, tip the head back and drink
     # (starts and ends in the idle hold; at 0.35 the bottle comes up to the lips still upright-ish,
@@ -198,7 +226,7 @@ def clips() -> dict:
     brew = {"arm_right": {"rotation": kf({0: hu, 0.35: BREW_UPPER_LIFT, 0.5: BREW_UPPER, 0.9: BREW_UPPER, 1.2: hu})},
             "arm_right_lower": {"rotation": kf({0: hl, 0.35: [BREW_LOWER_LIFT, 0, 0], 0.5: [BREW_LOWER, 0, 0], 0.9: [BREW_LOWER, 0, 0], 1.2: hl})},
             "hand_right": {"rotation": kf({0: hh, 0.35: BREW_HAND_LIFT, 0.5: BREW_HAND, 0.9: BREW_HAND, 1.2: hh})},
-            "head": {"rotation": kf({0: [0, 0, 0], 0.35: [-8, 0, 0], 0.5: [-22, 0, 0], 0.9: [-24, 0, 0], 1.2: [0, 0, 0]})},
+            "head": {"rotation": kf({0: [0, 0, 0], 0.35: [-8, 0, 0], 0.5: [-24, 0, 0], 0.9: [-26, 0, 0], 1.2: [0, 0, 0]})},
             "body": {"rotation": kf({0: [0, 0, 0], 0.35: [-4, 0, 0], 0.5: [-8, 0, 0], 0.9: [-9, 0, 0], 1.2: [0, 0, 0]})},
             "arm_left": {"rotation": kf({0: [0, 0, 0], 0.35: [-10, 0, -8], 0.9: [-12, 0, -10], 1.2: [0, 0, 0]})},
             "hair_back": {"rotation": kf({0: [0, 0, 0], 0.9: [8, 0, 0], 1.2: [0, 0, 0]})}}
@@ -211,6 +239,7 @@ def clips() -> dict:
              "arm_left_lower": {"rotation": kf({0: [0, 0, 0], 0.3: [-30, 0, 0], 1.0: [0, 0, 0]})},
              "body": {"rotation": kf({0: [0, 0, 0], 0.3: [6, -18, 0], 1.0: [0, 0, 0]})},
              "head": {"rotation": kf({0: [0, 0, 0], 0.3: [6, 14, 6], 1.0: [0, 0, 0]})}}
+    _from_hold(curse, 1.0)
 
     hurt = hurt_flinch("body", 10)
     hurt["bones"]["hat_point"] = {"rotation": kf({0: [0, 0, 0], 0.1: [35, 0, 0], 0.3: [0, 0, 0]})}
