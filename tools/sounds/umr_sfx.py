@@ -274,10 +274,22 @@ def _level(x: np.ndarray, target_lufs: float | None, peak: float) -> np.ndarray:
     return x * min(10 ** ((target_lufs - loudness(x)) / 20), peak / m)
 
 
-def save(path: Path, x: np.ndarray, target_lufs: float | None = None) -> np.ndarray:
-    """Finish and write the sound as mono 44.1 kHz OGG Vorbis; returns the finished samples."""
+def write_ogg(path: Path, x: np.ndarray, max_peak_db: float = -1.05) -> np.ndarray:
+    """Write mono 44.1 kHz OGG Vorbis and read it back: if encoding pushed a peak over ``max_peak_db``
+    (dense, bright sounds can overshoot), lower the gain by the overshoot and write again."""
     import soundfile as sf
     path.parent.mkdir(parents=True, exist_ok=True)
-    out = finish(x, target_lufs).astype(np.float32)
-    sf.write(path, out, RATE, format="OGG", subtype="VORBIS")
+    out = np.asarray(x, dtype=np.float32)
+    for _ in range(4):
+        sf.write(path, out, RATE, format="OGG", subtype="VORBIS")
+        decoded, _rate = sf.read(path)
+        over = 20 * np.log10(float(np.max(np.abs(decoded))) + 1e-12) - max_peak_db
+        if over <= 0:
+            break
+        out = (out * 10 ** (-(over + 0.1) / 20)).astype(np.float32)
     return out
+
+
+def save(path: Path, x: np.ndarray, target_lufs: float | None = None) -> np.ndarray:
+    """Finish and write the sound as mono 44.1 kHz OGG Vorbis; returns the finished samples."""
+    return write_ogg(path, finish(x, target_lufs))

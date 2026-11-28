@@ -238,4 +238,15 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     public HeldItemAnchor umrHeldItemAnchor() {
         return HeldItemAnchor.carried("body", 0.0F, 1.0F, -2.8F, 0.5F); // what the allay carries, held in front of its chest like the vanilla allay
     }
+
+    // own bell voice instead of the vanilla allay hurt/death
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_DEATH.get();
+    }
 }

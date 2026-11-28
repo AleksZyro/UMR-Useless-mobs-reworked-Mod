@@ -378,4 +378,30 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
     }
+
+    // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_JUMP.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent attackSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_ATTACK.get();
+    }
 }

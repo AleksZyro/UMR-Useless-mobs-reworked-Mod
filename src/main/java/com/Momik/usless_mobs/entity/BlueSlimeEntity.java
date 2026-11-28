@@ -231,7 +231,7 @@ public class BlueSlimeEntity extends Slime {
         spike.setPos(this.getX(), startY, this.getZ());
         spike.shoot(dx, dy + dist * 0.12D, dz, 1.3F, 6.0F);
         this.level().addFreshEntity(spike);
-        this.playSound(net.minecraft.sounds.SoundEvents.SLIME_SQUISH, 0.9F, 1.4F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_SPIT.get(), 0.9F, 1.0F);
     }
 
     @Override
@@ -251,7 +251,7 @@ public class BlueSlimeEntity extends Slime {
             return;
         }
 
-        this.playSound(net.minecraft.sounds.SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_ATTACK.get(), 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
         this.doEnchantDamageEffects(this, target);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40 + size * 20, size >= 4 ? 1 : 0));
 
@@ -421,5 +421,26 @@ public class BlueSlimeEntity extends Slime {
 
     private DamageSource createSlimeDamageSource() {
         return new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SLIMED_DAMAGE_TYPE), this);
+    }
+
+    // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_JUMP.get();
     }
 }

@@ -87,7 +87,7 @@ public class WaterShotProjectile extends ThrowableProjectile {
         if (this.level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY(), this.getZ(), 24, 0.3D, 0.2D, 0.3D, 0.1D);
             server.sendParticles(ParticleTypes.BUBBLE_POP, this.getX(), this.getY(), this.getZ(), 8, 0.2D, 0.2D, 0.2D, 0.02D);
-            server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 0.6F, 1.4F);
+            server.playSound(null, this.getX(), this.getY(), this.getZ(), com.Momik.usless_mobs.registry.ModSounds.WATER_SHOT_SPLASH.get(), SoundSource.HOSTILE, 0.6F, 1.1F);
             this.discard();
         }
     }

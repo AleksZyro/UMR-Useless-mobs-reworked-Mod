@@ -114,6 +114,41 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WITCH_BOSS_CAST = register("witch_boss_cast");
     public static final RegistryObject<SoundEvent> WITCH_BOSS_HURT = register("witch_boss_hurt");
     public static final RegistryObject<SoundEvent> WITCH_BOSS_DEATH = register("witch_boss_death");
+    // own voices that replace the vanilla stand-ins (tools/sounds/generate_umr_sounds.py)
+    public static final RegistryObject<SoundEvent> KING_SLIME_HURT = register("king_slime_hurt");
+    public static final RegistryObject<SoundEvent> KING_SLIME_SQUISH = register("king_slime_squish");
+    public static final RegistryObject<SoundEvent> KING_SLIME_JUMP = register("king_slime_jump");
+    public static final RegistryObject<SoundEvent> KING_SLIME_ATTACK = register("king_slime_attack");
+    public static final RegistryObject<SoundEvent> KING_SLIME_ABSORB = register("king_slime_absorb");
+    public static final RegistryObject<SoundEvent> KING_SLIME_HERALD = register("king_slime_herald");
+    public static final RegistryObject<SoundEvent> BLUE_SLIME_HURT = register("blue_slime_hurt");
+    public static final RegistryObject<SoundEvent> BLUE_SLIME_DEATH = register("blue_slime_death");
+    public static final RegistryObject<SoundEvent> BLUE_SLIME_SQUISH = register("blue_slime_squish");
+    public static final RegistryObject<SoundEvent> BLUE_SLIME_JUMP = register("blue_slime_jump");
+    public static final RegistryObject<SoundEvent> BLUE_SLIME_ATTACK = register("blue_slime_attack");
+    public static final RegistryObject<SoundEvent> BLUE_SLIME_SPIT = register("blue_slime_spit");
+    public static final RegistryObject<SoundEvent> ENDER_SLIME_HURT = register("ender_slime_hurt");
+    public static final RegistryObject<SoundEvent> ENDER_SLIME_DEATH = register("ender_slime_death");
+    public static final RegistryObject<SoundEvent> ENDER_SLIME_SQUISH = register("ender_slime_squish");
+    public static final RegistryObject<SoundEvent> ENDER_SLIME_JUMP = register("ender_slime_jump");
+    public static final RegistryObject<SoundEvent> ENDER_SLIME_ATTACK = register("ender_slime_attack");
+    public static final RegistryObject<SoundEvent> CELESTIAL_SLIME_HURT = register("celestial_slime_hurt");
+    public static final RegistryObject<SoundEvent> CELESTIAL_SLIME_DEATH = register("celestial_slime_death");
+    public static final RegistryObject<SoundEvent> CELESTIAL_SLIME_SQUISH = register("celestial_slime_squish");
+    public static final RegistryObject<SoundEvent> CELESTIAL_SLIME_JUMP = register("celestial_slime_jump");
+    public static final RegistryObject<SoundEvent> CELESTIAL_SLIME_ATTACK = register("celestial_slime_attack");
+    public static final RegistryObject<SoundEvent> HELPING_ALLAY_HURT = register("helping_allay_hurt");
+    public static final RegistryObject<SoundEvent> HELPING_ALLAY_DEATH = register("helping_allay_death");
+    public static final RegistryObject<SoundEvent> OCTOPUS_HURT = register("octopus_hurt");
+    public static final RegistryObject<SoundEvent> OCTOPUS_DEATH = register("octopus_death");
+    public static final RegistryObject<SoundEvent> OCTOPUS_SQUIRT = register("octopus_squirt");
+    public static final RegistryObject<SoundEvent> WITCH_BOSS_THROW = register("witch_boss_throw");
+    public static final RegistryObject<SoundEvent> WITCH_BOSS_BREW_BREAK = register("witch_boss_brew_break");
+    public static final RegistryObject<SoundEvent> WITCH_BOSS_DODGE = register("witch_boss_dodge");
+    public static final RegistryObject<SoundEvent> WATER_SHOT_SPLASH = register("water_shot_splash");
+    public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_HEAL = register("living_axolotl_heal");
+    public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FEED = register("living_glow_squid_feed");
+    public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FLASH = register("living_glow_squid_flash");
 
     private ModSounds() {
     }

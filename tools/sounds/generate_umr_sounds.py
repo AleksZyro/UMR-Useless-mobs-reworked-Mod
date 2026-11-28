@@ -21,7 +21,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from umr_sfx import (PEAK_CEILING, RATE, chirp, clicks, curve, decay, env, highpass, loudness,  # noqa: E402
-                     lowpass, mix, place, reverb, save, shaped, timeline, tone, underwater, voice, white)
+                     lowpass, mix, n_samples, place, reverb, save, shaped, timeline, tone, underwater, voice,
+                     white)
 
 ROOT = Path(__file__).resolve().parents[2]
 SOUNDS = ROOT / "src/main/resources/assets/usless_mobs/sounds"
@@ -792,6 +793,240 @@ def decoy_death(v):  # the illusion pops
     sparkle = allay_notes([2349.3, 3136.0], 0.5, 2030 + v, 0.03, 2.0) * 0.5
     return mix(place(dur, pop, 0.0), place(dur, sparkle[:int(0.5 * RATE)], 0.04))
 
+
+# ---------------------------------------------------------------- slime voices (replace the vanilla slime sounds)
+# King: heavy and royal. Blue: light and watery. Ender: warpy (detuned, wobbling). Celestial: chiming gel.
+def king_hurt(v):  # dense royal gel shudders with a deep grunt
+    dur = 0.6
+    grunt = voice(curve([(0, 78 * jitter(v)), (0.3, 92), (1, 58)], dur), [(260, 110, 1.0), (620, 200, 0.4)], 3000 + v,
+                  jitter=0.08, breath=0.3, tilt=1.8) * env(dur, 0.01, 0.3)
+    return reverb(grunt + gel_squelch(dur, 3001 + v, 210, 80) * 0.7, 0.7, 0.3, 3002 + v, 2200)
+
+
+def king_squish(v):  # the heavy body settles with a thick squelch
+    dur = 0.55
+    thud = voice(curve([(0, 62 * jitter(v)), (1, 44)], 0.3), [(130, 55, 1.0)], 3010 + v, tilt=2.5) * decay(0.3, 12)
+    return reverb(place(dur, thud, 0.0, 0.8) + gel_squelch(dur, 3011 + v, 190 * jitter(v), 70), 0.6, 0.3, 3012 + v, 2200)
+
+
+def king_jump(v):  # the gel gathers and stretches upward
+    dur = 0.6
+    stretch = gel_squelch(0.45, 3020 + v, 90, 230 * jitter(v))[::-1].copy()
+    lift = shaped(dur, [(300, 200, 1.0)], 3021 + v) * curve([(0, 0), (0.6, 1), (1, 0)], dur) * 0.35
+    return reverb(place(dur, stretch, 0.0) + lift, 0.6, 0.3, 3022 + v, 2200)
+
+
+def king_attack(v):  # a heavy slap of royal gel
+    dur = 0.5
+    slap = shaped(dur, [(600, 400, 1.0), (1500, 700, 0.4)], 3030 + v) * decay(dur, 18, 0.002)
+    thunk = voice(curve([(0, 95 * jitter(v)), (1, 60)], 0.3), [(200, 80, 1.0)], 3031 + v, tilt=2.2) * decay(0.3, 12)
+    return reverb(slap * 0.7 + place(dur, thunk, 0.0) + gel_squelch(dur, 3032 + v, 240, 110) * 0.4, 0.5, 0.25, 3033 + v, 2500)
+
+
+def king_absorb(v):  # a small slime is gulped down into the king
+    dur = 0.8
+    gulp = voice(curve([(0, 140 * jitter(v)), (1, 60)], 0.35), [(curve([(0, 420), (1, 160)], 0.35), 120, 1.0)], 3040 + v,
+                 tilt=2.0) * env(0.35, 0.02, 0.2)
+    suck = shaped(dur, [(500, 300, 1.0)], 3041 + v) * curve([(0, 0), (0.35, 1), (0.5, 0)], dur) * 0.4
+    return reverb(suck + place(dur, gulp, 0.32) + place(dur, gel_squelch(0.4, 3042 + v, 160, 60), 0.4, 0.6),
+                  0.7, 0.3, 3043 + v, 2200)
+
+
+def king_herald(v):  # far away the king bellows and its crown rings: the king is coming
+    dur = 2.2
+    f0 = curve([(0, 48 * jitter(v)), (0.4, 62), (1, 40)], dur)
+    bellow = voice(f0, [(280, 140, 1.0), (700, 220, 0.4)], 3050 + v, jitter=0.08, breath=0.3, tilt=1.8) * env(dur, 0.3, 0.9)
+    crown = tone(392.0 * jitter(v, 0.02), dur, [(1, 0.5, 1.2), (2.76, 0.2, 2.0), (5.4, 0.08, 3.5)])
+    return reverb(lowpass(bellow, 1400) + place(dur, crown, 0.5, 0.3), 1.6, 0.55, 3051 + v, 1800)
+
+
+def blue_hurt(v):  # a light watery bloop
+    dur = 0.3
+    bloop = chirp(520 * jitter(v), 300, 0.16, 0.7) * decay(0.16, 16, 0.004)
+    return reverb(place(dur, bloop, 0.0) + gel_squelch(dur, 3100 + v, 420, 220, 0.6) * 0.5, 0.35, 0.25, 3101 + v, 5000)
+
+
+def blue_death(v):  # the gel runs out like spilled water
+    dur = 0.9
+    spill = shaped(dur, [(900, 500, 1.0), (2400, 900, 0.4)], 3110 + v) * curve([(0, 0), (0.1, 1), (1, 0)], dur)
+    drips = clicks(dur, [0.25, 0.42, 0.55 + 0.03 * v, 0.7], 1300, 3111 + v, 0.03, 90) * 0.7
+    return reverb(spill * 0.5 + drips + place(dur, gel_squelch(0.4, 3112 + v, 380, 160), 0.0, 0.6), 0.6, 0.3, 3113 + v, 5000)
+
+
+def blue_squish(v):  # a light wet plop
+    return reverb(gel_squelch(0.25, 3120 + v, 360 * jitter(v), 180, 0.7), 0.3, 0.2, 3121 + v, 5000)
+
+
+def blue_jump(v):  # a bright bloop as it springs
+    dur = 0.3
+    bloop = chirp(280 * jitter(v), 620, 0.14, 0.6) * decay(0.14, 14, 0.004)
+    return reverb(place(dur, bloop, 0.0) + place(dur, gel_squelch(0.2, 3130 + v, 300, 380, 0.4), 0.0, 0.4),
+                  0.3, 0.2, 3131 + v, 5000)
+
+
+def blue_attack(v):  # a splashy slap
+    dur = 0.35
+    slap = shaped(dur, [(1100, 700, 1.0), (2800, 1200, 0.4)], 3140 + v) * decay(dur, 22, 0.002)
+    return reverb(slap + gel_squelch(dur, 3141 + v, 400, 200) * 0.5, 0.3, 0.2, 3142 + v, 5000)
+
+
+def blue_spit(v):  # a gel spike is flicked out
+    dur = 0.3
+    flick = chirp(700 * jitter(v), 1500, 0.08) * decay(0.08, 30, 0.002)
+    return reverb(place(dur, flick, 0.0) + place(dur, gel_squelch(0.2, 3150 + v, 450, 300, 0.5), 0.0, 0.5),
+                  0.3, 0.2, 3151 + v, 5000)
+
+
+def ender_voice(dur, seed, f_start, f_end):
+    """Gel squelch smeared through space: two detuned copies drift apart, with a purple hum."""
+    a = gel_squelch(dur, seed, f_start, f_end)
+    b = gel_squelch(dur, seed + 3, f_start * 1.06, f_end * 0.94)
+    t = timeline(dur)
+    hum = tone(curve([(0, f_start * 0.8), (1, f_end * 0.8)], dur), dur, [(1, 0.35, 3), (1.5, 0.15, 4)])
+    return (a + b * 0.7) * (1 + 0.3 * np.sin(2 * np.pi * 7 * t)) + hum * 0.6 * env(dur, 0.02, dur * 0.6)
+
+
+def ender_hurt(v):
+    return reverb(ender_voice(0.4, 3200 + v, 320 * jitter(v), 150), 0.6, 0.4, 3201 + v, 3000)
+
+
+def ender_death(v):
+    dur = 1.1
+    blink = tone(curve([(0, 900), (1, 200)], 0.5), 0.5, [(1, 0.4, 5)])
+    return reverb(ender_voice(dur, 3210 + v, 300 * jitter(v), 70) + place(dur, blink, 0.5, 0.5), 1.0, 0.5, 3211 + v, 3000)
+
+
+def ender_squish(v):
+    return reverb(ender_voice(0.3, 3220 + v, 260 * jitter(v), 120), 0.4, 0.35, 3221 + v, 3000)
+
+
+def ender_jump(v):
+    return reverb(ender_voice(0.3, 3230 + v, 140, 300 * jitter(v)), 0.4, 0.35, 3231 + v, 3000)
+
+
+def ender_attack(v):
+    dur = 0.4
+    slap = shaped(dur, [(700, 400, 1.0)], 3240 + v) * decay(dur, 18, 0.002)
+    return reverb(slap * 0.6 + ender_voice(dur, 3241 + v, 300 * jitter(v), 160), 0.5, 0.35, 3242 + v, 3000)
+
+
+def celestial_voice(dur, seed, f_start, f_end, notes):
+    """Starry gel: a soft squelch under a few bell notes."""
+    chime = allay_notes(notes, dur, seed + 5, 0.05, 1.6)[:n_samples(dur)]
+    return gel_squelch(dur, seed, f_start, f_end) * 0.7 + chime * 0.6
+
+
+def celestial_hurt(v):
+    return reverb(celestial_voice(0.4, 3300 + v, 330, 160, [1568.0 * jitter(v, 0.02), 1480.0]), 0.6, 0.35, 3301 + v, 6000)
+
+
+def celestial_death(v):
+    dur = 1.3
+    fall = allay_notes([2093.0, 1568.0, 1318.5 * jitter(v, 0.02), 1046.5], dur, 3310 + v, 0.14, 0.7)[:n_samples(dur)]
+    return reverb(gel_squelch(dur, 3311 + v, 280, 70) * 0.8 + fall * 0.6, 1.0, 0.45, 3312 + v, 6000)
+
+
+def celestial_squish(v):
+    return reverb(celestial_voice(0.3, 3320 + v, 300 * jitter(v), 140, [2349.3]), 0.4, 0.3, 3321 + v, 6000)
+
+
+def celestial_jump(v):
+    return reverb(celestial_voice(0.3, 3330 + v, 150, 320 * jitter(v), [1760.0, 2637.0]), 0.4, 0.3, 3331 + v, 6000)
+
+
+def celestial_attack(v):
+    dur = 0.4
+    slap = shaped(dur, [(900, 500, 1.0)], 3340 + v) * decay(dur, 20, 0.002)
+    return reverb(slap * 0.6 + celestial_voice(dur, 3341 + v, 320 * jitter(v), 170, [2637.0, 3136.0]), 0.5, 0.3, 3342 + v, 6000)
+
+
+# ---------------------------------------------------------------- allay, octopus, witch boss, water shot, reworked mobs
+def allay_hurt(v):  # a bell that is struck too hard and wavers
+    dur = 0.5
+    t = timeline(dur)
+    ting = tone(1318.5 * jitter(v, 0.03) * (1 + 0.02 * np.sin(2 * np.pi * 9 * t)), dur, [(1, 1, 7), (2.76, 0.4, 12)])
+    return reverb(ting + allay_notes([1244.5], dur, 3400 + v, 0.0, 2.0)[:n_samples(dur)] * 0.4, 0.6, 0.3, 3401 + v, 7000)
+
+
+def allay_death(v):  # the song falls apart, note by note
+    return allay_notes([1568.0, 1318.5, 1046.5 * jitter(v, 0.02), 784.0], 1.4, 3410 + v, 0.16, 0.6)
+
+
+def octopus_hurt(v):  # a squeezed, startled body: sucker pops and a pressure groan
+    dur = 0.4
+    groan = voice(curve([(0, 120 * jitter(v)), (1, 80)], dur), [(320, 140, 1.0)], 3500 + v, jitter=0.08, tilt=2.0)
+    pops = clicks(dur, [0.03, 0.09 + 0.01 * v, 0.16], 520, 3501 + v, 0.03, 110)
+    return reverb(underwater(groan * env(dur, 0.01, 0.2) + pops * 0.8, 3502 + v), 0.4, 0.3, 3503 + v, 1000)
+
+
+def octopus_death(v):  # the arms go slack, the last bubbles rise
+    dur = 1.1
+    sigh = voice(curve([(0, 100 * jitter(v)), (1, 45)], dur), [(curve([(0, 340), (1, 160)], dur), 130, 1.0)], 3510 + v,
+                 jitter=0.1, tilt=2.2) * env(dur, 0.03, 0.7)
+    bubbles = clicks(dur, list(np.linspace(0.3, 0.95, 7) + 0.01 * v), 760, 3511 + v, 0.035, 70) * 0.6
+    return reverb(underwater(sigh + bubbles, 3512 + v), 0.8, 0.35, 3513 + v, 900)
+
+
+def octopus_squirt(v):  # a short jet from the siphon
+    dur = 0.45
+    jet = shaped(dur, [(300 * jitter(v), 200, 1.0), (950, 450, 0.3)], 3520 + v) * env(dur, 0.005, 0.32)
+    return underwater(jet, 3521 + v)
+
+
+def witch_throw(v):  # a flask whirls through the air, the brew sloshing inside
+    dur = 0.5
+    swish = shaped(dur, [(1200 * jitter(v), 800, 1.0)], 3600 + v) * curve([(0, 0), (0.35, 1), (1, 0)], dur)
+    slosh = shaped(dur, [(400, 200, 1.0)], 3601 + v) * (np.sin(2 * np.pi * 8 * timeline(dur)) > 0.5) * 0.3
+    return reverb(swish * 0.6 + lowpass(slosh, 900), 0.4, 0.25, 3602 + v, 5000)
+
+
+def witch_brew_break(v):  # the flask shatters and the brew fizzes out
+    dur = 0.9
+    glass = sum(place(dur, tone(f, 0.25, [(1, 1, 22), (2.4, 0.5, 35)]), 0.004 * k, 0.5)
+                for k, f in enumerate((2400 * jitter(v), 3300, 4500, 5900)))
+    fizz = shaped(dur, [(5200, 2500, 1.0)], 3610 + v) * decay(dur, 5, 0.03) * 0.5
+    bubbles = clicks(dur, list(np.linspace(0.1, 0.75, 9) + 0.01 * v), 650, 3611 + v, 0.03, 70) * 0.5
+    return reverb(glass + fizz + bubbles, 0.6, 0.3, 3612 + v, 6000)
+
+
+def witch_dodge(v):  # a puff of smoke and an illusion shimmering into place
+    dur = 0.7
+    puff = shaped(dur, [(600, 500, 1.0)], 3620 + v) * decay(dur, 10, 0.005)
+    shimmer = allay_notes([1760.0 * jitter(v, 0.02), 2217.5, 2637.0], dur, 3621 + v, 0.04, 1.8)[:n_samples(dur)] * 0.4
+    return reverb(puff + shimmer, 0.5, 0.35, 3622 + v, 6000)
+
+
+def water_shot_splash(v):  # a ball of water bursts on impact
+    dur = 0.6
+    burst = shaped(dur, [(900 * jitter(v), 600, 1.0), (2500, 1200, 0.5)], 3700 + v) * decay(dur, 9, 0.003)
+    drops = clicks(dur, list(np.array([0.12, 0.2, 0.28, 0.37]) + 0.01 * v), 1400, 3701 + v, 0.025, 110) * 0.6
+    return reverb(burst + drops, 0.4, 0.25, 3702 + v, 5000)
+
+
+def axolotl_heal(v):  # soothing bubbles and a soft rising chirp
+    dur = 0.8
+    bubbles = clicks(dur, list(np.linspace(0.05, 0.55, 8) + 0.01 * v), 900, 3800 + v, 0.03, 80)
+    f = curve([(0, 1500 * jitter(v)), (1, 2100)], 0.2)
+    rise = voice(f / 2, [(f, 500, 1.0)], 3801 + v, jitter=0.02, harmonics=4) * env(0.2, 0.02, 0.1)
+    return underwater(bubbles * 0.6 + place(dur, rise, 0.4), 3802 + v) * 0.6 + place(dur, rise, 0.4) * 0.4
+
+
+def glow_squid_feed(v):  # a happy glassy shimmer from the glowing body
+    dur = 1.0
+    notes = allay_notes([987.8 * jitter(v, 0.02), 1318.5, 1975.5], dur, 3900 + v, 0.08, 1.2)[:n_samples(dur)]
+    swish = np.zeros(n_samples(dur))
+    base = squid_ambient(v)[:len(swish)]
+    swish[:len(base)] = base
+    return underwater(notes, 3901 + v) * 0.5 + notes * 0.5 + swish * 0.4
+
+
+def glow_squid_flash(v):  # a bright burst of light: a glassy whoomph and a ringing flare
+    dur = 1.0
+    whoomph = shaped(dur, [(300, 200, 1.0), (900, 400, 0.4)], 3910 + v) * decay(dur, 8, 0.004)
+    flare = sum(tone(f * jitter(v, 0.02), dur, [(1, 0.4, 4), (2, 0.15, 7)]) for f in (1318.5, 1975.5, 2637.0, 3951.1))
+    return reverb(underwater(whoomph, 3911 + v) + flare * 0.5, 0.7, 0.35, 3912 + v, 6000)
+
+
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
@@ -847,6 +1082,28 @@ RECIPES = {
     "witch_hound_ambient": ("hostile", hound_ambient, 3), "witch_hound_hurt": ("hostile", hound_hurt, 2),
     "witch_hound_death": ("hostile", hound_death, 2),
     "witch_decoy_ambient": ("neutral", decoy_ambient, 3), "witch_decoy_death": ("neutral", decoy_death, 2),
+    # own slime voices instead of the vanilla slime sounds
+    "king_slime_hurt": ("hostile", king_hurt, 2), "king_slime_squish": ("hostile", king_squish, 3),
+    "king_slime_jump": ("hostile", king_jump, 2), "king_slime_attack": ("hostile", king_attack, 2),
+    "king_slime_absorb": ("hostile", king_absorb, 2), "king_slime_herald": ("hostile", king_herald, 2),
+    "blue_slime_hurt": ("hostile", blue_hurt, 2), "blue_slime_death": ("hostile", blue_death, 2),
+    "blue_slime_squish": ("hostile", blue_squish, 3), "blue_slime_jump": ("hostile", blue_jump, 2),
+    "blue_slime_attack": ("hostile", blue_attack, 2), "blue_slime_spit": ("hostile", blue_spit, 2),
+    "ender_slime_hurt": ("hostile", ender_hurt, 2), "ender_slime_death": ("hostile", ender_death, 2),
+    "ender_slime_squish": ("hostile", ender_squish, 3), "ender_slime_jump": ("hostile", ender_jump, 2),
+    "ender_slime_attack": ("hostile", ender_attack, 2),
+    "celestial_slime_hurt": ("hostile", celestial_hurt, 2), "celestial_slime_death": ("hostile", celestial_death, 2),
+    "celestial_slime_squish": ("hostile", celestial_squish, 3), "celestial_slime_jump": ("hostile", celestial_jump, 2),
+    "celestial_slime_attack": ("hostile", celestial_attack, 2),
+    # own voices and abilities instead of vanilla stand-ins
+    "helping_allay_hurt": ("neutral", allay_hurt, 2), "helping_allay_death": ("neutral", allay_death, 2),
+    "octopus_hurt": ("hostile", octopus_hurt, 2), "octopus_death": ("hostile", octopus_death, 2),
+    "octopus_squirt": ("hostile", octopus_squirt, 2),
+    "witch_boss_throw": ("hostile", witch_throw, 2), "witch_boss_brew_break": ("hostile", witch_brew_break, 2),
+    "witch_boss_dodge": ("hostile", witch_dodge, 2),
+    "water_shot_splash": ("hostile", water_shot_splash, 3),
+    "living_axolotl_heal": ("neutral", axolotl_heal, 2),
+    "living_glow_squid_feed": ("neutral", glow_squid_feed, 2), "living_glow_squid_flash": ("neutral", glow_squid_flash, 2),
 }
 
 
@@ -854,7 +1111,7 @@ def folder_and_event(key: str) -> tuple[str, str]:
     for mob in ("living_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
                 "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",
-                "ender_slime", "root_spirit", "witch_hound", "witch_decoy"):
+                "ender_slime", "root_spirit", "witch_hound", "witch_decoy", "blue_slime", "octopus", "water_shot"):
         if key.startswith(mob + "_"):
             return mob, key[len(mob) + 1:]
     raise KeyError(key)
