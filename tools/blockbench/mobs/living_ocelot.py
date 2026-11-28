@@ -1,229 +1,411 @@
-"""Living Ocelot (V2 rules, docs/UMR_V2_PLAN.md).
+"""Living Ocelot (rework 28.11.2026, vanilla texel density).
 
-Design reference: Andrin's Minecraft-native ocelot concept
-(Modelle/References/ocelot-native-v3/ocelot-anatomy-concept-v1.png, six views in
-ocelot-six-views-v1) and the fur study v2 (restrained tan ochre #C49A59, ivory #DDD0AD, about five
-broken elongated rosettes per flank square, slim leg spots, calm unspotted areas).
-Natural reference (Leopardus pardalis): chain rosettes along the flanks, cream chest bib and belly,
-white eye ring with dark tear stripe, two cheek stripes, dark ear backs with a pale spot, ringed
-tail with a dark tip, dark paw pads.
+Natural reference (Leopardus pardalis): slim muscular wild cat with a small head, rounded ears
+(black backs with a white spot), large green-amber eyes with round pupils, white muzzle, chin
+and throat, two black cheek stripes running back from the eye corners, a black tear line from
+the inner eye corner down the side of the nose, four black stripes along the nape, a tawny-golden
+coat with open black-edged rosettes (darker tan centre) in chain-like rows along the flanks,
+solid black spots on the legs (black bars on the inner forelegs), a white spotted belly, a
+ringed tail with a black tip and a pink-brown nose. The vanilla ocelot stays recognisable
+(golden coat, brown-black spotting, green eyes, short square face with a 3 px muzzle).
 
-Build: ribcage and narrower hips as one silhouette (no side shields), short thick neck, head with
-cheek volumes, split cream muzzle and a hinged jaw, small forward block ears, legs in three rigid
-groups (upper, lower, paw) with elbow and hock bends, wide three-toed paws, six-part tail.
-Layers: a chest-bib fur layer and a cheek ruff layer (inflated overlays like a player's second
-skin layer). Gaits: sneak (vanilla crouch while stalking), walk, run (vanilla sprint, rotary gallop).
+Build: deep ribcage with a shoulder hump, narrower waist and hips, haunches proud of the hips,
+short neck, small head (5x4x5 like vanilla) with cheek ruff, muzzle and a hinged jaw, rounded
+ears, forelegs in shoulder / forearm / big paw, hind legs in haunch / hock / paw, six-part tail.
+Texture: 1 texel per model pixel; the face (eyes, nose) and the ears carry 2 texels per pixel.
+Every marking is placed by hand in the maps below (no per-texel noise).
 Faces -Z, model left = +X. Hitbox 1.45 x 0.90, renderer scale 0.8.
 """
 from __future__ import annotations
 
 import math
 
-from surface import cell_spots, hash01, hexc, surface_material
-from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, natural_quad, strike, wave
+from surface import hexc, surface_material
+from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, natural_quad, strike, to_geo_hd, wave
 
-TAN_DARK, TAN, TAN_LIGHT = "#a97d43", "#c49a59", "#d3ad6c"
-IVORY, IVORY_LIGHT, IVORY_DARK = "#ddd0ad", "#eae1c6", "#c9b98f"
-MARK, MARK_MID, ROSETTE_IN = "#3f2414", "#6b3f20", "#a5763c"
-EAR_BACK, EAR_IN, NOSE, PAD = "#3a2416", "#d9a08e", "#7a3f30", "#5e3a2c"
-IRIS, IRIS_LIGHT, PUPIL = "#3e9a3c", "#7ccf62", "#10180f"
+# ---------------------------------------------------------------- palette (3-6 tones per material)
+COAT_HI, COAT, COAT_LO, COAT_SH = "#eebf68", "#dea654", "#c68a42", "#9e6732"
+CENTRE = "#b5783a"                       # rosette centre: darker tan
+MARK, MARK_SOFT = "#22150d", "#4b2e1b"   # black-brown markings, soft edge where shaded
+CREAM, WHITE, WHITE_SH, WHITE_DK = "#efdcb4", "#f8f3e6", "#ddd3ba", "#b9ad92"
+NOSE, NOSE_DK, MOUTH = "#c27b69", "#7b473c", "#5a3a2e"
+EAR_IN = "#e3b9a4"
+IRIS_G, IRIS_A, PUPIL, GLINT = "#78a33a", "#d6a13a", "#110b09", "#fbf7e8"
+PAD = "#4a3028"
 TAIL = ("tail", "tail_2", "tail_3", "tail_4", "tail_5", "tail_6")
+TAIL_LEN = (3, 3, 3, 3, 2, 2)
+TAIL_Z = tuple(10 + sum(TAIL_LEN[:i]) for i in range(6))
 
 
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 12, 0), cubes=[box(-3.5, 8, -10, 7, 8, 11)]),
-        Bone("chest_layer", "body", (0, 12, 0), cubes=[box(-3.5, 8, -10, 7, 8, 11, inflate=0.3)]),
-        Bone("hips", "body", (0, 12, 1), cubes=[box(-3, 9, 1, 6, 6, 9)]),
-        Bone("neck", "body", (0, 13, -10), rotation=(-12, 0, 0), cubes=[box(-2.5, 10, -13, 5, 6, 4)]),
-        Bone("head", "neck", (0, 14.5, -13), rotation=(12, 0, 0), cubes=[box(-3.5, 12, -19, 7, 6, 6), box(-1.5, 12.5, -20, 3, 2, 1)]),
-        Bone("head_layer", "head", (0, 14.5, -13), cubes=[box(-3.5, 12, -19, 7, 6, 6, inflate=0.3)]),
-        Bone("jaw", "head", (0, 12.5, -18.5), cubes=[box(-1, 11.5, -19.8, 2, 1, 2)]),
+        # ribcage + shoulder hump (scapulae); hips narrower and a little lower: the waist tucks in
+        Bone("body", "root", (0, 12, 0), cubes=[box(-3, 8, -10, 6, 7, 11), box(-2, 14, -9, 4, 2, 4)]),
+        Bone("hips", "body", (0, 12, 0), cubes=[box(-2.5, 8.5, 0, 5, 6, 11)]),
+        Bone("neck", "body", (0, 13, -9), rotation=(-8, 0, 0), cubes=[box(-2, 10, -13, 4, 5, 5)]),
+        Bone("head", "neck", (0, 14, -13), rotation=(8, 0, 0), cubes=[
+            box(-3, 12.5, -18, 6, 4, 5),        # skull
+            box(-1.5, 12, -19, 3, 2, 2),        # muzzle (whisker pads + nose)
+            box(-3.5, 12, -17, 7, 2, 3),        # cheek ruff
+        ]),
+        Bone("jaw", "head", (0, 12, -16.5), cubes=[box(-1, 11, -18.5, 2, 1, 3)]),
     ]
-    tail_rot = (-32, -8, -4, 6, 10, 8)
     for i, name in enumerate(TAIL):
-        z = 9.5 + 3 * i
-        core.append(Bone(name, "hips" if i == 0 else TAIL[i - 1], (0, 14, z), rotation=(tail_rot[i], 0, 0),
-                         cubes=[box(-1, 13, z, 2, 2, 3)]))
+        z = TAIL_Z[i]
+        rot = (-34, -8, -4, 6, 10, 8)[i]  # hangs, then curls up at the end (J-curve at rest)
+        core.append(Bone(name, "hips" if i == 0 else TAIL[i - 1], (0, 13.5, z), rotation=(rot, 0, 0),
+                         cubes=[box(-1, 12.5, z - (1 if i == 0 else 0), 2, 2, TAIL_LEN[i] + (1 if i == 0 else 0))]))
     left = [
-        Bone("ear_left", "head", (2.5, 18, -16), rotation=(0, 0, -8), cubes=[box(1.5, 18, -16.5, 2, 2, 1)]),
-        Bone("leg_front_left", "body", (1.9, 13, -6), rotation=(-6, 0, 0), cubes=[box(0.4, 6, -7.5, 3, 7, 3)]),
-        Bone("leg_front_left_lower", "leg_front_left", (1.9, 6.5, -6), rotation=(8, 0, 0), cubes=[box(0.4, 2, -7, 3, 5, 3)]),
-        Bone("paw_front_left", "leg_front_left_lower", (1.9, 2.5, -5.5), rotation=(-2, 0, 0), cubes=[box(0.4, 0, -8.5, 3, 2, 4)]),
-        Bone("leg_back_left", "hips", (1.7, 13, 5), rotation=(14, 0, 0), cubes=[box(0.2, 7, 2.5, 3, 7, 5)]),
-        Bone("leg_back_left_lower", "leg_back_left", (1.7, 7.5, 6.5), rotation=(-30, 0, 0), cubes=[box(0.2, 2, 5.5, 3, 6, 3)]),
-        Bone("paw_back_left", "leg_back_left_lower", (1.7, 2.5, 7), rotation=(16, 0, 0), cubes=[box(0.2, 0, 4.5, 3, 2, 4)]),
+        Bone("ear_left", "head", (2, 16.5, -15), rotation=(0, 0, -12), cubes=[box(0.5, 16, -15.5, 3, 2, 1)]),
+        # foreleg: shoulder bulge on the flank, long forearm, big paw ("manigordo")
+        Bone("leg_front_left", "body", (2, 12.5, -7.5), cubes=[box(0.5, 6, -9, 3, 7, 3)]),
+        Bone("leg_front_left_lower", "leg_front_left", (2, 6.5, -7.5), cubes=[box(1, 1, -8.5, 2, 6, 2)]),
+        Bone("paw_front_left", "leg_front_left_lower", (2, 1.5, -7.5), cubes=[box(0.5, 0, -9.5, 3, 2, 3)]),
+        # hind leg: haunch slanting back to the hock, near-vertical metatarsus, paw
+        Bone("leg_back_left", "hips", (2, 13, 7), rotation=(14, 0, 0), cubes=[box(0.5, 6.5, 5, 3, 7, 4)]),
+        Bone("leg_back_left_lower", "leg_back_left", (2, 7, 8), rotation=(-30, 0, 0), cubes=[box(1, 0.4, 7, 2, 7, 2)]),
+        Bone("paw_back_left", "leg_back_left_lower", (2, 0.9, 8), rotation=(16, 0, 0), cubes=[box(0.5, -0.6, 6, 3, 2, 3)]),
     ]
     return core + left + mirror(left)
 
 
-# ---------------------------------------------------------------- texture
-def _wobble(z: float, y: float = 0.0) -> float:
-    return 0.35 * math.sin(z * 0.9 + y) + 0.25 * math.sin(z * 2.1 + 1.3)
+FACE_DENSITY = {"head:north": 2, **{f"ear_{s}:{f}": 2 for s in ("left", "right")
+                                    for f in ("north", "south", "east", "west", "up", "down")}}
 
 
-def _rosettes(p, n, cell: float, salt: int, density: float = 0.95):
-    """Bold broken rosettes like the concept (2-3 px across, stretched along the body): dark broken
-    ring around a warm tan centre, some solid spots; a few cells stay empty for calm fur."""
-    s_ = [math.floor(c) + 0.5 for c in p]  # one decision per model pixel (2x2 texels)
-    q = (s_[0], s_[1] / 1.1, s_[2] / 2.0)  # chains stretched along the body like the real coat
-    d, cid = cell_spots(q, cell, jitter=0.28, salt=salt)
-    if hash01(cid, salt, 1) > density:
-        return None
-    if hash01(cid, salt, 2) > 0.65:
-        return hexc(MARK) if d < 0.3 else None  # solid spot
-    if d < 0.2:
-        return hexc(ROSETTE_IN)
-    if d < 0.42:
-        gap = hash01(int(s_[0]), int(s_[1]), int(s_[2]), cid) < 0.2
-        return None if gap else hexc(MARK)
-    return None
+def _post_geo(geo: dict) -> None:
+    """Per-face UVs at 1 texel per model pixel (build_mob only builds per-face UVs above density 1);
+    the face and the ears get 2 texels per pixel for the eyes, nose and ear spots."""
+    desc = geo["minecraft:geometry"][0]["description"]
+    hd = to_geo_hd(bones(), desc["identifier"], density=1,
+                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
+                   sizes=(64, 128, 256), face_density=FACE_DENSITY)
+    geo.clear()
+    geo.update(hd)
 
 
-def _coat(p, n, bottom: float, top: float):
-    """Tan coat with a darker spine, ivory belly; the borders wobble instead of forming bands."""
-    x, y, z = p
-    if n[1] < 0:
-        return hexc(IVORY_LIGHT if abs(x) < 1.5 else IVORY)
-    if n[1] > 0:
-        return hexc(TAN_DARK if abs(x) < 1.2 + 0.3 * math.sin(z * 1.3) else TAN)
-    t = (y - bottom) / (top - bottom) + 0.08 * _wobble(z, y)
-    if t < 0.16:
-        return hexc(IVORY)
-    if t < 0.26:
-        return hexc(IVORY_DARK if hash01(int(z * 2), int(y * 2)) < 0.5 else TAN_LIGHT)
-    if t > 0.9:
-        return hexc(TAN_DARK)
-    return hexc(TAN_LIGHT if t < 0.4 else TAN)
+# ---------------------------------------------------------------- hand-placed marking maps
+# X = black mark, c = rosette centre (darker tan), . = coat
+# Flank map: columns are z = -10 .. 11 (front -> back), rows y = 14 .. 6 (top -> bottom), built from
+# hand-placed stamps: open rosettes (black broken ring, darker tan centre) in two staggered chains
+# from shoulder to haunch, single solid spots on the pale low flank and the leg tops.
+_R4 = (".XX.", "XccX", ".X.X")
+_R5 = (".XXX.", "XcccX", "X.XX.")
+_R4B = (".XX.", "XccX", "X.X.")
+_L4 = (".XX.", "XccX", "X..X")
+_FLANK_W = 22
+_STAMPS = [(1, 14, _R4), (8, 14, _R5), (16, 14, _R4B), (5, 11, _L4), (12, 11, _R4B), (19, 11, _L4)]
+_SPOTS = [(2, 8), (10, 8), (17, 8), (1, 7), (7, 7), (13, 7), (19, 7), (4, 6), (10, 6), (16, 6), (21, 6)]
 
 
-def _eye(ax: float, y: float, side: int, cx: float, cy: float):
-    ex, ey = (ax - cx) / 1.05, (y - cy) / 0.55
-    r = ex * ex + ey * ey * (1 + 0.8 * ex * ex)
-    if r > 1.0:
-        return None
-    if r > 0.62:
+def _build_flank() -> list[str]:
+    rows = [["."] * _FLANK_W for _ in range(9)]
+    for col, top, shape in _STAMPS:
+        for r, line in enumerate(shape):
+            for c, ch in enumerate(line):
+                if ch != ".":
+                    rows[14 - top + r][(col + c) % _FLANK_W] = ch
+    for col, y in _SPOTS:
+        rows[14 - y][col] = "X"
+    return ["".join(r) for r in rows]
+
+
+FLANK = _build_flank()
+# Back map: columns x = -3 .. 2, rows z = -13 .. 10 (nape -> rump): nape stripes, then short
+# broken dashes along the spine, the odd spot towards the flanks; calm coat in between.
+BACK = [
+    ".X..X.", ".X..X.", ".X..X.", "..XX..",   # z -13..-10
+    "......", "..XX..", "X....X", "..X...",   # z -9..-6
+    "...X..", "X....X", "..XX..", "......",   # z -5..-2
+    ".X..X.", "..XX..", "......", "X....X",   # z -1..2
+    "..XX..", "......", ".X..X.", "..X...",   # z 3..6
+    "...X..", "X....X", "..XX..", "......",   # z 7..10
+]
+# Face (head north, 2 texels per pixel): 12 x 8, as seen from the front, row 0 = top.
+# T coat, X black, W white, G/A iris green/amber, P pupil (round, 2x2), H glint.
+# Forehead stripes, white brows, black lids, big eyes, white inner corners, tear lines and the
+# outer cheek stripe; the muzzle covers columns 3-8 of rows 5-7.
+FACE = [
+    "TWWTXTTXTWWT",
+    "TXXXXTTXXXXT",
+    "XXGGXTTXGGXX",
+    "TGPHGWWGPHGT",
+    "TAPPAWWAPPAT",
+    "XWX......XWX",
+    "TXW......WXT",
+    "TTW......WTT",
+]
+# Muzzle front (2 texels per pixel): 6 x 4. Triangular pink-brown nose, white whisker pads with
+# whisker dots.
+MUZZLE = [
+    "WNNNNW",
+    "WWnnWW",
+    "WwWWwW",
+    "WWWWWW",
+]
+# Ears (2 texels per pixel, 6 x 4): rounded, black backs with the white ocelot spot.
+EAR_BACK = ["..XX..", ".XWWX.", "XXWWXX", "XXXXXX"]
+EAR_FRONT = ["..TT..", ".TppT.", "TTppTT", "TTTTTT"]
+
+_CH = {"X": MARK, "c": CENTRE, "W": WHITE, "w": WHITE_SH, "t": COAT_HI, "T": COAT, "G": IRIS_G, "A": IRIS_A,
+       "P": PUPIL, "H": GLINT, "N": NOSE, "n": NOSE_DK, "M": MOUTH, "p": EAR_IN}
+
+
+def _i(v: float) -> int:
+    """Integer texel index of a texel centre (.5 or .0 positions both map stably)."""
+    return math.floor(v + 0.25)
+
+
+def _flank(z: float, y: float, side: int) -> str:
+    col = _i(z) + 10 + (0 if side > 0 else 3)  # right flank shifted: no mirror-twin pattern
+    row = 14 - _i(y)
+    if 0 <= row < len(FLANK):
+        return FLANK[row][col % _FLANK_W]
+    return "."
+
+
+def _back(x: float, z: float) -> str:
+    row, col = _i(z) + 13, _i(x) + 3
+    if 0 <= row < len(BACK) and 0 <= col < 6:
+        return BACK[row][col]
+    return "."
+
+
+def _side_base(iy: int, top: int, belly: int) -> str:
+    """Flank tone by height: lit top row, coat, darker low flank, cream, shaded white edge."""
+    if iy >= top:
+        return COAT_HI
+    if iy >= belly + 3:
+        return COAT
+    if iy == belly + 2:
+        return COAT_LO
+    if iy == belly + 1:
+        return CREAM
+    return WHITE_SH
+
+
+def _mark(ch: str, base: str):
+    if ch == "X":
         return hexc(MARK)
-    if abs(ex) < 0.14:
-        return hexc(PUPIL)
-    return hexc(IRIS_LIGHT if ey > 0.2 and ex * side < 0 else IRIS)
+    if ch == "c":
+        return hexc(CENTRE)
+    return hexc(base)
+
+
+def _trunk(bone: str, p, n, top: int, belly: int):
+    x, y, z = p
+    side = 1 if x >= 0 else -1
+    if n[1] > 0:  # back
+        ch = _back(x, z)
+        return _mark(ch, COAT_HI)
+    if n[1] < 0:  # belly: white, shaded towards the flanks, a few black belly spots
+        ix, iz = _i(x), _i(z)
+        if (ix, iz) in ((0, -6), (-2, -3), (1, 1), (-1, 4), (1, 7)):
+            return hexc(MARK)
+        return hexc(WHITE if -2 <= ix <= 1 else WHITE_SH)
+    if n[0] != 0:
+        iy = _i(y)
+        base = _side_base(iy, top, belly)
+        ch = _flank(z, y, side)
+        if ch == "c" and iy <= belly + 1:
+            ch = "."
+        return _mark(ch, base)
+    if n[2] < 0:  # chest front: white bib framed by coat
+        ix, iy = _i(x), _i(y)
+        if iy <= 11 or (iy <= 13 and -2 <= ix <= 1):
+            return hexc(MARK) if (ix, iy) in ((-2, 12), (1, 12)) else hexc(WHITE if iy > 8 else WHITE_SH)
+        return hexc(COAT_HI if iy >= 14 else COAT)
+    # rump (south): coat with rosette tops, cream under the tail
+    ix, iy = _i(x), _i(y)
+    if iy <= 10 and -1 <= ix <= 0:
+        return hexc(CREAM)
+    if (ix, iy) in ((-2, 12), (1, 11), (-1, 13), (1, 13)):
+        return hexc(MARK)
+    return hexc(COAT_HI if iy >= 13 else COAT if iy >= 10 else COAT_LO)
+
+
+def _neck(p, n):
+    x, y, z = p
+    if n[1] > 0:
+        return _mark(_back(x, z), COAT_HI)
+    if n[1] < 0 or n[2] < 0:
+        return hexc(WHITE)
+    if n[0] != 0:
+        iy, iz = _i(y), _i(z)
+        if iy <= 11:  # white throat
+            return hexc(WHITE)
+        if (iy == 14 and iz <= -10) or (iy == 12 and iz in (-12, -11)):  # nape stripes run down the sides
+            return hexc(MARK)
+        return hexc(COAT_HI if iy >= 15 else COAT)
+    return hexc(COAT)
+
+
+def _head(p, n):
+    x, y, z = p
+    ix, iy, iz = _i(x), _i(y), _i(z)
+    if n[2] < 0:
+        if z < -18.5:  # muzzle front
+            col, row = math.floor((x + 1.5) * 2), math.floor((14 - y) * 2)
+            return hexc(_CH[MUZZLE[min(row, 3)][min(col, 5)]])
+        if z < -17.5:  # face
+            col, row = math.floor((x + 3) * 2), math.floor((16.5 - y) * 2)
+            ch = FACE[min(max(row, 0), 7)][min(max(col, 0), 11)]
+            return hexc(_CH["W" if ch == "." else ch])
+        # cheek ruff front (outer half pixel and below the skull): coat, lower stripe, white chin
+        row = math.floor((14 - y) * 2)
+        if row >= 3 or abs(x) < 2.0:
+            return hexc(WHITE)
+        return hexc(MARK if row == 1 else COAT)
+    if n[1] > 0:
+        if y > 16.4:  # crown: two stripes diverge back from the forehead, a spot between them
+            if ix in (-2, 1) and iz != -15 or (ix in (-1, 0) and iz == -14):
+                return hexc(MARK)
+            return hexc(COAT_HI)
+        if z < -18:  # nose bridge
+            return hexc(COAT_HI)
+        return hexc(COAT_HI if abs(x) > 3.2 else COAT)  # cheek tops
+    if n[1] < 0:
+        return hexc(WHITE if abs(x) < 2.4 else WHITE_SH)
+    if n[0] != 0:
+        if abs(x) > 3.4:  # cheek ruff sides: lower cheek stripe on the upper row, white below
+            if iy == 13:
+                return hexc(MARK if iz <= -16 else COAT)
+            return hexc(WHITE)
+        if abs(x) > 2.9:  # skull sides: upper cheek stripe from the outer eye corner, sloping back
+            if (iy == 15 and iz == -18) or (iy == 14 and iz in (-17, -16)):
+                return hexc(MARK)
+            if iy == 16 and iz == -14:
+                return hexc(MARK)  # spot behind the ear
+            return hexc(COAT_HI if iy >= 16 else COAT if iy >= 14 else WHITE)
+        return hexc(WHITE)  # muzzle sides: white whisker pads
+    # back of the skull and cheeks
+    if y < 14:
+        return hexc(CREAM)
+    return hexc(MARK) if ix in (-2, 1) and iy >= 15 else hexc(COAT)
+
+
+def _ear(bone: str, p, n):
+    x, y, z = p
+    side = 1 if x >= 0 else -1
+    x0, x1 = (0.5, 3.5) if side > 0 else (-3.5, -0.5)
+    row = min(max(math.floor((18 - y) * 2), 0), 3)
+    if n[2] != 0:
+        col = min(max(math.floor(((x1 - x) if n[2] > 0 else (x - x0)) * 2), 0), 5)
+        ch = (EAR_BACK if n[2] > 0 else EAR_FRONT)[row][col]
+        return None if ch == "." else hexc(_CH[ch])
+    if n[1] > 0:  # rounded tip: only the middle of the top is closed
+        col = math.floor((x - x0) * 2)
+        return hexc(MARK) if col in (2, 3) else None
+    if n[0] != 0:
+        return None if row < 2 else hexc(MARK)
+    return hexc(COAT)
+
+
+def _leg(bone: str, p, n):
+    x, y, z = p
+    ix, iy, iz = _i(x), _i(y), _i(z)
+    side = 1 if x >= 0 else -1
+    outer = n[0] == side
+    inner = n[0] == -side
+    front = "front" in bone
+    lower = bone.endswith("_lower")
+    if not lower:  # shoulder bulge / haunch: part of the flank pattern
+        if n[1] > 0:
+            return _mark(_back(x, z), COAT_HI)
+        if n[1] < 0:
+            return hexc(WHITE_SH)
+        if inner:
+            return hexc(CREAM if iy >= 8 else WHITE)
+        if outer:
+            if front:  # shoulder: continues the flank, then the elbow below the chest
+                base = _side_base(iy, 14, 8) if iy >= 8 else (COAT_LO if iy == 7 else COAT)
+            else:  # haunch: lit top, coat, shaded towards the hock
+                base = COAT_HI if iy >= 13 else COAT if iy >= 9 else COAT_LO
+            return _mark(_flank(z, y, side), base)
+        if n[2] > 0 and not front:  # back of the haunch: horizontal stripes like the real cat
+            return hexc(MARK) if iy in (12, 9) else hexc(COAT if iy >= 9 else CREAM)
+        return hexc(COAT_HI if n[2] < 0 else COAT)
+    # forearm / metatarsus: solid spots, inner forelegs with two black bars
+    if n[1] != 0:
+        return hexc(COAT)
+    if inner:
+        if front and iy in (5, 3):
+            return hexc(MARK)
+        return hexc(CREAM if iy >= 4 else WHITE)
+    if outer:
+        spots = {(-8, 6), (-7, 4), (-8, 2)} if front else {(6, 6), (5, 4), (6, 2)}
+        return hexc(MARK) if (iz, iy) in spots else hexc(COAT if iy >= 3 else COAT_LO)
+    if n[2] < 0:  # single spots on the front of the leg, never a full band
+        if (front and (_i(abs(x)), iy) in ((1, 5), (2, 3))) or (not front and (_i(abs(x)), iy) == (1, 4)):
+            return hexc(MARK)
+        return hexc(COAT_HI if front else COAT)
+    return hexc(CREAM if front else (MARK_SOFT if iy == 4 else COAT_LO))
+
+
+def _paw(bone: str, p, n):
+    """Big golden paws: toe grooves on top and in front, cream toes, dark pads underneath."""
+    x, y, z = p
+    side = 1 if x >= 0 else -1
+    z0 = -9.5 if "front" in bone else 6
+    middle = abs(x - side * 2.0) < 0.6
+    iy = 1 if y > (1 if "front" in bone else 0.4) else 0  # upper / lower texel row
+    if n[1] < 0:  # sole: toe pads in front, the big pad behind
+        return hexc(PAD if _i(z) in (math.floor(z0), math.floor(z0) + 2) else WHITE_DK)
+    if n[1] > 0:
+        if z < z0 + 1:
+            return hexc(COAT_LO if middle else COAT_HI)
+        return hexc(MARK) if (middle and z > z0 + 2) else hexc(COAT_HI)
+    if n[2] < 0:  # toes from the front: a groove between cream toes
+        if iy == 1:
+            return hexc(COAT_LO if middle else COAT)
+        return hexc(COAT_SH if middle else CREAM)
+    return hexc(COAT_LO if iy == 1 else CREAM)
+
+
+def _tail(bone: str, p, n):
+    x, y, z = p
+    i = TAIL.index(bone)
+    k = _i(z) - TAIL_Z[i]  # position along this segment
+    if i == 5 and k >= 1:
+        return hexc(MARK)  # black tip
+    ring = i >= 2 and k == TAIL_LEN[i] - 1
+    if n[1] < 0:  # rings stay open underneath
+        return hexc(MARK_SOFT if ring and i >= 3 else CREAM)
+    if ring:
+        return hexc(MARK)
+    if i < 2:  # base of the tail: spots, not rings
+        ix = _i(x)
+        spot = (k, ix) in ((0, 0), (1, -1), (2, 0)) if n[1] > 0 else (k == 1 and n[0] != 0 and i == 1)
+        if spot:
+            return hexc(MARK)
+    if n[1] > 0:
+        return hexc(COAT_HI)
+    if n[0] != 0:
+        return hexc(COAT if _i(y) >= 13 else COAT_LO)
+    return hexc(COAT)
 
 
 def _paint(bone: str, p, n):
-    x, y, z = p
-    side = 1 if x >= 0 else -1
-    ax = abs(x)
     if bone == "body":
-        if n[2] < 0:  # chest front: ivory bib framed by tan
-            return hexc(IVORY_LIGHT if ax < 2.2 - (y - 8) * 0.12 else TAN_LIGHT)
-        return _rosettes(p, n, 2.0, 1) or _coat(p, n, 8, 16)  # about five rosettes per flank square (concept)
+        return _trunk(bone, p, n, top=14, belly=8)
     if bone == "hips":
-        if n[2] > 0:  # rump
-            return hexc(IVORY) if y < 10.5 and ax < 1.6 else (_rosettes(p, n, 2.6, 2, 0.6) or hexc(TAN))
-        return _rosettes(p, n, 2.0, 2) or _coat(p, n, 9, 15)
-    if bone == "chest_layer":  # soft ivory fringe along the bib and belly edge
-        if n[2] < 0 and y < 10.0 and ax < 2.0:
-            return hexc(IVORY_LIGHT if int(x * 2) % 3 else IVORY)  # bib tuft
-        return None
+        return _trunk(bone, p, n, top=14, belly=9)
     if bone == "neck":
-        if n[2] < 0 or n[1] < 0 or y < 11.5:
-            return hexc(IVORY_LIGHT)
-        if n[0] != 0 and abs(y - 13.5 - 0.3 * math.sin(z)) < 0.3:
-            return hexc(MARK)  # necklace streak
-        return _rosettes(p, n, 2.2, 3, 0.6) or hexc(TAN)
+        return _neck(p, n)
     if bone == "head":
-        if z < -19.01:  # muzzle block: split cream muzzle, dark nose, whisker dots
-            if n[2] < 0:
-                if y > 13.85 and ax < 0.75 - (y - 13.85) * 0.5:
-                    return hexc(NOSE)
-                if ax < 0.22 and y < 14.0:
-                    return hexc(MARK_MID)  # philtrum split
-                if 12.9 < y < 13.6 and 0.8 < ax < 1.5 and (int(ax * 4) + int(y * 4)) % 3 == 0:
-                    return hexc(MARK_MID)
-                return hexc(IVORY_LIGHT)
-            if n[1] > 0:
-                return hexc(TAN_LIGHT)
-            return hexc(IVORY)
-        if n[2] < 0:  # face
-            eye = _eye(ax, y, side, 1.85, 15.9) if 15.2 < y < 16.6 else None
-            if eye:
-                return eye
-            if 16.45 <= y < 16.75 and 0.9 < ax < 2.9:
-                return hexc(MARK)  # brow line above the eye
-            if 14.95 < y <= 15.3 and 0.9 < ax < 2.9:
-                return hexc(IVORY_LIGHT)  # white eye ring
-            if 0.7 < ax < 1.0 and 12.0 < y <= 15.3:
-                return hexc(MARK)  # tear stripe
-            if y > 16.8 and ax < 1.4 and int((ax + 0.25) * 2) % 2 == 0:
-                return hexc(MARK_MID)  # forehead streaks
-            if y < 13.2 or (ax > 2.9 and y < 14.5):
-                return hexc(IVORY)
-            return hexc(TAN_LIGHT if y < 15 else TAN)
-        if n[1] < 0:
-            return hexc(IVORY_LIGHT)  # chin and throat
-        if n[0] != 0:  # sides: two cheek stripes running back from the eye
-            if z < -14.5 and (abs(y - 14.6 - (z + 17) * 0.12) < 0.25 or abs(y - 13.6 - (z + 17) * 0.1) < 0.25):
-                return hexc(MARK)
-            return hexc(IVORY) if y < 13.0 else (_rosettes(p, n, 2.0, 5, 0.6) or hexc(TAN))
-        if n[1] > 0 and ax < 1.6 and int((ax + 0.25) * 2) % 2 == 0 and z < -15:
-            return hexc(MARK_MID)
-        return _rosettes(p, n, 2.0, 5, 0.6) or hexc(TAN if n[2] > 0 else TAN_LIGHT)
-    if bone == "head_layer":  # fur ruff around the jaw line
-        if n[0] != 0 and y < 12.9 and -18.5 < z < -14.5:
-            return hexc(IVORY_LIGHT if int(z * 2) % 3 else IVORY)  # tidy jowl ruff
-        return None
-    if bone.startswith("cheek_"):
-        if n[0] != 0 and abs(y - 14.4 - (z + 17) * 0.12) < 0.25:
-            return hexc(MARK)
-        return hexc(IVORY_LIGHT if y < 13.5 or n[1] < 0 else TAN_LIGHT)
+        return _head(p, n)
     if bone == "jaw":
-        return hexc(MARK_MID) if n[1] > 0 else hexc(IVORY_LIGHT)
+        return hexc(MOUTH) if n[1] > 0 else hexc(WHITE if n[1] < 0 or n[2] < 0 else WHITE_SH)
     if bone.startswith("ear_"):
-        if n[2] > 0:  # back of the ear: dark with the pale ocelot spot
-            return hexc(IVORY_LIGHT) if 18.6 < y < 19.4 and abs(ax - 2.5) < 0.45 else hexc(EAR_BACK)
-        if n[2] < 0:  # small pink inner ear framed by tan and a dark tip
-            if y > 19.5:
-                return hexc(EAR_BACK)
-            return hexc(EAR_IN) if abs(ax - 2.5) < 0.45 and y < 19.3 else hexc(TAN_LIGHT)
-        return hexc(EAR_BACK)
+        return _ear(bone, p, n)
     if bone in TAIL:
-        i = TAIL.index(bone)
-        z0 = 9.5 + 3 * i
-        if i == 5 and z - z0 > 1.0:
-            return hexc(MARK)  # dark tip
-        ring = (z - z0) > 1.6
-        if n[1] < 0:
-            return hexc(IVORY if not ring else MARK_MID)
-        return hexc(MARK if ring and i >= 2 else (MARK_MID if ring else TAN))
+        return _tail(bone, p, n)
     if bone.startswith("paw_"):
-        front = "front" in bone
-        z0 = -8.5 if front else 4.5
-        if n[1] < 0:  # soles: three toe pads in front, the big pad behind
-            fz, fx = z - z0, (x * side) - (0.4 if front else 0.2)
-            if fz < 1.4 and 0.2 < fx < 2.8 and int(fx) != int(fx + 0.35):
-                return hexc(IVORY)
-            if fz < 1.4 or 2.0 < fz < 3.2:
-                return hexc(PAD)
-            return hexc(IVORY)
-        fx = (x * side) - (0.4 if front else 0.2)
-        if n[2] < 0 or (n[1] > 0 and z < z0 + 1.5):
-            return hexc(MARK_MID) if abs(fx - 1.0) < 0.15 or abs(fx - 2.0) < 0.15 else hexc(IVORY_DARK)
-        if n[1] > 0:
-            return hexc(TAN_LIGHT)
-        return hexc(IVORY_DARK if y < 1.0 else TAN_LIGHT)
+        return _paw(bone, p, n)
     if bone.startswith("leg_"):
-        inside = (n[0] < 0) == (side > 0) and n[0] != 0
-        if inside or n[1] < 0:
-            return hexc(IVORY)
-        lower = bone.endswith("_lower")
-        if lower and y < 3.3:
-            return hexc(TAN_LIGHT)
-        d, cid = cell_spots((p[0], p[1] / 1.6, p[2]), 1.25, jitter=0.3, salt=7)
-        if d < 0.24 and hash01(cid, 8) < 0.8:
-            return hexc(MARK)  # solid leg spots, smaller towards the paw like the real animal
-        return hexc(TAN_LIGHT if n[2] < 0 else TAN)
-    return hexc(TAN)
+        return _leg(bone, p, n)
+    return hexc(COAT)
 
 
 # ---------------------------------------------------------------- animation
@@ -302,9 +484,10 @@ def clips() -> dict:
 
 SPEC = {
     "name": "Living Ocelot", "name_de": "Lebendiger Ozelot", "faction": "Living",
-    "summary": "Kräftige Raubkatze im Minecraft-Stil: gebrochene Kettenrosetten wie das echte Tier, schleicht geduckt an, sprintet im Galopp und springt mit einem Biss an.",
+    "summary": "Kräftige Raubkatze im Minecraft-Stil: offene Kettenrosetten wie das echte Tier, schleicht geduckt an, sprintet im Galopp und springt mit einem Biss an.",
     "abilities": ["Anschleichen (geduckt)", "Galopp-Sprint", "Sprungbiss (Pounce)", "Prankenkratzer"],
     "sounds": [], "triggers": ["pounce"],
-    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 2,
+    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 1, "face_density": FACE_DENSITY,
+    "post_geo": _post_geo,
     "materials": [("*", surface_material(_paint))],
 }
