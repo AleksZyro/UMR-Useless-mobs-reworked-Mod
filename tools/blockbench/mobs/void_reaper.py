@@ -183,196 +183,435 @@ def clips() -> dict:
             "death": {**clip(1.0, death), "loop": False}}  # entity is removed after 20 ticks
 
 
-# ---------------------------------------------------------------- texture (one material per part)
+
+
+# ---------------------------------------------------------------- texture
+# Hand-painted at vanilla density (1 texel per model pixel; the hood front gets 2 for the eyes).
+# No per-texel noise: every tone comes from a rule on integer model coordinates - fold tables per
+# column, light from above, AO where parts meet, tear depths per column, feature pixels at fixed
+# places. Coordinates below are authored like the boxes (y without HOVER).
 import math as _m
+from types import SimpleNamespace
 
-from surface import hash01 as _h, hexc as _c, surface_material as _surface
+from surface import hexc as _c, texels as _texels
+from umr_mob import to_geo_hd
 
-CLOTH = ["#07050b", "#150e22", "#251a3a", "#3a2a58", "#52397a"]
-TRIM = ["#5a0a18", "#9a1426", "#e0283c"]
-BONE_C = ["#6e6658", "#9c9282", "#c8c0aa", "#e4dcc8"]
-VOID = ["#030106", "#1a0a2a", "#5a1e8a", "#b060f0"]
-SHAFT = ["#120c14", "#22182a", "#34263c"]
-SHEEN = "#7a5ab4"  # violet sheen on the raised folds
+FACE_DENSITY = {"head:north": 2}
 
 
-def _fold(along: float, y: float) -> float:
-    """Vertical cloth folds in -1.5..1.5; they widen towards the hem, where the robe flares."""
-    height = max(0.0, min(1.0, (y - HOVER) / 30))
-    u = along * (0.95 + 0.5 * height) + 0.45 * _m.sin(y * 0.31)
-    return _m.sin(u * 1.4) + 0.5 * _m.sin(u * 2.7 + 1.1)
+def post_geo(geo: dict) -> None:
+    """Per-face UVs at 1 texel per model pixel (build_mob builds per-face UVs only above density 1,
+    the painter needs them); the hood front gets 2 texels per pixel for the eyes."""
+    hd = to_geo_hd(bones(), "geometry.void_reaper", density=1, bounds=(2, 3), sizes=(64, 128, 256),
+                   face_density=FACE_DENSITY)
+    geo.clear()
+    geo.update(hd)
 
 
-def _cloth(p, n, salt: int = 1):
-    """Heavy void cloth: vertical folds (deep folds near black, raised folds with a violet sheen),
-    darker towards the hem; ledges between robe tiers read as shadowed overhangs."""
-    x, y, z = p
-    k = _h(_m.floor(x * 4), _m.floor(y * 4), _m.floor(z * 4), salt)
-    if n[1] < 0:
-        return _c(CLOTH[0])
-    if n[1] > 0:
-        return _c(CLOTH[2] if k < 0.7 else CLOTH[1])
-    along = x if n[2] != 0 else z
-    height = max(0.0, min(1.0, (y - HOVER) / 30))
-    v = _fold(along + salt * 0.37, y) + 0.9 * (height - 0.5) + 0.3 * (k - 0.5)
-    if v < -1.05:
-        return _c(CLOTH[0])
-    if v < -0.35:
-        return _c(CLOTH[1])
-    if v < 0.35:
-        return _c(CLOTH[2])
-    if v < 0.95:
-        return _c(CLOTH[3])
-    return _c(SHEEN if _h(_m.floor(along * 2), _m.floor(y * 1.5), 3, salt) > 0.4 else CLOTH[4])
+# heavy dark-violet cloth, deep fold -> lit crest; SHEEN only on raised crests in the light
+CLOTH = ["#060409", "#120b1d", "#1e1431", "#2c1f47", "#3e2c62", "#553f84"]
+SHEEN = "#8a6cc4"
+TRIM = ["#3a0610", "#6e0c1c", "#a8182c", "#d83444"]           # crimson: shadow, base, lit, highlight
+ROPE = ["#4a4034", "#7a6e5a", "#a89a7e", "#cfc3a4"]          # hemp cord belt
+BONE_C = ["#4a4236", "#7c725e", "#a99f86", "#d3caae", "#efe8d2"]
+WOOD = ["#160d09", "#26160e", "#3a2416", "#523420", "#6c472c"]
+WRAP = ["#1c0a0c", "#3c1216", "#5e1e20"]                     # leather wrap on the grips
+IRON = ["#1a1a22", "#34343f", "#55556a", "#82829a", "#c4c4d4"]
+CRYSTAL = ["#12061e", "#2a1048", "#45197a", "#6a2cb0", "#9a5ae0", "#c496ff", "#ead6ff"]
+VOID = "#030106"
+EYE = ["#24040a", "#4e0a16", "#e8203a", "#ffc4b4"]          # halo far, halo near, iris, hot core
+
+_FACE = {(0, 0, -1): "north", (0, 0, 1): "south", (1, 0, 0): "west", (-1, 0, 0): "east",
+         (0, 1, 0): "up", (0, -1, 0): "down"}
 
 
-def _hood(p, n, salt: int):
-    """Hood cloth: a few broad folds falling from the crown, lit at the top, dark at the neck."""
-    x, y, z = p
-    k = _h(_m.floor(x * 4), _m.floor(y * 4), _m.floor(z * 4), salt)
-    if n[1] < 0:
-        return _c(CLOTH[0])
-    if n[1] > 0:
-        return _c(CLOTH[3] if k < 0.7 else CLOTH[2])
-    along = x if n[2] != 0 else z
-    v = 0.8 * _m.sin(along * 1.3 + 0.6) + 1.6 * ((y - HOVER - 24) / 9) - 0.6 + 0.3 * (k - 0.5)
-    return _c(CLOTH[0] if v < -0.9 else CLOTH[1] if v < -0.2 else CLOTH[2] if v < 0.45 else
-              CLOTH[3] if v < 0.95 else SHEEN)
+def _ctx(bone: str, cube: dict, tx: int, ty: int, p, n) -> SimpleNamespace:
+    face = _FACE[tuple(n)]
+    uv = cube["uv"][face]
+    (ox, oy, oz), (sx, sy, sz) = cube["origin"], cube["size"]
+    py = p[1] - HOVER
+    return SimpleNamespace(
+        bone=bone, face=face, i=tx - int(uv["uv"][0]), j=ty - int(uv["uv"][1]),
+        w=int(uv["uv_size"][0]), h=int(uv["uv_size"][1]), side=face not in ("up", "down"),
+        px=p[0], py=py, pz=p[2], x=_m.floor(p[0]), y=_m.floor(py), z=_m.floor(p[2]),
+        size=tuple(cube["size"]), bottom=oy - HOVER, top=oy - HOVER + sy, x0=ox, x1=ox + sx, z0=oz, z1=oz + sz)
 
 
-def _torn(p, n, cube, depth: float, salt: int) -> bool:
-    """True where a cloth edge is torn away: V-shaped notches of random depth along the bottom."""
-    along = p[0] if n[2] != 0 else p[2]
-    t = along * 1.7 + salt * 0.31
-    tri = 1 - abs(2 * (t - _m.floor(t)) - 1)
-    d = p[1] - cube["origin"][1]
-    return d < depth * (0.25 + 0.75 * _h(_m.floor(t), salt, 7, 71)) * tri + 0.12
+def _r(ramp, k):
+    return _c(ramp[max(0, min(len(ramp) - 1, k))])
 
 
-def _reaper_material():
-    def material(pt, cube, name):
-        size = cube["size"]
+def _col(c) -> int:
+    """Integer column across a side face (x on north/south, z on east/west)."""
+    return c.x if c.face in ("north", "south") else c.z
 
-        def fn(bone, p, n):
-            x, y, z = p
-            y0 = cube["origin"][1]
-            d = y - y0  # height above the cube's bottom edge
-            if bone == "scythe_gem":
-                return (_c(VOID[3] if n[0] < 0 else VOID[2]), True)
-            if bone.startswith("scythe_blade"):
-                if y - y0 < 0.6 and n[1] <= 0:
-                    return (_c(TRIM[2]), True)  # the cutting edge along the inner curve glows
-                if y - y0 < 1.2 and n[0] != 0:
-                    return _c(VOID[2])  # bevel above the edge
-                k = _h(_m.floor(z * 2), _m.floor(y * 2), 1, 73)
-                if n[1] > 0:
-                    return _c(VOID[1])  # spine
-                if y - y0 > cube["size"][1] - 0.6:
-                    return _c(VOID[1])  # darker back of the blade
-                # violet crystal face with lighter facets, so the blade reads against any background
-                return (_c(VOID[3]), True) if k > 0.9 else _c(VOID[2] if k > 0.35 else "#46177a")
-            if bone == "scythe":
-                if size == [2, 3, 2]:
-                    k = _h(_m.floor(y * 2), _m.floor(z * 2), _m.floor(x * 2), 75)
-                    return _c(TRIM[0] if abs(y - (26.5 + HOVER)) < 0.5 else SHAFT[2] if k < 0.6 else SHAFT[1])  # collar
-                if 6 + HOVER < y < 11 + HOVER or 18 + HOVER < y < 21 + HOVER:
-                    return _c(TRIM[0] if _m.floor(y * 2) % 2 else SHAFT[0])  # wrapped grips where the hands hold
-                k = _h(1, _m.floor(y * 2), 3, 77)
-                return _c(SHAFT[2] if n[0] < 0 or k > 0.85 else SHAFT[1])  # snath, grain flecks
-            if bone == "thumb_right":
-                return _c(BONE_C[2])
-            if bone.startswith("hand_") or bone.endswith("_lower"):
-                k = _h(_m.floor(x * 4), _m.floor(y * 4), _m.floor(z * 4), 79)
-                joint = abs((y * 2) % 2 - 1) < 0.12
-                return _c(BONE_C[0] if joint else BONE_C[3] if n[1] > 0 else BONE_C[2] if k < 0.7 else BONE_C[1])
-            if bone == "void_wisp":
-                k = _h(_m.floor(x * 2), _m.floor(y * 2), _m.floor(z * 2), 83)
-                if k < 0.3:
-                    return None  # the smoke breaks up
-                return (_c(VOID[2] if k > 0.8 else VOID[1]), k > 0.8)
-            if bone == "head":
-                if size == [9, 7, 5] and n[2] < 0:  # shell front: the back of the opening
-                    if abs(x) < 3.5 and y < HOVER + 31.0:
-                        if HOVER + 28.4 < y < HOVER + 29.3 and 1.0 < abs(x) < 2.3:
-                            return (_c("#ffb0a0" if abs(x) < 1.5 else TRIM[2]), True)  # eyes in the dark
-                        if HOVER + 28.1 < y < HOVER + 29.6 and 0.8 < abs(x) < 2.6:
-                            return _c(TRIM[0])  # faint red halo round the eyes
-                        return _c(VOID[0])  # the hood holds only darkness
-                    return _c(CLOTH[1])
-                if size == [1, 7, 2]:  # cheek flaps
-                    if n[0] != 0 and n[0] * x < 0:
-                        return _c(CLOTH[0] if z > -4.4 else CLOTH[1])  # inner side, falling into shadow
-                    if n[2] < 0:
-                        return _c(TRIM[0] if abs(x) < 3.75 else CLOTH[3])  # rim with a crimson lining edge
-                if size == [9, 1, 2]:  # brim
-                    if n[1] < 0:
-                        return _c(VOID[0])
-                    if n[2] < 0:
-                        return _c(TRIM[0] if d < 0.3 else CLOTH[3])  # lining edge over the opening
-                if size == [6, 1, 6] and n[2] < 0:
-                    return _c(CLOTH[3] if abs(x) > 2.5 else SHEEN)  # crown edge catching the light
-                if size == [2, 2, 1] and n[2] < 0:  # peak
-                    return _c(SHEEN if d > 1.0 else CLOTH[3])
-                return _hood(p, n, 5)
-            if bone == "hood_tip":
-                if n[1] < 0:
-                    return _c(CLOTH[2])  # the narrowing steps must not read as dark holes
-                return _hood(p, n, 21)
-            if bone == "mantle":
-                if size == DRAPE:  # torn cape panel down the back
-                    if n[1] < 0 or (n[1] == 0 and _torn(p, n, cube, 2.2, 17)):
-                        return None
-                    return _cloth(p, n, 17)
-                if n[2] < 0 and abs(x) < 0.8 and HOVER + 20.4 < y < HOVER + 22.0:
-                    return (_c(TRIM[2]), True)  # crimson clasp
-                if n[1] == 0:
-                    if _torn(p, n, cube, 0.7, 19):
-                        return None
-                    if d < 0.55:
-                        return _c(TRIM[0])  # trimmed cape edge
-                return _cloth(p, n, 9)
-            if bone.startswith("tatter"):
-                if n[1] < 0 or (n[1] == 0 and _torn(p, n, cube, 2.2, 11 + len(bone))):
-                    return None
-                return _cloth(p, n, 11)
-            if bone.startswith("arm_"):
-                if size in (CUFF, CUFF_LIP):
-                    if n[1] < 0:
-                        return _c(VOID[0])  # inside of the wide sleeve
-                    if n[1] == 0 and d < 0.4:
-                        return _c(TRIM[0])  # crimson cuff edge
-                return _cloth(p, n, 23)
-            if bone == "robe":
-                along = x if n[2] != 0 else z
-                if size == HEM:
-                    if n[1] < 0:
-                        return None  # open skirt: from below one looks up into the dark robe
-                    if n[1] == 0:
-                        if _torn(p, n, cube, 1.6, 13):
-                            return None
-                        if 1.7 < d < 2.05 and _h(_m.floor(along * 3), 2, 5, 29) > 0.2:
-                            return _c(TRIM[0])  # frayed crimson band above the torn hem
-                if size == [9, 4, 6] and n[1] == 0:  # waist tier: twisted cord belt with a knot
-                    top = cube["size"][1] - d
-                    if n[2] < 0 and abs(x) < 0.75 and top < 1.1:
-                        return _c(TRIM[1])  # knot
-                    if n[2] < 0 and (0.25 < x < 0.65 or -0.7 < x < -0.3) and top < 3.4:
-                        return _c(TRIM[0] if _m.floor(y * 3) % 2 else TRIM[1])  # hanging cord ends
-                    if top < 0.55:
-                        return _c(TRIM[0] if _m.floor((along + y) * 3) % 2 else "#3a0610")
-                if n[2] < 0 and abs(x) < 0.25 and n[1] == 0:
-                    return _c(CLOTH[0])  # the robe overlaps at the front: one deep seam fold
-            return _cloth(p, n, 13)
-        _surface(fn)(pt, cube, name)
-    return material
+
+def _row(c) -> int:
+    """Rows above the cube's bottom edge (0 = lowest row)."""
+    return _m.floor(c.py - c.bottom)
+
+
+# ------------------------------------------------ fold tables: 2 crest, 1 lit flank, 0 mid, -1 shadow flank, -2 deep fold
+# The folds fall straight down; the robe tiers share the tables so a fold runs from the belt to
+# the hem and only widens with the flare. The front overlap is the deep fold at x = -1 with the
+# lit crimson-trimmed edge at x = 0.
+FOLD_N = {-6: 0, -5: 1, -4: 2, -3: 1, -2: -1, -1: -2, 0: 2, 1: 1, 2: 0, 3: -1, 4: -2, 5: -1}
+FOLD_S = {-6: -1, -5: 1, -4: 2, -3: 1, -2: -1, -1: -2, 0: -1, 1: 1, 2: 2, 3: 1, 4: -1, 5: -2}
+FOLD_W = {-5: -1, -4: 1, -3: 2, -2: 1, -1: -1, 0: -2, 1: -1, 2: 1, 3: 2, 4: 0, 5: -1}
+FOLD_E = {-5: 0, -4: 2, -3: 1, -2: -1, -1: -2, 0: -1, 1: 1, 2: 2, 3: 1, 4: -1, 5: -2}
+_FOLDS = {"north": FOLD_N, "south": FOLD_S, "west": FOLD_W, "east": FOLD_E}
+# tear depth (rows cut away from the bottom) per column of the hem and the torn panels
+TEAR_N = {-6: 1, -5: 0, -4: 2, -3: 1, -2: 0, -1: 1, 0: 0, 1: 2, 2: 1, 3: 0, 4: 2, 5: 1}
+TEAR_S = {-6: 2, -5: 1, -4: 0, -3: 2, -2: 1, -1: 0, 0: 2, 1: 1, 2: 0, 3: 1, 4: 2, 5: 0}
+TEAR_W = {-5: 1, -4: 2, -3: 0, -2: 1, -1: 2, 0: 0, 1: 1, 2: 2, 3: 0, 4: 1, 5: 2}
+TEAR_E = {-5: 2, -4: 0, -3: 1, -2: 2, -1: 0, 0: 1, 1: 2, 2: 0, 3: 1, 4: 2, 5: 1}
+_TEARS = {"north": TEAR_N, "south": TEAR_S, "west": TEAR_W, "east": TEAR_E}
+
+
+def _fold(c, shift: int = 0) -> int:
+    return _FOLDS[c.face].get(_col(c) + shift, 0) if c.side else 0
+
+
+def _tear(c, shift: int = 0, scale: int = 1) -> int:
+    return _TEARS[c.face].get(((_col(c) + shift + 6) % 12) - 6, 1) * scale if c.side else 0
+
+
+def _cloth(k: int, fold: int, sheen_ok: bool = False):
+    """Cloth tone: k is the light level (3 = mid), fold the fold table value."""
+    if sheen_ok and fold == 2 and k + fold >= 6:
+        return _c(SHEEN)
+    return _r(CLOTH, k + fold)
+
+
+# ------------------------------------------------ robe, body, cape, tatters, sleeves
+def _robe(c):
+    tier = {10: "waist", 6: "mid", 3: "hem"}[round(c.bottom)]
+    if c.face == "down":
+        return None if tier == "hem" else _r(CLOTH, 0)     # open skirt: one looks up into the dark
+    if c.face == "up":
+        return _r(CLOTH, 4 + (1 if FOLD_N.get(c.x, 0) == 2 else 0))   # flare shelves catch the light
+    f, row = _fold(c), _row(c)
+    if tier == "hem":
+        tear = _tear(c)
+        if row < tear:
+            return None
+        k = 2 + (1 if row == 2 else 0) - (1 if row == tear else 0)   # frayed lowest row in shadow
+        if c.face == "north" and c.x == 0:
+            return _r(TRIM, 1 if row == tear else 2)                  # trim line runs down the overlap edge
+        return _cloth(k, f)
+    if tier == "mid":
+        if row == 0:
+            return _r(TRIM, 2 if f > 0 else 1 if f > -2 else 0)       # crimson trim band above the hem
+        if c.face == "north" and c.x == 0:
+            return _r(TRIM, 2 if row == 3 else 1)
+        return _cloth(3 + (1 if row == 3 else 0), f, sheen_ok=row == 3)
+    # waist tier: cord belt on the top row, AO under it, cord ends hanging at the front
+    if row == 3:
+        if c.face == "north" and c.x in (-1, 0):
+            return _r(ROPE, 3 if c.x == 0 else 2)                     # the knot
+        return _r(ROPE, 2 if (_col(c) + (0 if c.face in ("north", "west") else 1)) % 2 else 1)  # twisted cord
+    if c.face == "north" and c.x == -1 and row in (1, 2):
+        return _r(ROPE, 2 if row == 2 else 1)                         # cord end, right
+    if c.face == "north" and c.x == 1 and row in (0, 1, 2):
+        return _r(ROPE, 2 if row == 2 else 1 if row == 1 else 0)      # cord end, left (longer)
+    if c.face == "north" and c.x == 0:
+        return _r(TRIM, 1)
+    return _cloth(3 - (1 if row == 2 else 0), f)
+
+
+def _body(c):
+    """Under-robe between belt and cape: recessed, so darker, with the crimson-edged front opening."""
+    if not c.side:
+        return _r(CLOTH, 1)
+    k = 2 - (1 if c.y >= 18 else 0)                                   # shadow under the cape
+    if c.face == "north":
+        if c.x == -1:
+            return _r(CLOTH, 0)                                       # the overlap fold
+        if c.x == 0:
+            return _r(TRIM, 1 if c.y >= 18 else 2)                    # the trim line runs on from the robe
+    return _cloth(k, _fold(c) // 2)
+
+
+def _mantle(c):
+    if c.size == tuple(DRAPE):                                        # torn panel down the back
+        if c.face == "down":
+            return None
+        if c.face == "up":
+            return _r(CLOTH, 1)
+        row = _row(c)
+        tear = _tear(c, 3, 1) + (1 if _col(c) % 3 == 0 else 0)
+        if row < tear:
+            return None
+        k = 3 - (1 if row >= 5 else 0) - (1 if row == tear else 0) - (1 if row <= 1 else 0)
+        return _cloth(k, _fold(c, 1))
+    if c.face == "down":
+        return _r(CLOTH, 0)
+    if c.face == "up":
+        # shoulders catch the light; folds radiate from the neck
+        r = max(abs(c.px), abs(c.pz) * 1.4)
+        return _c(SHEEN) if (c.x in (-5, 4) and -2 <= c.z <= 1) else _r(CLOTH, 5 if r > 3.5 else 4)
+    row = _row(c)
+    if c.face == "north" and c.x in (-1, 0) and row in (2, 3):        # bone clasp at the throat
+        return _r(BONE_C, (4 if row == 3 else 2) if c.x == 0 else (3 if row == 3 else 1))
+    if row == 0:
+        return _r(TRIM, 2 if _fold(c) > 0 else 1)                     # trimmed cape edge
+    return _cloth(3 + (1 if row == 4 else 0), _fold(c, 2), sheen_ok=row == 4)
+
+
+def _tatter(c):
+    if c.face == "down":
+        return None
+    if c.face == "up":
+        return _r(CLOTH, 1)
+    row = _row(c)
+    salt = len(c.bone)
+    tear = _tear(c, salt)
+    if row < tear:
+        return None
+    top = c.top - c.bottom
+    k = 2 + (1 if row >= top - 2 else 0) - (1 if row == tear else 0)
+    if c.face == "north" and c.x == 0 and c.bone in ("tatter_front", "tatter_mid"):
+        return _r(TRIM, 1)
+    return _cloth(k, _fold(c, salt))
+
+
+def _sleeve(c):
+    s = c.size
+    cuff = s in ((4, 4, 4), (4, 2, 2))
+    if c.face == "down":
+        return _c(VOID) if cuff else _r(CLOTH, 0)                     # inside of the wide sleeve
+    if c.face == "up":
+        return _r(CLOTH, 4)
+    row = _row(c)
+    left = c.px > 0
+    f = {0: 1, 1: 2, 2: 0, 3: -1}[(_col(c) + (0 if left else 2)) % 4]
+    if cuff:
+        if row == 0 and (c.size == (4, 2, 2) or c.face == "north" or (c.side and c.face != "south" and c.pz < 0)):
+            return _r(TRIM, 2 if f > 0 else 1)                        # crimson edge along the lowest hem of the cuff
+        return _cloth(3 - (1 if row == 1 else 0), f)
+    top = round(c.top - c.bottom) - 1
+    return _cloth(3 + (1 if row == top else 0) - (1 if row == 0 else 0), f, sheen_ok=row == top)
+
+
+# ------------------------------------------------ hood
+HOOD_N = {-5: 0, -4: 1, -3: 2, -2: 0, -1: -1, 0: 1, 1: 2, 2: 0, 3: -1, 4: 1}
+HOOD_S = {-5: -1, -4: 1, -3: 2, -2: 1, -1: -1, 0: -2, 1: -1, 2: 1, 3: 2, 4: 0}   # back seam at x 0
+HOOD_SIDE = {-6: 0, -5: 1, -4: 2, -3: 1, -2: -1, -1: -2, 0: -1, 1: 1, 2: 2, 3: 1, 4: -1, 5: 0}
+
+
+def _hood_cloth(c, shift: int = 0):
+    """Broad folds falling from the crown, lit at the top, dark at the neck."""
+    if c.face == "down":
+        return _r(CLOTH, 1)
+    if c.face == "up":
+        return _c(SHEEN) if c.x == 0 and c.size == (6, 1, 6) else _r(CLOTH, 4)
+    table = HOOD_N if c.face == "north" else HOOD_S if c.face == "south" else HOOD_SIDE
+    f = table.get(_col(c) + shift, 0)
+    k = 3 + (1 if c.y >= 30 else 0) - (1 if c.y <= 25 else 0)
+    if k + f >= 6 and c.y >= 30:
+        return _c(SHEEN)                                  # only the crests high on the hood shine
+    return _r(CLOTH, k + f)
+
+
+def _opening(c):
+    """Back of the hood opening (2 texels per pixel): darkness with two glowing crimson eyes."""
+    i, j = c.i, c.j                                       # 18 x 14, opening = i 2..15
+    eyes = {(5, 4), (6, 4), (11, 4), (12, 4)}
+    core = {(6, 4), (11, 4)}                              # hot inner corner of each eye
+    if (i, j) in core:
+        return (_c(EYE[3]), True)
+    if (i, j) in eyes:
+        return (_c(EYE[2]), True)
+    if (i, j) in {(5, 5), (6, 5), (11, 5), (12, 5)}:
+        return (_c(EYE[1]), True)                         # lower lid glow
+    near = any(abs(i - a) <= 1 and abs(j - b) <= 1 for a, b in eyes)
+    if near:
+        return (_c(EYE[1] if j == 4 else EYE[0]), True)   # faint red halo
+    far = any(abs(i - a) <= 2 and abs(j - b) <= 2 for a, b in eyes)
+    if far and j in (3, 4, 5):
+        return (_c(EYE[0]), True)
+    if j == 0 or i in (2, 15):
+        return _c("#0c0714")                              # rim of the opening, barely lit
+    return _c(VOID)
+
+
+def _head(c):
+    s = c.size
+    if s == (9, 7, 5):                                    # shell
+        if c.face == "north":
+            return _opening(c)
+        return _hood_cloth(c)
+    if s == (1, 7, 2):                                    # cheek flaps
+        inner = (c.face == "west" and c.px < 0) or (c.face == "east" and c.px > 0)
+        if inner:
+            return _r(CLOTH, 0 if c.z >= -4 else 1)       # inner side, falling into shadow
+        if c.face == "north":
+            edge = (c.i == 1) if c.px < 0 else (c.i == 0)  # texel next to the opening
+            if edge:
+                return _r(TRIM, 1 if c.j < 10 else 0)     # crimson lining, fading into the shadow
+            return _r(CLOTH, 4 if c.j < 6 else 3 if c.j < 11 else 2)
+        if c.face in ("down", "up"):
+            return _r(CLOTH, 1)
+        return _hood_cloth(c)
+    if s == (9, 1, 2):                                    # brim
+        if c.face == "down":
+            return _c(VOID)
+        if c.face == "north":
+            return _r(TRIM, 2) if c.j == 1 else _r(CLOTH, 5)
+        return _hood_cloth(c)
+    if s == (6, 1, 6) and c.face == "north":              # crown edge catching the light
+        return _c(SHEEN) if c.j == 0 and abs(c.px) < 2 else _r(CLOTH, 5 if c.j == 0 else 4)
+    if s == (2, 2, 1) and c.face == "north":              # peak
+        if c.j == 3:
+            return _r(TRIM, 1)
+        return _c(SHEEN) if c.j == 0 else _r(CLOTH, 5 if c.j == 1 else 4)
+    return _hood_cloth(c)
+
+
+def _hood_tip(c):
+    if c.face == "down":
+        return _r(CLOTH, 2)                               # the narrowing steps must not read as holes
+    return _hood_cloth(c, 1)
+
+
+# ------------------------------------------------ bone hands
+def _bone(c):
+    s = c.size
+    lit = {"up": 4, "north": 3, "west": 3, "east": 2, "south": 2, "down": 1}[c.face]
+    if c.bone == "thumb_right":
+        return _r(BONE_C, lit + (1 if c.face == "north" else 0))
+    if s == (1, 6, 1):                                    # forearm: wrist joint, elbow knob, a crack
+        row = _row(c)
+        if row == 0:
+            return _r(BONE_C, 1)                          # wrist joint
+        if row == 3 and c.face in ("north", "east"):
+            return _r(BONE_C, lit - 1)
+        return _r(BONE_C, lit + (1 if row in (1, 4) and c.face != "down" else 0) - (1 if row == 5 else 0))
+    if s == (2, 2, 2):                                    # fist / palm
+        if c.face == "up":
+            return _r(BONE_C, 4 if (c.i + c.j) % 2 == 0 else 2)    # knuckles with the gaps between
+        if c.face == "down":
+            return _r(BONE_C, 1)
+        if c.j == 1:
+            return _r(BONE_C, 1 if c.i == 0 else 2)       # finger joint line
+        return _r(BONE_C, lit + (1 if c.i == 0 else 0))  # knuckle row
+    # finger bones
+    row = _row(c)
+    if s == (1, 2, 1):
+        return _r(BONE_C, lit if row == 1 else lit - 1 if c.face != "up" else lit)
+    return _r(BONE_C, lit)
+
+
+# ------------------------------------------------ scythe
+GRAIN = [2, 2, 3, 2, 1, 2, 3, 3, 2, 1, 1, 2, 3, 2, 2, 1]   # long streaks along the snath
+
+
+def _scythe(c):
+    s = c.size
+    y = c.y
+    if s == (2, 3, 2):                                    # iron collar with rivets
+        if c.face == "up":
+            return _r(IRON, 3)
+        if c.face == "down":
+            return _r(IRON, 0)
+        row = _row(c)
+        if row in (0, 2):
+            return _r(IRON, 1 if row == 0 else 3)         # banded edges, lit on top
+        rivet = c.i == (0 if c.face in ("north", "west") else 1)
+        return _r(IRON, 4) if rivet else _r(IRON, 2)
+    if s == (1, 2, 1):                                    # finial spike
+        return _r(IRON, 3 if _row(c) == 1 or c.face == "up" else 2)
+    # snath
+    if c.face in ("up", "down"):
+        return _r(WOOD, 2)
+    shade = {"north": 0, "west": 1, "south": -1, "east": 0}[c.face]
+    off = {"north": 0, "west": 5, "south": 9, "east": 13}[c.face]
+    grip = 6 <= y <= 10 or 18 <= y <= 20
+    if grip:
+        if y in (6, 10, 18, 20):
+            return _r(WRAP, 2) if y in (10, 20) else _r(WRAP, 0)   # binding at both ends
+        return _r(WRAP, 2 if (y + {"north": 0, "west": 1, "south": 2, "east": 3}[c.face]) % 3 == 0 else 1)  # spiral wrap
+    return _r(WOOD, GRAIN[(y + off) % len(GRAIN)] + shade)
+
+
+def _blade(c):
+    """Violet crystal: dark spine, facet bands, a bright bevel and a glowing cutting edge below."""
+    if c.face == "down":
+        return (_r(CRYSTAL, 5), True)                     # the edge seen from below: lilac glow
+    if c.face == "up":
+        return _r(CRYSTAL, 1)
+    if c.face in ("north", "south"):
+        return _r(CRYSTAL, 2) if c.j < c.h - 1 else (_r(CRYSTAL, 5), True)
+    j, h = c.j, c.h
+    if j == h - 1:
+        return (_r(CRYSTAL, 6 if (c.z + (1 if c.face == "west" else 0)) % 3 == 0 else 5), True)  # cutting edge, glinting
+    if j == h - 2 and h > 2:
+        return _r(CRYSTAL, 4)                             # bevel
+    # facets: diagonal light lines across the dark crystal, the spine darkest
+    line = (c.z - j) % 3 == 0
+    if j == 0 and not line:
+        return _r(CRYSTAL, 1)
+    return _r(CRYSTAL, 4 if line else 2 + (1 if (c.z - j) % 3 == 1 else 0))
+
+
+def _wisp(c):
+    """Void smoke under the robe: a dark puff that breaks up downwards into strands."""
+    if c.face == "up":
+        return _r(CRYSTAL, 1)
+    if c.face == "down":
+        return None
+    gaps = {0: (2,), 1: (0, 2), 2: (1,), 3: (0, 3)}.get(c.i % 4, ())
+    if c.j == c.h - 1 and c.i % 2 == 1:
+        return None
+    if c.j == 1 and c.i in gaps and c.i % 3 == 0:
+        return None
+    if c.j == 0 and c.i in (1, 2):
+        return (_r(CRYSTAL, 3), True)
+    return _r(CRYSTAL, 2 if c.j == 0 else 1)
+
+
+def _paint(bone: str, c):
+    if bone == "scythe_gem":
+        return (_r(CRYSTAL, 6 if c.face in ("north", "east") else 5), True)
+    if bone.startswith("scythe_blade"):
+        return _blade(c)
+    if bone == "scythe":
+        return _scythe(c)
+    if bone == "thumb_right" or bone.startswith("hand_") or bone.endswith("_lower"):
+        return _bone(c)
+    if bone == "void_wisp":
+        return _wisp(c)
+    if bone == "head":
+        return _head(c)
+    if bone == "hood_tip":
+        return _hood_tip(c)
+    if bone == "mantle":
+        return _mantle(c)
+    if bone.startswith("tatter"):
+        return _tatter(c)
+    if bone.startswith("arm_"):
+        return _sleeve(c)
+    if bone == "robe":
+        return _robe(c)
+    return _body(c)
+
+
+def _material(p, cube, name):
+    for tx, ty, point, normal in _texels(cube):
+        out = _paint(name, _ctx(name, cube, tx, ty, point, normal))
+        colour, glow = out if isinstance(out, tuple) and len(out) == 2 and not isinstance(out[0], int) else (out, False)
+        if colour is None:
+            continue
+        p.img.putpixel((tx, ty), colour)
+        if glow:
+            p.glow.putpixel((tx, ty), colour)
 
 
 SPEC = {
-    "face_density": {"head:north": 8},  # crisp eyes in the hood
     "name": "Void Reaper", "name_de": "Leerensensenmann", "faction": "Void",
     "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
-    "density": 4, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0, "bounds": (2, 3),
-    "materials": [("*", _reaper_material())],
+    "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0,
+    "bounds": (2, 3), "materials": [("*", _material)],
 }
