@@ -41,7 +41,7 @@ def bones() -> list[Bone]:
          Bone("snout", "head", (0, 9.5, -7), cubes=[box(-1, 9, -9, 2, 1, 2)]),
          Bone("jaw", "head", (0, 9, -7), cubes=[box(-1, 8, -9, 2, 1, 2)]),
          Bone("tail", "body", (0, 9.5, 3), cubes=[box(-2, 9.5, 3, 4, 0, 4)])]
-    left = [Bone("ear_left", "head", (1.5, 12, -4.5), rotation=(0, 0, -15), cubes=[box(0.5, 12, -5, 2, 3, 1)]),
+    left = [Bone("ear_left", "head", (1.5, 12, -4.5), rotation=(0, 0, 18), cubes=[box(0.5, 12, -5, 2, 3, 1)]),  # ears splay outwards in a V
             Bone("wing_left", "body", (2, 10.5, -2),
                  cubes=[box(2, 10, -2.5, 6, 1, 1),                     # upper arm + forearm (leading edge)
                         box(7, 10, -3.5, 1, 1, 1),                     # thumb claw at the wrist
