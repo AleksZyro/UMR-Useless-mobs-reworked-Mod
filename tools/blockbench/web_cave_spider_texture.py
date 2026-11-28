@@ -1,213 +1,341 @@
-"""Paint the Webbed Cave Spider texture and glowmask into its box-UV layout.
+"""Paint the Webbed Cave Spider texture and glowmask (anatomical rework 28.11.2026).
 
-Pixel-art rules (plan styleguide): limited ramps instead of noise, light from
-above (top faces lighter, undersides darker), silk as the high-contrast accent,
-eyes in a separate _glowmask. Faces follow Blockbench box UV:
-up (u+z, v), down (u+z+x, v), side rows at v+z: east (u), north/front (u+z),
-west (u+z+x), south/back (u+2z+x).
+Vanilla texel density (1 texel per model pixel, per-face UVs), the eye plate at 2 texels per pixel.
+Every texel is coloured from where it sits on the model (see surface.py), painted by rules and
+never by random noise:
 
-Usage: python tools/blockbench/web_cave_spider_texture.py [GEO] [--out DIR]
+* colours after the vanilla cave spider: near-black teal carapace and legs, a slightly bluer
+  abdomen; 4-6 tones per material, light from above (lit top rows, darker sides, dark undersides),
+  darker edges where parts meet (pedicel, coxae, spinnerets);
+* carapace: lit rim, the raised cephalic region lighter, a dark fovea behind it with radial grooves
+  running out towards the leg sockets;
+* eye plate: eight eyes in two rows - two big anterior median eyes (3x3 texels, cyan-blue with a
+  white glint and a deep-blue lower row), the anterior laterals low on the outer corners, the
+  posterior row of four small eyes above; all in the glowmask; dark clypeus above the chelicerae;
+* chelicerae: dark, glossy, with short vertical hair strokes; ivory fangs with dark tips;
+* abdomen: a dark lanceolate heart mark at the front, then silk-white/teal chevrons along the
+  midline whose arms continue down the flanks as oblique stripes; short hair strokes on an
+  ordered lattice; pale book-lung patches underneath, darker ring round the spinnerets;
+* legs: coxa, femur, patella/tibia and metatarsus/tarsus each with a pale band at the distal joint,
+  a few spines as single lighter texels on top, dark claw tips.
+
+Usage: python tools/blockbench/web_cave_spider_texture.py   (= build_mob.py web_cave_spider)
 """
 from __future__ import annotations
 
-import argparse
-import json
 import math
 import sys
 from pathlib import Path
 
-from PIL import Image
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from surface import hexc, texels  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DIR = ROOT / "Modelle" / "Blockbench" / "web_cave_spider"
-
-CARAPACE = ["#1b1e27", "#2a2f3c", "#3d4456", "#5c6680", "#8a96b0"]  # dark -> light
-ABDOMEN = ["#15171e", "#1f222c", "#2a2e3a"]
-SILK = ["#6f7688", "#b6bccb", "#eef1f7"]
-LEG = ["#20242f", "#30364a", "#7f89a0", "#c9d0de"]
-FANG = ["#3d4456", "#a59d88", "#e4dcc6"]
-EYE = ["#0e1016", "#5fc9e8", "#bff4ff"]
-
-
-def rgba(hex_color: str, alpha: int = 255) -> tuple[int, int, int, int]:
-    h = hex_color.lstrip("#")
-    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha
+# ------------------------------------------------------------------ palette (dark -> light)
+CARA = ["#050d0b", "#0b1a17", "#11292a", "#183b39", "#22524d", "#33706a"]
+ABD = ["#040a0a", "#0a1717", "#0f2427", "#163537", "#1f4a4b", "#2d6563"]
+SILK = ["#5f8f8c", "#a9cfca", "#e6f6f2"]
+LEG = ["#050c0b", "#0c1c19", "#132c2a", "#1c403c", "#2b5c56"]
+BAND = ["#4f7d77", "#86b2ab"]
+HAIR = "#3f7a72"
+FANG = ["#2a2117", "#8f7f61", "#d6c8a6"]
+EYE = {"deep": "#14608a", "main": "#3fd0f2", "glint": "#effcff", "small": "#0f4a5f", "small_hi": "#6fdcff"}
 
 
-def faces(cube: dict) -> dict[str, tuple[int, int, int, int]]:
-    (x, y, z), (u, v) = [int(s) for s in cube["size"]], [int(t) for t in cube["uv"]]
-    return {
-        "up": (u + z, v, x, z),
-        "down": (u + z + x, v, x, z),
-        "east": (u, v + z, z, y),
-        "north": (u + z, v + z, x, y),
-        "west": (u + z + x, v + z, z, y),
-        "south": (u + 2 * z + x, v + z, x, y),
-    }
+def c(h: str):
+    return hexc(h)
 
 
-class Painter:
-    def __init__(self, size: int) -> None:
-        self.img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        self.glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+def _tone(ramp: list[str], i: int):
+    return c(ramp[max(0, min(len(ramp) - 1, i))])
 
-    def rect(self, r: tuple[int, int, int, int], color: str, alpha: int = 255) -> None:
-        x0, y0, w, h = r
-        for yy in range(y0, y0 + h):
-            for xx in range(x0, x0 + w):
-                self.img.putpixel((xx, yy), rgba(color, alpha))
 
-    def px(self, r: tuple[int, int, int, int], dx: int, dy: int, color: str, glow: bool = False) -> None:
-        x0, y0, w, h = r
-        if 0 <= dx < w and 0 <= dy < h:
-            self.img.putpixel((x0 + dx, y0 + dy), rgba(color))
+def _ext(cube: dict) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
+    return (x0, y0, z0), (x0 + sx, y0 + sy, z0 + sz)
+
+
+def _cell(v: float) -> int:
+    return math.floor(v + 1e-4)
+
+
+# ------------------------------------------------------------------ cephalothorax
+_FOVEA = (0.0, 0.5)                                   # (x, z) on the carapace top
+_GROOVES = [math.atan2(z - _FOVEA[1], 4.0) for z in (-3.0, -1.0, 1.0, 3.0)]
+
+
+def _carapace_top(x: float, z: float, lo, hi) -> tuple:
+    ax = abs(x)
+    rim = ax > hi[0] - 1 or z > hi[2] - 1 or z < lo[2] + 1
+    dx, dz = ax, z - _FOVEA[1]
+    if abs(dx) < 1 and abs(dz) < 0.6:
+        return c(CARA[0])                              # fovea pit
+    a = math.atan2(dz, dx)
+    if math.hypot(dx, dz) > 1 and any(abs(a - g) < 0.17 for g in _GROOVES) and not rim:
+        return c(CARA[1])                              # radial groove
+    if ax < 1 and z > 1.5 and z < 3.5:
+        return c(CARA[2])                              # thoracic midline
+    return c(CARA[4] if rim and z < hi[2] - 1 else CARA[3])
+
+
+def _side_tone(ramp: list[str], y: float, lo, hi, top: int, bottom: int):
+    """Vertical light ramp on a side face: lit top row, darker towards the bottom row."""
+    rows = max(1, round(hi[1] - lo[1]))
+    r = min(rows - 1, _cell(hi[1] - y))
+    if r == 0:
+        return _tone(ramp, top)
+    if r == rows - 1:
+        return _tone(ramp, bottom)
+    return _tone(ramp, top - 1 if r < rows / 2 else top - 2)
+
+
+def body(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    x, y, z = p
+    if hi[2] - lo[2] <= 1.01 and lo[2] >= 4:          # pedicel: shaded waist
+        return c(CARA[1] if n[1] >= 0 else CARA[0])
+    if n == (0, 1, 0):
+        return _carapace_top(x, z, lo, hi)
+    if n == (0, -1, 0):                                # sternum: lighter shield, dark border
+        inner = abs(x) < 2.5 and -2.5 < z < 3
+        return c(CARA[2] if inner else CARA[1])
+    if n[0] != 0 and abs(z - round(z)) < 0.6 and _cell(z) in (-4, -2, 0, 2) and y < 6.5:
+        return c(CARA[1])                              # shadow at the coxa sockets
+    return _side_tone(CARA, y, lo, hi, 4, 1)
+
+
+# eye layout on the 12x8 plate (density 2): (row, |col from centre|) -> kind
+def _eye_kind(row: int, k: int) -> str | None:
+    if 1 <= row <= 2 and k in (1, 2):
+        return "pme"
+    if 1 <= row <= 2 and k in (4, 5):
+        return "ple"
+    if 3 <= row <= 5 and k in (1, 2, 3):
+        return "ame"
+    if 6 <= row <= 7 and k in (4, 5):
+        return "ale"
+    return None
+
+
+def head(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    x, y, z = p
+    plate = hi[2] - lo[2] <= 1.01
+    if plate and n == (0, 0, -1):
+        col = _cell((x - lo[0]) * 2)                  # 0..11, left = x min
+        row = _cell((hi[1] - y) * 2)                  # 0..7, top first
+        k = col - 6 if col >= 6 else 5 - col          # 0 = next to the midline
+        kind = _eye_kind(row, k)
+        right_eye = col >= 6                          # glint on the upper left as seen
+        if kind == "ame":
+            r0, k_left = 3, (1 if right_eye else 3)
+            if row == r0 and k == k_left:
+                return c(EYE["glint"]), True
+            if row == 5:
+                return c(EYE["deep"]), True
+            return c(EYE["main"]), True
+        if kind:
+            top = 6 if kind == "ale" else 1
+            k_left = (4 if kind in ("ple", "ale") else 1) if right_eye else (5 if kind in ("ple", "ale") else 2)
+            if row == top and k == k_left:
+                return c(EYE["small_hi"]), True
+            return c(EYE["small"]), True
+        if row == 0:
+            return c(CARA[4])                          # lit brow rim
+        if row >= 6:
+            return c(CARA[1] if row == 6 else CARA[0])  # clypeus above the chelicerae
+        return c(CARA[1] if k == 0 or row == 1 else CARA[2])  # dark surround of the eyes
+    if n == (0, 1, 0):                                 # raised cephalic region: lit, pale midline
+        if abs(x) < 1 and z > lo[2] + 1:
+            return c(CARA[4])
+        return c(CARA[4] if z < lo[2] + 1 or abs(x) > hi[0] - 1 else CARA[3])
+    if n == (0, -1, 0):
+        return c(CARA[0])
+    return _side_tone(CARA, y, lo, hi, 4, 2)
+
+
+def chelicera(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    x, y, z = p
+    if hi[1] - lo[1] <= 1.01:                          # the fang under the chelicera tip
+        if n == (0, -1, 0):
+            return c(FANG[0])
+        return c(FANG[2] if n[2] < 0 or n[1] > 0 else FANG[1])
+    if n == (0, 1, 0):
+        return c(CARA[3])
+    row = _cell(hi[1] - y)
+    if n == (0, 0, -1):                                # front: glossy, two short hair strokes
+        col = _cell(abs(x) - 0.5)
+        if row == 0:
+            return c(CARA[3])
+        if col == 1 and row == 1:
+            return c(HAIR)
+        if row == 2:
+            return c(CARA[2] if col == 0 else CARA[1])  # fang groove
+        return c(CARA[2])
+    if n == (0, -1, 0):
+        return c(CARA[0])
+    return c(CARA[2] if row == 0 else CARA[1])
+
+
+def palp(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    x, y, z = p
+    if hi[1] - lo[1] > 1.01:                           # bent-down tip segment: pale joint, dark end
+        row = _cell(hi[1] - y)
+        if n == (0, -1, 0):
+            return c(LEG[0])
+        return c(BAND[0] if row == 0 else LEG[2])
+    if n == (0, 1, 0):
+        return c(LEG[4] if z > lo[2] + 1 else LEG[3])
+    if n == (0, -1, 0):
+        return c(LEG[1])
+    return c(LEG[3] if z > hi[2] - 1 else LEG[2])
+
+
+# ------------------------------------------------------------------ abdomen
+# Dorsal pattern seen from above, half map from the flank edge (ax 4) to the midline (ax 0),
+# one row per pixel from the pedicel (z 5) to the rear (z 14): a dark lanceolate heart mark in
+# front, then three silk chevrons pointing forward, each with a dark shadow edge behind it.
+#   . base   l hair stroke   d dark   D darkest   m silk-teal outline   s silk   S silk white
+_DORSAL = {
+    5: "..ddd",
+    6: "...dD",
+    7: "..ldD",
+    8: "....S",
+    9: ".l.s.",
+    10: "..s..",
+    11: ".s..S",
+    12: "s..s.",
+    13: "l.s..",
+    14: ".s...",
+}
+_CHEVRONS = (8, 11)        # z row of each chevron apex on the midline
+
+
+def _chevron(z: float, a: int) -> tuple[bool, bool]:
+    """(silk texel, shadow texel) of the chevron arms; ``a`` = steps out from the midline."""
+    row = _cell(z)
+    for zk in _CHEVRONS:
+        if row == zk + a - 1:
+            return True, False
+        if row == zk + a:
+            return False, True
+    return False, False
+
+
+def _hair(row: int, col: int) -> bool:
+    """Short 2-texel strokes along the body axis on every third column (ordered, not noise)."""
+    return col % 3 == 0 and (row - col // 3) % 4 in (0, 1)
+
+
+def abdomen(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    x, y, z = p
+    ax = abs(x)
+    rear = lo[2] >= 15 - 1e-3
+    if n == (0, 1, 0):
+        a = min(4, _cell(ax))
+        key = _DORSAL.get(_cell(z), ".....")[4 - a]
+        base = ABD[4] if y > 11.5 else ABD[3]
+        return c({".": base, "l": ABD[5], "d": ABD[1], "D": ABD[0], "m": SILK[0],
+                  "s": SILK[1], "S": SILK[2]}[key])
+    if n == (0, -1, 0):
+        if 5.5 < z < 8 and 1 < ax < 3:
+            return c(ABD[3])                           # book-lung patches
+        return c(ABD[1] if ax < 3 else ABD[0])
+    if n[0] != 0:                                      # flanks: oblique stripes continue the chevrons
+        silk, shadow = _chevron(z, 5 + _cell(hi[1] - y))
+        rows = _cell(hi[1] - y)
+        if silk and rows < 4 and not rear:
+            return c(SILK[0] if rows else SILK[1])
+        if _hair(_cell(z), rows + 1) and rows < 3:
+            return c(ABD[4])
+        return _side_tone(ABD, y, lo, hi, 3, 1)
+    if n == (0, 0, 1):                                 # rear: dark ring round the spinnerets
+        if rear and ax < 1.5 and y < 7:
+            return c(ABD[0])
+        return _side_tone(ABD, y, lo, hi, 4, 1)
+    return c(ABD[1] if y < 7.5 else ABD[2])            # front face by the pedicel: in shadow
+
+
+def spinnerets(name: str, p, n, cube):
+    if n == (0, 0, 1):
+        return c(SILK[1])                              # silk at the spigots
+    return c(CARA[1] if n[1] <= 0 else CARA[2])
+
+
+def web_strand(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    row = _cell(hi[1] - p[1])
+    return hexc(SILK[1] if row % 2 == 0 else SILK[0], 190 - row * 35)
+
+
+# ------------------------------------------------------------------ legs
+def leg(name: str, p, n, cube):
+    lo, hi = _ext(cube)
+    x, y, z = p
+    ax = abs(x)
+    a0, a1 = sorted((abs(lo[0]), abs(hi[0])))
+    pos = ax - a0                                      # 0 at the proximal end of the cube
+    length = a1 - a0
+    thin = hi[1] - lo[1] <= 1.01
+    tip = name.endswith("_tip")
+    if tip:
+        if pos > length - 1:
+            return c(LEG[0])                           # claw tuft
+        if pos < 1:
+            return c(BAND[1] if n[1] >= 0 else BAND[0])  # metatarsus joint band
+        if n == (0, 1, 0):
+            return c(HAIR if _cell(pos) % 3 == 2 else LEG[3])
+        return c(LEG[1] if n == (0, -1, 0) else LEG[2])
+    lower = name.endswith("_lower")
+    coxa = not lower and length <= 2.01 and a0 < 4
+    distal = pos > length - 1
+    if coxa:
+        if n == (0, 1, 0):
+            return c(CARA[3])
+        return c(CARA[2] if n[1] >= 0 else CARA[1])
+    if lower and pos < 1:
+        return c(LEG[1] if n[1] <= 0 else LEG[2])      # patella: dark knuckle under the band
+    if distal and not thin:
+        return c(BAND[1] if n[1] > 0 else BAND[0])      # pale ring at the knee / ankle
+    if n == (0, 1, 0):
+        spine = _cell(pos) % 3 == 1 and (_cell(z * 2) % 2 == (0 if lower else 1))
+        return c(HAIR if spine else LEG[3])
+    if n == (0, -1, 0):
+        return c(LEG[0])
+    row = _cell(hi[1] - y)
+    return c(LEG[2] if row == 0 else LEG[1])
+
+
+# ------------------------------------------------------------------ material list
+def surface(fn):
+    """Toolkit material that calls ``fn(bone, point, normal, cube)`` per texel."""
+    def material(p, cube, name):
+        for tx, ty, point, normal in texels(cube):
+            out = fn(name, point, normal, cube)
+            colour, glow = out if isinstance(out[0], tuple) else (out, False)
+            p.img.putpixel((tx, ty), colour)
             if glow:
-                self.glow.putpixel((x0 + dx, y0 + dy), rgba(color))
-
-    def shaded_side(self, r: tuple[int, int, int, int], ramp: list[str]) -> None:
-        """Vertical ramp: top row light, body mid, bottom row dark."""
-        x0, y0, w, h = r
-        self.rect(r, ramp[2])
-        for dx in range(w):
-            self.px(r, dx, 0, ramp[3])
-            self.px(r, dx, h - 1, ramp[1])
-        if h >= 4:
-            for dx in range(w):
-                self.px(r, dx, h - 2, ramp[1] if dx % 2 else ramp[2])
-
-    def web(self, r: tuple[int, int, int, int], center: tuple[float, float],
-            spokes: int = 8, rings: tuple[float, ...] = (3.5,), offset: float = 0) -> None:
-        """Sparse orb-web: white spokes, one grey ring; most of the face stays dark."""
-        x0, y0, w, h = r
-        cx, cy = center
-        reach = max(w, h)
-        for k in range(spokes):
-            a = math.radians(k * 360 / spokes + offset)
-            for t in range(1, reach * 2):
-                d = t / 2
-                dx, dy = round(cx + math.cos(a) * d), round(cy + math.sin(a) * d)
-                if 0 <= dx < w and 0 <= dy < h:
-                    self.px(r, dx, dy, SILK[2])
-        for rad in rings:
-            for t in range(int(2 * math.pi * rad * 3) + 6):
-                a = t / (rad * 3)
-                dx, dy = round(cx + math.cos(a) * rad), round(cy + math.sin(a) * rad)
-                if 0 <= dx < w and 0 <= dy < h and self.img.getpixel((x0 + dx, y0 + dy))[:3] != rgba(SILK[2])[:3]:
-                    self.px(r, dx, dy, SILK[1])
-        self.px(r, round(cx), round(cy), SILK[2])
-
-def paint(geo: dict) -> Painter:
-    desc = geo["minecraft:geometry"][0]
-    p = Painter(desc["description"]["texture_width"])
-    for bone in desc["bones"]:
-        name = bone["name"]
-        for cube in bone.get("cubes", []):
-            f = faces(cube)
-            if name == "abdomen":
-                for key, r in f.items():
-                    p.rect(r, ABDOMEN[1])
-                    if key == "down":
-                        p.rect(r, ABDOMEN[0])
-                        continue
-                    # Silk-wrapped sac: big orb on top, partial orbs on the sides and rear.
-                    x0, y0, w, h = r
-                    centre = {"up": (w / 2 - 0.5, h * 0.55), "south": (w / 2 - 0.5, h / 2 - 0.5),
-                              "north": (w / 2 - 0.5, h - 1), "east": (w * 0.55, h * 0.35),
-                              "west": (w * 0.45, h * 0.35)}[key]
-                    style = {"up": (8, (3.5,), 0), "south": (4, (2,), 45), "north": (3, (), 225),
-                             "east": (3, (), 200), "west": (3, (), 340)}[key]
-                    p.web(r, centre, spokes=style[0], rings=style[1], offset=style[2])
-                    for dx in range(w):
-                        if key != "up":
-                            p.px(r, dx, h - 1, ABDOMEN[0])
-            elif name in ("body", "head"):
-                for key, r in f.items():
-                    if key == "up":
-                        p.rect(r, CARAPACE[3])
-                        x0, y0, w, h = r
-                        for dx in range(w):  # rim
-                            p.px(r, dx, 0, CARAPACE[4])
-                            p.px(r, dx, h - 1, CARAPACE[2])
-                        if name == "body":  # radial grooves from the fovea
-                            for dy in range(1, h - 1):
-                                p.px(r, w // 2, dy, CARAPACE[2])
-                            for d in range(1, w // 2):
-                                p.px(r, w // 2 - d, h // 2 - d // 2, CARAPACE[2])
-                                p.px(r, w // 2 + d, h // 2 - d // 2, CARAPACE[2])
-                    elif key == "down":
-                        p.rect(r, CARAPACE[0])
-                    else:
-                        p.shaded_side(r, CARAPACE[1:5])
-                if name == "head":
-                    r = f["north"]
-                    x0, y0, w, h = r
-                    p.rect(r, CARAPACE[1])
-                    for dx in range(w):
-                        p.px(r, dx, 0, CARAPACE[3])
-                    cx = w // 2
-                    # Two big principal eyes (2x2) and four small secondary eyes.
-                    for ex in (cx - 2, cx):
-                        for oy in (1, 2):
-                            for ox in (0, 1):
-                                p.px(r, ex + ox, oy, EYE[1], glow=True)
-                        p.px(r, ex, 1, EYE[2], glow=True)
-                    for ex, ey in ((cx - 3, 0), (cx + 2, 0), (cx - 3, 3), (cx + 2, 3)):
-                        p.px(r, ex, ey, EYE[1], glow=True)
-            elif name.startswith("fang"):
-                for key, r in f.items():
-                    x0, y0, w, h = r
-                    p.rect(r, FANG[1])
-                    if key not in ("up", "down"):
-                        p.px(r, 0, 0, FANG[0])
-                        for dx in range(w):
-                            p.px(r, dx, h - 1, FANG[2])
-            elif name.startswith("leg_"):
-                lower = name.endswith("_lower")
-                for key, r in f.items():
-                    p.rect(r, LEG[1] if key != "down" else LEG[0])
-                # Bands along the length (box-UV length runs along u for x-long cubes).
-                length = int(cube["size"][0])
-                for key in ("up", "north", "south", "down"):
-                    r = f[key]
-                    x0, y0, w, h = r
-                    for dy in range(h):
-                        if lower:
-                            p.px(r, 0, dy, LEG[2])            # knee band
-                            p.px(r, length - 1, dy, LEG[3])   # pale tip
-                            p.px(r, length - 2, dy, LEG[3])
-                            p.px(r, length // 2, dy, LEG[2])
-                        else:
-                            p.px(r, length - 1, dy, LEG[2])   # knee band
-                            p.px(r, length // 2, dy, LEG[0])
-                    if key == "up":
-                        for dx in range(w):
-                            if dx not in (0, length - 1, length - 2, length // 2):
-                                p.px(r, dx, 0, LEG[2] if (dx % 3 == 0) else LEG[1])
-            elif name == "spinnerets":
-                for key, r in f.items():
-                    p.shaded_side(r, CARAPACE[0:4]) if key not in ("up", "down") else p.rect(r, CARAPACE[2])
-                    if key == "south":
-                        p.px(r, 1, 0, SILK[2])
-            elif name.startswith("web_strand"):
-                for key, r in f.items():
-                    x0, y0, w, h = r
-                    for dy in range(h):
-                        for dx in range(w):
-                            p.img.putpixel((x0 + dx, y0 + dy), rgba(SILK[2] if dy % 2 == 0 else SILK[1], 220 - dy * 18))
-    return p
+                p.glow.putpixel((tx, ty), colour)
+    return material
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("geo", nargs="?", type=Path, default=DEFAULT_DIR / "web_cave_spider.geo.json")
-    parser.add_argument("--out", type=Path, default=DEFAULT_DIR)
-    args = parser.parse_args(argv)
-    p = paint(json.loads(args.geo.read_text(encoding="utf-8")))
-    args.out.mkdir(parents=True, exist_ok=True)
-    p.img.save(args.out / "web_cave_spider.png")
-    p.glow.save(args.out / "web_cave_spider_glowmask.png")
-    print(f"wrote {args.out / 'web_cave_spider.png'} and _glowmask.png ({p.img.size[0]} px)")
-    return 0
+MATERIALS = [
+    ("body", surface(body)),
+    ("head", surface(head)),
+    ("fang_", surface(chelicera)),
+    ("palp_", surface(palp)),
+    ("abdomen", surface(abdomen)),
+    ("spinnerets", surface(spinnerets)),
+    ("web_strand", surface(web_strand)),
+    ("leg_", surface(leg)),
+]
+
+
+def main() -> int:
+    import build_mob
+    return 0 if build_mob.build("web_cave_spider", install=False) else 1
 
 
 if __name__ == "__main__":

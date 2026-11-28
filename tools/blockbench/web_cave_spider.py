@@ -1,10 +1,24 @@
-"""Webbed Cave Spider geometry (UMR Blockbench rebuild, phase 1 pilot).
+"""Webbed Cave Spider geometry (UMR Blockbench rebuild; anatomical rework 28.11.2026).
 
-Builds silhouette variants from the arthropod template conventions: model
-faces -Z, the model's left side is +X in geo.json, whole-pixel cube sizes,
-two-segment legs posed with bone rotations. Rotation signs were measured in\nBlockbench 5.2.2: for a +X (left) leg, a negative geo Z rotation lifts the femur,\na positive one drops the tibia; a positive geo X rotation raises the abdomen rear.
+A real cave-dwelling spider after the vanilla cave spider (dark teal-blue): a low cephalothorax
+with the raised cephalic region in front (eye plate with eight eyes in two rows), the clypeus
+and two chelicerae with fangs below it, a pedipalp on each side, a narrow pedicel and a bulbous
+abdomen (core, wider flanks, a dome on top, a tapered rear) carrying the spinnerets with a silk
+dragline. Eight legs of three bones each: coxa + femur (up to the high knee), patella + tibia
+(steeply down) and metatarsus + tarsus (flared out to the ground). Front pair longest and reaching
+forward, back pair long and reaching back, the middle pairs shorter.
 
-Usage: python tools/blockbench/web_cave_spider.py [--variant A|B|C|all] [--out DIR]
+Conventions (measured in Blockbench 5.2.2): the model faces -Z, the model's left side is +X in
+geo.json, whole-pixel cube sizes. For a +X (left) leg a negative geo Z rotation lifts it, a
+positive one drops it; positive geo Y swings it forward; positive geo X raises the abdomen rear.
+The leg lengths are solved with forward kinematics (same maths as GeckoLib / the bestiary
+viewer) so every foot stands on the ground at y ~ 0.
+
+The runtime build is tools/blockbench/build_mob.py web_cave_spider (mobs/web_cave_spider.py takes
+the bones from here, the texture from web_cave_spider_texture.py and the clips from
+web_cave_spider_anim.py). This script alone writes the plain box-UV geo for Blockbench review.
+
+Usage: python tools/blockbench/web_cave_spider.py [--out DIR]
 """
 from __future__ import annotations
 
@@ -37,84 +51,112 @@ class Bone:
 class Variant:
     key: str
     label: str
-    thorax: tuple[int, int, int]          # width, height, length
-    thorax_y: float                        # underside height
-    abdomen: tuple[int, int, int]
-    abdomen_lift: float                    # extra underside height of the abdomen
-    abdomen_tilt: float                    # degrees, positive raises the rear
-    femur: tuple[int, int]                 # per pair lengths front..back are scaled
-    tibia: int
-    femur_lift: float                      # degrees upwards from horizontal
-    tibia_drop: float                      # degrees downwards relative to the femur
-    leg_yaw: tuple[float, float, float, float]
-    raised_front: float = 0.0              # extra lift for the first pair
-    spinnerets: bool = False
-    web_strands: bool = False
-    fangs: int = 2
+    abdomen_tilt: float                          # degrees, positive raises the rear
+    femur: tuple[int, int, int, int]             # femur length per pair (front..back), coxa extra
+    tibia: tuple[int, int, int, int]             # patella + tibia length per pair
+    lift: tuple[float, float, float, float]      # femur elevation per pair (degrees)
+    yaw: tuple[float, float, float, float]       # negative = reaching forward
+    drop: tuple[float, float, float, float] = (100, 100, 100, 100)  # knee angle per pair
+    flare: float = 32.0                          # tarsus lifted back towards horizontal
 
 
 VARIANTS = {
-    "A": Variant("A", "Netzsack", thorax=(7, 5, 7), thorax_y=4, abdomen=(10, 8, 11), abdomen_lift=1,
-                 abdomen_tilt=12, femur=(7, 6), tibia=8, femur_lift=38, tibia_drop=95,
-                 leg_yaw=(-40, -14, 14, 40)),
-    "B": Variant("B", "Lauerjäger", thorax=(8, 4, 7), thorax_y=3, abdomen=(7, 5, 8), abdomen_lift=0,
-                 abdomen_tilt=4, femur=(9, 8), tibia=9, femur_lift=22, tibia_drop=80,
-                 leg_yaw=(-48, -16, 16, 46), raised_front=30),
-    "C": Variant("C", "Spinner", thorax=(7, 5, 7), thorax_y=4, abdomen=(9, 7, 10), abdomen_lift=0.5,
-                 abdomen_tilt=20, femur=(8, 7), tibia=8, femur_lift=32, tibia_drop=90,
-                 leg_yaw=(-42, -15, 15, 42), spinnerets=True, web_strands=True),
-    # Chosen 27.11.2026: A's web sac silhouette + C's spinnerets and strands, lower knees.
-    "F": Variant("F", "Final", thorax=(7, 5, 7), thorax_y=4, abdomen=(10, 8, 11), abdomen_lift=1,
-                 abdomen_tilt=12, femur=(7, 6), tibia=8, femur_lift=32, tibia_drop=95,
-                 leg_yaw=(-40, -14, 14, 40), spinnerets=True, web_strands=True),
+    # Legs I and IV longest (I reaching forward, IV back), II and III shorter and more sideways;
+    # high knees above the carapace, open knees on the long pairs so they reach further.
+    "F": Variant("F", "Final", abdomen_tilt=8,
+                 femur=(8, 6, 5, 7), tibia=(8, 7, 7, 8),
+                 lift=(40, 36, 36, 38), yaw=(-58, -22, 18, 52), drop=(84, 100, 100, 88)),
 }
 
+LEG_Y = 6.5                      # leg sockets: middle of the cephalothorax side
+LEG_Z = (-3.0, -1.0, 1.0, 3.0)   # coxae along the side, front..back
+PAIRS = ("front", "mid_front", "mid_back", "back")
 
+
+# ------------------------------------------------------------------ forward kinematics (viewer maths)
+def _rot(v: V3, r: V3) -> V3:
+    """GeckoLib / bestiary viewer: Euler(-rx, -ry, rz) in ZYX order, applied in mirrored-X space."""
+    ax, ay, az = (-math.radians(r[0]), -math.radians(r[1]), math.radians(r[2]))
+    x, y, z = v
+    y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
+    x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
+    x, y = x * math.cos(az) - y * math.sin(az), x * math.sin(az) + y * math.cos(az)
+    return x, y, z
+
+
+def world_point(bones: dict[str, Bone], name: str, p: V3) -> V3:
+    """Rest-pose model-space position of geo point ``p`` given in bone ``name``'s frame."""
+    q = (-p[0], p[1], p[2])
+    b = bones[name]
+    while b is not None:
+        pv = (-b.pivot[0], b.pivot[1], b.pivot[2])
+        q = _rot(tuple(a - c for a, c in zip(q, pv)), b.rotation)
+        q = tuple(a + c for a, c in zip(q, pv))
+        b = bones.get(b.parent) if b.parent else None
+    return -q[0], q[1], q[2]
+
+
+# ------------------------------------------------------------------ model
 def build_bones(v: Variant) -> list[Bone]:
-    tw, th, tl = v.thorax
-    ty = v.thorax_y
-    t_front, t_back = -tl / 2, tl / 2
-    bones = [Bone("root", None, (0, 0, 0))]
-    bones.append(Bone("body", "root", (0, ty + th / 2, 0),
-                      cubes=[((-tw / 2, ty, t_front), (tw, th, tl))]))
-    # Head: eye block and chelicerae in front of the thorax.
-    hw, hh, hl = tw - 2, th - 1, 3
-    bones.append(Bone("head", "body", (0, ty + th / 2, t_front),
-                      cubes=[((-hw / 2, ty + 0.5, t_front - hl), (hw, hh, hl))]))
-    if v.fangs:
-        bones.append(Bone("fang_left", "head", (1.5, ty + 1, t_front - hl),
-                          rotation=(20, 0, 0), cubes=[((1, ty - 2, t_front - hl - 1), (1, 3, 1))]))
-    aw, ah, al = v.abdomen
-    ay = ty + v.abdomen_lift - 1
-    bones.append(Bone("abdomen", "body", (0, ay + ah / 2, t_back), rotation=(v.abdomen_tilt, 0, 0),
-                      cubes=[((-aw / 2, ay, t_back - 1), (aw, ah, al))]))
-    if v.spinnerets:
-        bones.append(Bone("spinnerets", "abdomen", (0, ay + 2, t_back - 1 + al),
-                          cubes=[((-1.5, ay + 1, t_back - 1 + al), (3, 2, 2))]))
-    if v.web_strands:
-        # Zero-thickness planes are deliberate (styleguide: Nullflächen nur gewollt).
-        z = t_back - 1 + al + 1
-        bones.append(Bone("web_strand_left", "spinnerets", (1, ay + 1, z),
-                          cubes=[((0.5, ay - 4, z), (1, 5, 0))]))
-    # Legs: attachment points spread along the thorax side.
-    zs = [t_front + 1, t_front + 2.75, t_back - 2.75, t_back - 1]
-    leg_y = ty + th - 1.5
-    for i, (label, yaw) in enumerate(zip(("front", "mid_front", "mid_back", "back"), v.leg_yaw)):
-        femur = v.femur[0] if i in (0, 3) else v.femur[1]
-        lift = v.femur_lift + (v.raised_front if i == 0 else 0)
-        x0, z0 = tw / 2 - 0.5, zs[i]
-        upper = f"leg_{label}_left"
-        # Ground the foot: tibia long enough to reach y ~ 0 from the knee height.
-        knee_y = leg_y + femur * math.sin(math.radians(lift))
-        down = math.radians(v.tibia_drop - lift)
-        tibia = v.tibia
-        if i != 0 or not v.raised_front:
-            tibia = max(v.tibia, round(knee_y / math.sin(down)) - 1)
-        bones.append(Bone(upper, "body", (x0, leg_y, z0), rotation=(0, -yaw, -lift),
-                          cubes=[((x0, leg_y - 1, z0 - 1), (femur, 2, 2))]))
-        bones.append(Bone(f"{upper}_lower", upper, (x0 + femur, leg_y, z0), rotation=(0, 0, v.tibia_drop),
-                          cubes=[((x0 + femur - 0.5, leg_y - 0.5, z0 - 0.5), (tibia, 1, 1))]))
-    return bones + mirror(bones)
+    bones = [
+        Bone("root", None, (0, 0, 0)),
+        # Cephalothorax: low and wide; the pedicel (waist) leaves its rear.
+        Bone("body", "root", (0, 6, 0), cubes=[
+            ((-4, 4, -4), (8, 4, 8)),          # carapace / sternum block
+            ((-1, 5, 4), (2, 2, 1)),           # pedicel
+        ]),
+        # Cephalic region: raised in front, carries the eye plate (eight eyes) and the clypeus.
+        Bone("head", "body", (0, 7, -4), cubes=[
+            ((-3, 8, -4), (6, 1, 4)),          # raised cephalic region (fovea behind it)
+            ((-3, 5, -5), (6, 4, 1)),          # eye plate / clypeus, face density 2
+        ]),
+        # Bulbous abdomen: core, wider flanks, a dome on top and a tapered rear.
+        Bone("abdomen", "body", (0, 6, 5), rotation=(v.abdomen_tilt, 0, 0), cubes=[
+            ((-3, 5, 5), (6, 5, 1)),           # front taper towards the pedicel
+            ((-4, 4, 6), (8, 7, 9)),           # core
+            ((-5, 5, 7), (10, 5, 7)),          # flanks
+            ((-3, 11, 7), (6, 1, 7)),          # dome
+            ((-3, 5, 15), (6, 5, 1)),          # rear taper
+        ]),
+        Bone("spinnerets", "abdomen", (0, 6, 16), cubes=[((-1, 5, 16), (2, 2, 1))]),
+    ]
+    left = [
+        # Chelicera (basal segment) with the fang folded under its tip.
+        Bone("fang_left", "head", (1.5, 5, -4.5), rotation=(8, 0, 0), cubes=[
+            ((0.5, 2, -6), (2, 3, 2)),
+            ((0.5, 1, -6), (1, 1, 1)),
+        ]),
+        # Pedipalp: forward along the face, the tip bent down (L shape).
+        Bone("palp_left", "body", (3.5, 4.5, -4), rotation=(0, -10, 0), cubes=[
+            ((3, 4, -7), (1, 1, 3)),
+            ((3, 2, -7), (1, 2, 1)),
+        ]),
+        # Silk dragline from the spinneret (zero-thickness plane is deliberate).
+        Bone("web_strand_left", "spinnerets", (0.5, 5, 17), cubes=[((0, 2, 17), (1, 3, 0))]),
+    ]
+    by_name = {b.name: b for b in bones + left}
+    for i, pair in enumerate(PAIRS):
+        z0, femur, tibia = LEG_Z[i], v.femur[i], v.tibia[i]
+        x0 = 3.5
+        knee = x0 + 2 + femur
+        upper = Bone(f"leg_{pair}_left", "body", (x0, LEG_Y, z0), rotation=(0, -v.yaw[i], -v.lift[i]), cubes=[
+            ((x0, LEG_Y - 1, z0 - 1), (2, 2, 2)),               # coxa
+            ((x0 + 2, LEG_Y - 1, z0 - 1), (femur, 2, 2)),       # femur up to the knee
+        ])
+        lower = Bone(f"leg_{pair}_left_lower", upper.name, (knee, LEG_Y, z0), rotation=(0, 0, v.drop[i]), cubes=[
+            ((knee - 1, LEG_Y - 1, z0 - 1), (tibia + 1, 2, 2)),  # patella + tibia
+        ])
+        by_name[upper.name], by_name[lower.name] = upper, lower
+        # Tarsus length: reach the ground (centre line at y ~ 0.5).
+        ankle = knee + tibia
+        tip = Bone(f"leg_{pair}_left_tip", lower.name, (ankle, LEG_Y, z0), rotation=(0, 0, -v.flare))
+        by_name[tip.name] = tip
+        length = 2
+        while length < 16 and world_point(by_name, tip.name, (ankle + length, LEG_Y, z0))[1] > 0.5:
+            length += 1
+        tip.cubes = [((ankle - 0.5, LEG_Y - 0.5, z0 - 0.5), (length, 1, 1))]
+        left += [upper, lower, tip]
+    return bones + left + mirror(left)
 
 
 def mirror(bones: list[Bone]) -> list[Bone]:
@@ -159,20 +201,23 @@ def to_geo(bones: list[Bone], identifier: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--variant", default="all")
+    parser.add_argument("--variant", default="F")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args(argv)
-    keys = [k for k in VARIANTS if k != "F"] if args.variant == "all" else [args.variant]
     args.out.mkdir(parents=True, exist_ok=True)
-    for key in keys:
-        v = VARIANTS[key]
-        final = key == "F"
-        geo = to_geo(build_bones(v), "geometry.web_cave_spider" if final else f"geometry.web_cave_spider_{key.lower()}")
-        path = (args.out.parent if final else args.out) / ("web_cave_spider.geo.json" if final else f"web_cave_spider_{key.lower()}.geo.json")
-        path.write_text(json.dumps(geo, indent=2) + "\n", encoding="utf-8")
-        g = geo["minecraft:geometry"][0]
-        print(f"{key} {v.label:11} bones={len(g['bones'])} cubes={sum(len(b.get('cubes', [])) for b in g['bones'])} "
-              f"texture={g['description']['texture_width']} -> {path.name}")
+    v = VARIANTS[args.variant]
+    bones = build_bones(v)
+    geo = to_geo(bones, "geometry.web_cave_spider")
+    path = args.out / f"web_cave_spider_{v.key.lower()}_boxuv.geo.json"
+    path.write_text(json.dumps(geo, indent=2) + "\n", encoding="utf-8")
+    by_name = {b.name: b for b in bones}
+    for b in bones:
+        if b.name.endswith("_tip"):
+            (o, s), = b.cubes
+            foot = world_point(by_name, b.name, (o[0] + s[0] if o[0] >= 0 else o[0], o[1] + 0.5, o[2] + 0.5))
+            print(f"{b.name:26} foot at x={foot[0]:6.2f} y={foot[1]:5.2f} z={foot[2]:6.2f}")
+    g = geo["minecraft:geometry"][0]
+    print(f"{v.label} bones={len(g['bones'])} cubes={sum(len(b.get('cubes', [])) for b in g['bones'])} -> {path}")
     return 0
 
 

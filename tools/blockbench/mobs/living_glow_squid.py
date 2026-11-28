@@ -9,7 +9,7 @@ from __future__ import annotations
 from mobs import giant_squid as base
 
 SPEC = {
-    "name": "Living Glow Squid", "name_de": "Lebendiger Leuchttintenfisch", "faction": "Living", "density": 2,
+    "name": "Living Glow Squid", "name_de": "Lebendiger Leuchttintenfisch", "faction": "Living", "density": 1, "post_geo": base.density_one_geo,
     "summary": "Vanilla-Leuchttintenfisch im echten Kalmar-Körperbau: Leuchtpunkte (Photophoren) entlang Mantel und Saugnapfreihen, pulsiert beim Schwimmen.",
     "abilities": ["Leuchtpunkte (Photophoren) im Dunkeln", "Rückstoss-Schwimmen mit Mantelpuls", "Droppt Leuchttinte für Leuchtfackeln"],
     "sounds": [],
