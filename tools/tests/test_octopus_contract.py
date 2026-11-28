@@ -55,31 +55,19 @@ class OctopusContract(unittest.TestCase):
         self.assertIn("this.level().noCollision(this, normalProbe)", entity)
         self.assertIn("dropCarriedObject();\n        super.dropCustomDeathLoot", entity)
 
-    def test_octopus_renderer_uses_exact_mesh_and_all_action_states(self):
-        renderer = RENDERER.read_text(encoding="utf-8")
-        layer = EXACT_LAYER.read_text(encoding="utf-8")
-
-        self.assertEqual(1, renderer.count("new ExactMobMeshLayer<>("))
-        self.assertIn("OCTOPUS_EXACT_TEXTURE", renderer)
-        self.assertIn("case OCTOPUS -> 1.40F", layer)
-        self.assertIn("octopusPose", layer)
-        for state in (
-            "ACTION_SWIM",
-            "ACTION_AMBUSH",
-            "ACTION_GRAB",
-            "ACTION_INK",
-            "ACTION_CAMOUFLAGE",
-            "ACTION_OBJECT",
-        ):
-            self.assertIn(state, layer)
-        for index in range(8):
-            self.assertIn(f'"tentacle{index}"', layer)
+    def test_octopus_renderer_is_the_blockbench_model_with_all_action_clips(self):
+        events = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java").read_text(encoding="utf-8")
+        clips = json.loads((ROOT / "src/main/resources/assets/usless_mobs/animations/octopus.animation.json")
+                           .read_text(encoding="utf-8"))["animations"]
+        self.assertIn('new BlockbenchMobRenderer<>(context, "octopus"', events)
+        for clip in ("walk", "swim", "camo", "grab", "squeeze", "ink"):
+            self.assertIn(f"animation.octopus.{clip}", clips)
 
     def test_carried_object_keeps_the_visible_holding_pose_until_it_is_dropped(self):
         entity = ENTITY.read_text(encoding="utf-8")
 
         self.assertIn("if (!this.getMainHandItem().isEmpty()) {\n                setActionState(ACTION_OBJECT);", entity)
-        self.assertIn("new ExactHeldItemLayer<>(", RENDERER.read_text(encoding="utf-8"))
+        self.assertIn('HeldItemAnchor.carried("body"', entity)  # the catch stays visible until dropped
 
     def test_octopus_has_distinct_registered_sound_events_and_files(self):
         registry = SOUNDS_JAVA.read_text(encoding="utf-8")

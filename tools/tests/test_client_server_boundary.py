@@ -21,6 +21,5 @@ def test_client_registration_is_isolated_and_dist_guarded():
 
     assert "value = Dist.CLIENT" in source
     assert "RegisterRenderers" in source
-    assert "RegisterLayerDefinitions" in source
     assert "RegisterKeyMappingsEvent" in source
     assert "FMLClientSetupEvent" in source
