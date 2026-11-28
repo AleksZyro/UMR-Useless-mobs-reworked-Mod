@@ -183,6 +183,10 @@ public final class BlockbenchMobQa {
         if (walking) {
             // Drive the move control every tick; idle goals would otherwise cancel a one-shot path.
             subject.getMoveControl().setWantedPosition(stage.x + walkTargetX, stage.y, stage.z, walkSpeed);
+            if (subject instanceof net.minecraft.world.entity.animal.Squid squid) {
+                // squids swim by their own movement vector, not the move control: jet towards the walk target
+                squid.setMovementVector((float) Math.signum(walkTargetX) * 0.18F, 0.0F, 0.0F);
+            }
             return;
         }
         if (!posing) return;

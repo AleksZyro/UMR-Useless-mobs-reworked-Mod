@@ -86,6 +86,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         }
         bossEvent.setProgress(getHealth() / getMaxHealth());
         ServerPlayer target = nearestTarget(serverLevel);
+        setAggressive(target != null); // synced: the client turns the arm crown to the prey (SquidHeading)
         if (target == null) {
             return;
         }
@@ -341,7 +342,11 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     @Override
     public void aiStep() {
+        float bodyBefore = this.yBodyRot;
         super.aiStep();
+        if (qaVictim == null) {
+            SquidHeading.apply(this, bodyBefore, isAggressive());
+        }
         if (dashTicks > 0 && !this.level().isClientSide) {
             // vanilla squid swimming resets the velocity every tick; keep the ram going (measured in QA)
             setDeltaMovement(dashVelocity);
