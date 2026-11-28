@@ -510,9 +510,11 @@ window.umrInspect = (theta, phi, radius, dy = 0, dz = 0) => {
 // QA hook: umrFloor(false) hides the stage floor, e.g. to check a pose that hangs below y = 0 (bat roost).
 window.umrFloor = (visible = true) => { floor.visible = visible; return visible; };
 // QA hook: umrContact(["id", ...]) renders every mob from two angles onto one sheet (full-window overlay).
-window.umrContact = async (ids) => {
-  const W = 480, H = 360, cols = 4;
-  const out = document.createElement("canvas"); out.width = W * cols; out.height = H * Math.ceil(ids.length * 2 / cols);
+// angles: list of [theta, phi] (default front-left and back-right); cols per row
+window.umrContact = async (ids, angles = null, cols = 4) => {
+  const W = 480, H = 360;
+  angles = angles || [[Math.PI * 1.22, 1.2], [Math.PI * 0.3, 1.15]];
+  const out = document.createElement("canvas"); out.width = W * cols; out.height = H * Math.ceil(ids.length * angles.length / cols);
   const ctx = out.getContext("2d"); ctx.fillStyle = "#20262e"; ctx.fillRect(0, 0, out.width, out.height);
   renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); spin.checked = false;
   let k = 0;
@@ -522,7 +524,7 @@ window.umrContact = async (ids) => {
     player.base = null; player.action = null; resetPose();
     const box = new THREE.Box3().setFromObject(model.root), size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
-    for (const [th, ph] of [[Math.PI * 1.22, 1.2], [Math.PI * 0.3, 1.15]]) {
+    for (const [th, ph] of angles) {
       const r = Math.max(size.x, size.y, size.z) * 1.55 + 0.3;
       camera.position.set(c.x + r * Math.sin(ph) * Math.sin(th), c.y + r * Math.cos(ph), c.z + r * Math.sin(ph) * Math.cos(th));
       camera.lookAt(c); renderer.render(scene, camera);

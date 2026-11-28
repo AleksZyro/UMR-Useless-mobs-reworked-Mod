@@ -273,7 +273,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         super.aiStep();
 
         if (this.level().isClientSide()) {
-            if (this.random.nextFloat() < 0.5F) {
+            if (this.random.nextFloat() < 0.12F) { // a faint trail, not a cloud
                 this.level().addParticle(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
                         this.getY() - 0.05,
@@ -282,7 +282,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                         0.02,
                         -this.getDeltaMovement().z * 0.5);
             }
-            if (this.random.nextFloat() < 0.2F) {
+            if (this.random.nextFloat() < 0.03F) {
                 this.level().addParticle(net.mysith.registry.ModParticles.VOID_WISP.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.4,
                         this.getY() + 0.05,
@@ -313,7 +313,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         net.minecraft.world.phys.Vec3 offset = side.scale(2.0D + this.random.nextDouble() * 2.0D)
                 .yRot((this.random.nextFloat() - 0.5F) * 1.6F);
         spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
-        if (this.randomTeleport(this.getX() + offset.x, this.getY(), this.getZ() + offset.z, true)) {
+        if (this.randomTeleport(this.getX() + offset.x, this.getY(), this.getZ() + offset.z, false)) { // no vanilla 128-portal burst: our own crimson burst marks the jump
             spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
             target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 35, 0));
             this.activeTeleportCooldown = 75 + this.random.nextInt(55);

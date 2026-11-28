@@ -101,6 +101,13 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     @Override
     public void aiStep() {
         super.aiStep();
+        if (this.level().isClientSide) {
+            if (this.random.nextFloat() < 0.08F) { // a few soft light motes drift off the spirit
+                this.level().addParticle(net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
+                        this.getRandomX(0.6D), this.getRandomY(), this.getRandomZ(0.6D), 0.0D, 0.01D, 0.0D);
+            }
+            return;
+        }
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }

@@ -123,6 +123,10 @@ public final class BlockbenchMobQa {
             // (runtime only, the options file is not saved)
             minecraft.options.particles().set(net.minecraft.client.ParticleStatus.ALL);
         }
+        if (t == 1) {
+            // a QA run must not stop on the pause menu when the window loses focus (runtime only)
+            minecraft.options.pauseOnLostFocus = false;
+        }
         if (t == 30) capture("idle_front");
         else if (t == 32) server.execute(() -> face(server, 90));
         else if (t == 40) capture("idle_side");
@@ -354,6 +358,7 @@ public final class BlockbenchMobQa {
             return;
         }
         if (subject instanceof com.Momik.usless_mobs.entity.UmrBlockbenchMob mob && mob.umrQaAction(action)) return;
+        if (subject instanceof net.mysith.entity.VoidReaperEntity reaper && reaper.qaPlayAction(action)) return;
         if (subject instanceof GeoEntity geo) geo.triggerAnim("action", action);
     }
 }

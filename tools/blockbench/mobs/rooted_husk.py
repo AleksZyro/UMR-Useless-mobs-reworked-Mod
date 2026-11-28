@@ -66,20 +66,29 @@ def bones() -> list[Bone]:
                                                        box(1, 20, 2.75, 1, 3, 1), box(-2, 21, 2.75, 1, 2, 1)]),
          Bone("head", "body", (0, 24, 0), rotation=(-6, 0, 0), cubes=[box(-4, 24, -4, 8, 8, 8)]),
          Bone("head_layer", "head", (0, 24, 0), cubes=[box(-4, 24, -4, 8, 8, 8, inflate=0.5)]),
+         # root antlers: a gnarled beam with a forward brow tine, a back tine and a forked tip
          Bone("antler_left", "head", (2.5, 32.5, -1), rotation=(-10, 0, 20), cubes=[
-             box(2, 32.5, -1.5, 1, 3, 1), box(2.5, 34.5, -2.5, 1, 1, 1)]),
-         Bone("antler_left_tip", "antler_left", (2.5, 35.5, -1), rotation=(0, 0, 25), cubes=[box(2, 35.5, -1.5, 1, 2, 1)]),
+             box(2, 32.5, -1.5, 1, 4, 1), box(2, 32.5, -1.5, 2, 1, 1)]),
+         Bone("antler_left_brow", "antler_left", (2.5, 33.5, -1.5), rotation=(-35, 0, 0), cubes=[box(2, 33, -4.5, 1, 1, 3)]),
+         Bone("antler_left_back", "antler_left", (2.5, 35.5, -0.5), rotation=(30, 0, 0), cubes=[box(2, 35, -0.5, 1, 1, 2)]),
+         Bone("antler_left_tip", "antler_left", (2.5, 36.5, -1), rotation=(0, 0, 25), cubes=[
+             box(2, 36.5, -1.5, 1, 2, 1), box(2, 38.5, -2.5, 1, 1, 1), box(2, 38.5, -0.5, 1, 1, 1)]),
          Bone("antler_right", "head", (-2.5, 32.5, -1), rotation=(-10, 0, -25), cubes=[
-             box(-3, 32.5, -1.5, 1, 4, 1), box(-3.5, 35, -2.5, 1, 1, 1)]),
-         Bone("antler_right_tip", "antler_right", (-2.5, 36.5, -1), rotation=(0, 0, -30), cubes=[box(-3, 36.5, -1.5, 1, 2, 1)]),
+             box(-3, 32.5, -1.5, 1, 5, 1), box(-4, 32.5, -1.5, 2, 1, 1)]),
+         Bone("antler_right_brow", "antler_right", (-2.5, 34.5, -1.5), rotation=(-40, 0, 0), cubes=[box(-3, 34, -4.5, 1, 1, 3)]),
+         Bone("antler_right_back", "antler_right", (-2.5, 36.5, -0.5), rotation=(25, 0, 0), cubes=[box(-3, 36, -0.5, 1, 1, 2)]),
+         Bone("antler_right_tip", "antler_right", (-2.5, 37.5, -1), rotation=(0, 0, -30), cubes=[
+             box(-3, 37.5, -1.5, 1, 2, 1), box(-3, 39.5, -2.5, 1, 1, 1)]),
          Bone("arm_right", "body", (-5, 22, 0), cubes=[box(-8, 12, -2, 4, 12, 4)]),
          Bone("arm_right_layer", "arm_right", (-5, 22, 0), cubes=[box(-8, 12, -2, 4, 12, 4, inflate=0.3)]),
          # the haft runs through the fist (vanilla tool hold): butt behind, head forward and up
          Bone("axe", "arm_right", (-6, 13, 0), rotation=(-55, 0, 0), cubes=[
-             box(-6.5, 12.5, -12, 1, 1, 15),          # haft
-             box(-7, 12, -12, 2, 2, 3),               # socket lashed with root
-             box(-6.5, 9, -13, 1, 3, 5),              # stone blade (bit downwards = leads in the chop)
-             box(-6.5, 14, -11.5, 1, 1, 2)]),         # poll
+             box(-6.5, 12.5, -14, 1, 1, 18),          # haft: through the fist, butt knob behind
+             box(-7, 12, 3.5, 2, 2, 1),               # butt knob
+             box(-7, 11.5, -13, 2, 3, 4),             # root lashing round the head
+             box(-7, 9, -12.5, 2, 3, 3),              # stone cheek, thick at the haft
+             box(-6.5, 6.5, -13.5, 1, 3, 5),          # flared bit, knapped thin
+             box(-6.5, 14.5, -12.5, 1, 2, 2)]),       # blunt poll on the back of the head
          Bone("arm_left", "body", (5, 22, 0), cubes=[box(4, 12, -2, 4, 12, 4)]),
          Bone("arm_left_layer", "arm_left", (5, 22, 0), cubes=[box(4, 12, -2, 4, 12, 4, inflate=0.3)]),
          Bone("leg_right", "root", (-1.9, 12, 0), cubes=[box(-3.9, 0, -2, 4, 12, 4)]),
@@ -142,17 +151,21 @@ def _paint(bone, p, n):
             return hexc(MOSS[1])
         return hexc(BARK[3 if n[1] > 0 else 1 if n[1] < 0 else (2 if k < 0.7 else 0)])
     if bone == "axe":
-        if abs(y - 13.0) < 0.55 and abs(x + 6.0) < 0.55 and z > -9:
-            stripe = math.floor(z * 2) % 3 == 0
-            return hexc(WOOD[0] if stripe else WOOD[1] if n[1] <= 0 else WOOD[2])  # haft
-        if y >= 12 and z >= -12 and z <= -9 and abs(x + 6.0) <= 1.01:
-            return hexc(BARK[3] if math.floor(y * 4) % 2 else BARK[1])  # root lashing round the socket
-        if y < 12:  # stone blade, the bit (lowest rows) knapped lighter
-            k = hash01(math.floor(y * 4), math.floor(z * 4), math.floor(x * 4), 59)
-            if y < 9.35:
-                return hexc(STONE[3])
-            return hexc(STONE[2] if k < 0.25 else STONE[1] if k < 0.85 else STONE[0])
-        return hexc(STONE[1] if n[1] >= 0 else STONE[0])  # poll
+        if 12.4 < y < 13.6 and abs(x + 6.0) < 0.55 and (z > -11 or z < -13.05):
+            if z > 3.2:
+                return hexc(WOOD[0])  # butt end grain
+            stripe = math.floor(z * 2) % 4 == 0
+            return hexc(WOOD[0] if stripe else WOOD[1] if n[1] <= 0 else WOOD[2])  # worn haft
+        if y > 11.4 and -13.05 <= z <= -8.95 and y < 14.6:
+            return hexc(BARK[3] if math.floor(y * 4 + z * 2) % 3 else BARK[1])  # root lashing wound round
+        if z > 3.4:
+            return hexc(BARK[2])  # root-knot butt
+        k = hash01(math.floor(y * 4), math.floor(z * 4), math.floor(x * 4), 59)
+        if y < 7.4:
+            return hexc(STONE[3] if k < 0.7 else STONE[2])  # the knapped edge, pale and sharp
+        if y < 9.5 and n[0] != 0:
+            return hexc(STONE[2] if k < 0.5 else STONE[1])  # flake scars towards the edge
+        return hexc(STONE[2] if k < 0.2 else STONE[1] if k < 0.8 else STONE[0])
     part = {"head": ("head",), "body": ("body",), "arm_right": ("right_arm",), "arm_left": ("left_arm",),
             "leg_right": ("right_leg",), "leg_left": ("left_leg",)}.get(bone)
     c = HUSK.sample(p, n, part)

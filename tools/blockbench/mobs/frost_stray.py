@@ -34,7 +34,7 @@ CLOTH = VanillaModel("stray_overlay.png", [
 ], tolerance=0.8)
 
 ICE = ["#5aa6d0", "#8fd3f4", "#bfe9ff", "#eefbff"]
-WOOD = ["#3e3a44", "#5c5866", "#7c7888"]  # frost-grey bow wood
+WOOD = ["#5e5668", "#8a8296", "#b2abbd"]  # frost-silvered bow wood
 STRING = "#e6f2f6"
 EYE = ["#7fd4ff", "#dff6ff"]
 
@@ -55,10 +55,16 @@ def bones() -> list[Bone]:
             Bone("arm_right_layer", "arm_right", (-5, 22, 0), cubes=[box(-8, 12, -2, 4, 12, 4, inflate=0.25)]),
             # vanilla bow hold: grip in the fist; at rest the stave lies along Z through the hand, so
             # with the arm raised level it stands upright, string towards the archer (local +Y)
-            Bone("bow", "arm_right", (-5, 12.5, 0), cubes=[box(-5.5, 12, -1, 1, 1, 2)]),
-            Bone("bow_upper", "bow", (-5, 12.5, -1), cubes=[box(-5.5, 12, -6, 1, 1, 5), box(-5.5, 13, -7, 1, 1, 1)]),
-            Bone("bow_lower", "bow", (-5, 12.5, 1), cubes=[box(-5.5, 12, 1, 1, 1, 5), box(-5.5, 13, 6, 1, 1, 1)]),
-            Bone("bow_string", "bow", (-5, 13.5, 0), cubes=[box(-5, 13.5, -6.5, 0, 1, 13)]),
+            # The stave is a D-shaped self bow: a thick wrapped grip, each limb in two segments that
+            # curve towards the string, frozen recurved tips with nocks; the string runs tip to tip.
+            Bone("bow", "arm_right", (-5, 12.5, 0), cubes=[box(-5.5, 11.5, -1.5, 1, 2, 3)]),
+            Bone("bow_upper", "bow", (-5, 12.5, -1.5), rotation=(-8, 0, 0), cubes=[box(-5.5, 12, -5.5, 1, 1, 4)]),
+            Bone("bow_upper_tip", "bow_upper", (-5, 12.5, -5.5), rotation=(-22, 0, 0), cubes=[
+                box(-5.5, 12, -8.5, 1, 1, 3), box(-5.5, 13, -8.5, 1, 1, 1)]),
+            Bone("bow_lower", "bow", (-5, 12.5, 1.5), rotation=(8, 0, 0), cubes=[box(-5.5, 12, 1.5, 1, 1, 4)]),
+            Bone("bow_lower_tip", "bow_lower", (-5, 12.5, 5.5), rotation=(22, 0, 0), cubes=[
+                box(-5.5, 12, 5.5, 1, 1, 3), box(-5.5, 13, 7.5, 1, 1, 1)]),
+            Bone("bow_string", "bow", (-5, 14.6, 0), cubes=[box(-5, 14.1, -7.5, 0, 1, 15)]),
             Bone("arm_left", "body", (5, 22, 0), cubes=[box(4, 12, -1, 2, 12, 2)]),
             Bone("arm_left_layer", "arm_left", (5, 22, 0), cubes=[box(4, 12, -2, 4, 12, 4, inflate=0.25)]),
             Bone("leg_right", "root", (-2, 12, 0), cubes=[box(-3, 0, -1, 2, 12, 2)]),
@@ -80,14 +86,14 @@ def _paint(bone, p, n):
     if bone == "ice_crown":
         return _ice(p, n)
     if bone == "bow_string":
-        return hexc(STRING) if abs(y - 14.0) < 0.2 else None
+        return hexc(STRING) if abs(y - 14.6) < 0.2 else None
     if bone.startswith("bow"):
-        tip = abs(z) > 5.9
+        tip = bone.endswith("_tip") and abs(z) > 7.4
         k = hash01(math.floor(z * 4), math.floor(y * 4), 3, 67)
         if tip:
             return _ice(p, n)  # frozen limb tips
-        if abs(z) < 1.01:
-            return hexc(WOOD[0] if math.floor(z * 4) % 2 else "#2a2830")  # wrapped grip
+        if bone == "bow":
+            return hexc(WOOD[0] if math.floor(z * 3) % 2 else "#2a2830")  # leather-wrapped grip
         return hexc(WOOD[2] if n[1] > 0 else WOOD[1] if k < 0.8 else WOOD[0])
     if bone.endswith("_layer"):
         part = PARTS[bone[:-6]]

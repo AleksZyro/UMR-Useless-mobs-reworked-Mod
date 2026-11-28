@@ -16,8 +16,11 @@ import math
 from surface import cell_spots, hash01, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, natural_quad, strike, wave
 
-WHITE, COAT, CREAM, CREAM_DARK, SHADE, DEEP = "#fbfbf7", "#f6f6f6", "#eeeede", "#e6e2de", "#d5d6cd", "#bdb6ac"
-NOSE, PAD, CLAW, EAR_IN, GUM = "#182018", "#26282a", "#3a3a36", "#c9c2b4", "#5a3a3e"
+# Ursus maritimus: warm white back, yellowish cream flanks (the coat stains yellow), warm grey shadow
+WHITE, COAT, CREAM, CREAM_DARK, SHADE, DEEP = "#fdfcf6", "#f6f3e8", "#eee8d6", "#e5dcc6", "#d8d0bc", "#c4bba6"
+HIGHLIGHT, STREAK = "#ffffff", "#e2dac6"
+NOSE, PAD, CLAW, EAR_IN, GUM = "#141414", "#232323", "#2f2b26", "#8c8176", "#4a2e30"
+NOSE_HI, LIP, EYE_RIM = "#3a3a3a", "#1c1c1c", "#6e675a"
 
 
 def bones() -> list[Bone]:
@@ -46,18 +49,27 @@ def bones() -> list[Bone]:
 
 
 # ---------------------------------------------------------------- texture
-def _fur(p, n, lo: float, hi: float):
-    """White back to creamy flank to shaded belly, broken into short fur strokes along the body."""
+def _fur(p, n, lo: float, hi: float, along: str = "z"):
+    """Warm white back to yellowish cream flank to a warm grey belly (gradient), with guard-hair
+    streaks running the way the fur grows: along the body, down the legs."""
     x, y, z = p
-    sx, sy, sz = math.floor(x), math.floor(y), math.floor(z / 2)
-    stroke = hash01(sx, sy, sz, 5)
-    if n[1] < 0:
-        return hexc(SHADE if stroke < 0.85 else DEEP)
-    if n[1] > 0:
-        return hexc(WHITE if stroke < 0.55 else COAT)
-    t = (y - lo) / max(1e-6, hi - lo) + 0.06 * math.sin(z * 0.5 + y)
-    ramp = [DEEP, SHADE, CREAM_DARK, CREAM, COAT, WHITE]
-    i = min(len(ramp) - 1, max(0, int(t * len(ramp) + (stroke - 0.5) * 0.55)))
+    if along == "y":  # legs: streaks hang down
+        cell = (math.floor(x * 2), math.floor(y * 0.75), math.floor(z * 2))
+    else:  # body and neck: streaks run front to back
+        cell = (math.floor(x * 2), math.floor(y * 2), math.floor(z * 0.75))
+    stroke = hash01(*cell, 5)
+    if n[1] < 0:  # belly and undersides: shaded, a little darker towards the middle
+        mid = abs(x) < 3.0
+        return hexc(DEEP if (mid and stroke < 0.6) or stroke < 0.12 else SHADE)
+    if n[1] > 0:  # back: bright, light streaks
+        return hexc(HIGHLIGHT if stroke > 0.82 else WHITE if stroke > 0.35 else COAT)
+    t = (y - lo) / max(1e-6, hi - lo) + 0.05 * math.sin(z * 0.5 + y)
+    ramp = [SHADE, CREAM_DARK, CREAM, COAT, COAT, WHITE]  # the coat stays white; only the lowest flank is shaded
+    i = min(len(ramp) - 1, max(0, int(t * len(ramp) + (stroke - 0.5) * 0.8)))
+    if stroke > 0.9 and i < len(ramp) - 1:
+        i += 1  # a light guard hair
+    elif stroke < 0.1:
+        return hexc(STREAK)  # a darker strand between the guard hairs
     return hexc(ramp[i])
 
 
@@ -80,20 +92,27 @@ def _paint(bone: str, p, n):
     if bone == "head":
         if n[2] < 0:  # face: exactly one pair of small dark eyes
             if 15.4 < y < 16.2 and 2.4 < ax < 3.2:
-                return hexc(WHITE) if ax < 2.55 and y > 15.95 else hexc(NOSE)
+                return hexc(WHITE) if ax < 2.55 and y > 15.95 else hexc(NOSE)  # small dark eye, wet glint
+            if 15.2 < y < 16.4 and 2.2 < ax < 3.4:
+                return hexc(EYE_RIM)  # the bare dark skin round the eye
             return _fur(p, n, 10.5, 18.5)
         if bone == "head" and n[1] > 0:
             return hexc(WHITE)
         return _fur(p, n, 10.5, 18.5)
     if bone == "snout":
         if n[2] < 0:  # broad black nose on top of the muzzle front
-            if y > 14.6 and ax < 1.2:
-                return hexc(NOSE)  # broad black nose pad
-            if 13.6 < y <= 14.6 and ax < 0.25:
-                return hexc(NOSE)
+            # rounded nose leather: wide on top, narrowing towards the lip, two nostril slits
+            if (y > 15.3 and ax < 1.3 and not (y > 15.75 and ax > 1.0)) or (14.8 < y <= 15.3 and ax < 0.9):
+                if 14.95 < y < 15.3 and 0.3 < ax < 0.75:
+                    return hexc("#000000")
+                return hexc(NOSE_HI) if y > 15.6 and ax < 0.45 else hexc(NOSE)
+            if y < 12.4:
+                return hexc(LIP)  # black lip line
             return hexc(CREAM)
         if n[1] > 0:
             return hexc(NOSE) if z < -30.4 and ax < 1.2 else hexc(COAT)
+        if n[0] != 0 and 12.0 < y < 12.45 and z < -27.5:
+            return hexc(LIP)  # the lip runs along the side of the muzzle
         return hexc(CREAM if y > 13 else CREAM_DARK)
     if bone == "jaw":
         if n[1] > 0:
@@ -113,7 +132,7 @@ def _paint(bone: str, p, n):
         return hexc(CREAM_DARK if y < 0.6 else CREAM)
     if bone.startswith("leg_"):
         lower = bone.endswith("_lower")
-        return _fur(p, n, 0 if lower else 4, 12) if n[1] == 0 else hexc(SHADE if n[1] < 0 else COAT)
+        return _fur(p, n, 0 if lower else 4, 12, along="y") if n[1] == 0 else hexc(SHADE if n[1] < 0 else COAT)
     return hexc(COAT)
 
 
@@ -174,7 +193,8 @@ SPEC = {
     "abilities": ["Sprintangriff: Galopp, Aufprall mit 1,5-fachem Schaden und Rückstoss", "Aufrichten und Prankenhieb",
                   "Zottiges Fell mit Überzug-Schicht"],
     "sounds": ["polar_bear/ambient", "polar_bear/hurt", "polar_bear/death"], "triggers": ["charge"],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2.5), "density": 2,
+    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2.5), "density": 4,
+    "face_density": {"head:north": 8, "snout:north": 10},  # crisp eyes, nose leather and nostrils
     "min_contrast": (55, "white fur: vanilla polarbear.png itself measures p5-p95 = 32.9"),
     "materials": [("*", surface_material(_paint))],
 }

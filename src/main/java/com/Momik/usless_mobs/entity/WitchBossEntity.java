@@ -279,7 +279,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
                     target.getX(), target.getY(0.8D), target.getZ(),
                     24, 0.35D, 0.35D, 0.35D, 0.05D);
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                     this.getX(), this.getY(1.0D), this.getZ(),
                     5, 0.25D, 0.35D, 0.25D, 0.02D);
         }
@@ -324,7 +324,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             spirit.heal(4.0F);
             spirit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 0));
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(1.0D), this.getZ(),
                 16, 0.6D, 0.45D, 0.6D, 0.035D);
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,

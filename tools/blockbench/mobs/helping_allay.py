@@ -26,8 +26,7 @@ def bones() -> list[Bone]:
             Bone("tail", "body", (0, 5, 0), cubes=[box(-1.5, 3, -1, 3, 2, 2)]),
             Bone("tail_mid", "tail", (0, 3, 0), cubes=[box(-1, 1, -0.5, 2, 2, 1)]),
             Bone("tail_tip", "tail_mid", (0, 1, 0), cubes=[box(-0.5, -1, -0.5, 1, 2, 1)]),
-            Bone("sparkles", "root", (0, 9, 0), cubes=[box(4, 12, 0, 1, 1, 1), box(-5, 8, 1, 1, 1, 1), box(1, 4, -4, 1, 1, 1),
-                                                       box(-2, 13, 3, 1, 1, 1)])]
+]
     left = [Bone("arm_left", "body", (2, 9.5, 0), rotation=(0, 0, -10), cubes=[box(2, 7, -0.5, 1, 3, 1)]),
             Bone("arm_left_lower", "arm_left", (2.5, 7, 0), cubes=[box(2, 5, -0.5, 1, 2, 1)]),
             # two wing pairs like a lacewing: a long forewing and a shorter hindwing below it
@@ -100,8 +99,6 @@ def clips() -> dict:
         out["tail"] = {"rotation": cycle(period * 2, 8, lambda ph: [10 * wave(ph), 0, 6 * wave(ph, 0.25)])}
         out["tail_mid"] = {"rotation": cycle(period * 2, 8, lambda ph: [14 * wave(ph, 0.15), 0, 8 * wave(ph, 0.4)])}
         out["tail_tip"] = {"rotation": cycle(period * 2, 8, lambda ph: [18 * wave(ph, 0.3), 0, 10 * wave(ph, 0.55)])}
-        out["sparkles"] = {"rotation": cycle(4.8, 12, lambda ph: [0, ph * 360, 0]),
-                           "scale": cycle(period * 2, 6, lambda ph: [1 + 0.15 * wave(ph)] * 3)}
         out["head"] = {"rotation": cycle(period * 6, 8, lambda ph: [4 * wave(ph, 0.3), 10 * wave(ph), 4 * wave(ph, 0.6)])}
         return out
 
@@ -120,8 +117,6 @@ def clips() -> dict:
               "wing_right": {"rotation": kf({0: [0, 25, 0], 0.25: [0, 80, 0], 0.8: [0, 85, 0], 1.0: [0, 25, 0]})}}
     heal = arms_up(1.2)
     heal["root"] = {"position": kf({0: [0, 0, 0], 0.4: [0, 2, 0], 0.9: [0, 2, 0], 1.2: [0, 0, 0]})}
-    heal["sparkles"] = {"scale": kf({0: [1, 1, 1], 0.4: [1.8, 1.8, 1.8], 0.9: [2.2, 2.2, 2.2], 1.2: [1, 1, 1]}),
-                        "rotation": kf({0: [0, 0, 0], 1.2: [0, 720, 0]})}
     heal["head"] = {"rotation": kf({0: [0, 0, 0], 0.4: [-25, 0, 0], 0.9: [-25, 0, 0], 1.2: [0, 0, 0]})}
     bond = {"body": {"rotation": kf({0: [0, 0, 0], 0.5: [0, 360, 0], 0.8: [0, 360, 0]})},
             "root": {"position": kf({0: [0, 0, 0], 0.4: [0, 1.5, 0], 0.8: [0, 0, 0]})}}
@@ -144,7 +139,7 @@ SPEC = {
     "density": 2, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0, "bounds": (1.5, 1.5),
     "materials": [("head", sheet_mat("helping_allay", {"north": 3, "up": 6, "*": 0}, fit=(3,), glow=(3,), fit_faces=("north",))),
             ("body", sheet_mat("helping_allay", {"north": 8, "*": 0}, fit=(8,), glow=(8,), fit_faces=("north",))),
-            ("circlet", sheet_mat("helping_allay", {"*": 2}, glow=(2,))), ("sparkles", sheet_mat("helping_allay", {"*": 7}, glow=(7,))),
+            ("circlet", sheet_mat("helping_allay", {"*": 2}, glow=(2,))),
             ("tail", sheet_mat("helping_allay", {"*": 4}, glow=(4,))), ("arm_", sheet_mat("helping_allay", {"*": 5})),
             ("wing_", surface_material(_wing)), ("*", sheet_mat("helping_allay", {"*": 0}))],
 }
