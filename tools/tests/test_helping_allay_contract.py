@@ -105,27 +105,11 @@ class HelpingAllayContractTests(unittest.TestCase):
         self.assertEqual("Seelen-Amethyst", de_de["item.usless_mobs.helping_amethyst"])
         self.assertEqual("Helping Amethyst", en_us["item.usless_mobs.helping_amethyst"])
 
-    def test_renderer_uses_only_exact_mesh_and_original_albedo(self):
-        renderer = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayRenderer.java"
-        ).read_text(encoding="utf-8")
-        layer = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayExactLayer.java"
-        ).read_text(encoding="utf-8")
-        rig = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRig.java"
-        ).read_text(encoding="utf-8")
-        pose = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactWeightedRigPose.java"
-        ).read_text(encoding="utf-8")
-        self.assertIn("TRANSPARENT_BASE_TEXTURE", renderer)
-        self.assertIn("ExactWeightedRig.loadHelpingAllay", renderer)
-        self.assertIn('mobName = "helping_allay"', rig)
-        self.assertIn("HELPING_ALLAY_EXACT_TEXTURE", layer)
-        self.assertIn("this.weightedRig.render(", layer)
-        self.assertIn("ACTION_SHIELD", pose)
-        self.assertIn("ACTION_HEAL", pose)
-        self.assertNotIn("CustomMob3DLayer", renderer + layer)
+    def test_renderer_is_the_blockbench_model_and_shows_the_carried_item(self):
+        events = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java").read_text(encoding="utf-8")
+        entity = (ROOT / "src/main/java/com/Momik/usless_mobs/entity/HelpingAllayEntity.java").read_text(encoding="utf-8")
+        self.assertIn('new BlockbenchMobRenderer<>(context, "helping_allay"', events)
+        self.assertIn('HeldItemAnchor.carried("body"', entity)  # what it carries, in front of its chest
 
     def test_renderer_is_registered_for_the_dedicated_entity(self):
         setup = (

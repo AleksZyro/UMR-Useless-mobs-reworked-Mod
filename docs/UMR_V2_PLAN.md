@@ -137,6 +137,27 @@ Alle Punkte unten sind im Client geprüft und lokal committet.
   - Oktopus und Leuchttintenfisch schwimmen, der Axolotl ist im Wasser geprüft, und die Fledermaus hängt unter der Decke.
   - Ebenfalls im Client geprüft: Ozelot, alle Schleime (inklusive Goldschleim über `nbt_Golden`), Spinne, Hexe, Eisbär und Korallen-Ertrunkener.
 
+### Stand 28.11.2026
+
+**Varianten und Beschwörungen** (alle im Client geprüft):
+- **Wurzelgeist, Hexenhund, Hexenhasen-Köder:** eigene Entity-Typen auf den Vanilla-Modellen von Plagegeist, Wolf und Hase. Sie haben eigene Texturen im Vanilla-Layout, Leuchtaugen, Sounds und Spawn-Eier.
+- **Sternenschleim:** Nachthimmel-Variante des Blauen Schleims.
+- **Kristallbrecher-Stray:** Textur-Variante `_raid` mit Eisplatten.
+- **Raubkatze:** Ein angeworbener Ozelot wird zum Lebenden Ozelot. Beschwörungen lassen keine Beute fallen, so wie Vanilla-Plagegeister.
+
+**Gehaltene Gegenstände:** `BlockbenchMobRenderer` zeichnet sie wieder, mit der exakten Vanilla-Handtransformation:
+- Trank der Hexe
+- Dreizack des Ertrunkenen
+- Gegenstand des Allays
+- Fang des Oktopus
+
+Bei Husk und Streuner sind Axt und Bogen Teil des Modells.
+
+**Phase 5 erledigt:**
+- Die ersetzte Tripo-, Exact-Mesh- und Gecko-Pilot-Pipeline ist entfernt: 38 Klassen und 142 MB Assets. Die Mod-JAR schrumpfte von 116 MB auf 25,7 MB.
+- Testsuite: 372 grün, 0 rot.
+- Die Altlasten-Tests werden mit Grund übersprungen, siehe `tools/tests/README_LEGACY_TESTS.md`.
+
 **Bewusst Vanilla:**
 - Die normalen Schleimgeräusche des Vanilla-Schleims.
 - Das Werfen und Zerplatzen von Hexentränken.

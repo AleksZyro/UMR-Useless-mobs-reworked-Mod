@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import unittest
 
@@ -28,9 +29,10 @@ class BossExpansionContractTests(unittest.TestCase):
         self.assertIn("isInsideSafeCorridor", source)
         self.assertIn("ParticleTypes.HAPPY_VILLAGER", source)
 
-    def test_root_attack_warmups_drive_a_client_mesh_telegraph(self):
+    def test_root_attack_warmups_drive_a_client_telegraph_clip(self):
         source = LIVING.read_text(encoding="utf-8")
-        layer = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java").read_text(encoding="utf-8")
+        clips = json.loads((ROOT / "src/main/resources/assets/usless_mobs/animations/living_boss.animation.json")
+                           .read_text(encoding="utf-8"))["animations"]
 
         self.assertIn("ROOT_ATTACK_KIND", source)
         self.assertIn("ROOT_ATTACK_SEQUENCE", source)
@@ -38,7 +40,9 @@ class BossExpansionContractTests(unittest.TestCase):
         self.assertIn("triggerRootAttackAnimation(", source)
         self.assertIn("syncClientRootAttack()", source)
         self.assertIn("getRootAttackProgress(float partialTicks)", source)
-        self.assertIn("boss.getRootAttackProgress(partialTicks)", layer)
+        for clip in ("root_wave", "rupture", "root_cage"):  # each warmup plays its own telegraph clip
+            self.assertIn(f'triggerAnim(UmrBlockbenchMob.ACTION, "{clip}")', source)
+            self.assertIn(f"animation.living_boss.{clip}", clips)
 
     def test_root_telegraphs_do_not_reuse_vanilla_entity_event_ids(self):
         source = LIVING.read_text(encoding="utf-8")
