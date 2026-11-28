@@ -40,8 +40,10 @@ def paint_body(p, cube, name):
     if name == "head":
         r = f["north"]
         p.fill(r, BODY[3])
-        p.px(r, 1, 2, EYE, glow=True); p.px(r, r[2] - 2, 2, EYE, glow=True)
-        p.px(r, 1, 3, BODY[0]); p.px(r, r[2] - 2, 3, BODY[0])
+        # two tall, softly glowing eyes like the vanilla allay (no dark sockets: from below those
+        # read as an angry skull)
+        for row in (2, 3):
+            p.px(r, 1, row, EYE, glow=True); p.px(r, r[2] - 2, row, EYE, glow=True)
         for dx in range(r[2]):
             p.px(r, dx, 0, GOLD[1])  # circlet
     if name == "body":
@@ -107,8 +109,9 @@ def clips() -> dict:
     idle["arm_right"] = {"rotation": cycle(1.6, 6, lambda ph: [-6 * wave(ph), 0, 10])}
     fly = flutter(0.22, 34)
     fly["body"] = {"rotation": cycle(0.25, 4, lambda ph: [15, 0, 0])}
-    arms_up = lambda t: {"arm_left": {"rotation": kf({0: [0, 0, -10], t * 0.3: [-160, 0, -20], t * 0.8: [-160, 0, -25], t: [0, 0, -10]})},
-                         "arm_right": {"rotation": kf({0: [0, 0, 10], t * 0.3: [-160, 0, 20], t * 0.8: [-160, 0, 25], t: [0, 0, 10]})}}
+    # arms up in a wide V beside the head (straight up they would cross in front of the face)
+    arms_up = lambda t: {"arm_left": {"rotation": kf({0: [0, 0, -10], t * 0.3: [-150, 0, 40], t * 0.8: [-150, 0, 45], t: [0, 0, -10]})},
+                         "arm_right": {"rotation": kf({0: [0, 0, 10], t * 0.3: [-150, 0, -40], t * 0.8: [-150, 0, -45], t: [0, 0, 10]})}}
     reveal = arms_up(1.0)
     reveal["head"] = {"rotation": kf({0: [0, 0, 0], 0.3: [0, -40, 0], 0.6: [0, 40, 0], 1.0: [0, 0, 0]})}
     shield = {"arm_left": {"rotation": kf({0: [0, 0, -10], 0.25: [-90, 0, -70], 0.8: [-90, 0, -75], 1.0: [0, 0, -10]})},
