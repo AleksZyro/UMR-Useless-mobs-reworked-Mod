@@ -204,17 +204,22 @@ public final class BlockbenchMobQa {
             level.setWeatherParameters(6000, 0, false, false);
             player.setGameMode(GameType.SPECTATOR);
             BlockPos base = BlockPos.containing(player.getX(), 200, player.getZ());
-            for (int x = -6; x <= 6; x++) {
-                for (int z = -6; z <= 6; z++) {
+            // "ocean": a 29 x 29 x 10 glass tank for the giant squid, filmed from outside at depth
+            boolean ocean = "ocean".equals(STAGE);
+            boolean pool = ocean || "water".equals(STAGE);
+            int r = ocean ? 15 : 6;
+            int depth = ocean ? 10 : 4;
+            for (int x = -r; x <= r; x++) {
+                for (int z = -r; z <= r; z++) {
                     level.setBlockAndUpdate(base.offset(x, -1, z), ForgeRegistries.BLOCKS.getValue(
                             ResourceLocation.tryParse(FLOOR)).defaultBlockState());
-                    for (int y = 0; y < 5; y++) {
-                        boolean water = "water".equals(STAGE) && y < 4 && Math.abs(x) < 6 && Math.abs(z) < 6;
+                    for (int y = 0; y < depth + 1; y++) {
+                        boolean water = pool && y < depth && Math.abs(x) < r && Math.abs(z) < r;
                         level.setBlockAndUpdate(base.offset(x, y, z), water
                                 ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
                     }
-                    if ("water".equals(STAGE) && (Math.abs(x) == 6 || Math.abs(z) == 6)) {
-                        for (int y = 0; y < 4; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.GLASS.defaultBlockState());
+                    if (pool && (Math.abs(x) == r || Math.abs(z) == r)) {
+                        for (int y = 0; y < depth; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.GLASS.defaultBlockState());
                     }
                     if ("ceiling".equals(STAGE) && Math.abs(x) <= 2 && Math.abs(z) <= 2) {
                         level.setBlockAndUpdate(base.offset(x, 2, z), Blocks.STONE.defaultBlockState());
@@ -223,6 +228,7 @@ public final class BlockbenchMobQa {
             }
             stage = Vec3.atBottomCenterOf(base);
             if ("water".equals(STAGE)) stage = stage.add(0, 1.5, 0);
+            if ("ocean".equals(STAGE)) stage = stage.add(0, 4.0, 0);
             if ("ceiling".equals(STAGE)) stage = stage.add(0, 2.0 - 0.65, 0); // hitbox top touches the roof
             ResourceLocation id = MOB.contains(":") ? ResourceLocation.tryParse(MOB) : ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
             // getValue falls back to the default entry (a pig) for unknown ids, so check membership.
@@ -314,6 +320,24 @@ public final class BlockbenchMobQa {
     }
 
     private static void trigger(String action) {
+        if ("hunt".equals(action) && subject != null) {
+            // a real hunt: the QA player becomes a (flying, invulnerable) survival target and the mob
+            // gets its AI back; the camera stays where it is
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            if (server != null) server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                player.setGameMode(GameType.SURVIVAL);
+                player.getAbilities().mayfly = true;
+                player.getAbilities().flying = true;
+                player.getAbilities().invulnerable = true;
+                player.onUpdateAbilities();
+                player.setNoGravity(true);
+                posing = false;
+                subject.setNoAi(false);
+                LOGGER.info("BBQA_HUNT mob={}", MOB);
+            });
+            return;
+        }
         if (action.startsWith("view_")) {
             // QA camera: orbit to look at the subject from <degrees> (0 = its front, 90 = its side)
             float degrees = Float.parseFloat(action.substring(5));

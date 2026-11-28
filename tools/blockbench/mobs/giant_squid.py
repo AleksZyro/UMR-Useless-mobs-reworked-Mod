@@ -134,12 +134,15 @@ def clips() -> dict:
                     length: [0, 0, 0]})}
         for side, s in (("left", 1), ("right", -1)):
             out[f"tentacle_{side}"] = {"rotation": kf({0: [0, 0, 0], t_open: [-6, s * -4, 0], t_shoot: [0, s * 3, 0], length: [0, 0, 0]}),
-                                       "scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 2.1], t_snap: [1, 1, 1.9],
+                                       "scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.35], t_snap: [1, 1, 1.3],
                                                     t_close: [1, 1, 0.85], length: [1, 1, 1]})}
-            out[f"tentacle_{side}_b"] = {"scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.8], t_snap: [1, 1, 1.6],
+            out[f"tentacle_{side}_b"] = {"scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.25], t_snap: [1, 1, 1.2],
                                                       t_close: [1, 1, 0.8], length: [1, 1, 1]})}
+            # the club is a child of both stretched stalk segments: undo their stretch so the club keeps its shape
             out[f"tentacle_{side}_club"] = {"rotation": kf({0: [0, 0, 0], t_open: [20, 0, 0], t_shoot: [25, 0, 0], t_snap: [-55, 0, 0],
-                                                           t_close: [-70, 0, 0], length: [0, 0, 0]})}
+                                                           t_close: [-70, 0, 0], length: [0, 0, 0]}),
+                                            "scale": kf({0: [1, 1, 1], t_open: [1, 1, 1.23], t_shoot: [1, 1, 0.59], t_snap: [1, 1, 0.64],
+                                                         t_close: [1, 1, 1.47], length: [1, 1, 1]})}
         out["body"] = {"position": kf({0: [0, 0, 0], t_open: [0, 0, 2], t_shoot: [0, 0, -3], t_close: [0, 0, -1], length: [0, 0, 0]}),
                        "rotation": kf({0: [0, 0, 0], t_open: [-4, 0, 0], t_shoot: [3, 0, 0], length: [0, 0, 0]})}
         out["beak"] = {"scale": kf({0: [1, 1, 1], t_snap: [1, 1, 1], t_snap + 0.08: [1.3, 1.3, 1.6], t_snap + 0.16: [1, 1, 1], length: [1, 1, 1]})}
