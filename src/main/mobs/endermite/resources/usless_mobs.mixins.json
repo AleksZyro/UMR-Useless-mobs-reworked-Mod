@@ -3,6 +3,7 @@
     "minVersion": "0.8",
     "package": "net.mysith.mixin",
     "compatibilityLevel": "JAVA_17",
+    "refmap": "usless_mobs.refmap.json",
     "mixins": ["EndGatewayBlockEntityMixin"],
     "client": ["EndermiteMixin"],
     "injectors": {

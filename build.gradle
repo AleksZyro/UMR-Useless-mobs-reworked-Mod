@@ -2,6 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'net.minecraftforge.gradle' version '6.0.47'
+    id 'org.spongepowered.mixin' version '0.7.38'
 }
 
 
@@ -256,6 +257,8 @@ dependencies {
     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Mixin refmap for the reobfuscated jar (MixinGradle wires it up, see the mixin block below).
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     // Curios API (soft dependency — King Slime Crown can be worn as a trinket if Curios is installed)
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
@@ -300,6 +303,13 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
     }
+}
+
+// Forge 47 does not read [[mixins]] from mods.toml: MixinGradle adds the config to the dev runs
+// (-mixin.config) and to the jar manifest (MixinConfigs), and generates the refmap.
+mixin {
+    add sourceSets.main, 'usless_mobs.refmap.json'
+    config 'usless_mobs.mixins.json'
 }
 
 // Example for how to get properties into the manifest for reading at runtime.

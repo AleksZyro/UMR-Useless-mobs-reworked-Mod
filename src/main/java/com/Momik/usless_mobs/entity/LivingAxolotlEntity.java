@@ -61,10 +61,19 @@ public final class LivingAxolotlEntity extends Axolotl implements UmrBlockbenchM
 
     @Override
     public String umrLocomotionClip(boolean moving) {
-        if (!moving) {
-            return "idle";
+        if (this.isInWater() && !this.onGround()) {
+            return "swim"; // an axolotl in open water floats with tucked legs, even when it hangs still
         }
-        return this.isInWater() ? "swim" : "walk";
+        return moving ? "walk" : "idle";
+    }
+
+    @Override
+    public double umrLocomotionSpeed(String clip, float limbSwingAmount) {
+        if ("swim".equals(clip)) {
+            // drifting: a slow, lazy tail beat; swimming: the full beat
+            return this.getDeltaMovement().lengthSqr() > 1.0E-3D ? 1.0D : 0.35D;
+        }
+        return UmrBlockbenchMob.super.umrLocomotionSpeed(clip, limbSwingAmount);
     }
 
     @Override

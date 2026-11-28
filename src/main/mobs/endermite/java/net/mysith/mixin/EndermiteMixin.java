@@ -22,6 +22,9 @@ public class EndermiteMixin {
     private void mysith$replacePortalParticles(Level level, ParticleOptions options, double x, double y, double z, double vx, double vy, double vz) {
         Endermite self = (Endermite) (Object) this;
         if (self instanceof net.mysith.entity.SoulEndermite) {
+            if (self.getRandom().nextInt(8) != 0) {
+                return; // vanilla spawns two portal particles every tick; the soul endermite keeps one in eight
+            }
             net.minecraft.core.particles.DustParticleOptions crimson =
                     new net.minecraft.core.particles.DustParticleOptions(
                             new org.joml.Vector3f(0.55F, 0.0F, 0.05F), 1.0F);

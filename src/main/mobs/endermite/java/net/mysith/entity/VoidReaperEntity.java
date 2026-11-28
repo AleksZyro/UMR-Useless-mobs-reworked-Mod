@@ -308,6 +308,24 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         this.entityData.set(REAPER_ACTION_TICKS, Math.max(1, ticks));
     }
 
+    /** Visual QA: plays one of the reaper's synced action clips by name (server side). */
+    public boolean qaPlayAction(String name) {
+        int action = switch (name) {
+            case "cleave" -> ACTION_CLEAVE;
+            case "rift_cast" -> ACTION_RIFT;
+            case "death_mark" -> ACTION_DEATH_MARK;
+            case "snare" -> ACTION_SNARE;
+            case "siphon" -> ACTION_SIPHON;
+            case "shadow_step" -> ACTION_SHADOW_STEP;
+            default -> ACTION_IDLE;
+        };
+        if (action == ACTION_IDLE) {
+            return false;
+        }
+        setReaperAction(action, 24);
+        return true;
+    }
+
     private boolean shadowStepNear(LivingEntity target, ServerLevel serverLevel) {
         Vec3 look = target.getLookAngle().multiply(1.0D, 0.0D, 1.0D);
         if (look.lengthSqr() < 0.01D) {

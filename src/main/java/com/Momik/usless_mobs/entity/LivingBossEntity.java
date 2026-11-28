@@ -134,12 +134,10 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             this.heartPulse();
         }
         if (this.tickCount % 20 == 0 && this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
-                    this.getX(), this.getY(1.4D), this.getZ(),
-                    2, 0.25D, 0.25D, 0.25D, 0.01D);
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
-                    this.getX(), this.getY(1.0D), this.getZ(),
-                    18, 0.55D, 0.45D, 0.55D, 0.035D);
+            // a living tree at rest only sheds a few moss spores (no hearts, no constant splinter spray)
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
+                    this.getX(), this.getY(0.9D), this.getZ(),
+                    2, 0.8D, 0.5D, 0.8D, 0.0D);
         }
 
         if (this.tickCount % 70 == 0) {
@@ -396,9 +394,9 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
             }
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(), // the heart pulse heals with spores of life
                 this.getX(), this.getY(1.35D), this.getZ(),
-                16, 0.85D, 0.45D, 0.85D, 0.04D);
+                16, 0.85D, 0.45D, 0.85D, 0.01D);
         serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.45D), this.getZ(),
                 70, 1.6D, 0.25D, 1.6D, 0.045D);

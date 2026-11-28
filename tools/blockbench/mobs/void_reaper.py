@@ -14,6 +14,7 @@ from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 HOVER = 3
 ARM_REST = {"arm_left": (-10, 0, -5), "arm_right": (-25, 0, 5)}
+SCYTHE_REST = (25, 0, -5)  # cancels the arm rest so the snath stands upright
 
 
 def bones() -> list[Bone]:
@@ -27,10 +28,19 @@ def bones() -> list[Bone]:
         Bone("void_wisp", "robe", (0, 2 + y, 0), cubes=[box(-2, -2 + y, -1.5, 4, 3, 3)]),
         Bone("head", "body", (0, 24 + y, 0), cubes=[box(-4, 24 + y, -4, 8, 8, 8), box(-4, 31 + y, -5, 8, 1, 1)]),
         Bone("hood_tip", "head", (0, 31 + y, 3), rotation=(35, 0, 0), cubes=[box(-2, 30 + y, 3, 4, 2, 3)]),
-        Bone("scythe", "hand_right", (-5.5, 8 + y, -0.5), cubes=[box(-6, -4 + y, -1, 1, 28, 1), box(-7.5, 12 + y, -1, 2, 1, 1)]),
-        Bone("scythe_gem", "scythe", (-5.5, 24 + y, -0.5), cubes=[box(-6.5, 23 + y, -1.5, 2, 2, 2)]),
-        Bone("scythe_blade", "scythe", (-5.5, 22 + y, -1), cubes=[
-            box(-6, 22 + y, -7, 1, 2, 6), box(-6, 21 + y, -11, 1, 2, 4), box(-6, 19 + y, -13, 1, 3, 2)]),
+        # The snath runs straight through the bone fist (grip centre = hand centre); its rest rotation
+        # cancels the arm's forward swing so the scythe stands upright beside the reaper.
+        Bone("scythe", "hand_right", (-5.5, 8 + y, 0), rotation=SCYTHE_REST, cubes=[
+            box(-6, -2 + y, -0.5, 1, 32, 1),            # snath, foot just above the ground
+            box(-6.5, 26 + y, -1, 2, 3, 2),             # iron collar where the blade is fixed
+            box(-6, 29 + y, -0.5, 1, 2, 1)]),           # finial above the collar
+        Bone("scythe_gem", "scythe", (-7, 27.5 + y, 0), cubes=[box(-7.5, 27 + y, -0.5, 1, 1, 1)]),  # void gem set in the collar
+        # Crescent blade in three segments, each tipped further down: thick at the heel, a thin
+        # glowing edge along the inner (lower) curve, a hooked point.
+        Bone("scythe_blade", "scythe", (-5.5, 28 + y, -1), rotation=(-6, 0, 0), cubes=[box(-6, 25.5 + y, -6, 1, 4, 5)]),
+        Bone("scythe_blade_mid", "scythe_blade", (-5.5, 28 + y, -6), rotation=(14, 0, 0), cubes=[box(-6, 26 + y, -11, 1, 3, 5)]),
+        Bone("scythe_blade_tip", "scythe_blade_mid", (-5.5, 28 + y, -11), rotation=(24, 0, 0), cubes=[
+            box(-6, 27 + y, -15, 1, 2, 4), box(-6, 27.5 + y, -17, 1, 1, 2)]),
     ]
     left = [
         Bone("tatter_left", "robe", (3, 6 + y, 0), rotation=(0, 0, -4), cubes=[box(1.5, 1 + y, -3, 3, 5, 6)]),
@@ -39,7 +49,9 @@ def bones() -> list[Bone]:
         Bone("hand_left", "arm_left_lower", (5.5, 9 + y, 0), cubes=[box(4.5, 7 + y, -1, 2, 2, 2), box(4.5, 5 + y, -1, 1, 2, 1),
                                                                      box(5.5, 6 + y, -1, 1, 1, 1)]),
     ]
-    out = core + left + mirror(left)
+    # the right fist closes round the snath: thumb on the inner side
+    thumb = [Bone("thumb_right", "hand_right", (-4.5, 8 + y, 0), cubes=[box(-4.5, 7.5 + y, -1.5, 1, 1, 1)])]
+    out = core + left + mirror(left) + thumb
     for b in out:
         if b.name in ARM_REST:
             b.rotation = ARM_REST[b.name]
@@ -69,8 +81,8 @@ def clips() -> dict:
             "scythe_gem": {"scale": cycle(1.5, 6, lambda ph: [1 + 0.12 * wave(ph)] * 3)}}
     idle.update(tatters(3.0, 2, 8))
     walk = {"root": {"position": cycle(1.2, 8, lambda ph: [0, 1.0 * wave(ph), 0])},
-            "body": {"rotation": cycle(1.2, 8, lambda ph: [14, 0, 2 * wave(ph)])},
-            "robe": {"rotation": cycle(1.2, 8, lambda ph: [-20, 0, 4 * wave(ph)])},
+            "body": {"rotation": cycle(1.2, 8, lambda ph: [7, 0, 2 * wave(ph)])},
+            "robe": {"rotation": cycle(1.2, 8, lambda ph: [-14, 0, 4 * wave(ph)])},
             "head": {"rotation": cycle(1.2, 8, lambda ph: [-10, 0, 0])},
             "hood_tip": {"rotation": cycle(0.6, 6, lambda ph: [50 + 8 * wave(ph), 0, 0])},
             "arm_left": {"rotation": cycle(1.2, 8, lambda ph: [al[0] + 15, 0, al[2] - 5])},
@@ -80,7 +92,7 @@ def clips() -> dict:
     cleave = {"arm_right": {"rotation": kf({0: ar, 0.3: [-170, 0, 30], 0.38: [-175, 0, 32], 0.52: [-35, 0, -25], 0.62: [-25, 0, -15], 0.9: ar})},
               "arm_left": {"rotation": kf({0: al, 0.3: [-60, 0, -20], 0.52: [-20, 0, -5], 0.9: al})},
               "body": {"rotation": kf({0: [0, 0, 0], 0.3: [-12, 32, 0], 0.52: [18, -38, 0], 0.62: [14, -30, 0], 0.9: [0, 0, 0]})},
-              "scythe_blade": {"rotation": kf({0: [0, 0, 0], 0.3: [10, 0, 0], 0.52: [-15, 0, 0], 0.9: [0, 0, 0]})},
+              
               "head": {"rotation": kf({0: [0, 0, 0], 0.3: [-10, 20, 0], 0.52: [10, -20, 0], 0.9: [0, 0, 0]})}}
     cleave.update(tatters(0.9, 2, 14))
     rift = {"arm_left": {"rotation": kf({0: al, 0.4: [-95, 0, -15], 1.0: [-100, 0, -20], 1.2: al})},
@@ -107,10 +119,15 @@ def clips() -> dict:
     hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.08: [10, 8, 0], 0.2: [-4, -4, 0], 0.3: [0, 0, 0]})},
             "head": {"rotation": kf({0: [0, 0, 0], 0.08: [15, 0, 0], 0.3: [0, 0, 0]})},
             "hood_tip": {"rotation": kf({0: [35, 0, 0], 0.08: [10, 0, 0], 0.3: [35, 0, 0]})}}
-    death = {"root": {"scale": kf({0: [1, 1, 1], 0.4: [1.1, 0.9, 1.1], 0.9: [0.2, 1.6, 0.2], 1.0: [0.01, 0.01, 0.01]}),
-                      "position": kf({0: [0, 0, 0], 0.9: [0, 4, 0], 1.0: [0, 4, 0]})},
-             "arm_left": {"rotation": kf({0: al, 0.4: [-160, 0, -30], 1.0: [-170, 0, -35]})},
-             "arm_right": {"rotation": kf({0: ar, 0.4: [-160, 0, 30], 1.0: [-170, 0, 35]})}}
+    # Death: the body leaves the robe. The empty robe folds in on itself and settles on the ground
+    # like dropped cloth, the head sinks, the arms go limp and the scythe tips over; the void
+    # wisps of the death effect rise out of it (BaseMobDeathEffects).
+    death = {"root": {"scale": kf({0: [1, 1, 1], 0.3: [1.06, 0.86, 1.06], 0.7: [1.25, 0.35, 1.25], 1.0: [1.35, 0.12, 1.35]}),
+                      "position": kf({0: [0, 0, 0], 0.7: [0, -2.0, 0], 1.0: [0, -2.6, 0]})},
+             "head": {"rotation": kf({0: [0, 0, 0], 0.5: [25, 0, 0], 1.0: [40, 0, 0]})},
+             "arm_left": {"rotation": kf({0: al, 0.5: [-5, 0, -20], 1.0: [10, 0, -35]})},
+             "arm_right": {"rotation": kf({0: ar, 0.5: [-5, 0, 20], 1.0: [10, 0, 35]})},
+             "scythe": {"rotation": kf({0: list(SCYTHE_REST), 0.4: [25, 0, 15], 1.0: [25, 0, 75]})}}
     return {"idle": clip(3.0, idle, loop=True), "float_walk": clip(1.2, walk, loop=True), "cleave": clip(0.9, cleave),
             "rift_cast": clip(1.2, rift), "death_mark": clip(1.0, mark), "snare": clip(0.9, snare),
             "siphon": clip(1.7, siphon), "shadow_step": clip(0.7, step), "hurt": clip(0.3, hurt),
@@ -161,20 +178,30 @@ def _reaper_material():
         def fn(bone, p, n):
             x, y, z = p
             if bone == "scythe_gem":
-                edge = abs(y - (24 + HOVER)) > 0.8 or abs(x + 5.5) > 0.8
-                return (_c(VOID[3] if n[1] > 0 or edge else VOID[2]), True)
-            if bone == "scythe_blade":
+                return (_c(VOID[3] if n[0] < 0 else VOID[2]), True)
+            if bone.startswith("scythe_blade"):
                 y0 = cube["origin"][1]
-                if y - y0 < 0.45 and n[1] <= 0:
-                    return (_c(TRIM[2]), True)  # the cutting edge glows
-                k = _h(_m.floor(z * 3), _m.floor(y * 3), 1, 73)
-                return _c(VOID[1] if k < 0.75 else VOID[2]) if n[1] >= 0 else _c(VOID[0])
+                if y - y0 < 0.6 and n[1] <= 0:
+                    return (_c(TRIM[2]), True)  # the cutting edge along the inner curve glows
+                if y - y0 < 1.2 and n[0] != 0:
+                    return _c(VOID[2])  # bevel above the edge
+                k = _h(_m.floor(z * 2), _m.floor(y * 2), 1, 73)
+                if n[1] > 0:
+                    return _c(VOID[1])  # spine
+                if y - y0 > cube["size"][1] - 0.6:
+                    return _c(VOID[1])  # darker back of the blade
+                # violet crystal face with lighter facets, so the blade reads against any background
+                return (_c(VOID[3]), True) if k > 0.9 else _c(VOID[2] if k > 0.35 else "#46177a")
             if bone == "scythe":
-                if size == [2, 1, 1]:
-                    return _c(TRIM[1])  # guard
-                if 10 + HOVER < y < 15 + HOVER:
-                    return _c(TRIM[0] if _m.floor(y * 3) % 2 else SHAFT[0])  # wrapped grip
-                return _c(SHAFT[2] if n[0] > 0 else SHAFT[1])
+                if size == [2, 3, 2]:
+                    k = _h(_m.floor(y * 2), _m.floor(z * 2), _m.floor(x * 2), 75)
+                    return _c(TRIM[0] if abs(y - (26.5 + HOVER)) < 0.5 else SHAFT[2] if k < 0.6 else SHAFT[1])  # collar
+                if 6 + HOVER < y < 11 + HOVER or 18 + HOVER < y < 21 + HOVER:
+                    return _c(TRIM[0] if _m.floor(y * 2) % 2 else SHAFT[0])  # wrapped grips where the hands hold
+                k = _h(1, _m.floor(y * 2), 3, 77)
+                return _c(SHAFT[2] if n[0] < 0 or k > 0.85 else SHAFT[1])  # snath, grain flecks
+            if bone == "thumb_right":
+                return _c(BONE_C[2])
             if bone.startswith("hand_") or (bone.endswith("_lower") and size != [3, 1, 4]):
                 k = _h(_m.floor(x * 4), _m.floor(y * 4), _m.floor(z * 4), 79)
                 joint = abs((y * 2) % 2 - 1) < 0.12
