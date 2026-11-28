@@ -36,17 +36,35 @@ def bones() -> list[Bone]:
         Bone("body_layer", "body", (0, 12, 0), cubes=[box(-4, 12, -2, 8, 12, 4, inflate=0.3)]),
         # root mass bursting from the upper back: a gnarled core, a knotted boss and three tendrils
         Bone("back_roots", "body", (0, 18, 2), cubes=[box(-2.5, 16, 2.25, 5, 5, 2), box(-1.5, 17, 4.25, 3, 3, 1)]),
-        Bone("back_tendril_up", "back_roots", (1.5, 20.5, 3.25), rotation=(-20, 0, 28), cubes=[
-            box(1, 20.5, 2.75, 1, 4, 1), box(1, 24.5, 3.75, 1, 2, 1)]),
-        Bone("back_tendril_side", "back_roots", (-2.5, 18.5, 3.25), rotation=(0, 0, -32), cubes=[
-            box(-6.5, 18, 2.75, 4, 1, 1), box(-7.5, 18, 3.25, 1, 1, 1)]),
-        Bone("back_tendril_down", "back_roots", (0.5, 16, 3.25), rotation=(14, 0, 10), cubes=[
-            box(0, 12, 2.75, 1, 4, 1), box(0, 10, 3.25, 1, 2, 1)]),
+        # each tendril is a chain of three segments, every joint bends a little further, so it
+        # curls like a growing root instead of standing out as a straight stick
+        # (on the model-right half, so the cloth tail on the left does not hide it from behind)
+        Bone("back_tendril_up", "back_roots", (-1.5, 20.5, 3.25), rotation=(-38, 0, -30), cubes=[
+            box(-2, 20.5, 2.75, 1, 3, 1)]),
+        Bone("back_tendril_up_mid", "back_tendril_up", (-1.5, 23.5, 3.25), rotation=(-8, 0, 16), cubes=[
+            box(-2, 23.5, 2.75, 1, 2, 1)]),
+        Bone("back_tendril_up_tip", "back_tendril_up_mid", (-1.5, 25.5, 3.25), rotation=(14, 0, 20), cubes=[
+            box(-2, 25.5, 2.75, 1, 2, 1)]),
+        Bone("back_tendril_side", "back_roots", (-2.5, 18.5, 3.25), rotation=(0, 0, -30), cubes=[
+            box(-4.5, 18, 2.75, 2, 1, 1)]),
+        Bone("back_tendril_side_mid", "back_tendril_side", (-4.5, 18.5, 3.25), rotation=(0, -14, 14), cubes=[
+            box(-6.5, 18, 2.75, 2, 1, 1)]),
+        Bone("back_tendril_side_tip", "back_tendril_side_mid", (-6.5, 18.5, 3.25), rotation=(0, -16, 20), cubes=[
+            box(-8.5, 18, 2.75, 2, 1, 1)]),
+        Bone("back_tendril_down", "back_roots", (0.5, 16, 3.25), rotation=(12, 0, 10), cubes=[
+            box(0, 13, 2.75, 1, 3, 1)]),
+        Bone("back_tendril_down_mid", "back_tendril_down", (0.5, 13, 3.25), rotation=(8, 0, -10), cubes=[
+            box(0, 11, 2.75, 1, 2, 1)]),
+        Bone("back_tendril_down_tip", "back_tendril_down_mid", (0.5, 11, 3.25), rotation=(10, 0, -10), cubes=[
+            box(0, 9, 2.75, 1, 2, 1)]),
         Bone("head", "body", (0, 24, 0), rotation=(-6, 0, 0), cubes=[box(-4, 24, -4, 8, 8, 8)]),
         Bone("head_layer", "head", (0, 24, 0), cubes=[box(-4, 24, -4, 8, 8, 8, inflate=0.5)]),
         # torn tail of the head cloth, hanging from the knot at the back of the head
-        Bone("cloth_tail", "head", (1.5, 28.5, 4.5), rotation=(14, 0, 4), cubes=[
-            box(0.5, 27.5, 4.25, 2, 2, 1), box(0.5, 23, 4.75, 3, 5, 0)]),
+        # two segments: the lower half swings back under the upper one, so the strip hangs in a curve
+        Bone("cloth_tail", "head", (1.5, 28.5, 4.5), rotation=(16, 0, 4), cubes=[
+            box(0.5, 27.5, 4.25, 2, 2, 1), box(0.5, 25, 4.75, 3, 3, 0)]),
+        Bone("cloth_tail_lower", "cloth_tail", (2, 25, 4.75), rotation=(-14, 0, -3), cubes=[
+            box(0.5, 22, 4.75, 3, 3, 0)]),
         # root antlers: a gnarled beam with a forward brow tine, a back tine and a forked tip
         Bone("antler_left", "head", (2.5, 32.5, -1), rotation=(-10, 0, 20), cubes=[
             box(2, 32.5, -1.5, 1, 4, 1), box(2, 32.5, -1.5, 2, 1, 1)]),
@@ -62,8 +80,9 @@ def bones() -> list[Bone]:
             box(-3, 37.5, -1.5, 1, 2, 1), box(-3, 39.5, -2.5, 1, 1, 1)]),
         Bone("arm_right", "body", (-5, 22, 0), cubes=[box(-8, 12, -2, 4, 12, 4)]),
         Bone("arm_right_layer", "arm_right", (-5, 22, 0), cubes=[box(-8, 12, -2, 4, 12, 4, inflate=0.3)]),
-        # the haft runs through the fist (vanilla tool hold): butt behind, head forward and up
-        Bone("axe", "arm_right", (-6, 13, 0), rotation=(-55, 0, 0), cubes=[
+        # the haft runs through the fist across the palm; at rest the axe hangs from the relaxed
+        # hand beside the leg, head low in front of the shin, the bit facing forward (AXE_REST)
+        Bone("axe", "arm_right", (-6, 13, 0), rotation=AXE_REST, cubes=[
             box(-6.5, 12.5, -14, 1, 1, 18),          # haft: through the fist, butt knob behind
             box(-7, 12, 3.5, 2, 2, 1),               # butt knob
             box(-7, 11.5, -13, 2, 3, 4),             # root lashing round the head
@@ -133,11 +152,10 @@ ROOTS = [
     ([(2.6, 0, -2), (1.6, 3, -2), (2.6, 6.5, -2), (1.4, 9.5, -2), (0.5, 12, -2), (-0.8, 14.5, -2), (-2, 17.5, -2),
       (-3, 20.5, -2), (-3.6, 23.6, -2), (-4.6, 24, -1.2), (-6.4, 24, 0.2), (-8, 22.6, 0.8), (-8, 19.5, 0),
       (-8, 16.5, -0.8), (-7.2, 14, -2)], 0.8, (2, 5, 8, 12)),
-    # branch to the left shoulder front
-    ([(0.5, 12, -2), (2, 14.8, -2), (2.8, 17.6, -2), (3.4, 20.5, -2), (3.7, 23.5, -2)], 0.65, (2,)),
-    ([(2.8, 17.6, -2), (1.4, 19.6, -2), (1.0, 21.2, -2)], 0.55, ()),
     # up the right leg back into the root mass
     ([(-2.4, 0, 2), (-2.0, 3, 2), (-2.9, 6, 2), (-1.6, 9, 2), (-0.6, 12, 2), (-0.2, 14.5, 2), (0, 16.5, 2)], 0.8, (2, 4)),
+    # up the left leg back, over the hip and into the root mass from the other side
+    ([(2.2, 0, 2), (2.9, 3.4, 2), (1.8, 6.6, 2), (2.6, 9.6, 2), (2.0, 12, 2), (1.6, 14.4, 2), (1.2, 16.4, 2)], 0.5, (4,)),
     # from the root mass over the left shoulder and down the outer left sleeve
     ([(1.5, 20.5, 2), (3.0, 22.5, 2), (3.8, 23.7, 2), (5.0, 24, 1.2), (6.8, 24, 0), (8, 22.4, -0.4), (8, 19.2, 0.4),
       (8, 16.2, -0.4), (8, 14.4, 0.8)], 0.75, (4, 6)),
@@ -188,7 +206,9 @@ def _rasterise():
                 q = [a[i] + t * (b[i] - a[i]) for i in range(3)]
                 cell = tuple(math.floor(v) for v in q)
                 put(cell, "ridge", s + t * seg)
-                if hw > 0.55:
+                # on the robe front the strand stays a clean 1 px line, so the wrap seam and folds read
+                robe_front = cell[2] == -2 and 12 <= cell[1] < 24 and -4 <= cell[0] < 4
+                if hw > 0.55 and not robe_front:
                     if steep:
                         put((cell[0] + 1, cell[1], cell[2]), "flank", s + t * seg)
                         put((cell[0], cell[1], cell[2] + 1), "flank", s + t * seg)
@@ -222,7 +242,7 @@ def _bark_strand(p):
 
 # moss tufts (centre, radius) where roots cross shoulders, head and antler roots; leaves (2 px)
 MOSS_TUFTS = [((-5.4, 24, -0.6), 1.5), ((6.2, 24, 0.2), 1.4), ((-2.3, 32, 0.6), 1.4), ((1.6, 32, 1.6), 1.2),
-              ((-4, 31.6, -2.6), 1.1), ((4, 30.4, 1.6), 1.0), ((0.4, 21, 4.25), 1.2), ((2.4, 0.6, -2), 0.9), ((3.5, 23.6, -2), 1.0)]
+              ((-4, 31.6, -2.6), 1.1), ((4, 30.4, 1.6), 1.0), ((0.4, 21, 4.25), 1.2), ((2.4, 0.6, -2), 0.9)]
 LEAVES = [((-6.5, 24, -1.5), (-6.5, 23.5, -2)), ((5.5, 24, 1.5), (4.5, 24, 1.5)), ((-3.5, 32, 1.5), (-3.5, 31.5, 2)),
           ((2.5, 32, 2.5), (3.5, 31.5, 2.5)), ((-0.5, 21, 4.25), (-1.5, 21, 4.25))]
 
@@ -365,8 +385,8 @@ def _cloth_tail(c):
     if c.face not in ("north", "south"):
         return None
     col = c.cx if c.face == "south" else 2 - c.cx
-    length = [5, 4, 3][col]                 # torn, longest strip on the inside
-    r = 4 - c.cy
+    length = [6, 5, 4][col]                 # torn, longest strip on the inside
+    r = math.floor(28 - c.p[1])             # rows from the top of the strip, over both segments
     if r >= length:
         return None
     if r == length - 1:
@@ -627,7 +647,7 @@ def _paint(c):
         return _layer(c)
     if b == "axe":
         return _axe(c)
-    if b == "cloth_tail":
+    if b in ("cloth_tail", "cloth_tail_lower"):
         return _cloth_tail(c)
     if b == "back_roots":
         return _moss(c.p, c.n) or _root_mass(c)
@@ -650,16 +670,47 @@ def _material(p, cube, name):
 
 
 # ------------------------------------------------------------------------------------- animation
+# tendril chains: (base bone, sway axis weights); the wave runs out along the chain with a lag
+TENDRILS = {"back_tendril_up": (1, -1), "back_tendril_side": (0, -1), "back_tendril_down": (1, 1)}
+
+
+def _tendril_sway(length: float, reps: int, amp: float) -> dict:
+    """Sway of the three-segment back tendrils: each segment lags behind the one it hangs on and
+    swings a little further, so the bend travels out to the tip like a whip."""
+    out = {}
+    for base, (wx, wz) in TENDRILS.items():
+        for k, seg in enumerate((base, base + "_mid", base + "_tip")):
+            a, lag = amp * (2 + 1.5 * k), 0.12 * k + (0.3 if "side" in base else 0)
+            out[seg] = {"rotation": cycle(length, 8 * reps, lambda ph, a=a, lag=lag, wx=wx, wz=wz: [
+                wx * a * wave((ph * reps) % 1.0, lag), 0, wz * 1.2 * a * wave((ph * reps) % 1.0, lag + 0.25)])}
+    return out
+
+
+AXE_REST = (-65, -4, 182)   # hanging carry (solved with FK): head down/forward, bit forward
+CHOP = {
+    # wind-up: arms up and back past the vertical, both fists behind the head (they cannot get over
+    # it with 12 px arms), the axe hanging down the back, bit facing back/up
+    "windup": {"arm_right": [-205, 18, 33], "axe": [-10, 0, 37], "arm_left": [-231, -29, -29]},
+    # hit: both fists together in front of the belly, haft forward-down, bit leading
+    "hit": {"arm_right": [-30, -45, -49], "axe": [65, 1, 62], "arm_left": [-59, 2, 40]},
+    "over": {"arm_right": [-17, -27, -58], "axe": [65, -1, 62], "arm_left": [-41, 0, 30]},
+}
+
+
 def clips() -> dict:
+    def axe_off(abs_rot):
+        return [abs_rot[i] - AXE_REST[i] for i in range(3)]
+
     idle = {"body": {"rotation": cycle(3.2, 8, lambda ph: [1.5 * wave(ph), 0, 1.2 * wave(ph, 0.3)])},
             "head": {"rotation": cycle(4.8, 12, lambda ph: [3 * wave(ph, 0.3), 16 * wave(ph), 4 * wave(ph, 0.6)])},
             "arm_left": {"rotation": cycle(3.2, 8, lambda ph: [-8 + 3 * wave(ph), 0, 2])},
-            "arm_right": {"rotation": cycle(3.2, 8, lambda ph: [-12 + 2 * wave(ph, 0.2), 0, -2])},
+            "arm_right": {"rotation": cycle(3.2, 8, lambda ph: [-10 + 2 * wave(ph, 0.2), 0, 5])},
+            "axe": {"rotation": cycle(3.2, 8, lambda ph: [3 * wave(ph, 0.45), 0, 0])},   # the axe sways in the slack grip
             "antler_left_tip": {"rotation": cycle(3.2, 6, lambda ph: [0, 0, 2 * wave(ph)])},
             "antler_right_tip": {"rotation": cycle(3.2, 6, lambda ph: [0, 0, -2 * wave(ph, 0.4)])},
             "cloth_tail": {"rotation": cycle(3.2, 8, lambda ph: [3 * wave(ph, 0.4), 0, 4 * wave(ph, 0.15)])},
-            "back_tendril_up": {"rotation": cycle(3.2, 8, lambda ph: [2 * wave(ph, 0.2), 0, 3 * wave(ph)])},
-            "back_tendril_side": {"rotation": cycle(3.2, 8, lambda ph: [0, 0, -3 * wave(ph, 0.5)])}}
+            "cloth_tail_lower": {"rotation": cycle(3.2, 8, lambda ph: [4 * wave(ph, 0.55), 0, 3 * wave(ph, 0.3)])}}
+    idle.update(_tendril_sway(3.2, 1, 1.0))
 
     # Root-bound shamble: short heavy steps, the body rolls over the standing foot, arms barely swing.
     period = 1.5
@@ -669,15 +720,23 @@ def clips() -> dict:
             "leg_left": {"rotation": cycle(period, 16, lambda ph: [24 * wave(ph), 0, 0])},
             "leg_right": {"rotation": cycle(period, 16, lambda ph: [-24 * wave(ph), 0, 0])},
             "arm_left": {"rotation": cycle(period, 16, lambda ph: [-10 - 16 * wave(ph), 0, 3])},
-            "arm_right": {"rotation": cycle(period, 16, lambda ph: [-14 + 8 * wave(ph), 0, -3])},
+            "arm_right": {"rotation": cycle(period, 16, lambda ph: [-12 + 10 * wave(ph), 0, 5])},
+            # the hanging axe lags behind the arm swing like a pendulum
+            "axe": {"rotation": cycle(period, 16, lambda ph: [-6 * wave(ph, 0.12), 0, 0])},
             "cloth_tail": {"rotation": cycle(period, 16, lambda ph: [2 + 5 * wave(2 * ph, 0.6), 0, 6 * wave(ph, 0.2)])},
-            "back_tendril_down": {"rotation": cycle(period, 16, lambda ph: [4 * wave(2 * ph, 0.3), 0, 5 * wave(ph, 0.25)])}}
+            "cloth_tail_lower": {"rotation": cycle(period, 16, lambda ph: [4 + 6 * wave(2 * ph, 0.75), 0, 5 * wave(ph, 0.35)])}}
+    walk.update(_tendril_sway(period, 2, 1.8))   # every step jolts the roots, twice per stride
 
-    # Chopping wood: lift the axe over the head (weight back), swing down with a forward lean.
+    # Chopping wood, two-handed: the left hand closes on the haft right in front of the right fist,
+    # both arms lift the axe over the head (head of the axe behind the back, the bit up), then
+    # swing it down in front with the weight (bit leading, haft through both fists all the way).
+    # Poses solved with forward kinematics on the built geo (CHOP: absolute arm and axe rotations).
+    w, h, o = CHOP["windup"], CHOP["hit"], CHOP["over"]
     chop = strike((0.38, 0.52, 0.64, 1.0), {
-        "arm_right": ([-165, 0, 18], [-38, 0, 6], [-28, 0, 0]),
-        "arm_left": ([-165, 0, -24], [-42, 0, -16], [-24, 0, -6]),
-        "body": ([-8, 0, 0], [24, 0, 0], [16, 0, 0]),
+        "arm_right": (w["arm_right"], h["arm_right"], o["arm_right"]),
+        "arm_left": (w["arm_left"], h["arm_left"], o["arm_left"]),
+        "axe": (axe_off(w["axe"]), axe_off(h["axe"]), axe_off(o["axe"])),
+        "body": ([-13, 0, 0], [19, 0, 0], [11, 0, 0]),
         "head": ([-16, 0, 0], [6, 0, 0], [-4, 0, 0]),
         "leg_left": ([-14, 0, 0], [-26, 0, 0], [-16, 0, 0]),
         "leg_right": ([10, 0, 0], [18, 0, 0], [10, 0, 0]),
