@@ -109,6 +109,26 @@ def _paint(bone, p, n):
     return c
 
 
+def _paint_raid(bone, p, n):
+    """Kristallbrecher-Stray (Living-Raid variant): glacier-blue rags studded with ice crystal plates,
+    brighter eyes. Same model, so every clip and the bow hold stay identical."""
+    c = _paint(bone, p, n)
+    if c is None or bone.startswith("bow") or bone == "ice_crown":
+        return c
+    col, glows = (c if isinstance(c, tuple) and len(c) == 2 and not isinstance(c[0], int) else (c, False))
+    if glows:
+        return (hexc("#e6fbff"), True)  # eyes burn brighter
+    if bone.endswith("_layer") and n[1] >= 0:
+        x, y, z = p
+        k = hash01(math.floor(x * 1.5), math.floor(y * 1.5), math.floor(z * 1.5), 97)
+        if k > 0.78:  # ice crystal plates grown on the rags
+            edge = hash01(math.floor(x * 4), math.floor(y * 4), math.floor(z * 4), 98) > 0.7
+            return (hexc(ICE[3] if edge else ICE[2]), edge)
+        r, g, b, a = col
+        return (int(r * 0.62), int(g * 0.78), min(255, int(b * 1.05) + 18), a)  # glacier-blue cloth
+    return col
+
+
 # ---------------------------------------------------------------- animation
 def clips() -> dict:
     idle = {"body": {"rotation": cycle(3.0, 8, lambda ph: [1.2 * wave(ph), 0, 0])},
@@ -162,4 +182,5 @@ SPEC = {
     "density": 4, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "face_density": {"head:north": 8},
     "materials": [("*", surface_material(_paint))],
+    "texture_variants": {"_raid": [("*", surface_material(_paint_raid))]},
 }

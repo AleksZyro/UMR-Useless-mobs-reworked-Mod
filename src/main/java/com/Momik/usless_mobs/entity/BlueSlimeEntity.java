@@ -39,6 +39,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public class BlueSlimeEntity extends Slime {
 
     private static final EntityDataAccessor<Boolean> GOLDEN = SynchedEntityData.defineId(BlueSlimeEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Sternenschleim: the Celestial Slime's star minion, drawn with its own night-sky texture. */
+    private static final EntityDataAccessor<Boolean> STAR = SynchedEntityData.defineId(BlueSlimeEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SHOOTS_SPIKES = SynchedEntityData.defineId(BlueSlimeEntity.class, EntityDataSerializers.BOOLEAN);
     private static final ResourceKey<DamageType> SLIMED_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.tryBuild(Usless_mobs.MODID, "slimed"));
     private static final String GOLDEN_TAG = "Golden";
@@ -84,6 +86,7 @@ public class BlueSlimeEntity extends Slime {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(GOLDEN, false);
+        this.entityData.define(STAR, false);
         this.entityData.define(SHOOTS_SPIKES, false);
     }
 
@@ -108,6 +111,7 @@ public class BlueSlimeEntity extends Slime {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.setGolden(tag.getBoolean(GOLDEN_TAG));
+        this.setStar(tag.getBoolean("Star"));
         this.setShootsSpikes(tag.getBoolean(SPIKES_TAG));
         this.applyScaledStats(this.getSize(), false);
     }
@@ -116,6 +120,7 @@ public class BlueSlimeEntity extends Slime {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(GOLDEN_TAG, this.isGolden());
+        tag.putBoolean("Star", this.isStar());
         tag.putBoolean(SPIKES_TAG, this.isShootsSpikes());
     }
 
@@ -273,6 +278,14 @@ public class BlueSlimeEntity extends Slime {
         }
 
         super.remove(reason);
+    }
+
+    public boolean isStar() {
+        return this.entityData.get(STAR);
+    }
+
+    public void setStar(boolean star) {
+        this.entityData.set(STAR, star);
     }
 
     public boolean isGolden() {

@@ -303,6 +303,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             double angle = (Math.PI * 2.0D / count) * index;
             star.setSize(1, true);
             star.setShootsSpikes(true);
+            star.setStar(true);
             star.moveTo(this.getX() + Math.cos(angle) * 1.8D, this.getY() + 0.3D, this.getZ() + Math.sin(angle) * 1.8D,
                     this.random.nextFloat() * 360.0F, 0.0F);
             star.setCustomName(Component.translatable("entity.usless_mobs.star_slime"));

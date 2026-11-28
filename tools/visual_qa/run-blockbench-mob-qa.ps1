@@ -18,17 +18,18 @@ $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $root
 $env:JAVA_HOME = $JavaHome
-$qaWorld = "umr-bbqa-$Mob"
+$safeMob = $Mob -replace ':', '_'  # vanilla ids (minecraft:ocelot) must not reach file names
+$qaWorld = "umr-bbqa-$safeMob"
 $worldPath = Join-Path $root "run/saves/$qaWorld"
 if (Test-Path $worldPath) { Remove-Item $worldPath -Recurse -Force }
 Copy-Item (Join-Path $root "run/saves/$SourceWorld") $worldPath -Recurse
-Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$Mob-*" -ErrorAction SilentlyContinue | Remove-Item
-$log = Join-Path $root "run/logs/umr-bbqa-$Mob.gradle.log"
+Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$safeMob-*" -ErrorAction SilentlyContinue | Remove-Item
+$log = Join-Path $root "run/logs/umr-bbqa-$safeMob.gradle.log"
 $gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", "-PumrQaBbDistance=$Distance", "-PumrQaBbHeight=$Height", "-PumrQaBbGaits=$Gaits", "-PumrQaBbTarget=$Target", "-PumrQaBbHealth=$Health", "-PumrQaBbFloor=$Floor", "-PumrQaBbStage=$Stage", '-PumrQaExit=true',
     "--args=--quickPlaySingleplayer $qaWorld --width=1280 --height=720")
 & .\gradlew.bat @gradleArgs *> $log
 $code = $LASTEXITCODE
 Write-Output "gradle exit: $code  log: $log"
 Select-String $log -Pattern 'BBQA_|GeckoLibException|Missing|Exception' | Select-Object -First 40 | ForEach-Object { $_.Line }
-Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$Mob-*" | ForEach-Object { $_.Name }
+Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$safeMob-*" | ForEach-Object { $_.Name }
 exit $code

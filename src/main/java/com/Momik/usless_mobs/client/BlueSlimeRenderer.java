@@ -12,10 +12,13 @@ public class BlueSlimeRenderer extends SlimeRenderer {
 
     private static final ResourceLocation BLUE_TEXTURE = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/blauer_schleim.png");
     private static final ResourceLocation GOLD_TEXTURE = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/goldener_schleim.png");
+    private static final ResourceLocation STAR_TEXTURE = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/star_schleim.png");
+    private static final ResourceLocation STAR_EYES = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/star_schleim_eyes.png");
 
     public BlueSlimeRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.addLayer(new SlimeEquipmentLayer(this));
+        this.addLayer(new UmrEyesLayer<>(this, slime -> slime instanceof BlueSlimeEntity blue && blue.isStar() ? STAR_EYES : null));
     }
 
     @SuppressWarnings("unchecked")
@@ -25,6 +28,9 @@ public class BlueSlimeRenderer extends SlimeRenderer {
 
     @Override
     public ResourceLocation getTextureLocation(Slime slime) {
+        if (slime instanceof BlueSlimeEntity blueSlime && blueSlime.isStar()) {
+            return STAR_TEXTURE;
+        }
         if (slime instanceof BlueSlimeEntity blueSlime && blueSlime.isGolden()) {
             return GOLD_TEXTURE;
         }

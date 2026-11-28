@@ -55,6 +55,9 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_AXOLOTL.get(), LivingAxolotlEntity.createAttributes().build());
         event.put(ModEntities.LIVING_OCELOT.get(), LivingOcelotEntity.createAttributes().build());
         event.put(ModEntities.LIVING_BAT.get(), LivingBatEntity.createAttributes().build());
+        event.put(ModEntities.ROOT_SPIRIT.get(), net.minecraft.world.entity.monster.Vex.createAttributes().build());
+        event.put(ModEntities.WITCH_HOUND.get(), net.minecraft.world.entity.animal.Wolf.createAttributes().build());
+        event.put(ModEntities.WITCH_DECOY.get(), net.minecraft.world.entity.animal.Rabbit.createAttributes().build());
         event.put(ModEntities.ROOTED_HUSK.get(), RootedHuskEntity.createAttributes().build());
     }
 
