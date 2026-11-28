@@ -2,10 +2,10 @@
   "name": "Rooted Husk",
   "name_de": "Verwurzelter Wüstenzombie",
   "faction": "Living",
-  "summary": "Vanilla-Husk, von Wurzeln durchwachsen: Wurzeln klettern auf den Aussenschichten vom Boden über Beine, Robe und Kopftuch bis zu einem kleinen Wurzelgeweih. Hält die Steinaxt richtig in der Faust und schlägt sie beidhändig nieder wie beim Holzhacken.",
+  "summary": "Ausgedörrter Wüstenzombie, von lebenden Wurzeln durchwachsen: eingefallene Brust, vorstehende Schlüsselbeine, lange dünne Unterarme mit knotigen Ellbogen, ein überhängendes Kopftuch mit Wurzelgeweih und ein Wurzelballen auf dem Rücken. Schleppt sich wurzelgebunden voran und schlägt die Steinaxt beidhändig über den Kopf nieder.",
   "abilities": [
-    "Beidhändiger Axthieb mit Ausholbewegung",
-    "Wurzeln auf allen Aussenschichten",
+    "Beidhändiger Axthieb über den Kopf",
+    "Wurzeln durchziehen Körper, Schienbeine und Kopftuch",
     "Leuchtende Augenschlitze"
   ],
   "sounds": [
