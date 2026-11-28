@@ -30,11 +30,15 @@ def low_noise(length: int, window: int = 64) -> np.ndarray:
 
 
 def save(name: str, samples: np.ndarray) -> None:
-    peak = float(np.max(np.abs(samples)))
-    if peak <= 0.0:
-        raise ValueError(f"silent sound: {name}")
+    """Finish like every other UMR mob sound (DC removed, faded, trimmed, loudness of its kind)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools/sounds"))
+    from generate_umr_sounds import LOUDNESS_TARGETS, loudness_kind
+    from umr_sfx import finish
+
+    target = LOUDNESS_TARGETS[loudness_kind(name.rsplit("_", 1)[0])]
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    sf.write(OUTPUT / f"{name}.ogg", samples / peak * 0.82, RATE, format="OGG", subtype="VORBIS")
+    sf.write(OUTPUT / f"{name}.ogg", finish(samples, target).astype(np.float32), RATE, format="OGG", subtype="VORBIS")
 
 
 def ambient() -> np.ndarray:

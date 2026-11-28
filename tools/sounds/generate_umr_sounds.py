@@ -5,6 +5,8 @@ bat social calls and wing flutter, ocelot chirp-meow and hiss, polar bear chuffs
 water pressure and sucker pops, axolotl squeaks, root creaks, bone rattle and splintering ice,
 coral gurgles, allay chimes, spider hiss and silk, mite screech, void whispers, warden wood groans.
 Every event has several variants (seeded), so repeated sounds do not repeat exactly.
+Every file is finished the same way (umr_sfx.finish): DC removed, inaudible tail trimmed, faded at both
+ends, and gained to the loudness target of its kind (ambient / hurt / death / ability) under a peak ceiling.
 
 Usage: python tools/sounds/generate_umr_sounds.py   (writes sounds/entity/<mob>/<event>_<n>.ogg)
 """
@@ -18,8 +20,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from umr_sfx import (RATE, chirp, clicks, curve, decay, env, highpass, lowpass, mix, place, reverb,  # noqa: E402
-                     save, shaped, timeline, tone, underwater, voice, white)
+from umr_sfx import (PEAK_CEILING, RATE, chirp, clicks, curve, decay, env, highpass, loudness,  # noqa: E402
+                     lowpass, mix, place, reverb, save, shaped, timeline, tone, underwater, voice, white)
 
 ROOT = Path(__file__).resolve().parents[2]
 SOUNDS = ROOT / "src/main/resources/assets/usless_mobs/sounds"
@@ -858,17 +860,38 @@ def folder_and_event(key: str) -> tuple[str, str]:
     raise KeyError(key)
 
 
+# Integrated loudness targets (approximate LUFS) per kind of sound, so a mob's voice is as loud as the
+# others of its kind. Ambient calls repeat often and sit a little lower; hurt/death are the feedback
+# sounds. Sounds whose peaks would pass the -1.5 dBFS ceiling stay quieter than the target instead of
+# being limited (no added distortion); the generator reports them.
+LOUDNESS_TARGETS = {"ambient": -18.0, "hurt": -17.0, "death": -17.0, "ability": -18.0}
+AMBIENT_EVENTS = ("ambient", "screech", "cackle")  # events the entities return from getAmbientSound
+
+
+def loudness_kind(event: str) -> str:
+    if event in AMBIENT_EVENTS:
+        return "ambient"
+    return event if event in ("hurt", "death") else "ability"
+
+
 def main() -> int:
     data = json.loads(SOUNDS_JSON.read_text(encoding="utf-8"))
     for key, (category, recipe, variants) in RECIPES.items():
         mob, event = folder_and_event(key)
+        kind = loudness_kind(event)
+        target = LOUDNESS_TARGETS[kind]
         entries = []
+        levels = []
         for v in range(1, max(2, variants) + 1):  # never the exact same sound twice in a row
             path = SOUNDS / "entity" / mob / f"{event}_{v}.ogg"
-            save(path, recipe(v))
+            out = save(path, recipe(v), target)
+            level = loudness(out)
+            levels.append(f"{level:.1f}" + ("*" if level < target - 0.5 else ""))
             entries.append({"name": f"usless_mobs:entity/{mob}/{event}_{v}"})
         data[key] = {"category": category, "subtitle": f"subtitles.usless_mobs.{key}", "sounds": entries}
-        print(f"UMR_SOUND {key} variants={max(2, variants)}")
+        print(f"UMR_SOUND {key} variants={max(2, variants)} kind={kind} target={target:.0f} "
+              f"lufs={','.join(levels)}")
+    print(f"UMR_SOUND_LEVELS * = held below target by the {20 * math.log10(PEAK_CEILING):.1f} dBFS peak ceiling")
     SOUNDS_JSON.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return 0
 
