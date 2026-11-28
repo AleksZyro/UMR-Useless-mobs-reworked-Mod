@@ -468,7 +468,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         int toSpawn = Math.max(0, Math.min(Math.max(1, summonCap / 2), summonCap - existing));
         LivingEntity target = this.getTarget();
         for (int index = 0; index < toSpawn; index++) {
-            Vex spirit = EntityType.VEX.create(serverLevel);
+            Vex spirit = com.Momik.usless_mobs.registry.ModEntities.ROOT_SPIRIT.get().create(serverLevel);
             if (spirit == null) {
                 continue;
             }

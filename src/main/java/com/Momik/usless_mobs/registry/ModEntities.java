@@ -166,6 +166,20 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_ocelot"));
 
+    // summons and decoys: vanilla models and behaviour, own entity types for their own look and voice
+    public static final RegistryObject<EntityType<com.Momik.usless_mobs.entity.RootSpiritEntity>> ROOT_SPIRIT = ENTITY_TYPES.register("root_spirit",
+            () -> EntityType.Builder.of(com.Momik.usless_mobs.entity.RootSpiritEntity::new, MobCategory.MONSTER)
+                    .sized(0.4F, 0.8F).fireImmune().clientTrackingRange(8)
+                    .build(Usless_mobs.MODID + ":root_spirit"));
+    public static final RegistryObject<EntityType<com.Momik.usless_mobs.entity.WitchHoundEntity>> WITCH_HOUND = ENTITY_TYPES.register("witch_hound",
+            () -> EntityType.Builder.of(com.Momik.usless_mobs.entity.WitchHoundEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 0.85F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":witch_hound"));
+    public static final RegistryObject<EntityType<com.Momik.usless_mobs.entity.WitchDecoyEntity>> WITCH_DECOY = ENTITY_TYPES.register("witch_decoy",
+            () -> EntityType.Builder.of(com.Momik.usless_mobs.entity.WitchDecoyEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.5F).clientTrackingRange(8)
+                    .build(Usless_mobs.MODID + ":witch_decoy"));
+
     public static final RegistryObject<EntityType<LivingBatEntity>> LIVING_BAT = ENTITY_TYPES.register("living_bat",
             () -> EntityType.Builder.of(LivingBatEntity::new, MobCategory.AMBIENT)
                     .sized(0.90F, 0.65F)

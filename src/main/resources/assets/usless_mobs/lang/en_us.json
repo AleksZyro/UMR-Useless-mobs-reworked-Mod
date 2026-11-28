@@ -833,5 +833,15 @@
   "subtitles.usless_mobs.celestial_slime_chime": "Celestial slime chimes",
   "subtitles.usless_mobs.celestial_slime_starfall": "Celestial slime calls a starfall",
   "subtitles.usless_mobs.celestial_slime_radiance": "Celestial slime radiates",
-  "subtitles.usless_mobs.ender_slime_warp": "Ender slime warps"
+  "subtitles.usless_mobs.ender_slime_warp": "Ender slime warps",
+  "entity.usless_mobs.witch_decoy": "Witch's Rabbit Decoy",
+  "subtitles.usless_mobs.root_spirit_ambient": "Root spirit creaks",
+  "subtitles.usless_mobs.root_spirit_hurt": "Root spirit hurts",
+  "subtitles.usless_mobs.root_spirit_death": "Root spirit crumbles",
+  "subtitles.usless_mobs.root_spirit_charge": "Root spirit charges",
+  "subtitles.usless_mobs.witch_hound_ambient": "Witch hound growls",
+  "subtitles.usless_mobs.witch_hound_hurt": "Witch hound yelps",
+  "subtitles.usless_mobs.witch_hound_death": "Witch hound dies",
+  "subtitles.usless_mobs.witch_decoy_ambient": "Decoy squeaks",
+  "subtitles.usless_mobs.witch_decoy_death": "Decoy pops"
 }

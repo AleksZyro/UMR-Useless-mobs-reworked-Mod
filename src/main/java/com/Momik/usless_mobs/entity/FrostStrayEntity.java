@@ -32,6 +32,9 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     private static final int ICE_VOLLEY_WARMUP_TICKS = 18;
     private static final EntityDataAccessor<Boolean> ICE_VOLLEY_CHARGING =
             SynchedEntityData.defineId(FrostStrayEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Kristallbrecher-Stray: the Living-Raid attacker, drawn with the ice-plated "_raid" texture. */
+    private static final EntityDataAccessor<Boolean> CRYSTAL_BREAKER =
+            SynchedEntityData.defineId(FrostStrayEntity.class, EntityDataSerializers.BOOLEAN);
     private int iceVolleyCooldown = 110;
     private int iceVolleyWarmup = 0;
     private UUID iceVolleyTargetId = null;
@@ -45,6 +48,32 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(ICE_VOLLEY_CHARGING, false);
+        this.entityData.define(CRYSTAL_BREAKER, false);
+    }
+
+    public boolean isCrystalBreaker() {
+        return this.entityData.get(CRYSTAL_BREAKER);
+    }
+
+    public void setCrystalBreaker(boolean crystalBreaker) {
+        this.entityData.set(CRYSTAL_BREAKER, crystalBreaker);
+    }
+
+    @Override
+    public String umrTextureVariant() {
+        return isCrystalBreaker() ? "_raid" : "";
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("CrystalBreaker", isCrystalBreaker());
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setCrystalBreaker(tag.getBoolean("CrystalBreaker"));
     }
 
     public boolean isIceVolleyCharging() {

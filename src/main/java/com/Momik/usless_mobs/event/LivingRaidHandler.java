@@ -57,6 +57,7 @@ public class LivingRaidHandler {
             stray.setPersistenceRequired();
             stray.getPersistentData().putUUID(RAID_OWNER_KEY, owner);
             stray.setCustomName(Component.translatable("entity.usless_mobs.frost_stray.raid"));
+            stray.setCrystalBreaker(true); // ice-plated Kristallbrecher look
             if (level.addFreshEntity(stray)) {
                 spawnedCount++;
             }

@@ -727,6 +727,69 @@ def ender_slime_warp(v):  # gel blinks through space with a purple hum
     hum = sum(tone(f * jitter(v, 0.03), dur, [(1, 0.4, 3), (1.5, 0.2, 4)]) for f in (180.0, 270.0))
     return reverb(mix(gel_squelch(0.35, 1930 + v, 260, 100), place(dur, hum * decay(dur, 4), 0.1, 0.5)), 0.8, 0.45, 1931 + v, 3000)
 
+
+# ---------------------------------------------------------------- summons (root spirit, witch hound, decoy)
+def spirit_ambient(v):  # a whispering little creak of living wood
+    dur = 0.9
+    creak = wood_creak(dur, 1950 + v, 140) * env(dur, 0.1, 0.3)
+    whisper = shaped(dur, [(3200, 900, 1.0)], 1951 + v) * (0.5 + 0.5 * np.sin(2 * np.pi * 4.3 * timeline(dur))) ** 2 * 0.25
+    return reverb(creak + whisper * env(dur, 0.2, 0.4), 0.6, 0.35, 1952 + v, 4000)
+
+
+def spirit_hurt(v):
+    dur = 0.3
+    return shaped(dur, [(1800, 900, 1.0), (4200, 1500, 0.5)], 1960 + v) * decay(dur, 25, 0.001) +         clicks(dur, [0.0, 0.02], 1600, 1961 + v, 0.02, 200)
+
+
+def spirit_death(v):  # it crumbles into leaves
+    dur = 0.9
+    crumble = shaped(dur, [(1100, 700, 1.0)], 1970 + v) * curve([(0, 1), (1, 0)], dur)
+    leaves = shaped(dur, [(5000, 2000, 1.0)], 1971 + v) * env(dur, 0.05, 0.6) * 0.4
+    return reverb(crumble + leaves + clicks(dur, [0.05, 0.2, 0.35], 1400, 1972 + v), 0.6, 0.3, 1973 + v, 4000)
+
+
+def spirit_charge(v):  # rushing through the air with a creak
+    dur = 0.6
+    rush = shaped(dur, [(900, 700, 1.0)], 1980 + v) * curve([(0, 0), (0.6, 1), (1, 0)], dur)
+    return reverb(rush * 0.7 + wood_creak(dur, 1981 + v, 220) * 0.6, 0.5, 0.3, 1982 + v, 4000)
+
+
+def hound_ambient(v):  # a low growl through bared teeth (wolf)
+    dur = 1.0
+    t = timeline(dur)
+    growl = voice(np.full(len(t), 85.0 * jitter(v)), [(500, 180, 1.0), (1100, 300, 0.4)], 1990 + v, jitter=0.12,
+                  breath=0.6, tilt=1.3)
+    rattle = 0.65 + 0.35 * np.sin(2 * np.pi * 27 * t)
+    return growl * rattle * env(dur, 0.12, 0.3)
+
+
+def hound_hurt(v):  # a sharp yelp
+    dur = 0.3
+    f0 = curve([(0, 700 * jitter(v)), (0.2, 900), (1, 450)], dur)
+    return voice(f0, [(1600, 450, 1.0), (2800, 600, 0.4)], 2000 + v, jitter=0.03, breath=0.1) * env(dur, 0.005, 0.15)
+
+
+def hound_death(v):  # a falling whine
+    dur = 0.9
+    f0 = curve([(0, 650), (0.3, 700), (1, 260)], dur)
+    voc = voice(f0, [(curve([(0, 1400), (1, 700)], dur), 400, 1.0)], 2010 + v, jitter=0.05, breath=0.2) * env(dur, 0.02, 0.6)
+    return reverb(voc, 0.5, 0.2, 2011 + v)
+
+
+def decoy_ambient(v):  # a soft rabbit squeak that shimmers like an illusion
+    dur = 0.5
+    f = curve([(0, 2600 * jitter(v)), (1, 2100)], 0.12)
+    sq = voice(f / 2, [(f, 500, 1.0)], 2020 + v, jitter=0.02, harmonics=4) * env(0.12, 0.01, 0.06)
+    shimmer = sum(tone(fr, dur, [(1, 0.25, 6)]) for fr in (1760.0, 2217.5, 2637.0))
+    return reverb(mix(place(dur, sq, 0.0, 0.8), shimmer * 0.3), 0.5, 0.4, 2021 + v, 6000)
+
+
+def decoy_death(v):  # the illusion pops
+    dur = 0.6
+    pop = chirp(400 * jitter(v), 1600, 0.08) * decay(0.08, 30)
+    sparkle = allay_notes([2349.3, 3136.0], 0.5, 2030 + v, 0.03, 2.0) * 0.5
+    return mix(place(dur, pop, 0.0), place(dur, sparkle[:int(0.5 * RATE)], 0.04))
+
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
@@ -777,6 +840,11 @@ RECIPES = {
     "king_slime_block": ("hostile", king_block, 2), "king_slime_death": ("hostile", king_death, 1),
     "celestial_slime_chime": ("hostile", celestial_chime, 2), "celestial_slime_starfall": ("hostile", celestial_starfall, 2),
     "celestial_slime_radiance": ("hostile", celestial_radiance, 1), "ender_slime_warp": ("hostile", ender_slime_warp, 2),
+    "root_spirit_ambient": ("hostile", spirit_ambient, 3), "root_spirit_hurt": ("hostile", spirit_hurt, 2),
+    "root_spirit_death": ("hostile", spirit_death, 2), "root_spirit_charge": ("hostile", spirit_charge, 2),
+    "witch_hound_ambient": ("hostile", hound_ambient, 3), "witch_hound_hurt": ("hostile", hound_hurt, 2),
+    "witch_hound_death": ("hostile", hound_death, 2),
+    "witch_decoy_ambient": ("neutral", decoy_ambient, 3), "witch_decoy_death": ("neutral", decoy_death, 2),
 }
 
 
@@ -784,7 +852,7 @@ def folder_and_event(key: str) -> tuple[str, str]:
     for mob in ("living_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
                 "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",
-                "ender_slime"):
+                "ender_slime", "root_spirit", "witch_hound", "witch_decoy"):
         if key.startswith(mob + "_"):
             return mob, key[len(mob) + 1:]
     raise KeyError(key)

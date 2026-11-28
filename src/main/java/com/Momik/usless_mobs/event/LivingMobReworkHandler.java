@@ -330,12 +330,30 @@ public final class LivingMobReworkHandler {
                 8, 0.25D, 0.25D, 0.25D, 0.02D);
     }
 
+    /**
+     * A recruited vanilla ocelot becomes the reworked Living Ocelot (model, gaits, sounds). convertTo keeps
+     * name, health and equipment; the persistent data (owner, pounce timers) is copied over.
+     */
+    public static Ocelot becomeLivingOcelot(Ocelot ocelot) {
+        if (ocelot instanceof com.Momik.usless_mobs.entity.LivingOcelotEntity) {
+            return ocelot;
+        }
+        net.minecraft.nbt.CompoundTag data = ocelot.getPersistentData().copy();
+        Ocelot living = ocelot.convertTo(com.Momik.usless_mobs.registry.ModEntities.LIVING_OCELOT.get(), true);
+        if (living == null) {
+            return ocelot;
+        }
+        living.getPersistentData().merge(data);
+        return living;
+    }
+
     private static void bindOcelot(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, Ocelot ocelot) {
         ItemStack stack = event.getItemStack();
         if (!stack.is(Items.COD) && !stack.is(Items.SALMON) && !stack.is(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get())) {
             return;
         }
 
+        ocelot = becomeLivingOcelot(ocelot);
         ocelot.getPersistentData().putUUID(OCELOT_OWNER_KEY, player.getUUID());
         ocelot.setPersistenceRequired();
         ocelot.setCustomName(Component.translatable("entity.usless_mobs.raid_ocelot"));
@@ -348,7 +366,7 @@ public final class LivingMobReworkHandler {
         serverLevel.sendParticles(ParticleTypes.HEART,
                 ocelot.getX(), ocelot.getY(0.7D), ocelot.getZ(),
                 8, 0.3D, 0.25D, 0.3D, 0.02D);
-        serverLevel.playSound(null, ocelot.blockPosition(), SoundEvents.CAT_PURREOW, SoundSource.NEUTRAL, 1.0F, 1.2F);
+        serverLevel.playSound(null, ocelot.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_PURR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("entity.usless_mobs.raid_ocelot.recruited")
                 .withStyle(ChatFormatting.GREEN), true);
         event.setCancellationResult(InteractionResult.SUCCESS);

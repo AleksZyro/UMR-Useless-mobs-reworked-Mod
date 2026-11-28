@@ -833,5 +833,15 @@
   "subtitles.usless_mobs.celestial_slime_chime": "Himmelsschleim klingt wie Sterne",
   "subtitles.usless_mobs.celestial_slime_starfall": "Himmelsschleim ruft einen Sternenfall",
   "subtitles.usless_mobs.celestial_slime_radiance": "Himmelsschleim erstrahlt",
-  "subtitles.usless_mobs.ender_slime_warp": "Ender-Schleim verzerrt den Raum"
+  "subtitles.usless_mobs.ender_slime_warp": "Ender-Schleim verzerrt den Raum",
+  "entity.usless_mobs.witch_decoy": "Hexenhasen-Köder",
+  "subtitles.usless_mobs.root_spirit_ambient": "Wurzelgeist knarzt",
+  "subtitles.usless_mobs.root_spirit_hurt": "Wurzelgeist wird verletzt",
+  "subtitles.usless_mobs.root_spirit_death": "Wurzelgeist zerfällt",
+  "subtitles.usless_mobs.root_spirit_charge": "Wurzelgeist stürzt heran",
+  "subtitles.usless_mobs.witch_hound_ambient": "Hexenhund knurrt",
+  "subtitles.usless_mobs.witch_hound_hurt": "Hexenhund jault",
+  "subtitles.usless_mobs.witch_hound_death": "Hexenhund stirbt",
+  "subtitles.usless_mobs.witch_decoy_ambient": "Trugbild fiept",
+  "subtitles.usless_mobs.witch_decoy_death": "Trugbild zerplatzt"
 }

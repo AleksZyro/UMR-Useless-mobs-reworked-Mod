@@ -158,7 +158,7 @@ public final class BlockbenchMobQa {
         String name = captures.poll();
         if (name == null) return;
         Minecraft minecraft = Minecraft.getInstance();
-        String file = "umr-bbqa-" + MOB + "-" + name + ".png";
+        String file = "umr-bbqa-" + MOB.replace(':', '_') + "-" + name + ".png";
         Screenshot.grab(minecraft.gameDirectory, file, minecraft.getMainRenderTarget(),
                 message -> LOGGER.info("BBQA_CAPTURE mob={} file=screenshots/{}", MOB, file));
     }
@@ -216,7 +216,7 @@ public final class BlockbenchMobQa {
             stage = Vec3.atBottomCenterOf(base);
             if ("water".equals(STAGE)) stage = stage.add(0, 1.5, 0);
             if ("ceiling".equals(STAGE)) stage = stage.add(0, 2.0 - 0.65, 0); // hitbox top touches the roof
-            ResourceLocation id = ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
+            ResourceLocation id = MOB.contains(":") ? ResourceLocation.tryParse(MOB) : ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
             // getValue falls back to the default entry (a pig) for unknown ids, so check membership.
             if (id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) throw new IllegalStateException("unknown entity " + MOB);
             EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(id);
@@ -306,6 +306,19 @@ public final class BlockbenchMobQa {
     }
 
     private static void trigger(String action) {
+        if ("charge".equals(action) && subject instanceof net.minecraft.world.entity.monster.Vex vex) {
+            vex.setIsCharging(true); // the vex family's charge look (root spirit sap cracks)
+            return;
+        }
+        if ("recruit".equals(action) && subject instanceof net.minecraft.world.entity.animal.Ocelot ocelot) {
+            // the real recruit conversion (LivingMobReworkHandler), then keep filming the converted cat
+            net.minecraft.world.entity.animal.Ocelot living = com.Momik.usless_mobs.event.LivingMobReworkHandler.becomeLivingOcelot(ocelot);
+            living.setNoAi(true);
+            subject = living;
+            LOGGER.info("BBQA_RECRUIT from={} to={}", ForgeRegistries.ENTITY_TYPES.getKey(ocelot.getType()),
+                    ForgeRegistries.ENTITY_TYPES.getKey(living.getType()));
+            return;
+        }
         if (action.startsWith("nbt_") && subject != null) {
             // QA for rare variants (action nbt_<Tag>, e.g. nbt_Golden): set a boolean NBT flag on the subject
             net.minecraft.nbt.CompoundTag tag = subject.saveWithoutId(new net.minecraft.nbt.CompoundTag());

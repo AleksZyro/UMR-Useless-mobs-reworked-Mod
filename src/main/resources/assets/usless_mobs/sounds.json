@@ -1435,5 +1435,122 @@
         "name": "usless_mobs:entity/ender_slime/warp_2"
       }
     ]
+  },
+  "root_spirit_ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.root_spirit_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/root_spirit/ambient_1"
+      },
+      {
+        "name": "usless_mobs:entity/root_spirit/ambient_2"
+      },
+      {
+        "name": "usless_mobs:entity/root_spirit/ambient_3"
+      }
+    ]
+  },
+  "root_spirit_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.root_spirit_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/root_spirit/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/root_spirit/hurt_2"
+      }
+    ]
+  },
+  "root_spirit_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.root_spirit_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/root_spirit/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/root_spirit/death_2"
+      }
+    ]
+  },
+  "root_spirit_charge": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.root_spirit_charge",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/root_spirit/charge_1"
+      },
+      {
+        "name": "usless_mobs:entity/root_spirit/charge_2"
+      }
+    ]
+  },
+  "witch_hound_ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_hound_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_hound/ambient_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_hound/ambient_2"
+      },
+      {
+        "name": "usless_mobs:entity/witch_hound/ambient_3"
+      }
+    ]
+  },
+  "witch_hound_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_hound_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_hound/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_hound/hurt_2"
+      }
+    ]
+  },
+  "witch_hound_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_hound_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_hound/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_hound/death_2"
+      }
+    ]
+  },
+  "witch_decoy_ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.witch_decoy_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_decoy/ambient_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_decoy/ambient_2"
+      },
+      {
+        "name": "usless_mobs:entity/witch_decoy/ambient_3"
+      }
+    ]
+  },
+  "witch_decoy_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.witch_decoy_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_decoy/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_decoy/death_2"
+      }
+    ]
   }
 }

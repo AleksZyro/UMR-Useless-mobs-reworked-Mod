@@ -190,7 +190,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         player.refreshDimensions();
 
         for (int index = 0; index < houndCount; index++) {
-            Wolf wolf = EntityType.WOLF.create(serverLevel);
+            Wolf wolf = com.Momik.usless_mobs.registry.ModEntities.WITCH_HOUND.get().create(serverLevel);
             if (wolf == null) {
                 continue;
             }
@@ -341,7 +341,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
 
         int count = difficultyProfile().witchSpiritCount();
         for (int index = 0; index < count; index++) {
-            Vex spirit = EntityType.VEX.create(serverLevel);
+            Vex spirit = com.Momik.usless_mobs.registry.ModEntities.ROOT_SPIRIT.get().create(serverLevel);
             if (spirit == null) {
                 continue;
             }
@@ -377,7 +377,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 55, 0));
         this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 2));
 
-        Rabbit decoy = EntityType.RABBIT.create(serverLevel);
+        Rabbit decoy = com.Momik.usless_mobs.registry.ModEntities.WITCH_DECOY.get().create(serverLevel);
         if (decoy != null) {
             decoy.moveTo(target.getX(), target.getY(), target.getZ(), this.random.nextFloat() * 360.0F, 0.0F);
             decoy.setCustomName(Component.translatable("entity.usless_mobs.witch_boss.decoy"));
