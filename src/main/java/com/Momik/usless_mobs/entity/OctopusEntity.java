@@ -524,4 +524,20 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
     public HeldItemAnchor umrHeldItemAnchor() {
         return HeldItemAnchor.carried("body", 0.0F, -1.0F, -7.5F, 0.9F); // the stolen object, held in the arm crown in front of the head
     }
+
+    // own voice instead of the vanilla squid hurt/death/squirt
+    @Override
+    protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return ModSounds.OCTOPUS_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.OCTOPUS_DEATH.get();
+    }
+
+    @Override
+    protected SoundEvent getSquirtSound() {
+        return ModSounds.OCTOPUS_SQUIRT.get();
+    }
 }

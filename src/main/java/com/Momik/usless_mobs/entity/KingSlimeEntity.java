@@ -396,7 +396,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(this.getParticleType(), this.getX(), this.getY(0.5D), this.getZ(), 30, 1.0D, 0.6D, 1.0D, 0.05D);
             }
-            this.playSound(SoundEvents.SLIME_SQUISH_SMALL, 1.5F, 0.8F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get(), 1.5F, 0.8F);
         }
     }
 
@@ -610,7 +610,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                     14, 0.75D, 0.35D, 0.75D, 0.04D);
             this.sendParticleRing(serverLevel, target.getX(), target.getY() + 0.08D, target.getZ(), 2.2D, this.purpleWarningParticle(), 28);
         }
-        this.playSound(SoundEvents.SLIME_SQUISH, 0.8F, 0.5F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get(), 0.8F, 0.5F);
     }
 
     private void triggerAntiCampPressure(LivingEntity target) {
@@ -1135,7 +1135,6 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                     80, 1.4D, 1.0D, 1.4D, 0.15D);
         }
         this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SUMMON.get(), 1.4F, 1.6F);
-        this.playSound(SoundEvents.SLIME_SQUISH, 2.0F, 0.4F);
     }
 
     private java.util.UUID[] spawnPhase2Goldens() {
@@ -1206,7 +1205,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         } else {
             float damage = killedCount * (this.getMaxHealth() * this.phase2DamagePerGolden());
             this.setHealth(Math.max(0.5F, this.getHealth() - damage));
-            this.playSound(SoundEvents.SLIME_DEATH, 1.6F, 0.5F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HURT.get(), 1.6F, 0.6F);
         }
         this.phase2GoldenIds = new java.util.UUID[0];
     }
@@ -1270,7 +1269,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         double leapHeight = this.currentDifficulty() == Difficulty.HARD ? 1.65D : this.currentDifficulty() == Difficulty.EASY ? 1.25D : 1.45D;
         this.setDeltaMovement(toTarget.x * leapSpeed, leapHeight, toTarget.z * leapSpeed);
         this.hasImpulse = true;
-        this.playSound(SoundEvents.SLIME_JUMP, 2.0F, 0.5F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_JUMP.get(), 2.0F, 0.7F);
     }
 
     private void executeSlamImpact() {
@@ -1396,7 +1395,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (this.spikeVolleyCooldown <= 0) {
             this.spikeVolleyTelegraphTicks = SPIKE_VOLLEY_TELEGRAPH_TICKS;
             this.telegraphSpikeVolley(target);
-            this.playSound(SoundEvents.SLIME_ATTACK, 1.2F, 0.55F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ATTACK.get(), 1.2F, 0.75F);
         }
     }
 
@@ -1443,7 +1442,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(0.8D), this.getZ(), 24, 1.0D, 0.45D, 1.0D, 0.08D);
         }
-        this.playSound(SoundEvents.SLIME_ATTACK, 1.6F, 0.65F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ATTACK.get(), 1.6F, 0.85F);
     }
 
     private void tickRoyalSnare() {
@@ -1474,7 +1473,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (this.royalSnareCooldown <= 0) {
             this.royalSnareTelegraphTicks = ROYAL_SNARE_TELEGRAPH_TICKS;
             this.telegraphRoyalSnare(target);
-            this.playSound(SoundEvents.SLIME_SQUISH, 1.35F, 0.38F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get(), 1.35F, 0.6F);
         }
     }
 
@@ -1534,7 +1533,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY(0.2D), target.getZ(), 18, 0.8D, 0.05D, 0.8D, 0.02D);
         }
-        this.playSound(SoundEvents.SLIME_SQUISH, 1.4F, 0.45F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get(), 1.4F, 0.7F);
     }
 
     private void tickSlimeAbsorption() {
@@ -1578,7 +1577,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         this.absorbTargetId = absorbed.getUUID();
         this.absorbTelegraphTicks = ABSORB_TELEGRAPH_TICKS;
         this.telegraphSlimeAbsorption(absorbed);
-        this.playSound(SoundEvents.SLIME_SQUISH, 1.5F, 0.3F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ABSORB.get(), 1.5F, 0.8F);
     }
 
     private Slime resolveAbsorbTarget() {
@@ -1632,7 +1631,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (this.absorbTelegraphTicks % 6 == 0) {
             serverLevel.sendParticles(ParticleTypes.HEART, this.getX(), this.getY(0.85D), this.getZ(),
                     1, 0.45D, 0.25D, 0.45D, 0.02D);
-            this.playSound(SoundEvents.SLIME_SQUISH, 0.55F, 1.7F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ABSORB.get(), 0.55F, 1.5F);
         }
     }
 
@@ -1696,7 +1695,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             serverLevel.sendParticles(this.getParticleType(), slime.getX(), slime.getY(0.5D), slime.getZ(), 24, 0.45D, 0.35D, 0.45D, 0.08D);
             serverLevel.sendParticles(ParticleTypes.HEART, this.getX(), this.getY(0.8D), this.getZ(), 6, 0.8D, 0.4D, 0.8D, 0.05D);
         }
-        this.playSound(SoundEvents.SLIME_SQUISH, 1.8F, 0.35F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ABSORB.get(), 1.8F, 0.7F);
         slime.discard();
     }
 
@@ -1752,7 +1751,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             return;
         }
 
-        this.playSound(SoundEvents.SLIME_ATTACK, 1.4F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 0.85F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ATTACK.get(), 1.4F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 0.95F);
         this.doEnchantDamageEffects(this, target);
         int slowAmplifier = this.currentDifficulty() == Difficulty.HARD ? 3 : this.currentDifficulty() == Difficulty.EASY ? 1 : 2;
         int weaknessAmplifier = this.currentDifficulty() == Difficulty.HARD ? 2 : this.currentDifficulty() == Difficulty.EASY ? 0 : 1;
@@ -1850,7 +1849,6 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                     partialHit ? 8 : 4, 0.8D, 0.35D, 0.8D, 0.04D);
         }
         this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_BLOCK.get(), partialHit ? 1.0F : 0.8F, partialHit ? 0.75F : 1.25F);
-        this.playSound(SoundEvents.SLIME_SQUISH, partialHit ? 1.2F : 0.8F, partialHit ? 0.55F : 1.7F);
     }
 
     private void showFinalShieldBlock() {
@@ -2228,5 +2226,26 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_JUMP.get();
     }
 }

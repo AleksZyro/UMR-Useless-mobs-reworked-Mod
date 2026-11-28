@@ -219,6 +219,7 @@
   },
   "corrupted_silverfish_ambient": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_ambient",
     "sounds": [
       {
         "name": "usless_mobs:entity/corrupted_silverfish/ambient_1",
@@ -236,6 +237,7 @@
   },
   "corrupted_silverfish_hurt": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_hurt",
     "sounds": [
       {
         "name": "usless_mobs:entity/corrupted_silverfish/hurt_1",
@@ -249,6 +251,7 @@
   },
   "corrupted_silverfish_attack": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_attack",
     "sounds": [
       {
         "name": "usless_mobs:entity/corrupted_silverfish/attack_1"
@@ -260,6 +263,7 @@
   },
   "corrupted_silverfish_escape": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_escape",
     "sounds": [
       {
         "name": "usless_mobs:entity/corrupted_silverfish/escape_1",
@@ -269,6 +273,7 @@
   },
   "corrupted_silverfish_death": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_death",
     "sounds": [
       {
         "name": "usless_mobs:entity/corrupted_silverfish/death_1",
@@ -277,6 +282,7 @@
     ]
   },
   "corrupted_silverfish_step": {
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_step",
     "sounds": [
       "usless_mobs:entity/corrupted_silverfish/step_1",
       "usless_mobs:entity/corrupted_silverfish/step_2",
@@ -284,30 +290,40 @@
     ]
   },
   "corrupted_silverfish_charge": {
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_charge",
     "sounds": [
       "usless_mobs:entity/corrupted_silverfish/charge_1"
     ]
   },
   "corrupted_silverfish_lunge": {
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_lunge",
     "sounds": [
       "usless_mobs:entity/corrupted_silverfish/lunge_1"
     ]
   },
   "corrupted_silverfish_nova": {
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_nova",
     "sounds": [
       "usless_mobs:entity/corrupted_silverfish/nova_1"
     ]
   },
   "corrupted_silverfish_panic": {
+    "subtitle": "subtitles.usless_mobs.corrupted_silverfish_panic",
     "sounds": [
       "usless_mobs:entity/corrupted_silverfish/panic_1"
     ]
   },
   "octopus_ambient": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_ambient",
     "sounds": [
       {
         "name": "usless_mobs:entity/octopus/ambient_1",
+        "volume": 0.72,
+        "pitch": 1.0
+      },
+      {
+        "name": "usless_mobs:entity/octopus/ambient_2",
         "volume": 0.72,
         "pitch": 1.0
       }
@@ -315,9 +331,15 @@
   },
   "octopus_ink": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_ink",
     "sounds": [
       {
         "name": "usless_mobs:entity/octopus/ink_1",
+        "volume": 1.0,
+        "pitch": 0.96
+      },
+      {
+        "name": "usless_mobs:entity/octopus/ink_2",
         "volume": 1.0,
         "pitch": 0.96
       }
@@ -325,9 +347,15 @@
   },
   "octopus_grab": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_grab",
     "sounds": [
       {
         "name": "usless_mobs:entity/octopus/grab_1",
+        "volume": 0.92,
+        "pitch": 1.0
+      },
+      {
+        "name": "usless_mobs:entity/octopus/grab_2",
         "volume": 0.92,
         "pitch": 1.0
       }
@@ -335,9 +363,15 @@
   },
   "octopus_camouflage": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_camouflage",
     "sounds": [
       {
         "name": "usless_mobs:entity/octopus/camouflage_1",
+        "volume": 0.78,
+        "pitch": 1.0
+      },
+      {
+        "name": "usless_mobs:entity/octopus/camouflage_2",
         "volume": 0.78,
         "pitch": 1.0
       }
@@ -345,9 +379,15 @@
   },
   "octopus_squeeze": {
     "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_squeeze",
     "sounds": [
       {
         "name": "usless_mobs:entity/octopus/squeeze_1",
+        "volume": 0.74,
+        "pitch": 1.0
+      },
+      {
+        "name": "usless_mobs:entity/octopus/squeeze_2",
         "volume": 0.74,
         "pitch": 1.0
       }
@@ -1550,6 +1590,429 @@
       },
       {
         "name": "usless_mobs:entity/witch_decoy/death_2"
+      }
+    ]
+  },
+  "king_slime_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/hurt_2"
+      }
+    ]
+  },
+  "king_slime_squish": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_squish",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/squish_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/squish_2"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/squish_3"
+      }
+    ]
+  },
+  "king_slime_jump": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_jump",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/jump_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/jump_2"
+      }
+    ]
+  },
+  "king_slime_attack": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_attack",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/attack_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/attack_2"
+      }
+    ]
+  },
+  "king_slime_absorb": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_absorb",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/absorb_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/absorb_2"
+      }
+    ]
+  },
+  "king_slime_herald": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.king_slime_herald",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/king_slime/herald_1"
+      },
+      {
+        "name": "usless_mobs:entity/king_slime/herald_2"
+      }
+    ]
+  },
+  "blue_slime_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.blue_slime_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/blue_slime/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/hurt_2"
+      }
+    ]
+  },
+  "blue_slime_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.blue_slime_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/blue_slime/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/death_2"
+      }
+    ]
+  },
+  "blue_slime_squish": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.blue_slime_squish",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/blue_slime/squish_1"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/squish_2"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/squish_3"
+      }
+    ]
+  },
+  "blue_slime_jump": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.blue_slime_jump",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/blue_slime/jump_1"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/jump_2"
+      }
+    ]
+  },
+  "blue_slime_attack": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.blue_slime_attack",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/blue_slime/attack_1"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/attack_2"
+      }
+    ]
+  },
+  "blue_slime_spit": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.blue_slime_spit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/blue_slime/spit_1"
+      },
+      {
+        "name": "usless_mobs:entity/blue_slime/spit_2"
+      }
+    ]
+  },
+  "ender_slime_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.ender_slime_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/ender_slime/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/hurt_2"
+      }
+    ]
+  },
+  "ender_slime_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.ender_slime_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/ender_slime/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/death_2"
+      }
+    ]
+  },
+  "ender_slime_squish": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.ender_slime_squish",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/ender_slime/squish_1"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/squish_2"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/squish_3"
+      }
+    ]
+  },
+  "ender_slime_jump": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.ender_slime_jump",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/ender_slime/jump_1"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/jump_2"
+      }
+    ]
+  },
+  "ender_slime_attack": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.ender_slime_attack",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/ender_slime/attack_1"
+      },
+      {
+        "name": "usless_mobs:entity/ender_slime/attack_2"
+      }
+    ]
+  },
+  "celestial_slime_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/hurt_2"
+      }
+    ]
+  },
+  "celestial_slime_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/death_2"
+      }
+    ]
+  },
+  "celestial_slime_squish": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_squish",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/squish_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/squish_2"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/squish_3"
+      }
+    ]
+  },
+  "celestial_slime_jump": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_jump",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/jump_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/jump_2"
+      }
+    ]
+  },
+  "celestial_slime_attack": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.celestial_slime_attack",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/celestial_slime/attack_1"
+      },
+      {
+        "name": "usless_mobs:entity/celestial_slime/attack_2"
+      }
+    ]
+  },
+  "helping_allay_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.helping_allay_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/helping_allay/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/hurt_2"
+      }
+    ]
+  },
+  "helping_allay_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.helping_allay_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/helping_allay/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/helping_allay/death_2"
+      }
+    ]
+  },
+  "octopus_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/octopus/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/octopus/hurt_2"
+      }
+    ]
+  },
+  "octopus_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/octopus/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/octopus/death_2"
+      }
+    ]
+  },
+  "octopus_squirt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.octopus_squirt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/octopus/squirt_1"
+      },
+      {
+        "name": "usless_mobs:entity/octopus/squirt_2"
+      }
+    ]
+  },
+  "witch_boss_throw": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_throw",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/throw_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/throw_2"
+      }
+    ]
+  },
+  "witch_boss_brew_break": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_brew_break",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/brew_break_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/brew_break_2"
+      }
+    ]
+  },
+  "witch_boss_dodge": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_dodge",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/dodge_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/dodge_2"
+      }
+    ]
+  },
+  "water_shot_splash": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.water_shot_splash",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/water_shot/splash_1"
+      },
+      {
+        "name": "usless_mobs:entity/water_shot/splash_2"
+      },
+      {
+        "name": "usless_mobs:entity/water_shot/splash_3"
+      }
+    ]
+  },
+  "living_axolotl_heal": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_axolotl_heal",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_axolotl/heal_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_axolotl/heal_2"
+      }
+    ]
+  },
+  "living_glow_squid_feed": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_glow_squid_feed",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_glow_squid/feed_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_glow_squid/feed_2"
+      }
+    ]
+  },
+  "living_glow_squid_flash": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_glow_squid_flash",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_glow_squid/flash_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_glow_squid/flash_2"
       }
     ]
   }

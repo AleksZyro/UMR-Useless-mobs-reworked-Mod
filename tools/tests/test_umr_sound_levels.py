@@ -1,5 +1,6 @@
 """Objective signal checks for every generated UMR mob sound (tools/sounds/generate_umr_sounds.py and
-tools/generate_octopus_sounds.py): no clipping, peaks under -1 dBFS, no DC, no clicks at the file edges,
+tools/generate_octopus_sounds.py) and the re-levelled silverfish files
+(tools/sounds/level_silverfish_sounds.py): no clipping, peaks under -1 dBFS, no DC, no clicks at the file edges,
 no long silent lead-in or tail, sane lengths, and loudness at the target of its kind. Whether a sound
 fits its mob can only be judged by listening; this guards the measurable part."""
 from __future__ import annotations
@@ -20,7 +21,9 @@ from umr_sfx import loudness  # noqa: E402
 
 SOUNDS = ROOT / "src/main/resources/assets/usless_mobs/sounds"
 LANG = ROOT / "src/main/resources/assets/usless_mobs/lang"
-OCTOPUS = ("ambient_1", "ink_1", "grab_1", "camouflage_1", "squeeze_1")
+OCTOPUS_EVENTS = ("ambient", "ink", "grab", "camouflage", "squeeze")
+OCTOPUS_VARIANTS = 2
+SILVERFISH_LEVELLED = ("ambient_1", "ambient_2", "ambient_3", "death_1", "nova_1", "panic_1")
 
 
 def generated_files() -> list[tuple[Path, str]]:
@@ -29,8 +32,11 @@ def generated_files() -> list[tuple[Path, str]]:
         mob, event = folder_and_event(key)
         for v in range(1, max(2, variants) + 1):
             files.append((SOUNDS / "entity" / mob / f"{event}_{v}.ogg", loudness_kind(event)))
-    for name in OCTOPUS:
-        files.append((SOUNDS / "entity/octopus" / f"{name}.ogg", loudness_kind(name.rsplit("_", 1)[0])))
+    for event in OCTOPUS_EVENTS:
+        for v in range(1, OCTOPUS_VARIANTS + 1):
+            files.append((SOUNDS / "entity/octopus" / f"{event}_{v}.ogg", loudness_kind(event)))
+    for name in SILVERFISH_LEVELLED:
+        files.append((SOUNDS / "entity/corrupted_silverfish" / f"{name}.ogg", loudness_kind(name.rsplit("_", 1)[0])))
     return files
 
 
@@ -56,8 +62,12 @@ def test_generated_sound_signal_is_clean(path: Path, kind: str):
         assert duration <= 4.0
     target = LOUDNESS_TARGETS[kind]
     level = loudness(x, rate)
-    # never louder than the target; quieter only where the peak ceiling holds a transient sound back
-    assert target - 5.0 <= level <= target + 1.0, f"{level:.1f} LUFS for target {target}"
+    # never louder than the target; quieter only where the -1.5 dBFS peak ceiling holds a transient sound
+    # back (after Vorbis encoding such a peak lands between about -1 and -3 dBFS)
+    assert level <= target + 1.0, f"{level:.1f} LUFS for target {target}"
+    if level < target - 0.5:
+        assert 20 * np.log10(peak) >= -3.0, f"{level:.1f} LUFS for target {target} without a peak at the ceiling"
+    assert level >= target - 6.0, f"{level:.1f} LUFS for target {target}"
 
 
 def test_loudness_is_consistent_within_each_kind():
@@ -75,8 +85,17 @@ def test_every_generated_event_has_a_subtitle_in_every_language():
     sounds = json.loads((ROOT / "src/main/resources/assets/usless_mobs/sounds.json").read_text(encoding="utf-8"))
     langs = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in LANG.glob("*.json")}
     assert langs
-    for key in RECIPES:
+    keys = list(RECIPES) + [f"octopus_{event}" for event in OCTOPUS_EVENTS]
+    keys += [key for key in sounds if key.startswith("corrupted_silverfish_")]
+    for key in keys:
         subtitle = sounds[key].get("subtitle")
         assert subtitle, key
         for name, lang in langs.items():
             assert subtitle in lang, f"{subtitle} missing in {name}"
+
+
+def test_octopus_events_list_every_variant():
+    sounds = json.loads((ROOT / "src/main/resources/assets/usless_mobs/sounds.json").read_text(encoding="utf-8"))
+    for event in OCTOPUS_EVENTS:
+        names = [entry["name"] for entry in sounds[f"octopus_{event}"]["sounds"]]
+        assert names == [f"usless_mobs:entity/octopus/{event}_{v}" for v in range(1, OCTOPUS_VARIANTS + 1)]
