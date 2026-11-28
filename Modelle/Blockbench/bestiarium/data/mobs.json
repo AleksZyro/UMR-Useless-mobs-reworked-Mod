@@ -641,10 +641,10 @@
   "name": "Rooted Husk",
   "name_de": "Verwurzelter Wüstenzombie",
   "faction": "Living",
-  "summary": "Vanilla-Husk, von Wurzeln durchwachsen: Wurzeln klettern auf den Aussenschichten vom Boden über Beine, Robe und Kopftuch bis zu einem kleinen Wurzelgeweih. Hält die Steinaxt richtig in der Faust und schlägt sie beidhändig nieder wie beim Holzhacken.",
+  "summary": "Ein Vanilla-Husk, den lebende Wurzeln überwachsen haben: ein Wurzelgeweih wächst aus dem Kopftuch, dicke Wurzeln winden sich um den linken Unterarm und das rechte Bein, ein Wurzelballen mit drei Ranken sitzt auf dem Rücken, Moos und ein Spross auf der Schulter. Trägt die Steinaxt locker in der Hand und schlägt sie beidhändig über den Kopf nieder.",
   "abilities": [
-   "Beidhändiger Axthieb mit Ausholbewegung",
-   "Wurzeln auf allen Aussenschichten",
+   "Beidhändiger Axthieb über den Kopf",
+   "Wurzelgeweih und Wurzelranken",
    "Leuchtende Augenschlitze"
   ],
   "triggers": [],
@@ -695,7 +695,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Zum Frost-Wiedergänger gewordener Streuner: bereifte, blassblaue Knochen mit Eiskristallen an Schultern, Gelenken und Wirbelsäule, eine zerrissene, gefrorene Kutte mit Eiszapfen an Saum und Ärmeln, eine Krone aus scharfen Eisstacheln auf der Kapuze und blassblau leuchtende Augenhöhlen. Hält den Bogen wie ein Vanilla-Skelett, spannt ihn seitlich stehend und lässt die Wurfarme zurückschnellen.",
+  "summary": "Zum Frost-Wiedergänger gewordener Streuner: ein ganzes, bereiftes Skelett mit klappernder Kinnlade, einzelnen Rippenbögen, Elle und Speiche, knöchernen Händen und Füssen, darüber eine offene, gefrorene Kutte mit überhängender Kapuze, schwingenden Mantelbahnen und Eiszapfen an jedem Saum. Eiskristalle wachsen aus Schultern, Gelenken und Wirbelsäule, eine Krone aus Eisstacheln sitzt auf der Kapuze, die Augenhöhlen leuchten blassblau. Spannt den Bogen seitlich stehend bis ans Kinn und bricht im Tod zu einem Knochenhaufen unter dem Mantel zusammen.",
   "abilities": [
    "Eisbogen-Schuss mit Verlangsamung",
    "Aufgeladene Eissalve",
@@ -756,7 +756,7 @@
   "name": "Coral Drowned",
   "name_de": "Korallen-Ertrunkener",
   "faction": "Living",
-  "summary": "Ertrunkener, von einem lebenden Riff überwuchert: Hirschhorn-Korallen an den Schläfen, Sonnenkorallen und ein Seefächer auf den Schultern, Hirnkoralle am Rücken, Seepocken und Tangsträhnen. Stürmt nach vorne und schleudert eine Korallenwelle.",
+  "summary": "Aufgedunsene Wasserleiche, von einem lebenden Riff überwuchert: Hirschhorn-Korallen an den Schläfen und am Rücken, Sonnenkorallen und ein Seefächer auf den Schultern, Hirnkoralle am Rücken, Seepocken, Tang im Haar und zerrissene Kleider. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
    "Wasserbändigen: drei Wassergeschosse im Fächer",
    "Korallenwelle (Surge) nach vorne",
@@ -903,7 +903,7 @@
   "name": "Witch Boss",
   "name_de": "Hexenmeisterin",
   "faction": "Living",
-  "summary": "Uralte Hexe mit fahlgrüner Haut, violett glühenden Augen und hohem krummem Hut: stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler.",
+  "summary": "Uralte, gebeugte Hexe mit fahlgrüner Haut, tief liegenden violett glühenden Augen, langer Hakennase mit Warze und spitzem Kinn, das beim Kichern auf- und zuklappt. Langes graues Haar in schwingenden Strähnen, ein hoher, krummer Hut mit schlaffer Spitze, knochige Schultern, Glockenärmel und lange Finger. Ihr Rock schwingt in einzelnen Bahnen, am Gürtel baumeln Phiolen und ein Beutel. Stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler mit ausgestrecktem Finger.",
   "abilities": [
    "Schreckpuls",
    "Wurzelgeister beschwören",
@@ -1054,7 +1054,7 @@
   "name": "Void Reaper",
   "name_de": "Leerensensenmann",
   "faction": "Void",
-  "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
+  "summary": "Schwebender Kapuzenschnitter der Leere: ein Skelett in zerrissener Robe mit Kristallsense; spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
   "abilities": [
    "Sensenspalter (Cleave)",
    "Leerenriss",

@@ -1,29 +1,25 @@
-"""Rooted Husk: a desert husk, dried to skin and bone, that living roots have grown through.
+"""Rooted Husk: a vanilla Minecraft husk that living roots have overgrown.
 
-Hitbox 1.10 x 2.15. Build (faces -Z, model left = +X): an articulated, gaunt humanoid in a hunched
-stance. waist (pelvis, rope sash with a hanging knot, torn robe panels front left/right and back that
-swing with the legs) > body (narrow sunken belly, a ribcage with two rib arches and a sunken sternum
-groove, a wider shoulder girdle, protruding collarbones, robe lapels and a back cloth, the root mass
-bursting from the upper back with three curling tendrils, a root running diagonally across the chest)
-> head (cranium with a brow ridge over sunken eye sockets, cheekbones, a shrunken nose, an upper jaw
-with a row of teeth and a lower jaw bone that hangs open; the head cloth is real overhanging geometry:
-a wrap that juts over the brow, a rounded crown, side flaps and a knot with a torn trailing tail; root
-antlers grow through the cloth). Arms: torn sleeve over a thin upper arm, a knobby elbow with a bony
-point, a long thin forearm, a bony hand (palm, thumb, three long fingers on their own bone so they can
-curl; the right hand is a closed fist round the axe haft). Legs: wrapped thigh, a knobby bare knee, a
-thin bare shin wrapped by root strands (inflated layer) with a root ring at the ankle, a bony foot with
-three toes and rootlets that spread over the ground.
-Weapon: the stone axe of the approved design (haft, butt knob, root lashing, stone cheek, knapped bit,
-blunt poll) runs through the right fist. At rest it hangs beside the leg, head low in front of the
-shin, bit forward. The chop is two-handed: the left hand closes on the haft behind the right fist,
-both lift it over the head (elbows bent, the axe head drops behind the back), then swing it down in
-front with the weight, the bit leading. The grip poses are solved with forward kinematics (CHOP).
+Hitbox 1.10 x 2.15. Build (faces -Z, model left = +X): the vanilla husk in its exact vanilla sizes
+and places - 8x8x8 head, 8x12x4 robe, 4x12x4 arms and legs - with the limbs split at elbow and knee
+(two 4x6x4 halves each, so they still read as normal 4-wide Minecraft limbs). The roots are a few
+strong 3D shapes: branched root antlers growing out of the head cloth (beam, brow tine, back tine,
+forked tip, a leaf on each), a thick root strand wrapped round the left forearm (fed by a strand
+down the outer upper arm from the shoulder) and one wrapped round the right leg (climbing out of the
+ground), a root mass on the back with three curling tendrils, rootlets spreading at both feet, a moss
+pad with a crossed-plane sprout on the left shoulder. The torn tail of the head cloth hangs from its
+knot at the back of the head.
+Weapon: the stone axe of the approved design (haft, butt knob, root lashing, stone cheek, knapped
+bit, blunt poll) runs through the right fist. At rest it hangs from the hand beside the leg; the
+attack is a two-handed overhead chop with both fists on the haft (poses solved with forward
+kinematics, CHOP).
 
-Texture: vanilla texel density (1 texel per model pixel) on body, robe and legs; density 2 on the head
-(face, jaw, cloth) and the hands. Painted deliberately, light from above, no per-texel noise: dried
-grey-brown skin over bone (lit bony ridges, dark hollows), sand-tan cloth in stepped wrap bands with
-frayed and torn edges (binary alpha), roots with a lit ridge and bark furrows, moss tufts with leaves,
-glowing green eye slits deep in the sockets (glowmask).
+Texture: vanilla texel density (1 texel per model pixel), density 2 only on the face. Vanilla husk
+palette, painted deliberately without noise: sand head cloth in stepped wrap bands with a frayed hem,
+a robe with a V collar, a wrap seam and a rope sash over dark trousers, sleeves torn to a ragged edge,
+grey-brown dried skin, bare shins and toes below the ragged trouser hem; the vanilla husk face with
+the eyes as glowing green slits (glowmask), a nose and a small mouth line. Roots: lit top flank,
+dark lower flank, bark furrows every 3 px.
 """
 from __future__ import annotations
 
@@ -31,228 +27,181 @@ import math
 from types import SimpleNamespace
 
 from surface import hexc
-from umr_mob import Bone, box, clip, cycle, kf, to_geo_hd, wave
+from umr_mob import Bone, box, clip, kf, to_geo_hd
 
 
 # ------------------------------------------------------------------------------------- rest pose
-HUNCH = 24                      # the body leans forward over the hips
-HEAD_REST = (-22, 0, 0)         # the head is lifted again to look ahead from the hunch
-JAW_REST = (14, 0, 0)           # the dry mouth hangs open
-ARM_REST = {"arm_left": (-12, 0, -6), "arm_left_lower": (-34, 0, 0), "hand_left": (14, 0, 6),
-            "arm_right": (-6, 0, 6), "arm_right_lower": (-50, 0, 0), "hand_right": (60, 0, 0)}
-FINGERS_REST = (0, 0, 10)       # the free hand's fingers hang half curled
-LEG_REST = {"leg_left": (-12, 0, -2), "leg_left_lower": (22, 0, 0), "foot_left": (-10, 0, 2),
-            "leg_right": (-8, 0, 2), "leg_right_lower": (18, 0, 0), "foot_right": (-10, 0, -2)}
-AXE_GRIP = (-20, 0, 180)       # the haft lies slanted in the fist, turned so the bit faces forward
+REST_ROT = {
+    "body": (3, 0, 0), "head": (-3, 0, 0),
+    "arm_left": (-16, 0, -4), "arm_left_lower": (-18, 0, 0),
+    "arm_right": (-4, 0, 3), "arm_right_lower": (-8, 0, 0),
+}
+AXE_REST = (-58, -4, 182)   # hanging carry: head low in front of the shin, bit forward
 
 # Cube tags: (bone, origin, size) -> painter tag
 TAGS: dict = {}
 
 
-def _bone(name, parent, pivot, rotation=(0, 0, 0), cubes=()):
+def _bone(name, parent, pivot, rotation=None, cubes=()):
     out = []
     for tag, cube in cubes:
         TAGS[(name, tuple(round(v, 3) for v in cube[0]), tuple(cube[1]))] = tag
         out.append(cube)
-    return Bone(name, parent, pivot, rotation, out)
+    return Bone(name, parent, pivot, rotation if rotation is not None else REST_ROT.get(name, (0, 0, 0)), out)
 
 
-def _mx(cube, s):
-    """Mirror a cube for the side s (+1 left, -1 right)."""
-    if s > 0:
-        return cube
-    (x, y, z), size, *rest = cube
-    return ((-(x + size[0]), y, z), size, *rest)
-
-
-def _limbs(s):
-    side = "left" if s > 0 else "right"
-    m = lambda c: _mx(c, s)
-    rest = lambda n: ARM_REST.get(n, LEG_REST.get(n, (0, 0, 0)))
-    bones = [
-        _bone(f"arm_{side}", "body", (5 * s, 21.5, 0), rest(f"arm_{side}"), [
-            ("upper_arm", m(box(4, 15, -1, 2, 7, 2))),
-            ("sleeve", m(box(3.5, 17.5, -1.5, 3, 5, 3)))]),
-        _bone(f"arm_{side}_lower", f"arm_{side}", (5 * s, 15.5, 0), rest(f"arm_{side}_lower"), [
-            ("elbow", m(box(3.5, 14, -0.5, 3, 2, 2))),
-            ("elbow_point", m(box(4.5, 14.5, 1.5, 1, 1, 1))),
-            ("forearm", m(box(4, 8, -1, 2, 6, 2)))]),
-        _bone(f"leg_{side}", "waist", (2 * s, 11.5, 0), rest(f"leg_{side}"), [
-            ("thigh", m(box(0.5, 7, -1.5, 3, 5, 3)))]),
-        _bone(f"leg_{side}_lower", f"leg_{side}", (2 * s, 6.5, 0), rest(f"leg_{side}_lower"), [
-            ("knee", m(box(0.5, 5, -2, 3, 2, 3))),
-            ("shin", m(box(1, 1, -1, 2, 4, 2))),
-            ("shin_roots", m(box(1, 1, -1, 2, 4, 2, inflate=0.3)))]),
-        _bone(f"foot_{side}", f"leg_{side}_lower", (2 * s, 1, 0), rest(f"foot_{side}"), [
-            ("foot", m(box(0.5, 0, -2.5, 3, 1, 4))),
-            ("ankle_root", m(box(0.5, 1, -1.5, 3, 1, 3))),
-            ("toe", m(box(0.5, 0, -3.5, 1, 1, 1))),
-            ("toe_mid", m(box(1.5, 0, -4.5, 1, 1, 2))),
-            ("toe", m(box(2.5, 0, -3.5, 1, 1, 1)))]),
-        _bone(f"rootlets_{side}", f"foot_{side}", (2 * s, 0.5, 0), cubes=[
-            ("rootlet", m(box(3.5, 0, -0.5, 2, 1, 1))),
-            ("rootlet", m(box(1.5, 0, 1.5, 1, 1, 2))),
-            ("rootlet", m(box(3.5, 0, -2.5, 1, 1, 1)))]),
-        _bone(f"cloth_flap_{side}", "head", (4 * s, 29.5, 0.5), cubes=[
-            ("flap", m(box(3.5, 24.5, -2, 1, 5, 5)))]),
+def _antlers():
+    """Root antlers out of the head cloth (the approved shape): a gnarled beam leaning outwards
+    with a forward brow tine, a back tine and a forked tip, a moss-capped root knob at the base."""
+    return [
+        _bone("antler_left", "head", (2.5, 32, -1), (-10, 0, 20), [
+            ("antler_knob", box(1.5, 31.5, -2, 2, 1, 2)), ("antler", box(2, 32.5, -1.5, 1, 4, 1))]),
+        _bone("antler_left_brow", "antler_left", (2.5, 33.5, -1.5), (-35, 0, 0), [
+            ("antler", box(2, 33, -4.5, 1, 1, 3))]),
+        _bone("antler_left_back", "antler_left", (2.5, 35.5, -0.5), (30, 0, 0), [
+            ("antler", box(2, 35, -0.5, 1, 1, 2))]),
+        _bone("antler_left_tip", "antler_left", (2.5, 36.5, -1), (0, 0, 25), [
+            ("antler", box(2, 36.5, -1.5, 1, 2, 1)), ("antler", box(2, 38.5, -2.5, 1, 1, 1)),
+            ("antler", box(2, 38.5, -0.5, 1, 1, 1))]),
+        _bone("leaf_left", "antler_left", (3, 35, -1), (0, -25, -15), [
+            ("leaf", box(3, 34, -1, 3, 2, 0))]),
+        _bone("antler_right", "head", (-2.5, 32, -1), (-10, 0, -25), [
+            ("antler_knob", box(-3.5, 31.5, -2, 2, 1, 2)), ("antler", box(-3, 32.5, -1.5, 1, 5, 1))]),
+        _bone("antler_right_brow", "antler_right", (-2.5, 34.5, -1.5), (-40, 0, 0), [
+            ("antler", box(-3, 34, -4.5, 1, 1, 3))]),
+        _bone("antler_right_back", "antler_right", (-2.5, 36.5, -0.5), (25, 0, 0), [
+            ("antler", box(-3, 36, -0.5, 1, 1, 2))]),
+        _bone("antler_right_tip", "antler_right", (-2.5, 37.5, -1), (0, 0, -30), [
+            ("antler", box(-3, 37.5, -1.5, 1, 2, 1)), ("antler", box(-3, 39.5, -2.5, 1, 1, 1))]),
+        _bone("leaf_right", "antler_right", (-3, 36, -1), (0, 25, 15), [
+            ("leaf", box(-6, 35, -1, 3, 2, 0))]),
     ]
-    if s > 0:   # the free hand: palm, thumb and three long fingers that can curl round the haft
-        bones += [
-            _bone("hand_left", "arm_left_lower", (5, 8, 0), rest("hand_left"), [
-                ("palm", box(4, 6, -1.5, 2, 2, 3)),
-                ("thumb", box(3.5, 5, -2, 1, 2, 1))]),
-            _bone("fingers_left", "hand_left", (5, 6, 0), FINGERS_REST, [
-                ("finger", box(4.5, 3, -1.75, 1, 3, 1)),
-                ("finger_long", box(4.5, 2, -0.5, 1, 4, 1)),
-                ("finger", box(4.5, 3, 0.75, 1, 3, 1))])]
-    else:       # the axe hand: a closed fist, the haft runs through it front to back
-        bones += [
-            _bone("hand_right", "arm_right_lower", (-5, 8, 0), rest("hand_right"), [
-                ("fist", box(-6, 6, -1.5, 2, 2, 3)),
-                ("fist_fingers", box(-6, 5, -1.5, 2, 1, 3)),
-                ("thumb", box(-5, 7, -2.5, 1, 1, 1))]),
-            # fingers_right: the curled fingers of the fist as their own (static) bone, so the
-            # left/right bone pairs stay complete; it carries the knuckle row
-            _bone("fingers_right", "hand_right", (-5, 6, 0), cubes=[
-                ("knuckles", box(-6.5, 4.5, -2, 3, 1, 1))]),
-            # the axe of the approved design, the haft through the fist (grip 10 px from the butt, near the head)
-            _bone("axe", "hand_right", (-5, 6.5, 0), AXE_GRIP, [
-                ("haft", box(-5.5, 6, -8, 1, 1, 18)),
-                ("butt", box(-6, 5.5, 9.5, 2, 2, 1)),
-                ("lashing", box(-6, 5, -7, 2, 3, 4)),
-                ("cheek", box(-6, 2.5, -6.5, 2, 3, 3)),
-                ("bit", box(-5.5, 0, -7.5, 1, 3, 5)),
-                ("poll", box(-5.5, 8, -6.5, 1, 2, 2))])]
-    return bones
+
+
+def _back_roots():
+    """Root mass bursting from the upper back: a gnarled core, a knotted burl and three tendrils.
+    Each tendril is a chain of three segments; every joint bends a little further, so it curls like
+    a growing root (on the model-right half, the cloth tail hangs on the left)."""
+    return [
+        _bone("back_roots", "body", (0, 18, 2), cubes=[
+            ("root_mass", box(-2.5, 15, 1.5, 5, 6, 2)), ("root_boss", box(-1.5, 16.5, 3.5, 3, 3, 1))]),
+        _bone("back_tendril_up", "back_roots", (-1.5, 20.5, 2.5), (-38, 0, -30), [
+            ("root", box(-2, 20.5, 2, 1, 3, 1))]),
+        _bone("back_tendril_up_mid", "back_tendril_up", (-1.5, 23.5, 2.5), (-8, 0, 16), [
+            ("root", box(-2, 23.5, 2, 1, 2, 1))]),
+        _bone("back_tendril_up_tip", "back_tendril_up_mid", (-1.5, 25.5, 2.5), (14, 0, 20), [
+            ("root", box(-2, 25.5, 2, 1, 2, 1))]),
+        _bone("back_tendril_side", "back_roots", (-2.5, 19.5, 2.5), (-20, 0, -20), [
+            ("root", box(-4.5, 19, 2, 2, 1, 1))]),
+        _bone("back_tendril_side_mid", "back_tendril_side", (-4.5, 19.5, 2.5), (0, -14, 20), [
+            ("root", box(-6.5, 19, 2, 2, 1, 1))]),
+        _bone("back_tendril_side_tip", "back_tendril_side_mid", (-6.5, 19.5, 2.5), (0, -16, 34), [
+            ("root", box(-8.5, 19, 2, 2, 1, 1))]),
+        _bone("back_tendril_down", "back_roots", (0.5, 15.5, 2.5), (14, 0, 10), [
+            ("root", box(0, 12.5, 2, 1, 3, 1))]),
+        _bone("back_tendril_down_mid", "back_tendril_down", (0.5, 12.5, 2.5), (8, 0, -12), [
+            ("root", box(0, 10.5, 2, 1, 2, 1))]),
+        _bone("back_tendril_down_tip", "back_tendril_down_mid", (0.5, 10.5, 2.5), (10, 0, -14), [
+            ("root", box(0, 8.5, 2, 1, 2, 1))]),
+    ]
+
+
+def _arms():
+    return [
+        # left arm: upper arm with the torn sleeve, a moss pad and a sprout on the shoulder and a root
+        # coming over the shoulder and down the outer side to the elbow
+        _bone("arm_left", "body", (5, 22, 0), cubes=[
+            ("upper_arm", box(4, 18, -2, 4, 6, 4)),
+            ("moss", box(3.5, 24, -2, 3, 1, 3)),
+            ("sprout", box(4, 25, -0.5, 2, 2, 0)),
+            ("sprout", box(5, 25, -1.5, 0, 2, 2)),
+            ("wrap", box(6.5, 24, 0, 1, 1, 3)),
+            ("wrap", box(7, 24, -1, 2, 1, 1)),
+            ("wrap", box(8, 18, -1, 1, 6, 1))]),
+        # left forearm: the root winds round it once (outer, front, back, outer), sunk half into the skin
+        _bone("arm_left_lower", "arm_left", (6, 18, 0), cubes=[
+            ("forearm", box(4, 12, -2, 4, 6, 4)),
+            ("wrap", box(8, 17, -3, 1, 1, 4)),
+            ("wrap", box(4, 16, -3, 4, 1, 1)),
+            ("wrap", box(4, 14, 2, 4, 1, 1)),
+            ("wrap", box(8, 13, -1, 1, 1, 4))]),
+        _bone("arm_right", "body", (-5, 22, 0), cubes=[("upper_arm", box(-8, 18, -2, 4, 6, 4))]),
+        _bone("arm_right_lower", "arm_right", (-6, 18, 0), cubes=[("forearm", box(-8, 12, -2, 4, 6, 4))]),
+        # the stone axe, the haft through the right fist
+        _bone("axe", "arm_right_lower", (-6, 13, 0), AXE_REST, [
+            ("haft", box(-6.5, 12.5, -14, 1, 1, 18)),
+            ("butt", box(-7, 12, 3.5, 2, 2, 1)),
+            ("lashing", box(-7, 11.5, -13, 2, 3, 4)),
+            ("cheek", box(-7, 9, -12.5, 2, 3, 3)),
+            ("bit", box(-6.5, 6.5, -13.5, 1, 3, 5)),
+            ("poll", box(-6.5, 14.5, -12.5, 1, 2, 2))]),
+    ]
+
+
+def _legs():
+    return [
+        _bone("leg_left", "root", (1.9, 12, 0), cubes=[("thigh", box(-0.1, 6, -2, 4, 6, 4))]),
+        _bone("leg_left_lower", "leg_left", (1.9, 6, 0), cubes=[
+            ("shin", box(-0.1, 0, -2, 4, 6, 4)),
+            ("rootlet", box(3.9, 0, -1.5, 2, 1, 1)), ("rootlet", box(1.5, 0, -4, 1, 1, 2)),
+            ("rootlet", box(2.9, 0, 2, 1, 1, 2))]),
+        # right leg: a root climbs out of the ground and winds up round the shin and the thigh
+        _bone("leg_right", "root", (-1.9, 12, 0), cubes=[
+            ("thigh", box(-3.9, 6, -2, 4, 6, 4)),
+            ("wrap", box(-3.9, 6.5, -3, 4, 1, 1)),
+            ("wrap", box(-3.9, 8, 2, 4, 1, 1)),
+            ("wrap", box(-4.9, 9, -1, 1, 1, 4)),
+            ("wrap", box(-4.9, 10, -1, 1, 2, 1))]),
+        _bone("leg_right_lower", "leg_right", (-1.9, 6, 0), cubes=[
+            ("shin", box(-3.9, 0, -2, 4, 6, 4)),
+            ("wrap", box(-4.9, 1, -3, 1, 1, 4)),
+            ("wrap", box(-3.9, 2, -3, 4, 1, 1)),
+            ("wrap", box(-3.9, 3.5, 2, 4, 1, 1)),
+            ("wrap", box(-4.9, 4.5, -1, 1, 1, 4)),
+            ("rootlet", box(-6.9, 0, -1.5, 2, 1, 1)), ("rootlet", box(-2.5, 0, -4, 1, 1, 2)),
+            ("rootlet", box(-3.9, 0, 3, 1, 1, 2))]),
+    ]
 
 
 def bones() -> list[Bone]:
     TAGS.clear()
     b = [
         _bone("root", None, (0, 0, 0)),
-        _bone("waist", "root", (0, 12, 0), cubes=[
-            ("pelvis", box(-3.5, 10, -2, 7, 3, 4)),
-            ("sash", box(-4, 13, -2.5, 8, 2, 5))]),
-        _bone("sash_knot", "waist", (-2, 13, -2.5), cubes=[
-            ("knot", box(-3, 12, -3.5, 2, 2, 1)),
-            ("sash_end", box(-3, 9, -3.5, 1, 3, 1)),
-            ("sash_end", box(-2, 10, -3.5, 1, 2, 1))]),
-        # torn robe panels: two front halves of different length and one back panel
-        _bone("robe_front_left", "waist", (2, 13, -2.5), cubes=[("robe_front", box(0, 8, -3, 4, 5, 1))]),
-        _bone("robe_front_right", "waist", (-2, 13, -2.5), cubes=[("robe_front", box(-4, 7, -3, 4, 6, 1))]),
-        _bone("robe_back", "waist", (0, 13, 2.5), cubes=[("robe_back", box(-4, 6, 2, 8, 7, 1))]),
-        _bone("body", "waist", (0, 13, 0), (HUNCH, 0, 0), [
-            ("belly", box(-3, 13, -1.5, 6, 4, 3)),
-            ("ribcage", box(-3, 17, -2, 6, 4, 4)),
-            ("ribs", box(-3.5, 18, -2.5, 3, 3, 1)),
-            ("ribs", box(0.5, 18, -2.5, 3, 3, 1)),
-            ("chest", box(-4, 21, -2, 8, 2, 4)),
-            ("collarbone", box(-3.5, 21.5, -2.5, 3, 1, 1)),
-            ("collarbone", box(0.5, 21.5, -2.5, 3, 1, 1)),
-            ("lapel", box(3.5, 14, -2.5, 1, 7, 1)),
-            ("lapel", box(-4.5, 14, -2.5, 1, 7, 1)),
-            ("back_cloth", box(-4.5, 14, 1.5, 9, 8, 1))]),
-        # a living root that has grown diagonally across the chest, from the right collarbone
-        # down to the left hip; a second strand forks off over the belly
-        _bone("chest_root", "body", (-2.5, 21.5, -2.75), (0, 0, -32), cubes=[
-            ("root", box(-3, 15, -3.25, 1, 7, 1))]),
-        _bone("chest_root_fork", "chest_root", (-2.5, 15.5, -2.75), (0, 0, 24), cubes=[
-            ("root", box(-3, 12, -3.5, 1, 4, 1))]),
-        # root mass bursting from the upper back: a gnarled core, a knotted boss and three tendrils
-        _bone("back_roots", "body", (0, 18, 2.75), cubes=[
-            ("root_mass", box(-2.5, 16, 2.5, 5, 5, 2)),
-            ("root_boss", box(-1.5, 17, 4.5, 3, 3, 1))]),
-        # each tendril is a chain of three segments, every joint bends a little further, so it
-        # curls like a growing root instead of standing out as a straight stick
-        _bone("back_tendril_up", "back_roots", (-1.5, 20.5, 3.5), (-72, 0, -44), [
-            ("root", box(-2, 20.5, 3, 1, 3, 1))]),
-        _bone("back_tendril_up_mid", "back_tendril_up", (-1.5, 23.5, 3.5), (-8, 0, 16), [
-            ("root", box(-2, 23.5, 3, 1, 2, 1))]),
-        _bone("back_tendril_up_tip", "back_tendril_up_mid", (-1.5, 25.5, 3.5), (14, 0, 20), [
-            ("root", box(-2, 25.5, 3, 1, 2, 1))]),
-        _bone("back_tendril_side", "back_roots", (-2.5, 18.5, 3.5), (0, 0, -30), [
-            ("root", box(-4.5, 18, 3, 2, 1, 1))]),
-        _bone("back_tendril_side_mid", "back_tendril_side", (-4.5, 18.5, 3.5), (0, -14, 14), [
-            ("root", box(-6.5, 18, 3, 2, 1, 1))]),
-        _bone("back_tendril_side_tip", "back_tendril_side_mid", (-6.5, 18.5, 3.5), (0, -16, 20), [
-            ("root", box(-8.5, 18, 3, 2, 1, 1))]),
-        _bone("back_tendril_down", "back_roots", (0.5, 16, 3.5), (12, 0, 10), [
-            ("root", box(0, 13, 3, 1, 3, 1))]),
-        _bone("back_tendril_down_mid", "back_tendril_down", (0.5, 13, 3.5), (8, 0, -10), [
-            ("root", box(0, 11, 3, 1, 2, 1))]),
-        _bone("back_tendril_down_tip", "back_tendril_down_mid", (0.5, 11, 3.5), (10, 0, -10), [
-            ("root", box(0, 9, 3, 1, 2, 1))]),
-        _bone("head", "body", (0, 23, -1), HEAD_REST, [
-            ("neck", box(-1, 22, -2.5, 2, 3, 2)),
-            ("cranium", box(-3.5, 27, -4, 7, 5, 7)),
-            ("maxilla", box(-3, 25, -3.5, 6, 2, 6)),
-            ("cheek", box(-3.5, 26, -4.5, 2, 1, 2)),
-            ("cheek", box(1.5, 26, -4.5, 2, 1, 2)),
-            ("brow", box(-3, 28.5, -4.5, 6, 1, 1)),
-            ("nose", box(-0.5, 26, -5, 1, 2, 1)),
-            ("teeth", box(-2, 24, -3.25, 4, 1, 1)),
-            ("wrap", box(-4, 29.5, -5, 8, 3, 9)),
-            ("crown", box(-3.5, 32.5, -4.5, 7, 1, 8)),
-            ("cloth_knot", box(1, 29, 4, 3, 2, 1)),
-            ("nape", box(-3.5, 24.5, 3, 7, 5, 1))]),
-        _bone("jaw", "head", (0, 25.5, 1), JAW_REST, [
-            ("jaw", box(-2.5, 23, -3.5, 5, 2, 5))]),
-        # torn tail of the head cloth, hanging from the knot: two segments, the lower half swings
-        # back under the upper one, so the strip hangs in a curve and trails behind in motion
-        _bone("cloth_tail", "head", (3, 29.5, 4.5), (20, 0, 4), [
-            ("tail_knot", box(2, 27.5, 4.5, 2, 2, 1)),
-            ("tail", box(1.5, 24.5, 5, 3, 3, 0))]),
-        _bone("cloth_tail_lower", "cloth_tail", (3, 24.5, 5), (-16, 0, -3), [
-            ("tail", box(1.5, 18.5, 5, 3, 6, 0))]),
-        # root antlers: a gnarled beam with a forward brow tine, a back tine and a forked tip
-        _bone("antler_left", "head", (2.5, 33.5, -1), (-10, 0, 20), [
-            ("antler", box(2, 33.5, -1.5, 1, 4, 1)), ("antler_base", box(2, 33.5, -1.5, 2, 1, 1))]),
-        _bone("antler_left_brow", "antler_left", (2.5, 34.5, -1.5), (-35, 0, 0), [("antler", box(2, 34, -4.5, 1, 1, 3))]),
-        _bone("antler_left_back", "antler_left", (2.5, 36.5, -0.5), (30, 0, 0), [("antler", box(2, 36, -0.5, 1, 1, 2))]),
-        _bone("antler_left_tip", "antler_left", (2.5, 37.5, -1), (0, 0, 25), [
-            ("antler", box(2, 37.5, -1.5, 1, 2, 1)), ("antler", box(2, 39.5, -2.5, 1, 1, 1)),
-            ("antler", box(2, 39.5, -0.5, 1, 1, 1))]),
-        _bone("antler_right", "head", (-2.5, 33.5, -1), (-10, 0, -25), [
-            ("antler", box(-3, 33.5, -1.5, 1, 5, 1)), ("antler_base", box(-4, 33.5, -1.5, 2, 1, 1))]),
-        _bone("antler_right_brow", "antler_right", (-2.5, 35.5, -1.5), (-40, 0, 0), [("antler", box(-3, 35, -4.5, 1, 1, 3))]),
-        _bone("antler_right_back", "antler_right", (-2.5, 37.5, -0.5), (25, 0, 0), [("antler", box(-3, 37, -0.5, 1, 1, 2))]),
-        _bone("antler_right_tip", "antler_right", (-2.5, 38.5, -1), (0, 0, -30), [
-            ("antler", box(-3, 38.5, -1.5, 1, 2, 1)), ("antler", box(-3, 40.5, -2.5, 1, 1, 1))]),
+        _bone("body", "root", (0, 12, 0), cubes=[("robe", box(-4, 12, -2, 8, 12, 4))]),
+        _bone("head", "body", (0, 24, 0), cubes=[("head", box(-4, 24, -4, 8, 8, 8))]),
+        # torn tail of the head cloth, hanging from the knot at the back of the head: two segments,
+        # the lower half swings back under the upper one, so the strip hangs in a curve
+        _bone("cloth_tail", "head", (1.5, 28.5, 4.5), (16, 0, 4), [
+            ("tail_knot", box(0.5, 27.5, 4, 2, 2, 1)), ("tail", box(0.5, 25, 4.75, 3, 3, 0))]),
+        _bone("cloth_tail_lower", "cloth_tail", (2, 25, 4.75), (-14, 0, -3), [
+            ("tail", box(0.5, 22, 4.75, 3, 3, 0))]),
     ]
-    return b + _limbs(1) + _limbs(-1)
-
-
-DENSE_BONES = ("head", "jaw", "cloth_flap_left", "cloth_flap_right", "hand_left", "hand_right",
-               "fingers_left", "fingers_right")
+    return b + _antlers() + _back_roots() + _arms() + _legs()
 
 
 def post_geo(geo: dict) -> None:
-    """Per-face UVs: 1 texel per model pixel, 2 on the head (face, jaw, cloth) and the hands."""
-    bl = bones()
-    dens = {f"{b.name}:{f}": 2 for b in bl if b.name in DENSE_BONES
-            for f in ("north", "south", "east", "west", "up", "down")}
-    hd = to_geo_hd(bl, "geometry.rooted_husk", 1, bounds=(2, 3), sizes=(128, 256), face_density=dens)
+    """Per-face UVs: 1 texel per model pixel, 2 on the face."""
+    hd = to_geo_hd(bones(), "geometry.rooted_husk", 1, bounds=(2, 3), sizes=(64, 128, 256),
+                   face_density={"head:north": 2})
     geo.clear()
     geo.update(hd)
 
 
 # ------------------------------------------------------------------------------------- palette
-CLOTH = ["#5a4b30", "#7a6845", "#958055", "#b29a65", "#cdb27a", "#e6cc94"]   # husk sand cloth
-CLOTH_DK = "#3e3220"
-SKIN = ["#241e15", "#352d21", "#463d2e", "#584e3d", "#6a5f4c", "#7f735e", "#988c74"]  # dried husk skin
-WRAP = ["#2a2216", "#3a2f1e", "#4d3f28", "#615036"]                                    # leg wraps
-SASH = ["#2a2114", "#3c301d", "#56462a", "#6c5836"]
-MOUTH = "#120d08"
-GUM = "#3b2118"
-TOOTH = ["#6f6448", "#a99d7c", "#cbbf98"]
-NAIL = "#2b2318"
-BARK = ["#170e08", "#2a1a10", "#3e2717", "#53361f", "#6b4a2c", "#8a6440"]
+# taken from the vanilla husk texture, ordered dark -> light
+CLOTH = ["#827455", "#9e8b60", "#b09864", "#c9ad70", "#d3b87d", "#e6cc94"]
+SKIN = ["#3a3226", "#463d2c", "#524835", "#5d5543", "#6a5d4a", "#797061", "#8a8170"]
+PANTS = ["#2a2214", "#332a19", "#3b2f1b", "#443720", "#54452a"]
+SASH = ["#3c301d", "#56462a", "#6e5a38"]
+LID = "#191919"
+MOUTH = "#2c251b"
+BARK = ["#1c120a", "#2e1d10", "#462c18", "#5e3c20", "#7a522e", "#9a6c3e"]
 MOSS = ["#2f4a16", "#4a6e22", "#6b952e", "#94bd40"]
-LEAF = ["#5f8f2a", "#a8d257"]
+LEAF = ["#4f8a24", "#7cb83a", "#a8d257"]
 WOOD = ["#4a311d", "#6a4a2b", "#8a6538", "#a67e4a"]
 STONE = ["#3c3c40", "#56565a", "#727275", "#929292", "#b8b7b2", "#d9d8d2"]
-EYE = {"dim": "#3f7a18", "mid": "#86d23a", "hot": "#e6ffa0"}
-CLEAR = (0, 0, 0, 0)
+EYE = {"mid": "#7fd636", "hot": "#d8ff8a"}
+CLEAR = None
 
 
 def _c(h):
@@ -264,15 +213,15 @@ _AXES = {"north": (0, 1), "south": (0, 1), "west": (2, 1), "east": (2, 1), "up":
 
 
 def _texels(cube):
-    """(tx, ty, ctx) for every texel: face, column i / row j in the face rect (row 0 = top),
-    texel size of the face, density and the surface point in rest geo coordinates."""
+    """(tx, ty, ctx) for every texel: face, column i / row j in the face rect (row 0 = top), face
+    size w x h, density, the surface point p in rest geo coordinates, cube-local pixel indices
+    cx/cy/cz and a ring coordinate a that runs continuously round the four sides."""
     (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
     x1, y1, z1 = x0 + sx, y0 + sy, z0 + sz
     for face, uv in cube["uv"].items():
         (u0, v0), (w, h) = uv["uv"], uv["uv_size"]
         w, h = int(abs(w)), int(abs(h))
-        a = _AXES[face]
-        den = w / max(1e-9, (sx, sy, sz)[a[0]])
+        den = w / max(1e-9, (sx, sy, sz)[_AXES[face][0]])
         for j in range(h):
             v = (j + 0.5) / h
             for i in range(w):
@@ -280,68 +229,41 @@ def _texels(cube):
                 p = {"north": (x0 + u * sx, y1 - v * sy, z0), "south": (x1 - u * sx, y1 - v * sy, z1),
                      "west": (x1, y1 - v * sy, z0 + u * sz), "east": (x0, y1 - v * sy, z1 - u * sz),
                      "up": (x1 - u * sx, y1, z0 + v * sz), "down": (x1 - u * sx, y0, z0 + v * sz)}[face]
+                cx = min(max(math.floor(p[0] - x0), 0), max(sx - 1, 0))
+                cy = min(max(math.floor(p[1] - y0), 0), max(sy - 1, 0))
+                cz = min(max(math.floor(p[2] - z0), 0), max(sz - 1, 0))
+                a = {"north": cx, "west": sx + cz, "south": sx + sz + (sx - 1 - cx),
+                     "east": 2 * sx + sz + (sz - 1 - cz)}.get(face, 0)
                 yield int(u0) + i, int(v0) + j, SimpleNamespace(
                     face=face, i=i, j=j, w=w, h=h, den=den, p=p, n=_N[face], o=(x0, y0, z0), s=(sx, sy, sz),
-                    side=face not in ("up", "down"), top=j == 0, bot=j == h - 1)
+                    cx=cx, cy=cy, cz=cz, a=a, side=face not in ("up", "down"))
 
 
-# ------------------------------------------------------------------------------------- roots
-# Strands painted on the base surfaces (rest geo coordinates, points on the cube faces).
-# Each: (points, wide, knot vertex indices).
+# ------------------------------------------------------------------------------------- painted roots
+# A few strands painted on the robe that tie the 3D roots together (points on the cube faces):
+# from the back root mass up to the left shoulder, and down to the right hip towards the leg root.
 ROOTS = [
-    # from the back root mass over the left shoulder: across the back cloth to the sleeve
-    ([(2.5, 19.5, 2.5), (3.5, 20.5, 2.5), (4.4, 21.6, 2.5)], True, (1,)),
-    ([(-2.5, 17.5, 2.5), (-3.4, 16.2, 2.5), (-3.9, 14.6, 2.5), (-4.4, 14.1, 2.5)], True, (2,)),
-    ([(0.6, 16.2, 2.5), (1.2, 15.0, 2.5), (2.6, 14.3, 2.5)], False, ()),
-    # down the left sleeve front onto the upper arm
-    ([(5.6, 22.4, -1.5), (5.0, 20.5, -1.5), (5.6, 18.6, -1.5), (5.1, 17.6, -1.5)], True, (2,)),
-    ([(5.2, 17.4, -1), (4.6, 16.0, -1), (5.3, 15.1, -1)], False, ()),
-    # wound round the left forearm and wrist
-    ([(4.0, 13.6, -0.2), (4.0, 12.2, 0.8)], False, ()),
-    ([(4.2, 13.8, -1), (5.4, 12.6, -1), (5.9, 11.4, -1)], False, ()),
-    ([(6.0, 11.4, -0.9), (6.0, 10.2, 0.9)], False, ()),
-    ([(4.1, 9.8, 1), (5.6, 8.6, 1)], False, ()),
-    # roots climbing the outer thighs into the robe
-    ([(3.5, 7.2, 0.8), (3.5, 8.8, -0.4), (3.5, 10.4, 0.6), (3.5, 11.8, -0.2)], True, (1,)),
-    ([(-3.5, 7.2, -0.6), (-3.5, 9.0, 0.6), (-3.5, 10.6, -0.4)], True, (1,)),
-    # on the head wrap: from the antler roots down over the cloth
-    ([(-4, 31.8, -3.2), (-4, 30.8, -0.6), (-4, 30.0, 2.0), (-3.4, 29.6, 4)], True, (1,)),
-    ([(4, 30.0, -3.4), (4, 30.9, -0.8), (4, 31.6, 2.0), (2.6, 31.9, 4)], True, (2,)),
-    ([(-0.6, 32.4, 4), (0.4, 31.0, 4), (-0.4, 29.6, 4)], False, ()),
+    ([(1.5, 19.5, 2), (2.6, 21.0, 2), (3.4, 22.6, 2), (3.9, 23.9, 2)], (1,)),
+    ([(3.6, 24, 1.8), (3.6, 24, 0.4)], ()),
+    ([(-1.5, 15.4, 2), (-2.4, 14.2, 2), (-3.0, 13.0, 2), (-3.6, 12.1, 2)], (1,)),
+    ([(-4, 13.6, 1.6), (-4, 12.6, 0.2), (-4, 12.1, -1.2)], ()),
 ]
 
 
 def _rasterise():
     cells: dict = {}
-    rank = {"knot": 3, "rim": 2, "ridge": 1, "flank": 0}
-
-    def put(cell, tone, s):
-        old = cells.get(cell)
-        if old is None or rank[tone] > rank[old[0]]:
-            cells[cell] = (tone, s)
-
-    for pts, wide, knots in ROOTS:
+    for pts, knots in ROOTS:
         s = 0.0
         for a, b in zip(pts, pts[1:]):
             seg = math.dist(a, b)
             steps = max(2, int(seg * 12))
-            steep = abs(b[1] - a[1]) > math.hypot(b[0] - a[0], b[2] - a[2])
             for k in range(steps + 1):
                 t = k / steps
                 q = [a[i] + t * (b[i] - a[i]) for i in range(3)]
-                cell = tuple(math.floor(v) for v in q)
-                put(cell, "ridge", s + t * seg)
-                if wide:
-                    if steep:
-                        put((cell[0] + 1, cell[1], cell[2]), "flank", s + t * seg)
-                        put((cell[0], cell[1], cell[2] + 1), "flank", s + t * seg)
-                    else:
-                        put((cell[0], cell[1] - 1, cell[2]), "flank", s + t * seg)
+                cells.setdefault(tuple(math.floor(v) for v in q), ("ridge", s + t * seg))
             s += seg
         for v in knots:
-            cell = tuple(math.floor(c) for c in pts[v])
-            put(cell, "knot", 0)
-            put((cell[0], cell[1] + 1, cell[2]), "rim", 0)
+            cells[tuple(math.floor(c) for c in pts[v])] = ("knot", 0)
     return cells
 
 
@@ -354,813 +276,433 @@ def _strand(c):
         return None
     tone, s = hit
     if tone == "knot":
-        return _c(BARK[0])
-    if tone == "rim":
-        return _c(BARK[5])
-    if tone == "flank":
         return _c(BARK[1])
-    return _c(BARK[3] if math.floor(s) % 3 == 2 else BARK[4])
-
-
-MOSS_TUFTS = [((4.6, 22.5, 0.2), 1.2), ((-1.6, 33.5, 1.0), 1.4), ((1.8, 33.5, 1.8), 1.1), ((0.4, 21, 4.5), 1.2),
-              ((-3.6, 32.5, -3.0), 0.9)]
-LEAVES = [((5.5, 22.5, -1.0), (4.5, 22.5, -1.0)), ((-2.5, 33.5, 2.5), (-2.5, 33.5, 1.5)),
-          ((2.5, 33.5, 2.5), (3.0, 33.5, 2.0)), ((-0.5, 21, 4.5), (-1.5, 21, 4.5))]
-
-
-def _moss(c):
-    p, n = c.p, c.n
-    for a, b in LEAVES:
-        if math.dist(p, a) < 0.5:
-            return _c(LEAF[1])
-        if math.dist(p, b) < 0.5:
-            return _c(LEAF[0])
-    if n[1] < 0:
-        return None
-    for ctr, r in MOSS_TUFTS:
-        d = math.dist(p, ctr)
-        if d < r:
-            if d < 0.5:
-                return _c(MOSS[3])
-            if n[1] > 0:
-                return _c(MOSS[2])
-            return _c(MOSS[1] if p[1] > ctr[1] - 0.9 else MOSS[0])
-    return None
-
-
-# ------------------------------------------------------------------------------------- helpers
-def _lit(c, ramp, base):
-    """Light from above: up one step lighter, down two darker, the top row of a side lit, the
-    bottom row in shadow."""
-    if c.face == "up":
-        return _c(ramp[min(base + 1, len(ramp) - 1)])
-    if c.face == "down":
-        return _c(ramp[max(base - 2, 0)])
-    if c.top:
-        return _c(ramp[min(base + 1, len(ramp) - 1)])
-    if c.bot:
-        return _c(ramp[max(base - 1, 0)])
-    return _c(ramp[base])
-
-
-def _cols(c):
-    """Model-pixel column and row on the face (integer cells, row 0 = top edge)."""
-    return int(c.i // c.den), int(c.j // c.den)
-
-
-def _crack(c, seed):
-    """Dried skin: a short crack (dark split + lit flake edge) in some 4x4 cells of the face."""
-    ci, cj = c.i // 4, c.j // 4
-    k = ((ci * 7 + cj * 13 + seed * 5) % 11) / 11
-    if k < 0.45:
-        return None
-    oi, oj = 1 + (ci + seed) % 2, 1 + (cj + seed) % 2
-    di, dj = c.i - (ci * 4 + oi), c.j - (cj * 4 + oj)
-    shape = ((0, -1), (0, 0), (1, 1)) if k < 0.75 else ((1, -1), (0, 0), (0, 1))
-    if (di, dj) in shape:
-        return _c(SKIN[1])
-    if (di, dj) == (shape[0][0] - 1, shape[0][1]):
-        return _c(SKIN[5])
-    return None
+    return _c(BARK[2] if math.floor(s) % 3 == 2 else BARK[4])
 
 
 # ------------------------------------------------------------------------------------- head
-def _cranium(c):
-    x, y, z = c.p
-    if c.face == "north":
-        ax = abs(x)
-        if y > 28.5:                                # under the brow and the cloth
-            return _c(SKIN[2] if ax > 3 else SKIN[1])
-        if ax > 3:
-            return _c(SKIN[2])                      # temple
-        if ax < 0.75:                               # bony nose bridge between the sockets
-            return _c(SKIN[4] if y > 27.5 else SKIN[3])
-        if y > 28:                                  # socket roof: the deepest shadow
-            return _c(SKIN[0])
-        if y > 27.5:                                # the glowing slit
-            if 1.25 < ax < 2.75:
-                return (_c(EYE["hot"] if 1.5 < ax < 2.0 else EYE["mid"]), True)
-            return (_c(EYE["dim"]), True) if 1.0 < ax < 3.0 else _c(SKIN[0])
-        return _c(SKIN[1] if 1.0 < ax < 2.75 else SKIN[2])   # socket floor
-    if c.face in ("west", "east"):
-        if y > 29.5:
+SIDE_CLOTH = [3, 3, 3, 4, 5, 6, 8, 8]       # rows of cloth on the head sides, from the face to the back
+
+
+def _wrap_tone(k):
+    """Stepped wrap bands of the head cloth: light crest, body, dark fold line."""
+    return _c([CLOTH[4], CLOTH[3], CLOTH[1], CLOTH[3]][k % 4])
+
+
+def _face(c):
+    """Front of the head at density 2: 16 x 16 texels, designed on the 8 x 8 vanilla grid."""
+    i, j = c.i, c.j
+    px, py = i // 2, j // 2
+    # head cloth: two rows across the brow, wrapped down the temples
+    if py == 0:
+        return _c(CLOTH[5] if j == 0 and px % 3 != 2 else [CLOTH[4], CLOTH[3], CLOTH[4], CLOTH[5],
+                                                            CLOTH[4], CLOTH[3], CLOTH[4], CLOTH[3]][px])
+    if py == 1:
+        if j == 3:                                   # frayed hem: darker edge with two loose threads
+            return _c(CLOTH[1] if px not in (0, 7) else CLOTH[2])
+        return _c([CLOTH[2], CLOTH[3], CLOTH[2], CLOTH[1], CLOTH[2], CLOTH[3], CLOTH[2], CLOTH[1]][px])
+    if px in (0, 7) and py == 2:                     # the cloth wraps down the temples
+        return _c(CLOTH[1] if j == 5 else CLOTH[2])
+    if j == 4 and i in (6, 11):
+        return _c(CLOTH[1])                          # loose threads over the brow
+    if j == 4 or (j == 5 and px in (1, 6)):
+        return _c(SKIN[1])                           # shadow under the cloth
+    # eyes: dark lid row over a glowing slit, hottest towards the nose
+    eye_l, eye_r = 2 <= i <= 5, 10 <= i <= 13
+    if eye_l or eye_r:
+        if j == 7:
+            return _c(SKIN[4])                       # lit brow ridge over the eye
+        if j == 8:
+            return _c(LID)
+        if j == 9:
+            inner = i in (4, 5) if eye_l else i in (10, 11)
+            return (_c(EYE["hot"] if inner else EYE["mid"]), True)
+        if j == 10:
+            return _c(SKIN[2])                       # shadow under the eye
+    if i in (7, 8):                                  # nose: lit bridge and tip, shadow under it
+        if j in (8, 9):
+            return _c(SKIN[4])
+        if j == 10:
+            return _c(SKIN[5])
+        if j == 11:
             return _c(SKIN[1])
-        if z > -2:
-            return _c(SKIN[1])                      # behind the cloth flap
-        if y < 27.5:
-            return _c(SKIN[2])
-        return _c(SKIN[4] if y > 28.5 and z < -3.5 else SKIN[3])   # lit temple ridge
-    return _c(SKIN[1])
-
-
-def _maxilla(c):
-    x, y, z = c.p
-    if c.face == "north":
-        if y > 26:
-            return _c(SKIN[1] if abs(x) < 0.5 else SKIN[2])          # in the shadow of the nose
-        if y > 25.5:
-            return _c(SKIN[1] if abs(x) > 1.5 else SKIN[2])          # shrunken upper lip
-        return _c(GUM)
-    if c.face in ("west", "east"):
-        if z < -2:
-            return _c(SKIN[1] if y < 26 else SKIN[2])               # hollow cheek
-        return _c(SKIN[1])
-    if c.face == "down":
-        return _c(MOUTH)
-    return _c(SKIN[2])
-
-
-def _cheek(c):
-    if c.face == "north":
-        return _c(SKIN[5] if c.j == 0 else SKIN[3])
-    if c.face == "up":
-        return _c(SKIN[5])
-    if c.face == "down":
-        return _c(SKIN[1])
-    return _c(SKIN[4] if c.j == 0 else SKIN[2])
-
-
-def _brow(c):
-    if c.face == "north":
-        return _c(SKIN[2] if c.j == 0 else SKIN[4])                  # cloth shadow, lit ridge
-    if c.face == "down":
-        return _c(SKIN[0])
+    if j == 11 and i in (6, 9):
+        return _c(SKIN[2])                           # nostril wings
+    if j == 13 and 5 <= i <= 10:
+        return _c(MOUTH)                             # mouth line
+    if j == 14 and i in (5, 10):
+        return _c(SKIN[1])                           # tired, downturned corners
+    if j == 12 and 6 <= i <= 9:
+        return _c(SKIN[4])                           # lit upper lip
+    if j == 15:
+        return _c(SKIN[1])                           # under the chin
+    if j == 14:
+        return _c(SKIN[2])
+    if i in (0, 15):
+        return _c(SKIN[2])                           # the face turns away at the edges
     return _c(SKIN[3])
 
 
-def _nose(c):
+def _head(c):
     if c.face == "north":
-        if c.j == 3:
-            return _c(MOUTH if c.i == 0 else SKIN[1])                # a collapsed nostril
-        return _c(SKIN[5] if c.j in (1, 2) else SKIN[3])
-    if c.face == "down":
-        return _c(MOUTH)
-    if c.face == "up":
-        return _c(SKIN[4])
-    return _c(SKIN[2] if c.j < 3 else SKIN[1])
-
-
-def _teeth(c):
-    if c.face == "north":
-        if c.i in (2, 5):
-            return _c(MOUTH)                        # missing teeth
-        if c.i % 2 == 1 and c.j == 1:
-            return _c(TOOTH[0])                     # gaps between the teeth
-        return _c(TOOTH[2] if c.j == 0 else TOOTH[1])
-    if c.face == "down":
-        return _c(TOOTH[1])
-    return _c(TOOTH[0])
-
-
-def _jaw(c):
-    x, y, z = c.p
-    if c.face == "north":
-        if c.j == 0:                                # lower teeth on the front edge
-            return _c(TOOTH[2] if c.i % 2 == 0 and c.i not in (4,) else MOUTH)
-        if c.j == 1:
-            return _c(GUM)
-        if c.j == 2:
-            return _c(SKIN[4] if 3 <= c.i <= 6 else SKIN[3])         # chin, lit in the middle
-        return _c(SKIN[2])
-    if c.face == "up":
-        if c.j == 0:
-            return _c(TOOTH[1] if c.i % 2 == 0 else TOOTH[0])
-        return _c(MOUTH if c.j > 2 else "#2b1a12")
+        return _face(c)
+    x, y = c.cx, c.cy
     if c.face in ("west", "east"):
-        if c.j == 0:
-            return _c(SKIN[1])
-        if c.bot:
-            return _c(SKIN[1])
-        return _c(SKIN[3] if z < -2 else SKIN[2])                    # jaw line
-    return _c(SKIN[1])
-
-
-def _neck(c):
-    if c.side:
-        if c.face == "north":
-            return _c(SKIN[3] if c.i in (1,) else SKIN[2] if c.i == 2 else SKIN[1])   # tendons
-        return _c(SKIN[2] if c.i % 2 else SKIN[1])
-    return _c(SKIN[1])
-
-
-def _band(c, k):
-    """Wrap bands of the head cloth: each turn 3 texels tall (lit crest, body, dark fold line),
-    stepping down one texel every 4 columns so the turns run diagonally round the head."""
-    b = (c.j + k // 4) % 3
-    return _c(CLOTH[4] if b == 0 else CLOTH[3] if b == 1 else CLOTH[1])
-
-
-def _wrap(c):
-    x, y, z = c.p
-    r = _strand(c) if c.side or c.face == "up" else None
-    m = _moss(c)
-    if m:
-        return m
-    if r and not (c.face == "north" and c.bot):
-        return r
-    if c.face == "down":
-        return _c(CLOTH[0])                         # underside of the overhang, in shadow
-    if c.face == "north":
-        if c.bot:                                   # frayed hem over the brow: loose threads
-            return _c(CLOTH[1] if c.i % 3 else CLOTH[0]) if c.i % 5 != 2 else CLEAR
-        return _band(c, c.i)
-    if c.face in ("west", "east"):
-        if c.bot:
-            return _c(CLOTH[1])
-        return _band(c, c.i if c.face == "west" else c.w - 1 - c.i)
+        col = c.cz if c.face == "west" else c.cz     # 0 = face side, 7 = back (z grows to the back)
+        rows = SIDE_CLOTH[col]
+        r = 7 - y
+        if r < rows:
+            if r == rows - 1 and rows < 8:
+                return _c(CLOTH[1])                  # hem
+            if r == 0:
+                return _c(CLOTH[5] if col % 3 != 1 else CLOTH[4])
+            return _wrap_tone(r + col // 2)
+        if r == rows:
+            return _c(SKIN[1])                       # shadow under the hem
+        if col == 0:
+            return _c(SKIN[2])
+        if col == 2 and r in (4, 5):
+            return _c(SKIN[2])                       # a little hollow where an ear would be
+        return _c(SKIN[3])
     if c.face == "south":
-        if c.bot:
+        i = 7 - x
+        if y == 0:
             return _c(CLOTH[1])
-        return _band(c, c.w - 1 - c.i)
-    return _c(CLOTH[4])
-
-
-def _crown(c):
-    m = _moss(c)
-    if m:
-        return m
-    r = _strand(c)
-    if r:
-        return r
-    if c.face == "up":                              # wraps spiralling round the crown
-        b = (c.j // 2 + c.i // 3) % 4
-        if (c.i, c.j) in ((6, 8), (7, 7), (7, 8), (8, 7)):
+        if (x, y) in ((1, 4), (2, 4), (1, 3)):
+            return _c(CLOTH[1])                      # cloth gathered into the knot
+        if x in (3, 4) and y == 5:
             return _c(CLOTH[1])
-        return _c(CLOTH[5] if b == 3 else CLOTH[3] if b == 0 else CLOTH[4])
-    if c.face == "down":
-        return _c(CLOTH[1])
-    return _c(CLOTH[4] if c.top else CLOTH[3])
+        return _wrap_tone(7 - y + i // 3)
+    if c.face == "up":                               # crown: wraps spiral round a centre
+        z = c.cz
+        if (x, z) in ((3, 4), (4, 3)):
+            return _c(CLOTH[1])
+        band = (z + x // 2) % 4
+        return _c(CLOTH[5] if band == 3 else CLOTH[2] if band == 0 else CLOTH[4])
+    return _c(CLOTH[1] if c.cz >= 6 else SKIN[1])    # underside
 
 
-FLAP_CUT = [0, 1, 0, 2, 3, 1, 0, 2, 4, 1]           # torn rows at the bottom of each flap column
-
-
-def _flap(c):
-    x, y, z = c.p
-    col = int((z + 2) * 2)                          # 0..9 from the face to the back
-    cut = FLAP_CUT[min(max(col, 0), 9)]
-    if y < 24.5 + cut / 2:
-        return CLEAR
-    outer = c.face == ("west" if x > 0 else "east")
-    if c.face in ("west", "east"):
-        if not outer:
-            return _c(CLOTH[0])
-        if y < 24.5 + cut / 2 + 0.6:
-            return _c(CLOTH[1])                     # frayed edge
-        if y > 29:
-            return _c(CLOTH[1])                     # shadow under the wrap
-        return _c(CLOTH[2] if col % 3 == 2 else CLOTH[4] if col % 3 == 0 else CLOTH[3])   # hanging folds
-    if c.face == "down":
-        return _c(CLOTH[0]) if cut == 0 else CLEAR
-    if c.face == "up":
-        return _c(CLOTH[2])
-    return _c(CLOTH[2] if c.face == "north" else CLOTH[1])
-
-
-NAPE_CUT = [1, 0, 2, 1, 3, 2, 0, 1, 2, 0, 1, 3, 1, 0]   # torn half-pixel rows per column (density 2)
-
-
-def _nape(c):
-    """Cloth hanging from the wrap over the nape: vertical folds, a torn hem."""
-    x, y, z = c.p
-    col = min(13, max(0, int((x + 3.5) * 2)))
-    if y < 24.5 + NAPE_CUT[col] / 2:
-        return CLEAR
-    if c.face == "down":
-        return _c(CLOTH[0]) if NAPE_CUT[col] == 0 else CLEAR
-    if c.face == "up":
-        return _c(CLOTH[1])
-    if c.face == "north":
-        return _c(CLOTH[0])
-    if y < 24.5 + NAPE_CUT[col] / 2 + 0.6:
-        return _c(CLOTH[1])
-    if y > 29:
-        return _c(CLOTH[1])                         # shadow under the wrap
-    if c.face == "south":
-        k = col % 4
-        return _c(CLOTH[4] if k == 0 else CLOTH[3] if k == 1 else CLOTH[2] if k == 2 else CLOTH[1])
-    return _c(CLOTH[2])
-
-
-def _rootlet(c):
-    if c.face == "up":
-        return _c(BARK[3])
-    if c.face == "down":
-        return _c(BARK[0])
-    along = math.floor(max(c.p[0] - c.o[0], c.p[2] - c.o[2]))
-    return _c(BARK[2] if along % 2 else BARK[1])
-
-
-def _cloth_knot(c):
-    if c.face == "up":
-        return _c(CLOTH[5])
-    if c.face == "south":
-        return _c(CLOTH[5] if (c.i, c.j) in ((2, 1), (3, 1), (3, 2)) else CLOTH[1] if c.i in (0, 5) else CLOTH[3])
-    return _c(CLOTH[2])
-
-
-def _tail(c, name):
-    if name == "tail_knot":
+def _tail(c, tag):
+    if tag == "tail_knot":
         if c.face == "up":
             return _c(CLOTH[5])
-        return _c(CLOTH[4] if c.j <= 2 else CLOTH[1])
+        return _c(CLOTH[4] if c.cy == 1 else CLOTH[1])
     if c.face not in ("north", "south"):
         return None
-    x, y, z = c.p
-    col = min(2, max(0, math.floor(x - 1.5)))
-    length = [8, 9, 7][col]                         # torn, longest strip in the middle
-    r = math.floor(27.5 - y)                        # rows from the top of the strip, over both segments
+    col = c.cx if c.face == "south" else 2 - c.cx
+    length = [6, 5, 4][col]                          # torn, longest strip on the inside
+    r = math.floor(28 - c.p[1])                      # rows from the top of the strip, over both segments
     if r >= length:
-        return CLEAR
+        return None
     if r == length - 1:
-        return _c(CLOTH[0])
+        return _c(CLOTH[1])
     if c.face == "north":
-        return _c(CLOTH[1])                         # inner side in shadow
+        return _c(CLOTH[2])                          # inner side in shadow
     return _c(CLOTH[4] if col == 1 and r < 2 else CLOTH[2] if col == 2 and r > 0 else CLOTH[3])
 
 
-# ------------------------------------------------------------------------------------- torso
-def _belly(c):
-    x, y, z = c.p
-    if c.face == "north":
-        if y > 16:                                  # lower rib margin
-            return _c(SKIN[4] if abs(x) > 1 else SKIN[2])
-        if abs(x) < 0.5:
-            return _c(SKIN[1])                      # sunken middle line
+# ------------------------------------------------------------------------------------- robe
+def _seam_x(y):
+    """Wrap seam of the robe front: from the collar (column 5) down to the left hip (column 2)."""
+    return round(5 - (8 - y) * 3 / 7)
+
+
+def _robe(c):
+    s = _strand(c)
+    if s:
+        return s
+    f, x, y = c.face, c.cx, c.cy                     # x 0..7 from -X, y 0..11 from the bottom
+    if f == "up":
+        if 1 <= x <= 6 and 1 <= c.cz <= 2:
+            return _c(SKIN[1]) if x in (3, 4) else _c(CLOTH[3])   # neck opening
+        return _c(CLOTH[4])
+    if f == "down":
+        return _c(PANTS[0])
+    if y == 2:                                       # rope sash: twisted strands
+        if f == "north" and x in (5, 6):
+            return _c(SASH[2] if x == 5 else SASH[1])  # knot
+        return _c(SASH[2] if c.a % 2 == 0 else SASH[1])
+    if y < 2:                                        # trousers under the robe
+        if f == "north" and x in (5, 6):
+            return _c(SASH[1] if x == 5 and y == 1 else CLOTH[2] if y == 1 else CLOTH[1])  # knot ends
+        return _c(PANTS[2] if y == 1 else PANTS[1])
+    if y == 3:
+        return _c(CLOTH[2])                          # the robe blouses over the sash
+    if f == "north":
+        if y == 11:
+            if 3 <= x <= 4:
+                return _c(SKIN[1])                   # neck in the V collar
+            return _c(CLOTH[5] if x in (2, 5) else CLOTH[3])
+        if y == 10 and x in (3, 4):
+            return _c(SKIN[2] if x == 4 else CLOTH[5])
+        sx = _seam_x(y)
+        if x == sx:
+            return _c(CLOTH[1])                      # wrap seam
+        if x == sx + 1:
+            return _c(CLOTH[5])                      # lit edge of the overlapping panel
+        if x in (0, 7):
+            return _c(CLOTH[2])                      # the robe turns away at the flanks
+        if x == 1 and 5 <= y <= 8:
+            return _c(CLOTH[2])                      # a soft fold
+        return _c(CLOTH[3] if y < 9 else CLOTH[4])
+    if f == "south":
+        i = 7 - x
+        if y == 11:
+            return _c(CLOTH[4])
+        if i in (1, 6) and 4 <= y <= 9:
+            return _c(CLOTH[2])                      # folds from the shoulder blades
+        return _c(CLOTH[3])
+    if y == 11:
+        return _c(CLOTH[4])
+    if c.cz == 2 and 4 <= y <= 9:
+        return _c(CLOTH[1])                          # side seam
+    return _c(CLOTH[2])                              # flanks sit in the shadow of the arms
+
+
+# ------------------------------------------------------------------------------------- arms
+SLEEVE = [4, 4, 5, 4, 3, 4, 4, 5, 4, 3, 4, 4, 5, 4, 4, 3]     # sleeve rows per ring column (torn)
+
+
+def _upper_arm(c, right):
+    f, y = c.face, c.cy
+    inner = (f == "west") if right else (f == "east")
+    if f == "up":
+        return _c(CLOTH[4])
+    if f == "down":
         return _c(SKIN[2])
-    if c.face in ("west", "east"):
-        return _c(SKIN[3] if y > 16 else SKIN[1])
-    return _c(SKIN[1])
+    r = 5 - y                                        # rows from the shoulder
+    rows = SLEEVE[c.a % 16]
+    if r < rows:
+        if r == rows - 1:
+            return _c(CLOTH[1])                      # ragged hem
+        if r == 0:
+            return _c(CLOTH[3] if inner else CLOTH[5])
+        if r == 2 and c.a % 4 == 1:
+            return _c(CLOTH[2])                      # crease
+        return _c(CLOTH[2] if inner else CLOTH[4] if r == 1 else CLOTH[3])
+    if r == rows:
+        return _c(SKIN[1])                           # shadow under the hem
+    return _c(SKIN[2] if inner else SKIN[3])
 
 
-def _ribcage(c):
-    x, y, z = c.p
-    if c.face == "north":
-        if abs(x) < 1:                              # sunken sternum groove, a pale notch on top
-            return _c(SKIN[3] if y > 20 else SKIN[0])
-        return _c(SKIN[4] if abs(x) > 2 else SKIN[1])  # lower rib margin
-    if c.face in ("west", "east"):                  # flanks under the arms: rib lines
-        return _c(SKIN[4] if math.floor(21 - y) % 2 == 1 else SKIN[1])
-    if c.face == "up":
-        return _c(SKIN[3])
-    return _c(SKIN[1])
-
-
-def _ribs(c):
-    """Rib arch: two rib bones as lit rows over dark gaps; the outer column turns away (darker)."""
-    x, y, z = c.p
-    if c.face == "north":
-        col = min(2, math.floor(abs(x) - 0.5))     # 0 at the sternum, 2 at the flank
-        rib = math.floor(21 - y) % 2 == 0
-        if rib:
-            return _c(SKIN[6] if col == 1 else SKIN[5] if col == 0 else SKIN[4])
-        return _c(SKIN[0] if col < 2 else SKIN[1])
-    if c.face in ("west", "east"):
-        return _c(SKIN[3] if math.floor(21 - y) % 2 == 0 else SKIN[1])
-    if c.face == "up":
-        return _c(SKIN[5])
-    return _c(SKIN[0])
-
-
-def _chest(c):
-    x, y, z = c.p
-    if c.face == "north":
-        if abs(x) < 1:
-            return _c(SKIN[1])                      # hollow of the throat
-        if y < 21.5:
-            return _c(SKIN[1])                      # shadow under the collarbones
-        return _c(SKIN[3] if abs(x) < 3 else SKIN[4])                # shoulder points
-    if c.face == "up":
-        return _c(SKIN[4] if z < 1 else CLOTH[3])
-    if c.face == "south":
-        return _c(CLOTH[3] if c.top else CLOTH[2])
+def _forearm(c, right):
+    f, y = c.face, c.cy                              # y 0..5 from the wrist
+    inner = (f == "west") if right else (f == "east")
+    if f == "up":
+        return _c(SKIN[4])
+    if f == "down":
+        return _c(SKIN[2])
+    if y <= 1:                                       # the fist
+        if f == "north":
+            if y == 1:
+                return _c(SKIN[5] if c.cx % 2 == 0 else SKIN[4])  # knuckles
+            return _c(SKIN[1] if c.cx in (1, 3) else SKIN[3])     # finger gaps
+        return _c(SKIN[2] if y == 0 else SKIN[3])
+    if inner or f == "south":
+        return _c(SKIN[2])
+    if f == "north" and c.cx == (2 if right else 1) and 3 <= y <= 4:
+        return _c(SKIN[4])                           # a dry tendon catching the light
     return _c(SKIN[3])
 
 
-def _collarbone(c):
-    if c.face == "north":
-        x = abs(c.p[0])
-        return _c(SKIN[6] if 1.5 < x < 3 else SKIN[5])
-    if c.face == "up":
-        return _c(SKIN[6])
-    if c.face == "down":
-        return _c(SKIN[0])
-    return _c(SKIN[4])
+# ------------------------------------------------------------------------------------- legs
+HEM = [2, 2, 3, 2, 2, 3, 2, 2, 2, 3, 2, 2, 3, 2, 2, 2]       # torn trouser hem row per ring column
 
 
-def _lapel(c):
-    x, y, z = c.p
-    r = _strand(c)
-    if r:
-        return r
-    inner = (c.face == "east") if x > 0 else (c.face == "west")
-    if c.face == "north":
-        if y > 20.5:
-            return _c(CLOTH[4])
-        return _c(CLOTH[1] if c.bot else CLOTH[3] if (21 - y) % 3 < 1 else CLOTH[2])
-    if inner:
-        return _c(CLOTH[0])
-    return _lit(c, CLOTH, 2)
+def _thigh(c, right):
+    f, y = c.face, c.cy
+    inner = (f == "west") if right else (f == "east")
+    if f == "up":
+        return _c(PANTS[2])
+    if f == "down":
+        return _c(PANTS[0])
+    if y == 5:
+        return _c(PANTS[1])                          # shadow under the sash
+    if inner or f == "south":
+        return _c(PANTS[1])
+    if f == "north":
+        if c.cx == (1 if right else 2) and y >= 2:
+            return _c(PANTS[3])                      # crease
+        if y <= 1 and c.cx in (1, 2):
+            return _c(PANTS[4] if y == 1 else PANTS[3])   # worn knee
+    return _c(PANTS[2])
 
 
-def _back_cloth(c):
-    x, y, z = c.p
-    m = _moss(c)
-    if m:
-        return m
-    r = _strand(c)
-    if r:
-        return r
-    if c.face == "south":
-        if c.top:
-            return _c(CLOTH[4])
-        if abs(abs(x) - 2.5) < 0.5 and 15 < y < 21:
-            return _c(CLOTH[1])                     # folds hanging from the shoulder blades
-        if abs(abs(x) - 3.5) < 0.5 and 16 < y < 21:
-            return _c(CLOTH[4])                     # lit fold crests
-        if y < 15:
-            return _c(CLOTH[1])                     # shadow over the sash
-        return _c(CLOTH[3])
-    if c.face == "up":
-        return _c(CLOTH[4])
-    if c.face == "down":
-        return _c(CLOTH[0])
-    if c.face == "north":
-        return _c(CLOTH[0])
-    return _c(CLOTH[2])
-
-
-# ------------------------------------------------------------------------------------- waist and robe
-def _pelvis(c):
-    if c.face == "up":
-        return _c(WRAP[2])
-    if c.face == "down":
-        return _c(WRAP[0])
-    if c.top:
-        return _c(WRAP[0])                          # under the sash
-    return _c(WRAP[2] if (c.i + c.j) % 3 else WRAP[1])   # wound cloth, diagonal turns
-
-
-def _sash(c):
-    if c.face == "up":
-        return _c(SASH[3])
-    if c.face == "down":
-        return _c(SASH[0])
-    # two twisted turns of rope: diagonal strands, lit upper turn
-    k = (c.i + (0 if c.j == 0 else 2)) % 3
-    if c.j == 0:
-        return _c(SASH[3] if k == 0 else SASH[2])
-    return _c(SASH[2] if k == 0 else SASH[1])
-
-
-def _knot(c, tag):
-    if tag == "knot":
-        if c.face == "north":
-            return _c(SASH[3] if (c.i, c.j) in ((0, 0), (1, 1)) else SASH[2])
-        return _c(SASH[1])
-    if c.face == "north":
-        return _c(SASH[0] if c.bot else SASH[2] if c.j % 2 == 0 else SASH[1])
-    return _c(SASH[1])
-
-
-# Torn hems: cut model rows per column (from -X to +X) at the bottom of each panel
-HEM = {"robe_front_left": [1, 0, 2, 1], "robe_front_right": [0, 2, 1, 3],
-       "robe_back": [2, 0, 1, 3, 1, 0, 2, 1]}
-
-
-def _robe(c, bone):
-    x, y, z = c.p
-    (x0, y0, z0), (sx, sy, sz) = c.o, c.s
-    col = min(sx - 1, max(0, math.floor(x - x0)))
-    cut = HEM[bone][col]
-    if y < y0 + cut:
-        return CLEAR
-    r = _strand(c)
-    if r:
-        return r
-    front = c.face == ("north" if bone != "robe_back" else "south")
-    row = math.floor(y0 + sy - y)                   # 0 at the sash
-    if c.face == "down":
-        return _c(CLOTH[0]) if cut == 0 else CLEAR
-    if c.face == "up":
-        return _c(CLOTH[2])
-    if not front:
-        if c.face in ("north", "south"):
-            return _c(CLOTH[0])                     # inner side in shadow
-        return _c(CLOTH[1] if row > 0 else CLOTH[0])
-    if row == 0:
-        return _c(CLOTH[1])                         # shadow under the sash
-    if y < y0 + cut + 1:
-        return _c(CLOTH[1] if (col + row) % 2 else CLOTH[0])   # frayed hem
-    # vertical folds: a lit crest beside a dark crease every 2-3 px
-    k = (col + (1 if bone == "robe_front_right" else 0)) % 3
-    return _c(CLOTH[4] if k == 0 and row < 3 else CLOTH[3] if k == 0 else CLOTH[1] if k == 2 else CLOTH[2])
-
-
-# ------------------------------------------------------------------------------------- limbs
-def _skin_part(c, base=3, seed=1, crack=True):
-    if c.face == "up":
-        return _c(SKIN[base + 1])
-    if c.face == "down":
+def _shin(c, right):
+    f, y = c.face, c.cy                              # y 0..5 from the sole
+    inner = (f == "west") if right else (f == "east")
+    if f == "up":
+        return _c(PANTS[2])
+    if f == "down":
         return _c(SKIN[1])
-    if crack:
-        k = _crack(c, seed)
-        if k:
-            return k
-    if c.top:
-        return _c(SKIN[base + 1])
-    return _c(SKIN[base])
+    top = 5 - y
+    hem = HEM[c.a % 16]
+    if top < hem:
+        if top == hem - 1:
+            return _c(PANTS[0])                      # ragged hem
+        return _c(PANTS[1] if inner or f == "south" else PANTS[2])
+    if top == hem:
+        return _c(SKIN[1])                           # shadow under the hem
+    if f == "north" and y == 0:
+        return _c(SKIN[4] if c.cx % 2 == 0 else SKIN[1])   # toes
+    return _c(SKIN[2] if inner or f == "south" else SKIN[3])
 
 
-def _upper_arm(c):
-    r = _strand(c)
-    if r:
-        return r
-    inner = c.face == ("east" if c.p[0] > 0 else "west")
-    if inner:
-        return _c(SKIN[1])
-    return _skin_part(c, 3, 3)
-
-
-SLEEVE_CUT = [0, 1, 2, 0, 1, 3, 1, 0, 2, 1, 0, 2]   # torn rows per ring column
-
-
-def _sleeve(c):
-    x, y, z = c.p
-    a = {"north": c.i, "west": 3 + c.i, "south": 6 + c.i, "east": 9 + c.i}.get(c.face, 0)
-    cut = SLEEVE_CUT[a % 12]
-    if c.side and y < 17.5 + cut:
-        return CLEAR
-    m = _moss(c)
-    if m:
-        return m
-    r = _strand(c)
-    if r:
-        return r
-    if c.face == "down":
-        return CLEAR
-    if c.face == "up":
-        return _c(CLOTH[4])
-    if y < 17.5 + cut + 1:
-        return _c(CLOTH[0])                         # frayed hem
-    inner = c.face == ("east" if x > 0 else "west")
-    if c.top:
-        return _c(CLOTH[3] if inner else CLOTH[5])
-    if inner:
-        return _c(CLOTH[1])
-    return _c(CLOTH[2] if a % 3 == 1 else CLOTH[3])
-
-
-def _elbow(c, tag):
-    if c.face == "up":
-        return _c(SKIN[5])
-    if c.face == "down":
-        return _c(SKIN[1])
-    if tag == "elbow_point":
-        return _c(SKIN[6] if c.face == "south" else SKIN[4])
-    return _c(SKIN[5] if c.top else SKIN[3])
-
-
-def _forearm(c):
-    r = _strand(c)
-    if r:
-        return r
-    x, y, z = c.p
-    inner = c.face == ("east" if x > 0 else "west")
-    if c.face == "north":                           # tendons down to the wrist
-        col = math.floor(x - c.o[0])
-        return _c(SKIN[4] if col == 0 and y < 12 else SKIN[3])
-    if inner:
-        return _c(SKIN[1] if y < 10 else SKIN[2])
-    if c.face == "south":
-        return _c(SKIN[4] if y > 13 else SKIN[2])     # ulna ridge
-    return _skin_part(c, 3, 5)
-
-
-def _hand(c, tag):
-    if tag in ("finger", "finger_long"):
-        if c.face == "down":
-            return _c(NAIL)
-        if c.side and c.j >= c.h - 1:
-            return _c(NAIL)                         # dark claw tips
-        if c.side and c.j % 2 == 1 and c.j < c.h - 2:
-            return _c(SKIN[5])                      # knuckle joints
-        return _c(SKIN[3] if c.side else SKIN[4])
-    if tag == "thumb":
-        if c.face == "down" or (c.side and c.bot):
-            return _c(NAIL)
-        return _c(SKIN[4] if c.top or c.face == "up" else SKIN[3])
-    if tag == "knuckles":
-        if c.face == "up":
-            return _c(SKIN[5])
-        return _c(SKIN[5] if c.j == 0 and c.i % 2 == 0 else SKIN[3] if c.j == 0 else SKIN[2])
-    if tag == "fist_fingers":
-        if c.side:
-            return _c(SKIN[1] if c.i % 2 == 1 else SKIN[3])           # curled finger gaps
-        return _c(SKIN[2])
-    # palm / fist: tendons on the back of the hand, darker palm
-    if c.face == "up":
-        return _c(SKIN[4])
-    if c.face == "down":
-        return _c(SKIN[2])
-    outer = c.face == ("west" if c.p[0] > 0 else "east")
-    if outer:
-        return _c(SKIN[5] if c.i % 2 == 0 and c.j < 2 else SKIN[3])
-    return _c(SKIN[4] if c.top else SKIN[2])
-
-
-def _thigh(c):
-    r = _strand(c)
-    if r:
-        return r
-    if c.face == "up":
-        return _c(WRAP[2])
-    if c.face == "down":
-        return _c(WRAP[0])
-    k = (c.i + 2 * c.j) % 4                         # wrapped strips, slanting turns
-    return _c(WRAP[3] if k == 0 else WRAP[0] if k == 3 else WRAP[2])
-
-
-def _knee(c):
-    if c.face == "up":
-        return _c(SKIN[4])
-    if c.face == "down":
-        return _c(SKIN[1])
-    if c.face == "north":
-        return _c(SKIN[6] if c.j == 0 and c.i == 1 else SKIN[5] if c.j == 0 else SKIN[3])  # kneecap
-    return _c(SKIN[4] if c.top else SKIN[2])
-
-
-def _shin(c):
-    if c.face in ("up", "down"):
-        return _c(SKIN[1])
-    if c.face == "north":
-        return _c(SKIN[4] if c.i == 0 else SKIN[3])   # lit shin bone
-    return _c(SKIN[2])
-
-
-def _shin_roots(c):
-    """Root strands spiralling up round the bare shin (cut-out layer): one thick strand with a lit
-    upper edge and a dark lower edge, and a thin one crossing it."""
-    if c.face in ("up", "down"):
-        return CLEAR
-    a = {"north": c.i, "west": 2 + c.i, "south": 4 + c.i, "east": 6 + c.i}[c.face]
-    if c.p[0] < 0:
-        a = 7 - a                                   # mirrored spiral on the right leg
-    k = (a - 2 * c.j) % 8
-    if k == 0:
-        return _c(BARK[5])
-    if k == 1:
-        return _c(BARK[3])
-    if k == 2:
-        return _c(BARK[1])
-    if (a + c.j) % 8 == 5 and c.j >= 1:
-        return _c(BARK[2])
-    return CLEAR
-
-
-def _foot(c, tag):
-    if tag == "ankle_root":
-        if c.face == "up":
-            return _c(BARK[3])
-        if c.face == "down":
-            return _c(BARK[0])
-        return _c(BARK[2] if c.i % 3 else BARK[0])
-    if c.face == "up":
-        return _c(SKIN[4])
-    if c.face == "down":
-        return _c(SKIN[0])
-    if tag in ("toe", "toe_mid"):
-        if c.face == "north":
-            return _c(NAIL)
-        return _c(SKIN[3])
-    if c.face == "north":
-        return _c(SKIN[2])
-    return _c(SKIN[3] if c.i % 2 else SKIN[2])
-
-
-# ------------------------------------------------------------------------------------- bark parts
-def _bark_part(c):
-    """1 px wide roots (antlers, tendrils, rootlets, chest root): lit top, lit flank, dark back,
-    furrows every 3 px along the length, pale end grain at the tips."""
-    size = c.s
-    long_axis = max(range(3), key=lambda i: size[i])
-    along = math.floor((c.p[long_axis] - c.o[long_axis]) + 1e-6)
+# ------------------------------------------------------------------------------------- roots
+def _bark(c):
+    """Root strands, antlers, tendrils, rootlets: lit top, lit upper flank, dark lower flank,
+    a furrow every 3 px along the strand, end grain at the cut ends."""
+    s = c.s
+    long_axis = max(range(3), key=lambda k: s[k])
     if c.face == "up":
         return _c(BARK[5] if long_axis == 1 else BARK[4])
     if c.face == "down":
         return _c(BARK[1])
-    end = {0: ("west", "east"), 1: (), 2: ("north", "south")}[long_axis]
-    if c.face in end:
-        return _c(BARK[3])
+    ax = _AXES[c.face]
+    if long_axis not in ax and max(s) > 1:
+        return _c(BARK[3])                           # end grain
+    if long_axis == ax[0] and max(s) > 1:            # a strand running across the face
+        along, across, n = c.i, c.j, c.h
+    else:                                            # a strand running up the face
+        along, across, n = c.j, c.i, c.w
     furrow = along % 3 == 2
-    if c.face in ("west", "north") and long_axis != 2 or c.face == "west":
-        return _c(BARK[2] if furrow else BARK[4])
-    return _c(BARK[1] if furrow else BARK[2])
+    if n >= 2 and long_axis == ax[0]:
+        lit = across == 0                            # the upper flank catches the light
+    else:
+        lit = c.face in ("north", "west") and across == 0
+    if furrow:
+        return _c(BARK[2] if lit else BARK[1])
+    return _c(BARK[4] if lit else BARK[3] if c.face in ("north", "west") else BARK[2])
 
 
 def _root_mass(c, tag):
-    m = _moss(c)
-    if m:
-        return m
+    """Back root mass: interwoven diagonal strands with dark gaps, lit tops, moss on the top."""
     if c.face == "up":
-        return _c(BARK[4] if (c.i + c.j) % 3 else BARK[2])
+        return _c(MOSS[2] if 1 <= c.cx <= 3 else MOSS[1])
     if c.face == "down":
         return _c(BARK[0])
-    if tag == "root_boss":
-        if c.face == "south":                       # a burl: lit bulge, ring, dark corners
-            if (c.i, c.j) == (1, 1):
+    if tag == "root_boss":                           # a burl: lit bulge, ring, dark corners
+        if c.face == "south":
+            if (c.cx, c.cy) == (1, 1):
                 return _c(BARK[5])
-            if c.i == 1 or c.j == 1:
-                return _c(BARK[4] if c.j >= 1 else BARK[3])
-            return _c(BARK[2] if c.j == 2 else BARK[1])
-        return _c(BARK[3] if c.j > 0 else BARK[1])
-    i, j = c.i, c.j
+            if c.cx == 1 or c.cy == 1:
+                return _c(BARK[4] if c.cy >= 1 else BARK[3])
+            return _c(BARK[2] if c.cy == 2 else BARK[1])
+        return _c(BARK[3] if c.cy > 0 else BARK[1])
+    if c.cy == c.s[1] - 1 and c.a % 3 != 1:
+        return _c(MOSS[1])                           # moss creeping over the top edge
+    i, j = c.a, c.cy
     k = (i + 2 * j) % 5 if (j // 2) % 2 == 0 else (i - 2 * j) % 5
     if k == 0:
         return _c(BARK[1])
     if k == 2:
-        return _c(BARK[5] if j <= 1 else BARK[4])
+        return _c(BARK[5] if j >= 3 else BARK[4])
     return _c(BARK[3] if k == 1 else BARK[2])
+
+
+def _moss(c):
+    if c.face == "up":
+        if (c.cx, c.cz) in ((1, 1), (2, 1)):
+            return _c(MOSS[3])
+        return _c(MOSS[2])
+    if c.face == "down":
+        return _c(MOSS[0])
+    return _c(MOSS[1] if c.a % 3 else MOSS[2])
+
+
+def _leaf(c, bone):
+    """Leaves (3 x 2, pointed, the stalk at the antler) and 2 x 2 sprout blades."""
+    if c.face in ("up", "down"):
+        return None
+    i, j = c.i, c.j
+    if c.w == 3:
+        k = i if (c.face == "north") == bone.endswith("left") else 2 - i   # 0 = stalk end
+        if (k, j) == (2, 0):
+            return CLEAR
+        return _c(LEAF[2] if (k, j) == (1, 0) else LEAF[1] if j == 0 or k == 2 else LEAF[0])
+    if c.face in ("south", "east"):
+        i = c.w - 1 - i
+    if (i, j) == (1, 0):
+        return CLEAR
+    return _c(LEAF[2] if (i, j) == (0, 0) else LEAF[1] if j == 0 or i == 1 else LEAF[0])
 
 
 # ------------------------------------------------------------------------------------- axe
 def _axe(c, tag):
     f = c.face
-    z = math.floor(c.p[2] - c.o[2])
-    if tag == "haft":                               # worn wood, grain, a root wound round the grip
+    if tag == "haft":                                # worn wood, grain, a root wound round the grip
+        z = c.cz
         if f in ("north", "south"):
             return _c(WOOD[0])
-        if 10 <= z <= 12:
+        if 10 <= z <= 14:
             return _c(BARK[3] if z % 2 else BARK[1])
         if f == "up":
             return _c(WOOD[3] if z % 4 else WOOD[2])
         if f == "down":
             return _c(WOOD[0])
         return _c(WOOD[0] if z % 4 == 3 else WOOD[2] if f == "west" else WOOD[1])
-    if tag == "butt":
-        return _c(BARK[4] if f == "up" else BARK[0] if (f == "south" and (c.i, c.j) == (1, 1)) else BARK[2])
-    if tag == "lashing":
+    if tag == "butt":                                # butt knob: a root knot
+        return _c(BARK[4] if f == "up" else BARK[1] if (f == "south" and (c.cx, c.cy) == (1, 0)) else BARK[2])
+    if tag == "lashing":                             # wound bands of root
         if f in ("west", "east", "up", "down"):
-            return _c(BARK[4] if z % 2 == 0 and f != "down" else BARK[1])
-        return _c(BARK[3] if (c.i + c.j) % 2 == 0 else BARK[1])
-    if tag == "cheek":
+            return _c(BARK[4] if c.cz % 2 == 0 and f != "down" else BARK[1])
+        return _c(BARK[3] if (c.cx + c.cy) % 2 == 0 else BARK[1])
+    if tag == "cheek":                               # stone cheek: facets lit top-left, dark bottom-right
         if f == "up":
             return _c(STONE[3])
         if f == "down":
             return _c(STONE[0])
         if f in ("west", "east"):
-            s = z + c.j
+            s = c.cz + (2 - c.cy)
             return _c(STONE[4] if s == 0 else STONE[3] if s == 1 else STONE[2] if s == 2 else STONE[1])
-        return _c(STONE[2] if c.j == 0 else STONE[1])
-    if tag == "bit":
+        return _c(STONE[2] if c.cy == 2 else STONE[1])
+    if tag == "bit":                                 # knapped bit: scalloped flake scars, pale edge
         if f == "down":
             return _c(STONE[5])
         if f == "up":
             return _c(STONE[1])
         if f in ("west", "east"):
-            if c.j == 2:
-                return _c(STONE[5] if z % 2 == 0 else STONE[4])        # the sharp edge
-            if c.j == 1:
-                return _c(STONE[3] if z % 2 == 0 else STONE[2])        # flake scars
-            return _c(STONE[1] if z in (0, 4) else STONE[2])
-        return _c(STONE[3] if c.j == 2 else STONE[1])
-    if f == "up":                                   # poll: blunt stone back
+            if c.cy == 0:
+                return _c(STONE[5] if c.cz % 2 == 0 else STONE[4])
+            if c.cy == 1:
+                return _c(STONE[3] if c.cz % 2 == 0 else STONE[2])
+            return _c(STONE[1] if c.cz in (0, 4) else STONE[2])
+        return _c(STONE[3] if c.cy == 0 else STONE[1])
+    if f == "up":                                    # poll: blunt stone back
         return _c(STONE[4])
     if f == "down":
         return _c(STONE[0])
-    return _c(STONE[2] if c.j == 0 else STONE[1])
+    return _c(STONE[2] if c.cy == 1 else STONE[1])
 
 
 # ------------------------------------------------------------------------------------- dispatch
 def _paint(bone, tag, c):
+    right = bone.startswith(("arm_right", "leg_right"))
     if bone == "axe":
         return _axe(c, tag)
-    simple = {"cranium": _cranium, "maxilla": _maxilla, "cheek": _cheek, "brow": _brow, "nose": _nose,
-              "teeth": _teeth, "jaw": _jaw, "neck": _neck, "wrap": _wrap, "crown": _crown, "flap": _flap,
-              "cloth_knot": _cloth_knot, "nape": _nape, "rootlet": _rootlet, "belly": _belly, "ribcage": _ribcage, "ribs": _ribs, "chest": _chest,
-              "collarbone": _collarbone, "lapel": _lapel, "back_cloth": _back_cloth, "pelvis": _pelvis,
-              "sash": _sash, "upper_arm": _upper_arm, "sleeve": _sleeve, "forearm": _forearm, "thigh": _thigh,
-              "knee": _knee, "shin": _shin, "shin_roots": _shin_roots}
-    if tag in simple:
-        return simple[tag](c)
+    if tag == "head":
+        return _head(c)
     if tag in ("tail", "tail_knot"):
         return _tail(c, tag)
-    if tag in ("knot", "sash_end"):
-        return _knot(c, tag)
-    if tag in ("robe_front", "robe_back"):
-        return _robe(c, bone)
-    if tag in ("elbow", "elbow_point"):
-        return _elbow(c, tag)
-    if tag in ("palm", "thumb", "finger", "finger_long", "fist", "fist_fingers", "knuckles"):
-        return _hand(c, tag)
-    if tag in ("foot", "toe", "toe_mid", "ankle_root"):
-        return _foot(c, tag)
+    if tag == "robe":
+        return _robe(c)
+    if tag == "upper_arm":
+        return _upper_arm(c, right)
+    if tag == "forearm":
+        return _forearm(c, right)
+    if tag == "thigh":
+        return _thigh(c, right)
+    if tag == "shin":
+        return _shin(c, right)
     if tag in ("root_mass", "root_boss"):
         return _root_mass(c, tag)
-    if tag == "antler_base":
-        return _c(MOSS[2]) if c.face == "up" else _bark_part(c)
-    return _bark_part(c)                             # root, antler, rootlet
+    if tag == "moss":
+        return _moss(c)
+    if tag in ("leaf", "sprout"):
+        return _leaf(c, bone)
+    if tag == "antler_knob":
+        return _c(MOSS[2] if c.cx else MOSS[3]) if c.face == "up" else _c(MOSS[1]) if c.cy == 0 and c.side else _bark(c)
+    return _bark(c)                                  # root, antler, wrap, rootlet
 
 
 def _material(p, cube, name):
@@ -1182,6 +724,8 @@ def _material(p, cube, name):
 # ------------------------------------------------------------------------------------- animation
 # All clips state full poses (clips_absolute): the build subtracts the rest rotations.
 REST = {b.name: list(b.rotation) for b in bones()}
+_BONES = {b.name: b for b in bones()}
+FEET = ("leg_left_lower", "leg_right_lower")
 
 
 def _r(name, d=(0, 0, 0)):
@@ -1190,27 +734,11 @@ def _r(name, d=(0, 0, 0)):
     return [r[0] + d[0], r[1] + d[1], r[2] + d[2]]
 
 
-TENDRILS = {"back_tendril_up": (1, -1), "back_tendril_side": (0, -1), "back_tendril_down": (1, 1)}
-
-
-def _tendril_sway(length: float, reps: int, amp: float) -> dict:
-    out = {}
-    for base, (wx, wz) in TENDRILS.items():
-        for k, seg in enumerate((base, base + "_mid", base + "_tip")):
-            a, lag = amp * (2 + 1.5 * k), 0.12 * k + (0.3 if "side" in base else 0)
-            out[seg] = {"rotation": cycle(length, 8 * reps, lambda ph, a=a, lag=lag, wx=wx, wz=wz, seg=seg: _r(seg, (
-                wx * a * wave((ph * reps) % 1.0, lag), 0, wz * 1.2 * a * wave((ph * reps) % 1.0, lag + 0.25))))}
-    return out
-
-
 def clips() -> dict:
     return {"idle": _idle(), "walk": _walk(), "attack": _attack(), "hurt": _hurt(), "death": _death()}
 
 
 # ---- forward kinematics (GeckoLib convention) to keep the feet on the ground in every frame
-_BONES = {b.name: b for b in bones()}
-
-
 def _rot(rot):
     x, y, z = (math.radians(v) for v in rot)
     cx, sx, cy, sy, cz, sz = math.cos(-x), math.sin(-x), math.cos(y), math.sin(y), math.cos(-z), math.sin(-z)
@@ -1246,7 +774,7 @@ def _world(name, pose, pos, cache):
     return out
 
 
-def _lowest(pose, pos=None, prefixes=("foot_", "rootlets_")):
+def _lowest(pose, pos=None, prefixes=FEET):
     """Lowest point of the feet (or of the given bones) in a posed model."""
     cache, low = {}, 99.0
     for name, b in _BONES.items():
@@ -1289,122 +817,78 @@ def _pos(ph, off=0.0):
     return max(0.0, _w(ph, off))
 
 
-def _roots_sway(p, ph, amp):
+TENDRILS = {"back_tendril_up": (1, -1), "back_tendril_side": (0, -1), "back_tendril_down": (1, 1)}
+
+
+def _roots_sway(p, ph, amp, reps=1):
+    """Back tendrils: each segment lags behind the one it hangs on and swings a little further,
+    so the bend travels out to the tip like a whip."""
     for base, (wx, wz) in TENDRILS.items():
         for k, seg in enumerate((base, base + "_mid", base + "_tip")):
             a, lag = amp * (2 + 1.5 * k), 0.12 * k + (0.3 if "side" in base else 0)
-            p[seg] = _r(seg, (wx * a * _w(ph * 2, lag), 0, wz * 1.2 * a * _w(ph * 2, lag + 0.25)))
+            p[seg] = _r(seg, (wx * a * _w(ph * reps, lag), 0, wz * 1.2 * a * _w(ph * reps, lag + 0.25)))
 
 
-# ---- idle: slow breathing, the head looks round and twitches, roots and cloth sway
+def _cloth(p, ph, amp, reps=1, lift=0.0):
+    p["cloth_tail"] = _r("cloth_tail", (lift + 3 * amp * _w(ph * reps, 0.3), 0, 4 * amp * _w(ph, 0.1)))
+    p["cloth_tail_lower"] = _r("cloth_tail_lower", (lift * 1.2 + 4 * amp * _w(ph * reps, 0.45), 0, 4 * amp * _w(ph, 0.25)))
+    p["antler_left_tip"] = _r("antler_left_tip", (0, 0, 2.5 * amp * _w(ph * reps)))
+    p["antler_right_tip"] = _r("antler_right_tip", (0, 0, -2.5 * amp * _w(ph * reps, 0.4)))
+    p["leaf_left"] = _r("leaf_left", (6 * amp * _w(ph * reps, 0.2), 0, 0))
+    p["leaf_right"] = _r("leaf_right", (6 * amp * _w(ph * reps, 0.6), 0, 0))
+
+
+# ---- idle: slow breathing, the head looks round, the free arm hangs half raised, roots sway
 IDLE = 4.0
 
 
 def _idle():
-    def twitch(ph, at, width=0.025):
-        d = (ph - at) % 1.0
-        return max(0.0, 1 - d / width) if d < width else 0.0
-
     def pose(ph):
         br = _w(ph * 2)                              # two slow breaths per loop
-        tw = twitch(ph, 0.58)
         p = {
-            "body": _r("body", (1.6 * br, 1.5 * _w(ph, 0.1), 0.8 * _w(ph, 0.3))),
-            "head": _r("head", (-1.2 * br + 3 * _w(ph, 0.6) - 9 * tw, 14 * _w(ph, 0.05) + 16 * tw, 3 * _w(ph, 0.4) - 10 * tw)),
-            "jaw": _r("jaw", (3 * _pos(ph * 2, 0.2) + 10 * twitch(ph, 0.58, 0.05), 0, 0)),
-            "arm_left": _r("arm_left", (-1.5 * br, 0, 1.0 * br)),
-            "arm_left_lower": _r("arm_left_lower", (-2 * _w(ph * 2, 0.15), 0, 0)),
-            "hand_left": _r("hand_left", (3 * _w(ph * 2, 0.3), 0, 0)),
-            "fingers_left": _r("fingers_left", (0, 0, 8 * _w(ph * 2, 0.4) + 30 * twitch(ph, 0.3, 0.04))),
-            "arm_right": _r("arm_right", (-1.0 * br, 0, -0.8 * br)),
-            "hand_right": _r("hand_right", (2 * _w(ph * 2, 0.35), 0, 0)),
-            "cloth_tail": _r("cloth_tail", (3 * _w(ph * 2, 0.3), 0, 4 * _w(ph, 0.1))),
-            "cloth_tail_lower": _r("cloth_tail_lower", (4 * _w(ph * 2, 0.45), 0, 4 * _w(ph, 0.25))),
-            "cloth_flap_left": _r("cloth_flap_left", (2 * _w(ph * 2, 0.2), 0, -2 * _pos(ph, 0.1))),
-            "cloth_flap_right": _r("cloth_flap_right", (2 * _w(ph * 2, 0.3), 0, 2 * _pos(ph, 0.6))),
-            "robe_front_left": _r("robe_front_left", (1.5 * _w(ph * 2, 0.2), 0, 0)),
-            "robe_front_right": _r("robe_front_right", (1.5 * _w(ph * 2, 0.35), 0, 0)),
-            "robe_back": _r("robe_back", (-1.5 * _w(ph * 2, 0.3), 0, 0)),
-            "sash_knot": _r("sash_knot", (2 * _w(ph * 2, 0.25), 0, 2 * _w(ph, 0.2))),
-            "antler_left_tip": _r("antler_left_tip", (0, 0, 3 * _w(ph * 2))),
-            "antler_right_tip": _r("antler_right_tip", (0, 0, -3 * _w(ph * 2, 0.4))),
+            "body": _r("body", (1.5 * br, 2 * _w(ph, 0.1), 0.8 * _w(ph, 0.3))),
+            "head": _r("head", (-1.2 * br + 3 * _w(ph, 0.6), 18 * _w(ph, 0.05), 3 * _w(ph, 0.4))),
+            "arm_left": _r("arm_left", (-3 * br, 0, 1.5 * br)),
+            "arm_left_lower": _r("arm_left_lower", (-3 * _w(ph * 2, 0.15), 0, 0)),
+            "arm_right": _r("arm_right", (-1.5 * br, 0, -0.8 * br)),
+            "arm_right_lower": _r("arm_right_lower", (-2 * _w(ph * 2, 0.2), 0, 0)),
+            "axe": _r("axe", (3 * _w(ph * 2, 0.4), 0, 0)),   # the axe sways in the slack grip
         }
-        _roots_sway(p, ph, 1.0)
+        _cloth(p, ph, 1.0, 2)
+        _roots_sway(p, ph, 1.0, 2)
         return p
 
-    frames = _sample(IDLE, 48, pose)
+    frames = _sample(IDLE, 32, pose)
     bones_ = _tracks(frames)
     bones_["root"] = {"position": _grounded({t: _full(p) for t, p in frames.items()})}
     return clip(IDLE, bones_, loop=True)
 
 
-# ---- walk: a heavy, root-bound shamble. The left leg takes a real step (the knee folds in the
-# swing, heel strike, the body rolls over it); the right leg is stiff with roots and is dragged:
-# a short swing, little knee, the toes scrape over the ground. The torso lurches towards the
-# dragging side, the shoulders counter-rotate the hips, the free arm swings loose, the axe lags.
-WALK = 1.6
-
-
-def _bump(ph, c, w=0.12):
-    d = min(abs(ph - c), 1 - abs(ph - c))
-    return max(0.0, 1 - d / w)
-
-
-def _leg(p, side, a, k, ankle):
-    """Thigh swing a, knee bend k, ankle; the foot stays parallel to the ground unless ankle tilts it."""
-    p[f"leg_{side}"] = _r(f"leg_{side}", (a, 0, 0))
-    p[f"leg_{side}_lower"] = _r(f"leg_{side}_lower", (k, 0, 0))
-    p[f"foot_{side}"] = _r(f"foot_{side}", (-a - k + ankle, 0, 0))
+# ---- walk: a zombie shamble with Minecraft feel. Short heavy steps, the knee folds in the swing,
+# the body bobs and rolls over the standing foot, the free left arm reaches forward like a zombie,
+# the right arm carries the axe with a small swing, the axe lags like a pendulum.
+WALK = 1.4
 
 
 def _walk():
     def pose(ph):
-        sl = -26 * _w(ph)                          # left thigh: forward = negative
-        sr = 18 * _w(ph)                           # right thigh: a shorter swing, the leg is dragged
-        swing_l = _pos(ph, 0.25)                    # left foot in the air (moving forward)
-        swing_r = _pos(ph, 0.75)
-        lurch = _w(ph, 0.1)
+        sw = _w(ph)                                  # +: left leg back, right leg forward
         p = {
-            "waist": _r("waist", (0, 7 * _w(ph), -4 * lurch)),
-            "body": _r("body", (4 + 2.5 * _w(ph * 2, 0.15), -9 * _w(ph), 5 * lurch)),
-            "head": _r("head", (-4 - 2.5 * _w(ph * 2, 0.2), 3 * _w(ph), -4 * lurch)),
-            "jaw": _r("jaw", (4 * _pos(ph * 2, 0.1), 0, 0)),
-            "arm_left": _r("arm_left", (14 * _w(ph, 0.05), 0, -3 * _pos(ph, 0.3))),
-            "arm_left_lower": _r("arm_left_lower", (-6 - 8 * _w(ph, 0.15), 0, 0)),
-            "hand_left": _r("hand_left", (10 * _w(ph, 0.25), 0, 0)),
-            "fingers_left": _r("fingers_left", (0, 0, 10 * _w(ph, 0.3))),
-            "arm_right": _r("arm_right", (-6 * _w(ph, 0.05), 0, 0)),
-            "arm_right_lower": _r("arm_right_lower", (-4 * _w(ph, 0.15), 0, 0)),
-            "hand_right": _r("hand_right", (-8 * _w(ph, 0.2), 0, 0)),     # the axe lags like a pendulum
-            "robe_front_left": _r("robe_front_left", (min(0.0, sl) * 0.95 - 3 * swing_l, 0, 0)),
-            "robe_front_right": _r("robe_front_right", (min(0.0, -sr) * 0.9 - 2 * _w(ph, 0.3), 0, 0)),
-            "robe_back": _r("robe_back", (max(0.0, sl, -sr) * 0.8 + 3 * _w(ph * 2, 0.2), 0, 0)),
-            "sash_knot": _r("sash_knot", (-6 * _w(ph, 0.2), 0, 5 * _w(ph, 0.15))),
-            "cloth_tail": _r("cloth_tail", (6 + 5 * _w(ph * 2, 0.3), 0, 7 * _w(ph, 0.2))),
-            "cloth_tail_lower": _r("cloth_tail_lower", (6 + 7 * _w(ph * 2, 0.45), 0, 6 * _w(ph, 0.35))),
-            "cloth_flap_left": _r("cloth_flap_left", (4 * _w(ph * 2, 0.3), 0, -3 * _pos(ph, 0.2))),
-            "cloth_flap_right": _r("cloth_flap_right", (4 * _w(ph * 2, 0.35), 0, 3 * _pos(ph, 0.7))),
-            "antler_left_tip": _r("antler_left_tip", (0, 0, 4 * _w(ph * 2, 0.2))),
-            "antler_right_tip": _r("antler_right_tip", (0, 0, -4 * _w(ph * 2, 0.3))),
+            "body": _r("body", (2 + 1.5 * _w(ph * 2, 0.15), -6 * sw, 2.5 * _w(ph, 0.1))),
+            "head": _r("head", (-2 - 1.5 * _w(ph * 2, 0.2), 4 * sw, -2 * _w(ph, 0.1))),
+            "arm_left": _r("arm_left", (-58 + 5 * _w(ph * 2, 0.1) + 6 * sw, 0, -2)),
+            "arm_left_lower": _r("arm_left_lower", (6 - 6 * _w(ph * 2, 0.25), 0, 0)),
+            "arm_right": _r("arm_right", (14 * sw, 0, 1)),
+            "arm_right_lower": _r("arm_right_lower", (-6 - 8 * max(0.0, -sw), 0, 0)),
+            "axe": _r("axe", (10 * _w(ph, 0.12), 0, 0)),
         }
-        _roots_sway(p, ph, 1.7)                     # every step jolts the roots
-        # left: a real step - the knee folds in the swing, heel strike, toe-off
-        _leg(p, "left", sl, 42 * swing_l ** 1.3 + 6 * _bump(ph, 0.35, 0.15),
-             -14 * _bump(ph, 0.27, 0.1) + 16 * _bump(ph, 0.8, 0.12))
-        # right: stiff with roots, dragged - the toes stay on the ground and scrape forward
-        _leg(p, "right", sr, 4 * _bump(ph, 0.1, 0.15), 0)
-        stance = "left" if 0.25 <= ph <= 0.75 else "right"
-        ground = _lowest(_full(p), prefixes=(f"foot_{stance}", f"rootlets_{stance}"))
-        if stance == "left" and swing_r > 0:          # bend the dragged knee just enough to keep the toes on the ground
-            lo, hi = 0.0, 70.0
-            for _ in range(14):
-                k = (lo + hi) / 2
-                _leg(p, "right", sr, k, 26 * swing_r)
-                if _lowest(_full(p), prefixes=("foot_right", "rootlets_right")) < ground:
-                    lo = k
-                else:
-                    hi = k
-            _leg(p, "right", sr, hi, 26 * swing_r)
+        for side, s in (("left", 1), ("right", -1)):
+            a = 26 * s * sw                          # thigh: forward = negative
+            swing = max(0.0, -math.cos(2 * math.pi * ph) * s)   # this leg travels forward
+            p[f"leg_{side}"] = [a, 0, 0]
+            p[f"leg_{side}_lower"] = [4 + 40 * swing ** 1.4, 0, 0]
+        _cloth(p, ph, 1.6, 2, lift=4)
+        _roots_sway(p, ph, 1.6, 2)                   # every step jolts the roots
         return p
 
     frames = _sample(WALK, 24, pose)
@@ -1413,67 +897,73 @@ def _walk():
     return clip(WALK, bones_, loop=True)
 
 
-# ---- attack: the two-handed overhead chop (poses solved with forward kinematics, see CHOP)
-CHOP = {   # absolute poses solved with forward kinematics: the haft runs through both fists
-    "grab": {"axe": [0, 0, 0], "fingers_left": [0, 0, 80], "body": [30, 0, 0], "head": [-24, 0, 0], "arm_right": [-69, -27, 36], "arm_right_lower": [-50, 0, 0], "hand_right": [52, 13, 34], "arm_left": [-17, 27, 10], "arm_left_lower": [-63, 0, 0], "hand_left": [18, -3, -29]},
-    "windup": {"axe": [0, 0, 0], "fingers_left": [0, 0, 80], "body": [6, 0, 0], "head": [-34, 0, 0], "arm_right": [-204, -6, 31], "arm_right_lower": [-52, 0, 0], "hand_right": [32, -34, 1], "arm_left": [-197, -3, -36], "arm_left_lower": [-14, 0, 0], "hand_left": [-16, 13, -31]},
-    "top": {"axe": [0, 0, 0], "fingers_left": [0, 0, 80], "body": [14, 0, 0], "head": [-28, 0, 0], "arm_right": [-121, -36, 8], "arm_right_lower": [-44, 0, 0], "hand_right": [71, -32, 19], "arm_left": [-67, 35, -10], "arm_left_lower": [-110, 0, 0], "hand_left": [75, 28, -17]},
-    "hit": {"axe": [0, 0, 0], "fingers_left": [0, 0, 80], "body": [48, 0, 0], "head": [-28, 0, 0], "arm_right": [-81, -24, 27], "arm_right_lower": [-1, 0, 0], "hand_right": [67, 29, 20], "arm_left": [-13, 35, 10], "arm_left_lower": [-76, 0, 0], "hand_left": [73, 9, -34]},
-    "over": {"axe": [0, 0, 0], "fingers_left": [0, 0, 80], "body": [52, 0, 0], "head": [-24, 0, 0], "arm_right": [-63, -18, 12], "arm_right_lower": [-4, 0, 0], "hand_right": [63, 17, 13], "arm_left": [-13, 38, 17], "arm_left_lower": [-59, 0, 0], "hand_left": [74, 4, -35]},
+# ---- attack: the two-handed overhead chop. Every key is solved with forward kinematics on this rig
+# (scratchpad solver seq2.py): the haft direction and the bit direction are prescribed, the arms put
+# the right fist on its mark with the wrist in range, the left fist closes on the haft right behind
+# it (towards the butt), and the axe rotation in the right fist follows exactly. In-between keys turn
+# the bit the long way round (outwards), so the axe never spins through the body.
+#   0.00 hanging carry - 0.14 grab: the axe comes up in front, the left hand takes the haft
+#   0.34 wind-up: both fists over the right shoulder, the axe head up behind the head, bit up
+#   0.46 hit: the swing comes down in front, bit leading - 0.56 follow-through - 0.80 back to the carry
+CHOP_KEYS = {
+    0.05: {"body": [5, -3, 0], "head": [-5, 3, 0], "arm_right": [12, -2, -11], "arm_right_lower": [-55, 0, 0], "axe": [-50, -42, 151], "arm_left": [25, -18, 55], "arm_left_lower": [-16, 0, 0]},
+    0.1: {"body": [8, -6, 0], "head": [-8, 6, 0], "arm_right": [-30, -18, -33], "arm_right_lower": [-26, 0, 0], "axe": [-2, -54, 92], "arm_left": [-10, 6, 55], "arm_left_lower": [-11, 0, 0]},
+    0.14: {"body": [10, -8, 0], "head": [-10, 8, 0], "arm_right": [-19, -37, -25], "arm_right_lower": [-60, 0, 0], "axe": [53, -19, 14], "arm_left": [-9, 19, 52], "arm_left_lower": [-12, 0, 0]},
+    0.24: {"body": [1, -11, 0], "head": [-8, 9, 0], "arm_right": [-13, -45, -16], "arm_right_lower": [-115, 0, 0], "axe": [53, -38, 24], "arm_left": [-9, 50, 48], "arm_left_lower": [-27, 0, 0]},
+    0.34: {"body": [-8, -14, 0], "head": [-6, 10, 0], "arm_right": [-133, -41, 4], "arm_right_lower": [-26, 0, 0], "axe": [28, -31, 45], "arm_left": [-133, 39, -32], "arm_left_lower": [-2, 0, 0]},
+    0.46: {"body": [22, 4, 0], "head": [-20, 0, 0], "arm_right": [-39, -6, -39], "arm_right_lower": [-13, 0, 0], "axe": [43, -30, 28], "arm_left": [-10, 5, 56], "arm_left_lower": [-11, 0, 0]},
+    0.56: {"body": [28, 4, 0], "head": [-22, 0, 0], "arm_right": [-41, 7, -46], "arm_right_lower": [-4, 0, 0], "axe": [44, -38, 32], "arm_left": [-3, 9, 55], "arm_left_lower": [-23, 0, 0]},
+    0.67: {"body": [18, 2, 0], "head": [-14, 0, 0], "arm_right": [-41, 19, -44], "arm_right_lower": [-1, 0, 0], "axe": [-41, -48, 140], "arm_left": [-3, 10, 55], "arm_left_lower": [-23, 0, 0]},
+    0.8: {"body": [9, 1, 0], "head": [-8, 0, 0], "arm_right": [-19, 12, -10], "arm_right_lower": [-1, 0, 0], "axe": [-52, -24, 162], "arm_left": [-3, 10, 55], "arm_left_lower": [-23, 0, 0]},
 }
-CHOP_TIMES = {"grab": 0.12, "windup": 0.28, "top": 0.35, "hit": 0.42, "over": 0.52}
-CHOP_LEGS = {   # braced stance: left foot forward, right back, the knees bend into the blow
-    "grab": {"leg_left": (-14, 0, -3), "leg_left_lower": (24, 0, 0), "foot_left": (-10, 0, 0),
-             "leg_right": (8, 0, 3), "leg_right_lower": (18, 0, 0), "foot_right": (-26, 0, 0)},
-    "windup": {"leg_left": (-20, 0, -4), "leg_left_lower": (16, 0, 0), "foot_left": (4, 0, 0),
-               "leg_right": (12, 0, 4), "leg_right_lower": (14, 0, 0), "foot_right": (-26, 0, 0)},
-    "top": {"leg_left": (-24, 0, -4), "leg_left_lower": (22, 0, 0), "foot_left": (2, 0, 0),
-            "leg_right": (14, 0, 4), "leg_right_lower": (18, 0, 0), "foot_right": (-32, 0, 0)},
-    "hit": {"leg_left": (-46, 0, -4), "leg_left_lower": (40, 0, 0), "foot_left": (6, 0, 0),
-            "leg_right": (-4, 0, 4), "leg_right_lower": (34, 0, 0), "foot_right": (-30, 0, 0)},
-    "over": {"leg_left": (-48, 0, -4), "leg_left_lower": (44, 0, 0), "foot_left": (4, 0, 0),
-             "leg_right": (-6, 0, 4), "leg_right_lower": (36, 0, 0), "foot_right": (-30, 0, 0)},
+CHOP_LEGS = {   # braced stance: left foot forward, right back, the knees give into the blow
+    0.0: {"leg_left": [0, 0, 0], "leg_left_lower": [0, 0, 0], "leg_right": [0, 0, 0], "leg_right_lower": [0, 0, 0]},
+    0.14: {"leg_left": [-14, 0, -3], "leg_left_lower": [14, 0, 0], "leg_right": [10, 0, 3], "leg_right_lower": [8, 0, 0]},
+    0.34: {"leg_left": [-18, 0, -4], "leg_left_lower": [10, 0, 0], "leg_right": [14, 0, 4], "leg_right_lower": [6, 0, 0]},
+    0.46: {"leg_left": [-30, 0, -4], "leg_left_lower": [28, 0, 0], "leg_right": [6, 0, 4], "leg_right_lower": [20, 0, 0]},
+    0.56: {"leg_left": [-32, 0, -4], "leg_left_lower": [32, 0, 0], "leg_right": [4, 0, 4], "leg_right_lower": [22, 0, 0]},
+    0.8: {"leg_left": [-8, 0, 0], "leg_left_lower": [6, 0, 0], "leg_right": [0, 0, 0], "leg_right_lower": [2, 0, 0]},
+    1.0: {"leg_left": [0, 0, 0], "leg_left_lower": [0, 0, 0], "leg_right": [0, 0, 0], "leg_right_lower": [0, 0, 0]},
 }
+
+
+def _legs_at(t):
+    ts = sorted(CHOP_LEGS)
+    for t0, t1 in zip(ts, ts[1:]):
+        if t0 <= t <= t1:
+            f = (t - t0) / (t1 - t0)
+            return {n: [a + (b - a) * f for a, b in zip(CHOP_LEGS[t0][n], CHOP_LEGS[t1][n])] for n in CHOP_LEGS[t0]}
+    return dict(CHOP_LEGS[ts[-1]])
 
 
 def _attack():
     keys = {0.0: {}}
-    for name, t in CHOP_TIMES.items():
-        p = {k: list(v) for k, v in CHOP[name].items()}
-        p.update({k: list(v) for k, v in CHOP_LEGS[name].items()})
-        p["fingers_left"] = [0, 0, 80]             # the left hand closes round the haft
-        keys[t] = p
-    # recover: the left hand lets go, the axe sinks back into the hanging carry
-    keys[0.75] = {"body": _r("body", (8, 0, 0)), "head": _r("head", (4, 0, 0)),
-                  "arm_right": _r("arm_right", (-14, 0, 0)), "arm_right_lower": _r("arm_right_lower", (-10, 0, 0)),
-                  "hand_right": _r("hand_right", (-20, 0, 0)), "axe": _r("axe", (0, 0, -60)),
-                  "arm_left": _r("arm_left", (-12, 0, -4)), "fingers_left": _r("fingers_left", (0, 0, 20)),
-                  "leg_left": _r("leg_left", (-10, 0, 0)), "leg_left_lower": _r("leg_left_lower", (8, 0, 0))}
+    for t, pose in CHOP_KEYS.items():
+        keys[t] = {k: list(v) for k, v in pose.items()}
     keys[1.0] = {}
+    for t, p in keys.items():
+        p.update(_legs_at(t))
     names = sorted({n for p in keys.values() for n in p})
     frames = {t: {n: p.get(n, REST[n]) for n in names} for t, p in keys.items()}
     bones_ = _tracks(frames)
-    # secondary motion: cloth and roots trail the swing
-    trail = {0: 0, 0.12: -6, 0.28: -24, 0.35: -10, 0.42: 30, 0.52: 18, 0.75: -4, 1.0: 0}
-    for n, f in (("cloth_tail", 1.0), ("cloth_tail_lower", 1.3), ("robe_back", -0.4), ("robe_front_left", 0.4),
-                 ("robe_front_right", 0.4), ("sash_knot", 0.6)):
+    # secondary motion: cloth, leaves and roots trail the swing
+    trail = {0: 0, 0.14: -6, 0.34: -22, 0.46: 28, 0.56: 16, 0.8: -4, 1.0: 0}
+    for n, f in (("cloth_tail", 1.0), ("cloth_tail_lower", 1.3), ("leaf_left", 0.6), ("leaf_right", 0.6)):
         bones_[n] = {"rotation": kf({t: _r(n, (v * f, 0, 0)) for t, v in trail.items()})}
     for base in TENDRILS:
         for k, seg in enumerate((base, base + "_mid", base + "_tip")):
             bones_[seg] = {"rotation": kf({t: _r(seg, (-v * 0.4 * (1 + 0.5 * k), 0, 0)) for t, v in trail.items()})}
-    bones_["jaw"] = {"rotation": kf({0: _r("jaw"), 0.28: _r("jaw", (12, 0, 0)), 0.42: _r("jaw", (-10, 0, 0)),
-                                     0.52: _r("jaw", (4, 0, 0)), 1.0: _r("jaw")})}
     bones_["root"] = {"position": _grounded({t: _full(p) for t, p in frames.items()})}
     return clip(1.0, bones_)
 
 
-# ---- hurt: the body jerks back, the head snaps, the jaw gapes, the arms fling
+# ---- hurt: the body jerks back, the head snaps aside, the arms fling
 def _hurt():
-    hit = {"body": (-14, 8, 0), "head": (-18, -10, 6), "jaw": (16, 0, 0), "arm_left": (-14, 0, -14),
-           "arm_left_lower": (-20, 0, 0), "fingers_left": (0, 0, -20), "arm_right": (-10, 0, 10),
-           "hand_right": (14, 0, 0), "cloth_tail": (-16, 0, 0), "leg_left": (6, 0, 0), "leg_left_lower": (6, 0, 0)}
-    back = {"body": (5, -4, 0), "head": (6, 4, -2), "jaw": (6, 0, 0), "arm_left": (4, 0, 2), "arm_left_lower": (4, 0, 0),
-            "fingers_left": (0, 0, 10), "arm_right": (3, 0, -3), "hand_right": (-6, 0, 0), "cloth_tail": (12, 0, 0),
+    hit = {"body": (-12, 8, 0), "head": (-14, -10, 6), "arm_left": (-12, 0, -14), "arm_left_lower": (-16, 0, 0),
+           "arm_right": (-10, 0, 10), "arm_right_lower": (-10, 0, 0), "cloth_tail": (-16, 0, 0),
+           "leg_left": (6, 0, 0), "leg_left_lower": (6, 0, 0)}
+    back = {"body": (4, -4, 0), "head": (5, 4, -2), "arm_left": (4, 0, 2), "arm_left_lower": (4, 0, 0),
+            "arm_right": (3, 0, -3), "arm_right_lower": (2, 0, 0), "cloth_tail": (12, 0, 0),
             "leg_left": (-2, 0, 0), "leg_left_lower": (0, 0, 0)}
     keys = {0: {}, 0.07: {n: _r(n, d) for n, d in hit.items()}, 0.17: {n: _r(n, d) for n, d in back.items()}, 0.3: {}}
     names = sorted({n for p in keys.values() for n in p})
@@ -1485,16 +975,15 @@ def _hurt():
 
 # ---- death: the knees buckle, the body folds, then it topples onto its side and lies still
 def _death():
-    buckle = {"leg_left": (-38, 0, -4), "leg_left_lower": (62, 0, 0), "foot_left": (-20, 0, 0),
-              "leg_right": (-30, 0, 4), "leg_right_lower": (58, 0, 0), "foot_right": (-22, 0, 0),
-              "body": (14, 0, -6), "head": (18, 0, -8), "jaw": (18, 0, 0), "arm_left": (14, 0, -8),
-              "arm_left_lower": (24, 0, 0), "arm_right": (10, 0, 10), "arm_right_lower": (30, 0, 0),
-              "hand_right": (-30, 0, 0), "fingers_left": (0, 0, -10)}
+    buckle = {"leg_left": (-38, 0, -4), "leg_left_lower": (62, 0, 0), "leg_right": (-30, 0, 4),
+              "leg_right_lower": (58, 0, 0), "body": (14, 0, -6), "head": (18, 0, -8), "arm_left": (14, 0, -8),
+              "arm_left_lower": (20, 0, 0), "arm_right": (10, 0, 10), "arm_right_lower": (16, 0, 0),
+              "axe": (-20, 0, 0)}
     lying = dict(buckle)
     lying.update({"leg_left": (-30, 0, 4), "leg_left_lower": (46, 0, 0), "leg_right": (-16, 0, -2),
-                  "leg_right_lower": (30, 0, 0), "body": (-6, 0, 0), "head": (20, 0, -24), "jaw": (24, 0, 0),
-                  "arm_left": (-46, 0, 14), "arm_left_lower": (30, 0, 0), "arm_right": (-36, 0, 56),
-                  "arm_right_lower": (14, 0, 0), "hand_right": (-24, 0, 0), "fingers_left": (0, 0, 40)})
+                  "leg_right_lower": (30, 0, 0), "body": (-6, 0, 0), "head": (20, 0, 10), "arm_left": (-46, 0, 14),
+                  "arm_left_lower": (16, 0, 0), "arm_right": (-70, 0, 0), "arm_right_lower": (8, 0, 0),
+                  "axe": (0, 0, 0)})   # the axe arm lies forward on the ground, the antlers point up
     keys = {0: {}, 0.35: buckle, 0.8: lying, 0.95: lying, 1.4: lying}
     roll = {0: [0, 0, 0], 0.35: [0, 0, -6], 0.8: [0, 0, -94], 0.95: [0, 0, -88], 1.4: [0, 0, -90]}
     names = sorted({n for p in keys.values() for n in p})
@@ -1512,8 +1001,8 @@ def _death():
 
 SPEC = {
     "name": "Rooted Husk", "name_de": "Verwurzelter Wüstenzombie", "faction": "Living",
-    "summary": "Ausgedörrter Wüstenzombie, von lebenden Wurzeln durchwachsen: eingefallene Brust, vorstehende Schlüsselbeine, lange dünne Unterarme mit knotigen Ellbogen, ein überhängendes Kopftuch mit Wurzelgeweih und ein Wurzelballen auf dem Rücken. Schleppt sich wurzelgebunden voran und schlägt die Steinaxt beidhändig über den Kopf nieder.",
-    "abilities": ["Beidhändiger Axthieb über den Kopf", "Wurzeln durchziehen Körper, Schienbeine und Kopftuch", "Leuchtende Augenschlitze"],
+    "summary": "Ein Vanilla-Husk, den lebende Wurzeln überwachsen haben: ein Wurzelgeweih wächst aus dem Kopftuch, dicke Wurzeln winden sich um den linken Unterarm und das rechte Bein, ein Wurzelballen mit drei Ranken sitzt auf dem Rücken, Moos und ein Spross auf der Schulter. Trägt die Steinaxt locker in der Hand und schlägt sie beidhändig über den Kopf nieder.",
+    "abilities": ["Beidhändiger Axthieb über den Kopf", "Wurzelgeweih und Wurzelranken", "Leuchtende Augenschlitze"],
     "sounds": ["rooted_husk/ambient", "rooted_husk/hurt", "rooted_husk/death"],
     "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "clips_absolute": True,
