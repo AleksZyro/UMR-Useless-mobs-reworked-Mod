@@ -217,15 +217,15 @@
   {
     "id": "root_spirit",
     "source_set": "main",
-    "track": "land",
-    "base_role": "hostile",
+    "track": "utility",
+    "base_role": "utility",
     "base_drops": []
   },
   {
     "id": "witch_hound",
     "source_set": "main",
-    "track": "land",
-    "base_role": "hostile",
+    "track": "utility",
+    "base_role": "utility",
     "base_drops": []
   },
   {
