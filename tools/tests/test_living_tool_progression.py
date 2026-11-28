@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-RECIPES = ROOT / "src/main/resources/data/usless_mobs/recipes"
+RECIPES = ROOT / "src/main/resources/repath/data/usless_mobs/recipes"  # path gear lives in the Repath pack
 
 
 def test_every_living_tool_has_a_survival_smithing_path():

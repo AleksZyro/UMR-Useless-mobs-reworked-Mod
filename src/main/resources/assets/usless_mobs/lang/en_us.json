@@ -843,5 +843,8 @@
   "subtitles.usless_mobs.witch_hound_hurt": "Witch hound yelps",
   "subtitles.usless_mobs.witch_hound_death": "Witch hound dies",
   "subtitles.usless_mobs.witch_decoy_ambient": "Decoy squeaks",
-  "subtitles.usless_mobs.witch_decoy_death": "Decoy pops"
+  "subtitles.usless_mobs.witch_decoy_death": "Decoy pops",
+  "item.usless_mobs.root_spirit_spawn_egg": "Root Spirit Spawn Egg",
+  "item.usless_mobs.witch_hound_spawn_egg": "Witch Hound Spawn Egg",
+  "item.usless_mobs.witch_decoy_spawn_egg": "Witch's Rabbit Decoy Spawn Egg"
 }
