@@ -10,7 +10,7 @@ param(
     [string]$Target = '',
     [string]$Health = '1',
     [string]$Floor = 'minecraft:smooth_stone',
-    [ValidateSet('open', 'water', 'ceiling')][string]$Stage = 'open',
+    [ValidateSet('open', 'water', 'ceiling', 'ocean')][string]$Stage = 'open',
     [string]$SourceWorld = 'New World (3)',
     [string]$JavaHome = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
 )
