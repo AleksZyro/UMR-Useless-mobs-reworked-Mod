@@ -492,22 +492,43 @@ def _sleeve(c):
 
 # ------------------------------------------------ hood
 HOOD_N = {-5: 0, -4: 1, -3: 2, -2: 0, -1: -1, 0: 1, 1: 2, 2: 0, 3: -1, 4: 1}
-HOOD_S = {-5: -1, -4: 1, -3: 2, -2: 1, -1: -1, 0: -2, 1: -1, 2: 1, 3: 2, 4: 0}   # back seam at x 0
-HOOD_SIDE = {-6: 0, -5: 1, -4: 2, -3: 1, -2: -1, -1: -2, 0: -1, 1: 1, 2: 2, 3: 1, 4: -1, 5: 0}
+# Hood sides and back use the robe's broad-fold function (_fold_at). The folds fan out under the
+# crown (t = 1) and gather towards the hood point low at the back (t = 0): on the back the gather
+# point is the centre seam, on the sides it is the back edge (+z) where the point hangs.
+HOOD_Y0, HOOD_Y1 = 24, 31
+# back: the two panels bulge either side of the seam, a narrower fold runs down each back corner
+FOLD_CRESTS["hood_south"] = (0.0, ((-4.6, 1.0), (-1.6, 1.4), (1.6, 1.4), (4.6, 1.0)))
+FOLD_CRESTS["hood_west"] = (4.0, ((-2.6, 1.3), (0.4, 1.5), (3.2, 1.0)))  # column = z, the point is at +z
+FOLD_CRESTS["hood_east"] = (4.0, ((-2.2, 1.4), (0.8, 1.3), (3.3, 1.0)))
+
+
+def _hood_t(c) -> float:
+    """Fan amount on the hood: 0 low at the neck where the folds run into the point, 1 at the crown."""
+    return (c.y + 0.5 - HOOD_Y0) / (HOOD_Y1 - HOOD_Y0 - 1)
+
+
+def _hood_seam(c) -> bool:
+    """Centre seam down the back: one column (x 0 on odd-width faces, x -1 on even ones)."""
+    return c.face == "south" and c.size[0] >= 3 and abs(c.px + 0.25) < 0.5
 
 
 def _hood_cloth(c, shift: int = 0):
-    """Broad folds falling from the crown, lit at the top, dark at the neck."""
+    """Broad folds falling from the crown and gathering at the hood point; lit at the crown, dark
+    at the neck, a centre seam down the back."""
     if c.face == "down":
         return _r(CLOTH, 1)
     if c.face == "up":
         return _c(SHEEN) if c.x == 0 and c.size == (6, 1, 6) else _r(CLOTH, 4)
-    table = HOOD_N if c.face == "north" else HOOD_S if c.face == "south" else HOOD_SIDE
-    f = table.get(_col(c) + shift, 0)
-    k = 3 + (1 if c.y >= 30 else 0) - (1 if c.y <= 25 else 0)
-    if k + f >= 6 and c.y >= 30:
-        return _c(SHEEN)                                  # only the crests high on the hood shine
-    return _r(CLOTH, k + f)
+    if c.face == "north":
+        f = HOOD_N.get(_col(c) + shift, 0)
+        k = 3 + (1 if c.y >= 30 else 0) - (1 if c.y <= 25 else 0)
+        return _c(SHEEN) if k + f >= 6 and c.y >= 30 else _r(CLOTH, k + f)
+    t = _hood_t(c)
+    k = 3 + (1 if c.y >= 30 else 0) - (1 if c.y <= 25 else 0)   # light from above, the neck in shadow
+    if _hood_seam(c):
+        return _r(CLOTH, k - 1 - (1 if c.y <= 25 else 0))       # stitched seam, one step under the cloth
+    f = _fold_at("hood_" + c.face, _col(c) + 0.5, t)
+    return _cloth(k, f, sheen_ok=c.y >= 30)                     # only the crests at the crown shine
 
 
 def _opening(c):

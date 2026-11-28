@@ -53,6 +53,39 @@ def _bone(name, parent, pivot, *cubes, rotation=(0, 0, 0)) -> Bone:
     return Bone(name, parent, pivot, rotation=rotation, cubes=[c for _, c in cubes])
 
 
+# Softening of the stepped mane: moss cushions of different sizes that sit across the step lines
+# (each sticks out ~1 px over the riser below it and rises over the step edge), and hanging fringe
+# planes draped over every step lip. Left and right are placed differently so nothing reads as a
+# mirrored pattern. Steps: S1 x +-10.5 y 23-27 z -15.5..-1.5, S2 x +-9 y 27-29 z -15..-3,
+# S3 x +-6.5 y 29-31 z -14..-7. No cushion face is coplanar with a step face or another cushion.
+_MANTLE_SOFTENING = (
+    # over the S1 lip
+    ("cushion", box(9.5, 25.5, -13.5, 2, 2, 4)), ("cushion", box(9.5, 25.5, -7.5, 2, 2, 3)),
+    ("cushion", box(-11.5, 25.5, -12, 2, 2, 3)), ("cushion", box(-11.5, 25.5, -6.5, 2, 2, 4)),
+    # across the S1/S2 step line
+    ("cushion", box(8, 26.5, -11, 2, 2, 5)), ("cushion", box(8, 26.5, -4, 2, 2, 2)),
+    ("cushion", box(-10, 26.5, -14, 2, 2, 3)), ("cushion", box(-10, 26.5, -8, 2, 2, 4)),
+    # across the S2/S3 step line
+    ("cushion", box(5.5, 28.5, -13.5, 2, 2, 2)), ("cushion", box(5.5, 28.5, -9, 2, 2, 3)),
+    ("cushion", box(-7.5, 28.5, -14, 2, 2, 2)), ("cushion", box(-7.5, 28.5, -9.5, 2, 2, 3)),
+    # back step lines and the front
+    ("cushion", box(-7, 26.5, -4.5, 4, 2, 2)), ("cushion", box(1.5, 26.5, -4.5, 3, 2, 2)),
+    ("cushion", box(-5, 28.5, -8, 4, 2, 2)), ("cushion", box(2, 28.5, -8, 3, 2, 2)),
+    ("cushion", box(-3, 26.5, -16, 5, 2, 2)),
+    # fringe hanging over the S1 lip (continues the flank drapes upwards)
+    ("fringe", box(10.8, 23, -15, 0, 4, 4)), ("fringe", box(10.8, 23, -6, 0, 4, 3)),
+    ("fringe", box(-10.8, 23, -11, 0, 4, 5)), ("fringe", box(-10.8, 23, -4.5, 0, 4, 2)),
+    # fringe over the S2 and S3 lips (the lower part hides in the step below, the strands end on the ledge)
+    ("fringe", box(9.2, 25, -14.5, 0, 4, 3)), ("fringe", box(9.2, 25, -6, 0, 4, 2)),
+    ("fringe", box(-9.2, 25, -11, 0, 4, 3)), ("fringe", box(-9.2, 25, -5, 0, 4, 2)),
+    ("fringe", box(6.7, 27, -11.5, 0, 4, 2)), ("fringe", box(-6.7, 27, -12, 0, 4, 2)),
+    # fringe over the back lips
+    ("fringe", box(-6, 23, -1.3, 4, 4, 0)), ("fringe", box(3, 23, -1.3, 3, 4, 0)),
+    ("fringe", box(-2, 25, -2.8, 3, 4, 0)), ("fringe", box(5, 25, -2.8, 3, 4, 0)),
+    ("fringe", box(-1, 27, -6.8, 3, 4, 0)),
+)
+
+
 # ---------------------------------------------------------------- model
 def bones() -> list[Bone]:
     core = [
@@ -75,7 +108,8 @@ def bones() -> list[Bone]:
               ("mane", box(-8, 22, -1.5, 16, 2, 5)), ("mane", box(-5.5, 23, 3, 11, 1, 4)),
               ("clump", box(4, 27, -6, 3, 1, 3)), ("clump", box(-8, 27, -13, 3, 1, 3)),
               ("clump", box(-6, 29, -9, 3, 1, 2)), ("clump", box(1, 31, -11, 3, 1, 2)),
-              ("clump", box(-7.5, 24, 0, 3, 1, 2))),
+              ("clump", box(-7.5, 24, 0, 3, 1, 2)),
+              *_MANTLE_SOFTENING),
         _bone("spores_back", "moss_mantle", (0, 31, -9),
               ("spore", box(-3, 31, -12, 1, 1, 1)), ("spore", box(4, 31, -9, 1, 1, 1)),
               ("spore", box(7, 29, -13, 1, 1, 1)), ("spore", box(-8.5, 28, -6, 1, 1, 1)),
@@ -232,7 +266,8 @@ def _moss_top(p, salt, edge=False):
         return (hexc(SPORE[1] if d < 0.1 else SPORE[0]), True)  # a few glowing spores
     tone = 5 if d < 0.18 else 4 if d < 0.5 else 3 if d < 0.8 else 2
     if edge:
-        tone = max(2, tone - 1)  # the cushion rounds off towards its rim
+        # the cushion rounds off towards its rim: darker rim texels, a few dropping two tones
+        tone = max(1, tone - (2 if (_f(p[0]) + _f(p[2]) + salt) % 3 == 0 else 1))
     return hexc(MOSS[tone])
 
 
@@ -252,7 +287,7 @@ def _moss_side(p, n, lo, hi, salt, plane=False):
             return hexc(MOSS[1])  # strand tips
         return hexc(MOSS[4] if row == 0 else MOSS[3] if (u + row) % 3 else MOSS[2])
     if row == 0:
-        return hexc(MOSS[4] if (u + salt) % 4 else MOSS[3])  # lit lip
+        return hexc(MOSS[3] if (u + salt) % 3 else MOSS[2])  # rounded lip, no hard lit line
     if up == 0:
         return hexc(MOSS[0] if hang >= 2 else MOSS[1])
     if up == 1 and hang == 3:
@@ -498,6 +533,17 @@ def _paint(bone: str, kind: str, cube: dict, p, n):
     salt = _salt(bone, kind, tuple(cube["origin"]))
     if kind == "mane":
         return _moss(p, n, lo, hi, salt)
+    if kind == "cushion":  # moss cushion across a step line: rounded rim, dark underside
+        if n[1] > 0:
+            edge = min(p[0] - lo[0], hi[0] - p[0], p[2] - lo[2], hi[2] - p[2]) < 1
+            return _moss_top(p, salt + 5, edge)
+        if n[1] < 0:
+            return hexc(MOSS[0])
+        u = _f(p[2]) if n[0] else _f(p[0])
+        row = _f(hi[1] - p[1])
+        if row == 0:
+            return hexc(MOSS[3] if (u + salt) % 2 else MOSS[2])
+        return hexc(MOSS[1] if (u + salt) % 3 == 0 else MOSS[2])
     if kind == "clump":  # small irregular moss cushions that break up the stepped mane
         if n[1] > 0:
             return hexc(MOSS[5] if (_f(p[0]) + _f(p[2])) % 3 == 0 else MOSS[4])
