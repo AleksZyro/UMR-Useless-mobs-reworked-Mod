@@ -7,13 +7,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrownEnderpearl;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -33,8 +29,6 @@ public class SoulEndermiteSpawnHandler {
 
     private static final String GATEWAY_THROW_COUNT_KEY = "MysithGatewayPearlCount";
     private static final Map<UUID, Integer> QUEUED_GATEWAY_PEARLS = new HashMap<>();
-    private static final Map<UUID, UUID> TRACKED_END_PEARLS = new HashMap<>();
-    private static final Set<UUID> VANILLA_PEARL_TELEPORTS = new HashSet<>();
     private static final Set<UUID> QUEUED_GATEWAY_PEARL_IDS = new HashSet<>();
 
     @SubscribeEvent
@@ -46,50 +40,10 @@ public class SoulEndermiteSpawnHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void onPearlJoinLevel(EntityJoinLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
-        if (!serverLevel.dimension().equals(net.minecraft.world.level.Level.END)) return;
-        if (!(event.getEntity() instanceof ThrownEnderpearl pearl)) return;
-        if (!(pearl.getOwner() instanceof Player player)) return;
-
-        TRACKED_END_PEARLS.put(pearl.getUUID(), player.getUUID());
-        MySithMod.LOGGER.debug("[SoulEndermite] Tracking End pearl {} for {}",
-                pearl.getUUID(), player.getName().getString());
-    }
-
-    @SubscribeEvent
-    public static void onVanillaPearlTeleport(EntityTeleportEvent.EnderPearl event) {
-        VANILLA_PEARL_TELEPORTS.add(event.getPearlEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    public static void onPearlLeaveLevel(EntityLeaveLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
-        if (!serverLevel.dimension().equals(net.minecraft.world.level.Level.END)) return;
-        if (!(event.getEntity() instanceof ThrownEnderpearl pearl)) return;
-
-        UUID pearlId = pearl.getUUID();
-        UUID playerId = TRACKED_END_PEARLS.remove(pearlId);
-        if (playerId == null) {
-            Entity owner = pearl.getOwner();
-            if (owner instanceof Player player) {
-                playerId = player.getUUID();
-            }
-        }
-        if (playerId == null) return;
-
-        if (VANILLA_PEARL_TELEPORTS.remove(pearlId)) {
-            MySithMod.LOGGER.debug("[SoulEndermite] End pearl {} used vanilla EnderPearl event; not treating as gateway", pearlId);
-            return;
-        }
-
-        Player player = serverLevel.getServer().getPlayerList().getPlayer(playerId);
-        if (player == null) return;
-
-        MySithMod.LOGGER.debug("[SoulEndermite] Inferred gateway pearl {} from discarded End pearl", pearlId);
-        queueGatewayPearlTeleport(serverLevel, player, pearlId, "entity-leave-fallback");
-    }
+    // Kein Entity-Leave-Fallback mehr: seit die Mixins laden (MixinGradle) erkennt
+    // EndGatewayBlockEntityMixin jede Gateway-Pearl direkt. Der alte Fallback hielt jede
+    // im End entfernte Pearl ohne EnderPearl-Event (Void, Chunk-Unload, Owner offline)
+    // für eine Gateway-Pearl und spawnte dafür fälschlich eine Milbe.
 
     public static void queueGatewayPearlTeleport(ServerLevel serverLevel, Player player) {
         queueGatewayPearlTeleport(serverLevel, player, null, "unknown");
