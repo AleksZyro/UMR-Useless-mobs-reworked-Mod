@@ -43,9 +43,21 @@ def hitbox(entity_id: str) -> list[float] | None:
     return None
 
 
+# Mobs that keep their vanilla base class's health (no MAX_HEALTH of their own).
+VANILLA_HEALTH = {"HelpingAllayEntity": 20.0}
+
+
 def health(entity_class: str) -> float | None:
-    m = re.search(r"Attributes\.MAX_HEALTH,\s*([\d.]+)D?", SRC.get(entity_class, ""))
-    return float(m.group(1)) if m else None
+    src = SRC.get(entity_class, "")
+    m = re.search(r"Attributes\.MAX_HEALTH,\s*([\w.]+?)D?\)", src)
+    if m:
+        value = m.group(1)
+        if re.fullmatch(r"[\d.]+", value):
+            return float(value)
+        const = re.search(r"" + re.escape(value) + r"\s*=\s*([\d.]+)D?\s*;", src)  # e.g. MAX_HEALTH = 180.0D
+        if const:
+            return float(const.group(1))
+    return VANILLA_HEALTH.get(entity_class)
 
 
 # entity id -> (asset id, entity class, base clip)
