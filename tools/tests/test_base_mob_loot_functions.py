@@ -23,7 +23,7 @@ def _catalogue() -> list[dict[str, object]]:
 
 def test_every_core_mob_has_a_base_reward():
     mobs = _catalogue()
-    assert len(mobs) == 22
+    assert len(mobs) == 26  # 22 mobs + root spirit, witch hound, decoy (boss summons) and the water shot
     missing = [
         str(mob["id"])
         for mob in mobs
