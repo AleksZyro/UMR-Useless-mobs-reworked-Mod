@@ -2,7 +2,7 @@
   "name": "Witch Boss",
   "name_de": "Hexenmeisterin",
   "faction": "Living",
-  "summary": "Uralte Hexe mit fahlgrüner Haut, violett glühenden Augen und hohem krummem Hut: stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler.",
+  "summary": "Uralte, gebeugte Hexe mit fahlgrüner Haut, tief liegenden violett glühenden Augen, langer Hakennase mit Warze und spitzem Kinn, das beim Kichern auf- und zuklappt. Langes graues Haar in schwingenden Strähnen, ein hoher, krummer Hut mit schlaffer Spitze, knochige Schultern, Glockenärmel und lange Finger. Ihr Rock schwingt in einzelnen Bahnen, am Gürtel baumeln Phiolen und ein Beutel. Stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler mit ausgestrecktem Finger.",
   "abilities": [
     "Schreckpuls",
     "Wurzelgeister beschwören",
