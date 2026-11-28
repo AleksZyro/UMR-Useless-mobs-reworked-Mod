@@ -2855,8 +2855,8 @@
           "name": "hand_left",
           "pivot": [
             6,
-            12,
-            -1
+            5,
+            1
           ],
           "parent": "arm_left_lower",
           "cubes": [
@@ -3859,8 +3859,8 @@
           "name": "hand_right",
           "pivot": [
             -6,
-            12,
-            -1
+            5,
+            1
           ],
           "parent": "arm_right_lower",
           "cubes": [

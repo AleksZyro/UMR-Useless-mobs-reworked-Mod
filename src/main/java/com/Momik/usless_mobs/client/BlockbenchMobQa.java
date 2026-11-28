@@ -248,6 +248,8 @@ public final class BlockbenchMobQa {
                 mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STRUCTURE_VOID));
                 mob.setDropChance(EquipmentSlot.HEAD, 0F);
             }
+            // a leading hold_ action equips the item from the start, so idle, walk and gaits show it too
+            if (ACTIONS.length > 0 && ACTIONS[0].trim().startsWith("hold_")) trigger(ACTIONS[0].trim());
             face(server, 0);
             LOGGER.info("BBQA_SETUP mob={} at={}", MOB, base);
         } catch (RuntimeException exception) {

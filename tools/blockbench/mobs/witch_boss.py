@@ -79,7 +79,7 @@ def _authored() -> list[Bone]:
         Bone("charm_left", "hat", (5.5, 33, -5), rotation=(0, 45, 0), cubes=[box(4.5, 29, -5, 2, 4, 0)]),
         Bone("arm_left", "body", (5, 22, 0), cubes=[box(4, 15.5, -2, 4, 7, 4)]),
         Bone("arm_left_lower", "arm_left", (6, 15.5, 0), cubes=[box(3.5, 10.5, -2.5, 5, 5, 5), box(3, 8.5, -3, 6, 2, 6)]),
-        Bone("hand_left", "arm_left_lower", (6, 10, -1), cubes=[box(4.5, 6.5, -1.5, 3, 3, 3), box(4.5, 5.5, -1.5, 1, 1, 1),
+        Bone("hand_left", "arm_left_lower", (6, 3, 1), cubes=[box(4.5, 6.5, -1.5, 3, 3, 3), box(4.5, 5.5, -1.5, 1, 1, 1),
                                                                  box(6.5, 5.5, -1.5, 1, 1, 1)]),
         Bone("leg_left", "waist", (2, 14, 0), cubes=[box(0.5, 6, -1.5, 3, 8, 3)]),
         Bone("leg_left_lower", "leg_left", (2, 6, 0), cubes=[box(0.5, 2, -1.5, 3, 4, 3), box(0, 0, -3, 4, 2, 5),
@@ -101,6 +101,22 @@ def post_geo(geo: dict) -> None:
 
 
 # ============================================================================== clips
+HOLD_UPPER = (-15, 0, 4)   # potion arm: upper arm slightly forward
+HOLD_LOWER = -75           # elbow bent, forearm level
+# The hand pivot sits low in the fist (the held item is drawn at the pivot plus the grip offset, so
+# this puts the bottle's lower half inside the closed fist). GeckoLib's
+# BlockAndItemGeoLayer applies the hand bone's own rotation a second time to the item, so the bottle
+# direction is forearm chain + 2 x hand. Upright: body 10 + upper + lower + 2 x hand = -90.
+HOLD_HAND = -5             # bottle upright (10 - 15 - 75 - 10 = -90)
+BREW_UPPER_LIFT = [-70, 0, 12]     # 0.35 s: fist comes up in front of the chin, bottle tipping
+BREW_LOWER_LIFT = -80
+BREW_HAND_LIFT = [-8, 0, 0]
+BREW_UPPER = [-98, 0, 25]      # drinking: upper arm level, forearm up, fist in front of the lips,
+BREW_LOWER = -90               # base tipped up and forward, neck in the mouth (sagittal FK solve on
+BREW_HAND = [-20, 0, 0]        # the built geo, head -22, body -8: 10 - 8 - 98 - 90 - 2 x 20 = -226);
+                               # arm Z +25 swings the raised forearm in to the mouth
+
+
 def clips() -> dict:
     period = 1.3
     sway = lambda a, off=0.0: cycle(3.0, 6, lambda ph: [a * wave(ph, off), 0, 0.6 * a * wave(ph, off + 0.3)])
@@ -109,8 +125,12 @@ def clips() -> dict:
             # left hand hangs, right hand (the potion hand) held in front of the belly
             "arm_left": {"rotation": cycle(3.0, 6, lambda ph: [-6 + 2 * wave(ph), 0, -3])},
             "arm_left_lower": {"rotation": cycle(3.0, 6, lambda ph: [-18 + 3 * wave(ph, 0.2), 0, 0])},
-            "arm_right": {"rotation": cycle(3.0, 6, lambda ph: [-18 + 2 * wave(ph, 0.5), 8, 4])},
-            "arm_right_lower": {"rotation": cycle(3.0, 6, lambda ph: [-32 + 3 * wave(ph, 0.7), 0, 0])},
+            # the potion is held like a real bottle: forearm level in front of the belly, the fist
+            # closed round the neck-less body of the bottle, the bottle standing upright (the held
+            # sprite leans ~22 deg off the fist's -Z, so the wrist tips back: HOLD_HAND)
+            "arm_right": {"rotation": cycle(3.0, 6, lambda ph: [HOLD_UPPER[0] + 2 * wave(ph, 0.5), HOLD_UPPER[1], HOLD_UPPER[2]])},
+            "arm_right_lower": {"rotation": cycle(3.0, 6, lambda ph: [HOLD_LOWER + 2 * wave(ph, 0.7), 0, 0])},
+            "hand_right": {"rotation": cycle(3.0, 6, lambda ph: [HOLD_HAND - 2 * wave(ph, 0.6) - 2 * wave(ph, 0.5), 0, 0])},
             "hat_mid": {"rotation": cycle(3.0, 6, lambda ph: [1.5 * wave(ph), 0, 1.5 * wave(ph, 0.3)])},
             "hat_tip": {"rotation": cycle(3.0, 6, lambda ph: [3 * wave(ph, 0.15), 0, 3 * wave(ph, 0.45)])},
             "hat_point": {"rotation": cycle(3.0, 6, lambda ph: [5 * wave(ph, 0.3), 0, 4 * wave(ph, 0.6)])},
@@ -119,6 +139,11 @@ def clips() -> dict:
             "charm_right": {"rotation": sway(6, 0.6)}, "charm_back": {"rotation": sway(5, 0.35)}}
 
     walk = natural_biped(period, swing=20, knee=26, arm_swing=14, lower_arm=14)
+    # the potion arm keeps the bottle upright while she walks: only the shoulder swings a little,
+    # the wrist counters it so the bottle stays vertical
+    walk["arm_right"] = {"rotation": cycle(period, 12, lambda ph: [HOLD_UPPER[0] - 6 * wave(ph, 0.5), HOLD_UPPER[1], HOLD_UPPER[2]])}
+    walk["arm_right_lower"] = {"rotation": cycle(period, 12, lambda ph: [HOLD_LOWER - 3 * wave(ph, 0.6), 0, 0])}
+    walk["hand_right"] = {"rotation": cycle(period, 12, lambda ph: [HOLD_HAND + 6 * wave(ph, 0.5) + 3 * wave(ph, 0.6) - 2, 0, 0])}
     walk["body"] = {"rotation": cycle(period, 12, lambda ph: [2 + 1.5 * wave(2 * ph), 5 * wave(ph), 1.5 * wave(ph, 0.25)])}
     walk["skirt_front"] = {"rotation": cycle(period, 12, lambda ph: [-4 * abs(wave(ph)), 0, 2 * wave(ph, 0.25)])}
     walk["skirt_back"] = {"rotation": cycle(period, 12, lambda ph: [3 * abs(wave(ph, 0.1)), 0, 2 * wave(ph, 0.35)])}
@@ -167,11 +192,14 @@ def clips() -> dict:
               "root": {"position": kf({0: [0, 0, 0], 0.5: [0, 2, 0], 1.1: [0, 2.5, 0], 1.3: [0, -0.5, 0], 1.5: [0, 0, 0]})}}
 
     # brew: lift the potion in the right fist to the mouth, tip the head back and drink
-    brew = {"arm_right": {"rotation": kf({0: [0, 0, 0], 0.35: [-72, -32, 0], 0.9: [-80, -34, 0], 1.2: [0, 0, 0]})},
-            "arm_right_lower": {"rotation": kf({0: [0, 0, 0], 0.35: [-62, 0, 0], 0.9: [-70, 0, 0], 1.2: [0, 0, 0]})},
-            "hand_right": {"rotation": kf({0: [0, 0, 0], 0.35: [10, 0, 0], 0.9: [30, 0, 0], 1.2: [0, 0, 0]})},
-            "head": {"rotation": kf({0: [0, 0, 0], 0.35: [-10, 0, 0], 0.9: [-22, 0, 0], 1.2: [0, 0, 0]})},
-            "body": {"rotation": kf({0: [0, 0, 0], 0.35: [-5, 0, 0], 0.9: [-10, 0, 0], 1.2: [0, 0, 0]})},
+    # (starts and ends in the idle hold; at 0.35 the bottle comes up to the lips still upright-ish,
+    # 0.5-0.9 the base tips up and the head goes back while she drinks)
+    hu, hl, hh = list(HOLD_UPPER), [HOLD_LOWER, 0, 0], [HOLD_HAND, 0, 0]
+    brew = {"arm_right": {"rotation": kf({0: hu, 0.35: BREW_UPPER_LIFT, 0.5: BREW_UPPER, 0.9: BREW_UPPER, 1.2: hu})},
+            "arm_right_lower": {"rotation": kf({0: hl, 0.35: [BREW_LOWER_LIFT, 0, 0], 0.5: [BREW_LOWER, 0, 0], 0.9: [BREW_LOWER, 0, 0], 1.2: hl})},
+            "hand_right": {"rotation": kf({0: hh, 0.35: BREW_HAND_LIFT, 0.5: BREW_HAND, 0.9: BREW_HAND, 1.2: hh})},
+            "head": {"rotation": kf({0: [0, 0, 0], 0.35: [-8, 0, 0], 0.5: [-22, 0, 0], 0.9: [-24, 0, 0], 1.2: [0, 0, 0]})},
+            "body": {"rotation": kf({0: [0, 0, 0], 0.35: [-4, 0, 0], 0.5: [-8, 0, 0], 0.9: [-9, 0, 0], 1.2: [0, 0, 0]})},
             "arm_left": {"rotation": kf({0: [0, 0, 0], 0.35: [-10, 0, -8], 0.9: [-12, 0, -10], 1.2: [0, 0, 0]})},
             "hair_back": {"rotation": kf({0: [0, 0, 0], 0.9: [8, 0, 0], 1.2: [0, 0, 0]})}}
 

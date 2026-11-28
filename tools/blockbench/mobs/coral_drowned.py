@@ -24,7 +24,12 @@ from surface import hash01 as _h, hexc as _c, texels as _texels
 from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, natural_biped, strike, to_geo_hd, wave
 
 ARM_REST_LEFT = (-68, 0, -4)    # zombie arms held forward, slightly apart and uneven
-ARM_REST_RIGHT = (-74, 0, 3)    # trident arm a little higher
+# Trident arm: a real spear carrier, not a zombie reach. The upper arm hangs slightly forward, the
+# elbow is bent so the forearm points straight forward and the fist closes around the trident, which
+# then stands upright (the held item lies along the forearm's -Z, so forearm + body X = -90 means a
+# vertical shaft, butt toward the ground, prongs above the head).
+ARM_REST_RIGHT = (-28, 0, 5)
+FOREARM_REST_RIGHT = -67
 KELP_ARM_REST = 66              # forearm kelp hangs down although the arm points forward
 
 
@@ -80,6 +85,10 @@ def bones() -> list[Bone]:
             b.rotation = ARM_REST_LEFT
         elif b.name == "arm_right":
             b.rotation = ARM_REST_RIGHT
+        elif b.name == "arm_right_lower":
+            b.rotation = (FOREARM_REST_RIGHT, 0, 0)
+        elif b.name == "kelp_arm_right":
+            b.rotation = (KELP_ARM_REST - (ARM_REST_RIGHT[0] + FOREARM_REST_RIGHT - ARM_REST_LEFT[0]), 0, 0)
     # small pink coral stub out of the outer right thigh (asymmetric, so no _left/_right)
     out.append(Bone("coral_thigh", "leg_right", (-4, 9, 0), cubes=[
         box(-6, 9, -0.5, 2, 1, 1), box(-6, 10, -0.5, 1, 2, 1)]))
@@ -95,6 +104,25 @@ def post_geo(geo: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------------- clips
+def _straighten_right(bones_: dict) -> None:
+    """Surge / bend were authored for a straight zombie arm at the old rest (-74). The trident arm now
+    rests with a bent elbow, so between the first and last key re-express the motion: the same upper
+    arm angle and a straightened forearm."""
+    arm = bones_.get("arm_right", {}).get("rotation")
+    if not arm:
+        return
+    shift = -74 - ARM_REST_RIGHT[0]
+    ts = sorted(float(t) for t in arm)
+    first, last = ts[0], ts[-1]
+    up, low = {}, {}
+    for t, v in arm.items():
+        mid = first < float(t) < last
+        up[float(t)] = [v[0] + (shift if mid else 0), v[1], v[2]]
+        low[float(t)] = [-FOREARM_REST_RIGHT if mid else 0, 0, 0]
+    bones_["arm_right"] = {"rotation": kf(up)}
+    bones_["arm_right_lower"] = {"rotation": kf(low)}
+
+
 def _hang_kelp(bones_: dict) -> None:
     """Forearm kelp keeps hanging while the arm swings: counter-rotate it by the arm's (and
     forearm's) X offset and let it trail a little behind the motion."""
@@ -141,15 +169,25 @@ def clips() -> dict:
     walk["jaw"] = {"rotation": cycle(period / 2, 4, lambda ph: [4 * max(0, wave(ph)), 0, 0])}
     walk["shirt_flap"] = {"rotation": cycle(period / 2, 4, lambda ph: [-10 - 6 * wave(ph), 0, 0])}
 
-    # Trident jab / claw: the right arm rears up and back, the body winds, then the arm drives
-    # forward and down with the weight, the head follows the strike.
+    # Trident jab, the way a spearman thrusts: the fist drops to the hip and draws back with the
+    # shaft level and the prongs forward (wrist keeps the shaft horizontal: hand X = -(arm chain +
+    # body X)), the right shoulder winds back, then arm and body drive forward ALONG the shaft
+    # (arm extends, the shaft stays level) and the weight follows into a lunge.
+    ur, lr = ARM_REST_RIGHT[0], FOREARM_REST_RIGHT
+    body_x = 5  # body rest lean
+    jab = {  # absolute upper arm, forearm, body offset X  -> hand keeps the shaft level
+        "wind": (28, -38, -6), "hit": (-62, -8, 10), "over": (-58, -10, 7)}
+    # -22: the trident's in-hand display leans its shaft ~22 deg off the hand's -Z (measured in game)
+    hand = {k: -(u + l + body_x + b) - 22 for k, (u, l, b) in jab.items()}
     swipe = strike((0.18, 0.3, 0.4, 0.6), {
-        "arm_right": ([-70, 10, -8], [28, -14, 6], [12, -6, 0]),
-        "arm_right_lower": ([-25, 0, 0], [0, 0, 0], [-6, 0, 0]),
+        "arm_right": ([jab["wind"][0] - ur, 0, 6], [jab["hit"][0] - ur, 0, -4], [jab["over"][0] - ur, 0, -2]),
+        "arm_right_lower": ([jab["wind"][1] - lr, 0, 0], [jab["hit"][1] - lr, 0, 0], [jab["over"][1] - lr, 0, 0]),
+        "hand_right": ([hand["wind"], 0, 0], [hand["hit"], 0, 0], [hand["over"], 0, 0]),
         "arm_left": ([14, 0, -6], [-6, 0, 0], [-2, 0, 0]),
-        "body": ([-6, 16, 0], [10, -18, 0], [6, -6, 0]),
+        "body": ([jab["wind"][2], 12, 0], [jab["hit"][2], -8, 0], [jab["over"][2], -4, 0]),
         "jaw": ([20, 0, 0], [2, 0, 0], [0, 0, 0]),
-        "head": ([-10, 10, 0], [4, -10, 0], [0, 0, 0])})
+        "head": ([-10, 8, 0], [4, -6, 0], [0, 0, 0])})
+    swipe["root"] = {"position": kf({0: [0, 0, 0], 0.18: [0, 0, 1], 0.3: [0, 0, -2], 0.4: [0, 0, -2], 0.6: [0, 0, 0]})}
     surge = {"arm_left": {"rotation": kf({0: [0, 0, 0], 0.5: [-60, 0, -15], 0.75: [55, 0, 0], 0.85: [60, 0, 0], 1.1: [0, 0, 0]})},
              "arm_right": {"rotation": kf({0: [0, 0, 0], 0.5: [-60, 0, 15], 0.75: [55, 0, 0], 0.85: [60, 0, 0], 1.1: [0, 0, 0]})},
              "body": {"rotation": kf({0: [0, 0, 0], 0.5: [-20, 0, 0], 0.75: [23, 0, 0], 0.85: [19, 0, 0], 1.1: [0, 0, 0]})},
@@ -172,8 +210,12 @@ def clips() -> dict:
     death = death_topple("root", lift=4, roll=90, length=1.0)
     # the arms give up: they drop from the zombie reach, the upper one flops over the chest
     death["bones"]["arm_left"] = {"rotation": kf({0: [0, 0, 0], 0.4: [30, 0, -10], 0.65: [64, 0, 18], 1.0: [62, 0, 24]})}
-    death["bones"]["arm_right"] = {"rotation": kf({0: [0, 0, 0], 0.4: [30, 0, 10], 0.65: [60, 0, 12], 1.0: [58, 0, 10]})}
+    death["bones"]["arm_right"] = {"rotation": kf({0: [0, 0, 0], 0.4: [10, 0, 10], 0.65: [24, 0, 12], 1.0: [22, 0, 10]})}
+    # the trident elbow gives way: the forearm sags, the fist stays shut on the shaft
+    death["bones"]["arm_right_lower"] = {"rotation": kf({0: [0, 0, 0], 0.4: [20, 0, 0], 0.65: [40, 0, 0], 1.0: [38, 0, 0]})}
     death["bones"]["jaw"] = {"rotation": kf({0: [0, 0, 0], 0.4: [24, 0, 0], 1.0: [18, 0, 0]})}
+    for bones_ in (surge, bend):
+        _straighten_right(bones_)
     for bones_ in (swipe, surge, bend):
         _hang_kelp(bones_)
     return {"idle": clip(3.0, idle, loop=True), "walk": clip(period, walk, loop=True), "attack": clip(0.6, swipe),
