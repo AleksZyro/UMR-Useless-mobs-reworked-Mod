@@ -18,7 +18,7 @@ from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 HOVER = 3
 ARM_REST = {"arm_left": (-10, 0, -5), "arm_right": (-25, 0, 5)}
 SCYTHE_REST = (25, 0, -5)  # cancels the arm rest so the snath stands upright
-HOOD_TIP_REST = (5, 0, 0)  # the hood point lies down the back, its end just off the cape
+HOOD_TIP_REST = (0, 0, 0)  # the hood point lies flat on the sloping back of the hood and the cape
 # Robe tatters: name -> (pivot, cube, rest rotation, sway phase, sway amount factor).
 # Tops sit 0.5 inside the hem (no coplanar faces), bottoms at different heights.
 TATTERS = {
@@ -48,19 +48,23 @@ def bones() -> list[Bone]:
                                                      box(-5.5, 6 + y, -3.5, 11, 4, 8),
                                                      box(-6, 3 + y, -4.5, 12, 3, 10)]),  # hem trails further back
         Bone("void_wisp", "robe", (0, 2 + y, 0), cubes=[box(-2, -2 + y, -1.5, 4, 3, 3)]),
-        # Deep hood: shell behind the face, cheek flaps and a brim that frame a dark opening two
-        # pixels deep, a crown that rounds the top, a small peak jutting forward over the opening
-        # and a narrower back part, so the hood tapers backwards into its point.
+        # Deep hood: a shell behind the face, cheek flaps and a brim frame a dark opening two pixels
+        # deep. Above it the hood narrows in two steps (upper band, crown with a small forward peak),
+        # and behind it slopes down in two steps onto the shoulder cape, so it reads rounded from
+        # behind and from the side instead of as a square column.
         Bone("head", "body", (0, 24 + y, 0), cubes=[
-            box(-4.5, 24 + y, -3, 9, 8, 6),             # shell, the face plane sits at z = -3
+            box(-4.5, 24 + y, -3, 9, 7, 5),             # shell, the face plane sits at z = -3
             box(-4.5, 24 + y, -5, 1, 7, 2),             # cheek flap, model right
             box(3.5, 24 + y, -5, 1, 7, 2),              # cheek flap, model left
             box(-4.5, 31 + y, -5, 9, 1, 2),             # brim over the opening
-            box(-3.5, 32 + y, -5, 7, 1, 7),             # crown, narrower: rounds the top
+            box(-4, 31 + y, -3, 8, 1, 5),               # upper band, narrower
+            box(-3, 32 + y, -5, 6, 1, 6),               # crown, narrower again: rounds the top
             box(-1, 31 + y, -6, 2, 2, 1),               # peak at the front of the crown
-            box(-3.5, 25 + y, 3, 7, 7, 2)]),            # back of the hood, tapering
-        Bone("hood_tip", "head", (0, 31 + y, 5), rotation=HOOD_TIP_REST, cubes=[
-            box(-2, 28 + y, 5.1, 4, 3, 2), box(-1.5, 26 + y, 5.3, 3, 2, 1), box(-0.5, 24 + y, 5.4, 1, 2, 1)]),  # tapers to a point
+            box(-4, 24 + y, 2, 8, 6, 2),                # back, sloping down ...
+            box(-3, 24 + y, 4, 6, 4, 1)]),              # ... onto the cape
+        # the hood point lies on the lowest back step and runs out onto the cape
+        Bone("hood_tip", "head", (0, 28 + y, 5), rotation=HOOD_TIP_REST, cubes=[
+            box(-1.5, 24 + y, 5, 3, 4, 1), box(-0.5, 21 + y, 3.6, 1, 3, 1)]),
         # The snath runs straight through the bone fist (grip centre = hand centre); its rest rotation
         # cancels the arm's forward swing so the scythe stands upright beside the reaper.
         Bone("scythe", "hand_right", (-5.5, 8 + y, 0), rotation=SCYTHE_REST, cubes=[
@@ -115,7 +119,7 @@ def clips() -> dict:
     idle = {"root": {"position": cycle(3.0, 8, lambda ph: [0, 1.2 * wave(ph), 0])},
             "robe": {"rotation": cycle(3.0, 8, lambda ph: [4 * wave(ph, 0.2), 0, 2 * wave(ph, 0.4)])},
             "head": {"rotation": cycle(4.0, 8, lambda ph: [3 * wave(ph, 0.4), 15 * wave(ph), 0])},
-            "hood_tip": {"rotation": cycle(4.0, 8, lambda ph: [HOOD_TIP_REST[0] + 4 * wave(ph, 0.2), 0, 3 * wave(ph, 0.5)])},
+            "hood_tip": {"rotation": cycle(4.0, 8, lambda ph: [HOOD_TIP_REST[0] + 2 * wave(ph, 0.2), 0, 2 * wave(ph, 0.5)])},
             "arm_left": {"rotation": cycle(3.0, 8, lambda ph: [al[0] + 4 * wave(ph, 0.1), 0, al[2]])},
             "arm_right": {"rotation": cycle(3.0, 8, lambda ph: [ar[0] + 3 * wave(ph, 0.6), 0, ar[2]])},
             "hand_left": {"rotation": cycle(3.0, 8, lambda ph: [6 * wave(ph, 0.3), 0, 0])},
@@ -125,7 +129,7 @@ def clips() -> dict:
             "body": {"rotation": cycle(1.2, 8, lambda ph: [7, 0, 2 * wave(ph)])},
             "robe": {"rotation": cycle(1.2, 8, lambda ph: [6 + 2 * wave(ph, 0.3), 0, 4 * wave(ph)])},
             "head": {"rotation": cycle(1.2, 8, lambda ph: [-10, 0, 0])},
-            "hood_tip": {"rotation": cycle(0.6, 6, lambda ph: [HOOD_TIP_REST[0] + 22 + 8 * wave(ph), 0, 0])},
+            "hood_tip": {"rotation": cycle(0.6, 6, lambda ph: [HOOD_TIP_REST[0] + 6 + 3 * wave(ph), 0, 0])},
             "arm_left": {"rotation": cycle(1.2, 8, lambda ph: [al[0] + 15, 0, al[2] - 5])},
             "arm_right": {"rotation": cycle(1.2, 8, lambda ph: [ar[0] + 10, 0, ar[2]])}}
     walk.update(tatters(1.2, 2, 10, base=18))  # tatters stream back
@@ -158,16 +162,21 @@ def clips() -> dict:
             "void_wisp": {"scale": kf({0: [1, 1, 1], 0.15: [3, 1.5, 3], 0.55: [3, 1.5, 3], 0.7: [1, 1, 1]})}}
     hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.08: [10, 8, 0], 0.2: [-4, -4, 0], 0.3: [0, 0, 0]})},
             "head": {"rotation": kf({0: [0, 0, 0], 0.08: [15, 0, 0], 0.3: [0, 0, 0]})},
-            "hood_tip": {"rotation": kf({0: list(HOOD_TIP_REST), 0.08: [HOOD_TIP_REST[0] + 25, 0, 0], 0.3: list(HOOD_TIP_REST)})}}
+            "hood_tip": {"rotation": kf({0: list(HOOD_TIP_REST), 0.08: [HOOD_TIP_REST[0] + 10, 0, 0], 0.3: list(HOOD_TIP_REST)})}}
     # Death: the body leaves the robe. The empty robe folds in on itself and settles on the ground
     # like dropped cloth, the head sinks, the arms go limp and the scythe tips over; the void
     # wisps of the death effect rise out of it (BaseMobDeathEffects).
+    # the arms fold in and sink under the cloth; the scythe hangs on the right arm, so it gets the
+    # inverse scale at the same keys and keeps its size while it tips over beside the robe
+    SHRINK = {0: 1.0, 0.25: 0.85, 0.5: 0.6, 0.75: 0.3, 1.0: 0.12}
+    arm_shrink = kf({t: [v] * 3 for t, v in SHRINK.items()})
     death = {"root": {"scale": kf({0: [1, 1, 1], 0.3: [1.06, 0.86, 1.06], 0.7: [1.25, 0.35, 1.25], 1.0: [1.35, 0.12, 1.35]}),
                       "position": kf({0: [0, 0, 0], 0.7: [0, -2.0, 0], 1.0: [0, -2.6, 0]})},
              "head": {"rotation": kf({0: [0, 0, 0], 0.5: [25, 0, 0], 1.0: [40, 0, 0]})},
-             "arm_left": {"rotation": kf({0: al, 0.5: [-5, 0, -20], 1.0: [10, 0, -35]})},
-             "arm_right": {"rotation": kf({0: ar, 0.5: [-5, 0, 20], 1.0: [10, 0, 35]})},
-             "scythe": {"rotation": kf({0: list(SCYTHE_REST), 0.4: [25, 0, 15], 1.0: [25, 0, 75]})}}
+             "arm_left": {"rotation": kf({0: al, 0.5: [-5, 0, 0], 1.0: [0, 0, 12]}), "scale": arm_shrink},
+             "arm_right": {"rotation": kf({0: ar, 0.5: [-15, 0, 0], 1.0: [-10, 0, -12]}), "scale": arm_shrink},
+             "scythe": {"rotation": kf({0: list(SCYTHE_REST), 0.4: [25, 0, 15], 1.0: [25, 0, 75]}),
+                        "scale": kf({t: [1 / v] * 3 for t, v in SHRINK.items()})}}
     return {"idle": clip(3.0, idle, loop=True), "float_walk": clip(1.2, walk, loop=True), "cleave": clip(0.9, cleave),
             "rift_cast": clip(1.2, rift), "death_mark": clip(1.0, mark), "snare": clip(0.9, snare),
             "siphon": clip(1.7, siphon), "shadow_step": clip(0.7, step), "hurt": clip(0.3, hurt),
@@ -179,12 +188,12 @@ import math as _m
 
 from surface import hash01 as _h, hexc as _c, surface_material as _surface
 
-CLOTH = ["#07050b", "#0e0a16", "#171026", "#221836", "#2f2247"]
+CLOTH = ["#07050b", "#150e22", "#251a3a", "#3a2a58", "#52397a"]
 TRIM = ["#5a0a18", "#9a1426", "#e0283c"]
 BONE_C = ["#6e6658", "#9c9282", "#c8c0aa", "#e4dcc8"]
 VOID = ["#030106", "#1a0a2a", "#5a1e8a", "#b060f0"]
 SHAFT = ["#120c14", "#22182a", "#34263c"]
-SHEEN = "#3b2a62"  # violet sheen on the raised folds
+SHEEN = "#7a5ab4"  # violet sheen on the raised folds
 
 
 def _fold(along: float, y: float) -> float:
@@ -282,7 +291,7 @@ def _reaper_material():
                     return None  # the smoke breaks up
                 return (_c(VOID[2] if k > 0.8 else VOID[1]), k > 0.8)
             if bone == "head":
-                if size == [9, 8, 6] and n[2] < 0:  # shell front: the back of the opening
+                if size == [9, 7, 5] and n[2] < 0:  # shell front: the back of the opening
                     if abs(x) < 3.5 and y < HOVER + 31.0:
                         if HOVER + 28.4 < y < HOVER + 29.3 and 1.0 < abs(x) < 2.3:
                             return (_c("#ffb0a0" if abs(x) < 1.5 else TRIM[2]), True)  # eyes in the dark
@@ -300,7 +309,7 @@ def _reaper_material():
                         return _c(VOID[0])
                     if n[2] < 0:
                         return _c(TRIM[0] if d < 0.3 else CLOTH[3])  # lining edge over the opening
-                if size == [7, 1, 7] and n[2] < 0:
+                if size == [6, 1, 6] and n[2] < 0:
                     return _c(CLOTH[3] if abs(x) > 2.5 else SHEEN)  # crown edge catching the light
                 if size == [2, 2, 1] and n[2] < 0:  # peak
                     return _c(SHEEN if d > 1.0 else CLOTH[3])
@@ -364,7 +373,6 @@ SPEC = {
     "summary": "Schwebender Kapuzenschnitter der Leere mit Knochenhänden und Kristallsense: spaltet, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
-    "min_contrast": (45, "near-black void robe: the deeper hood, flared robe and tatters add dark cloth area (measured p5-p95 = 48.8); bone hands, crimson trim and the glowmask (eyes, clasp, blade edge) carry the contrast"),
     "density": 4, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0, "bounds": (2, 3),
     "materials": [("*", _reaper_material())],
 }
