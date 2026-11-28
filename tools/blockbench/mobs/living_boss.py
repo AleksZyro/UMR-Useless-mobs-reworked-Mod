@@ -28,10 +28,10 @@ from surface import cell_spots, hash01, hexc, texels
 from umr_mob import Bone, box, clip, cycle, death_topple, kf, mirror, natural_quad, to_geo_hd, wave
 
 # ---------------------------------------------------------------- palette (dark -> light)
-BARK = ["#1c130c", "#33251a", "#4d3a26", "#665035", "#806746", "#a1855c"]
+BARK = ["#170f09", "#33251a", "#4d3a26", "#665035", "#836a48", "#b09468"]
 MOSS = ["#1b2710", "#273a19", "#344b22", "#43602a", "#537332", "#668a3d"]
 LEAF = ["#1c3412", "#2a4c19", "#3c6522", "#53812d"]
-ANTLER = ["#21190f", "#372b1f", "#4f4030", "#685743", "#837059", "#9d8b70"]
+ANTLER = ["#21190f", "#372b1f", "#4f4030", "#685743", "#867361", "#a89880"]
 ROOT = ["#1f140b", "#3a2816", "#584027", "#7a5c3a"]
 HOOF = ["#14110d", "#262019", "#3b3226"]
 TUSK = ["#6b5a3c", "#9f8a62", "#c9b78d"]
@@ -104,27 +104,27 @@ def bones() -> list[Bone]:
     left = [
         _bone("tusk_left", "jaw", (4.5, 11, -32.5),
               ("tusk", box(4, 11, -33, 1, 4, 1)), ("tusk", box(4, 15, -34, 1, 2, 1)), rotation=(0, 0, 14)),
-        # palmate antler: burr, beam, forward brow tine, a broad shovel-like palm tilted up and out
-        # with short tines along its front and outer rim
+        # palmate moose antler: burr, a short thick beam, a small forward brow palm and a broad
+        # cupped palm in two steps (inner low step = the moss-filled cup, outer step rises higher,
+        # wider at the top and reaching back) with short tines pointing up along the upper rim
         _bone("antler_left", "head", (5, 20, -23),
               ("burr", box(4.5, 19, -24.5, 2, 3, 3)),
-              ("beam", box(6.5, 20, -24, 5, 2, 2)),
-              ("tine", box(7, 20.5, -28, 1, 1, 4)), ("tip", box(7, 21.5, -28, 1, 2, 1)),
-              ("palm", box(11, 20.5, -27, 9, 2, 8)), ("palm", box(9.5, 20.5, -25.5, 2, 2, 5)),
-              ("cap", box(12, 22.5, -26, 6, 1, 6)),
-              ("tip", box(19, 22.5, -26.5, 1, 2, 1)), ("tip", box(19, 22.5, -24, 1, 1, 1)),
-              ("tip", box(19, 22.5, -22, 1, 2, 1)), ("tip", box(18, 22.5, -20, 1, 1, 1)),
-              ("tip", box(20, 21, -23.5, 1, 1, 2)),
-              rotation=(-HEAD_TILT, -10, -32)),
-        # moss strands hang from the beam and the palm (counter-rotated so they hang straight down)
-        _bone("antler_moss_left", "antler_left", (14, 20.5, -23),
-              ("strand", box(9.5, 16.5, -23.5, 2, 4, 0)), ("strand", box(13, 16, -22.5, 2, 5, 0)),
-              ("strand", box(16, 17.5, -24.5, 2, 5, 0)),
-              rotation=(HEAD_TILT, 0, 32)),
-        _bone("leaf_top_left", "antler_left", (14, 23.5, -24),
-              ("leafx", box(12.5, 23.5, -24, 3, 3, 0)), ("leafx", box(14, 23.5, -25.5, 0, 3, 3))),
-        _bone("leaf_cluster_left", "antler_left", (19.5, 24.5, -21.5),
-              ("leafx", box(18, 24.5, -21.5, 3, 3, 0)), ("leafx", box(19.5, 24.5, -23, 0, 3, 3))),
+              ("beam", box(6.5, 19.5, -24.5, 3, 3, 3)),
+              ("brow", box(7, 20, -28.5, 2, 2, 4)), ("tip", box(7, 22, -28.5, 1, 2, 1)), ("tip", box(8, 22, -27, 1, 1, 1)),
+              ("palm", box(9.5, 20, -26, 2, 5, 8)), ("palm", box(11.5, 22, -27, 2, 7, 11)),
+              ("tip", box(12, 29, -26.5, 1, 2, 1)), ("tip", box(12, 29, -24, 1, 3, 1)),
+              ("tip", box(12, 29, -21.5, 1, 2, 1)), ("tip", box(12, 29, -19, 1, 3, 1)),
+              ("tip", box(12, 29, -17, 1, 2, 1)), ("tip", box(12, 27, -16, 1, 1, 2)),
+              rotation=(-HEAD_TILT, 30, 15)),
+        # moss strands hang from the beam and the palm's lower edge
+        _bone("antler_moss_left", "antler_left", (10.5, 20, -22),
+              ("strand", box(10.5, 16, -25.5, 0, 4, 2)), ("strand", box(10.5, 15, -21.5, 0, 5, 2)),
+              ("strand", box(7, 16.5, -23, 2, 3, 0)),
+              rotation=(HEAD_TILT, 0, -15)),
+        _bone("leaf_top_left", "antler_left", (10.5, 25, -21),
+              ("leafx", box(9, 25, -21, 3, 3, 0)), ("leafx", box(10.5, 25, -22.5, 0, 3, 3))),
+        _bone("leaf_cluster_left", "antler_left", (8, 22, -25.5),
+              ("leafx", box(7, 22, -25.5, 2, 2, 0)), ("leafx", box(8, 22, -26.5, 0, 2, 2))),
         _bone("moss_drape_left", "moss_mantle", (10.5, 23, -9),
               ("fringe", box(10.6, 15, -15.5, 0, 8, 14))),
         _bone("moss_drape_neck_left", "moss_neck", (6.6, 23, -18),
@@ -315,29 +315,27 @@ def _antler(p, n, lo, hi, kind):
         if n[1] > 0:
             return hexc(ANTLER[5])
         return hexc(ANTLER[4] if (n[0] > 0 or n[2] < 0) and _f(hi[1] - y) == 0 else ANTLER[3])
-    if kind in ("beam", "tine"):
+    if kind in ("beam", "tine", "brow"):
         if n[1] > 0:
             return hexc(ANTLER[4])
         along = _f(x) if kind == "beam" else _f(z)
         return hexc(ANTLER[2] if along % 3 == 0 else ANTLER[3])
-    if n[1] > 0:  # palm and its raised middle: moss patches on the wood, lit rim
-        d, cid = cell_spots((x, 0.0, z), 2.2, salt=7)
-        rim = hi[0] - x < 1 and kind == "palm"  # only the outer rim catches the light
-        if kind == "cap":  # the raised middle is grown over, patchy towards the wood
-            if d > 0.85 and cid % 2:
-                return hexc(ANTLER[4])
+    # palm: weathered grey-brown wood with darker grooves fanning up and back; moss only in the cup
+    inner_step = lo[0] < 10
+    if n[1] > 0:
+        if inner_step:  # floor of the cup
+            d, _ = cell_spots((x, 0.0, z), 2.0, salt=7)
             return hexc(MOSS[4] if d < 0.35 else MOSS[3] if d < 0.7 else MOSS[2])
-        if not rim and d < 0.38 and cid % 3 == 0:
-            return hexc(MOSS[4] if d < 0.2 else MOSS[3])
-        if rim:
-            return hexc(ANTLER[5])
-        dx, dz = x - 9.5, z + 23.0
-        vein = math.hypot(dx, dz) > 3 and abs((math.atan2(dz, dx) / 0.5) % 1.0 - 0.5) < 0.1
-        return hexc(ANTLER[3] if vein else ANTLER[5])
-    # palm edges: grain along the outward axis, slightly darker on the back side
-    if n[2] > 0 or n[0] < 0:
-        return hexc(ANTLER[2] if _f(x + z) % 4 == 0 else ANTLER[3])
-    return hexc(ANTLER[3] if _f(x + z) % 4 == 0 else ANTLER[4])
+        return hexc(ANTLER[5])  # lit upper rim
+    if n[0]:
+        row = _f(hi[1] - y)
+        if row == 0:
+            return hexc(ANTLER[5] if n[0] > 0 else ANTLER[4])
+        groove = _f(y + (z + 27) * 0.6) % 3 == 0
+        if groove:
+            return hexc(ANTLER[2])
+        return hexc(ANTLER[4] if n[0] > 0 else ANTLER[3])
+    return hexc(ANTLER[3] if _f(y) % 3 else ANTLER[2])
 
 
 def _root(p, n, lo, hi, palette=ROOT):
@@ -519,7 +517,7 @@ def _paint(bone: str, kind: str, cube: dict, p, n):
             core = 8 <= p[1] < 11
             return (hexc(SAP[2] if core and abs(p[0]) < 0.6 else SAP[1] if core else SAP[0]), True)
         return (hexc(SAP[0]), True)
-    if kind in ("burr", "beam", "tine", "tip", "palm", "cap"):
+    if kind in ("burr", "beam", "tine", "tip", "palm", "cap") or (kind == "brow" and bone.startswith("antler")):
         return _antler(p, n, lo, hi, kind)
     if kind == "tusk":
         return hexc(TUSK[2] if n[1] > 0 or p[1] >= hi[1] - 1 else TUSK[1] if n[0] >= 0 else TUSK[0])
