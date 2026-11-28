@@ -25,6 +25,51 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         if (context.getResourceManager().getResource(glowmask).isPresent()) {
             this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
         }
+        this.addRenderLayer(new HeldItemLayer<>(this));
+    }
+
+    /**
+     * Draws the main-hand item (the witch's potion, a drowned's trident, what the allay carries, the
+     * octopus' catch) at the bone the mob names in {@link UmrBlockbenchMob#umrHeldItemAnchor()}.
+     */
+    private static final class HeldItemLayer<T extends Mob & UmrBlockbenchMob> extends software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer<T> {
+        HeldItemLayer(GeoEntityRenderer<T> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack getStackForBone(software.bernie.geckolib.cache.object.GeoBone bone, T animatable) {
+            UmrBlockbenchMob.HeldItemAnchor anchor = animatable.umrHeldItemAnchor();
+            if (anchor == null || !anchor.bone().equals(bone.getName())) {
+                return null;
+            }
+            net.minecraft.world.item.ItemStack stack = animatable.getMainHandItem();
+            return stack.isEmpty() ? null : stack;
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemDisplayContext getTransformTypeForStack(software.bernie.geckolib.cache.object.GeoBone bone,
+                net.minecraft.world.item.ItemStack stack, T animatable) {
+            return animatable.umrHeldItemAnchor().hand()
+                    ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                    : net.minecraft.world.item.ItemDisplayContext.GROUND;
+        }
+
+        @Override
+        protected void renderStackForBone(com.mojang.blaze3d.vertex.PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone,
+                net.minecraft.world.item.ItemStack stack, T animatable, MultiBufferSource buffers, float partialTick, int light, int overlay) {
+            UmrBlockbenchMob.HeldItemAnchor a = animatable.umrHeldItemAnchor();
+            if (a.hand()) {
+                // vanilla renders living models in a space flipped by scale(-1, -1, 1); GeckoLib does not,
+                // so first undo that flip (180 deg about Z), then vanilla ItemInHandLayer's own turns
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180.0F));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90.0F));
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+            }
+            pose.translate(a.x() / 16.0F, a.y() / 16.0F, a.z() / 16.0F);
+            pose.scale(a.scale(), a.scale(), a.scale());
+            super.renderStackForBone(pose, bone, stack, animatable, buffers, partialTick, light, overlay);
+        }
     }
 
     @Override

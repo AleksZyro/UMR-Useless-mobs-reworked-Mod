@@ -67,26 +67,6 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
-    public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(CustomMobModelLayers.LIVING_BOSS,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.LIVING_BOSS));
-        event.registerLayerDefinition(CustomMobModelLayers.FROST_STRAY,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.FROST_STRAY));
-        event.registerLayerDefinition(CustomMobModelLayers.WEB_CAVE_SPIDER,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.WEB_CAVE_SPIDER));
-        event.registerLayerDefinition(CustomMobModelLayers.CORAL_DROWNED,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.CORAL_DROWNED));
-        event.registerLayerDefinition(CustomMobModelLayers.OCTOPUS,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.OCTOPUS));
-        event.registerLayerDefinition(CustomMobModelLayers.WITCH_BOSS,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.WITCH_BOSS));
-        event.registerLayerDefinition(CustomMobModelLayers.LIVING_BAT,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.LIVING_BAT));
-        event.registerLayerDefinition(CustomMobModelLayers.ROOTED_HUSK,
-                () -> CustomMob3DModel.createLayer(CustomMob3DModel.Variant.ROOTED_HUSK));
-    }
-
-    @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ModKeyMappings.TOGGLE_SLIME_EFFECTS);
     }

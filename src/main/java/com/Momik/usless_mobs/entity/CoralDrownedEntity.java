@@ -266,4 +266,9 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
     }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return HeldItemAnchor.fist("hand_right"); // a drowned's trident or nautilus shell, in the right fist
+    }
 }
