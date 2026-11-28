@@ -2,7 +2,7 @@
   "name": "Witch Boss",
   "name_de": "Hexenmeisterin",
   "faction": "Living",
-  "summary": "Gebeugte Hexenkönigin mit krummem Hut, Hakennase und weiten Ärmeln: stösst eine Schreckwelle aus, ruft Wurzelgeister, braut Lebenstränke und verflucht Spieler.",
+  "summary": "Uralte Hexe mit fahlgrüner Haut, violett glühenden Augen und hohem krummem Hut: stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler.",
   "abilities": [
     "Schreckpuls",
     "Wurzelgeister beschwören",
