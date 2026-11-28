@@ -11,15 +11,17 @@ Attacks follow the real prey strike: arms open like a flower, the feeding tentac
 forward (bone scale lengthens them), the clubs snap shut and the arms close over the prey.
 Ink: the mantle contracts, the funnel aims, the squid jets backwards.
 
-HD texture (4 texels / model pixel) from the Codex study material/giant_squid_materials.png
-(tiles: 0 mantle top, 1 mantle side, 2 belly, 3 fin, 4 arm top, 5 suckers, 6 hooked club,
-7 eye, 8 head skin). Rendered at 1.6x: ~10 blocks from mantle tip to tentacle clubs.
+Texture: hand-designed pixel painter (_squid_paint.py) at 2 texels per model pixel: maroon back,
+red flanks, pink-cream belly, chromatophore clusters, dark-rimmed fins, silver-ringed eye with glint,
+ringed sucker rows on the arms and hooked clubs. Rendered at 1.6x: ~10 blocks from mantle tip to
+tentacle clubs.
 """
 from __future__ import annotations
 
 import math
 
-from umr_mob import Bone, box, clip, cycle, faces_any, kf, mirror, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
+from mobs._squid_paint import FIN_RECTS
 
 ARMS = 8
 SEGMENTS = (("", 9, 3), ("_b", 9, 2), ("_c", 8, 2), ("_d", 7, 1))  # suffix, length, thickness
@@ -34,7 +36,8 @@ def bones() -> list[Bone]:
          Bone("mantle_2", "mantle", (0, 10, 18), cubes=[box(-6, 5, 18, 12, 10, 14), box(-7, 7, 18, 14, 6, 14)]),
          Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=[box(-4, 6, 32, 8, 8, 12), box(-5, 8, 32, 10, 4, 12)]),
          Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=[box(-2, 8, 44, 4, 4, 6), box(-1, 9, 50, 2, 2, 2)]),
-         Bone("fin_left", "mantle_3", (5, 10, 38), cubes=[box(5, 10, 33, 8, 0, 14), box(13, 10, 37, 4, 0, 6)]),
+         # rhomboid terminal fin: stepped diamond, widest behind its middle, root along mantle_3
+         Bone("fin_left", "mantle_3", (5, 10, 38), cubes=[box(x0, 10, z0, x1 - x0, 0, z1 - z0) for x0, x1, z0, z1 in FIN_RECTS]),
          Bone("eye_left", "body", (7, 10, -1), cubes=[box(7, 7, -4, 1, 6, 6)]),
          Bone("eyelid_upper_left", "eye_left", (7.5, 13, -1), cubes=[box(6.5, 13, -4.5, 2, 1, 7)]),
          Bone("eyelid_lower_left", "eye_left", (7.5, 7, -1), cubes=[box(6.5, 6, -4.5, 2, 1, 7)]),
@@ -44,14 +47,16 @@ def bones() -> list[Bone]:
         a = math.radians(22.5 + i * 45)
         x, y = round(3.6 * math.cos(a), 1), round(10 + 3.0 * math.sin(a), 1)
         z, parent = -5.0, "body"
-        for suffix, length, thick in SEGMENTS:
+        for k, (suffix, length, thick) in enumerate(SEGMENTS):
             name = f"arm_{i}{suffix}"
-            b.append(Bone(name, parent, (x, y, z), cubes=[box(x - thick / 2, y - thick / 2, z - length, thick, thick, length)]))
+            b.append(Bone(name, parent, (x, y, z), rotation=tuple(arm_rest(i, k)),
+                          cubes=[box(x - thick / 2, y - thick / 2, z - length, thick, thick, length)]))
             parent, z = name, z - length
     z, parent = -5.0, "body"
     for suffix, length, thick in (("", 14, 2), ("_b", 14, 1), ("_c", 12, 1)):
         name = f"tentacle_left{suffix}"
-        b.append(Bone(name, parent, (3, 8, z), rotation=(0, -3, 0) if not suffix else (0, 0, 0),
+        extra = TENTACLE_REST[suffix]
+        b.append(Bone(name, parent, (3, 8, z), rotation=(extra[0], -3 if not suffix else 0, 0),
                       cubes=[box(3 - thick / 2, 8 - thick / 2, z - length, thick, thick, length)]))
         parent, z = name, z - length
     b.append(Bone("tentacle_left_club", parent, (3, 8, z), cubes=[box(1.5, 7, z - 8, 3, 2, 8)]))
@@ -59,9 +64,25 @@ def bones() -> list[Bone]:
 
 
 def squid_materials(mob_id: str) -> list:
-    """Surface-painted materials for any squid on this skeleton (palette per mob)."""
+    """Hand-designed pixel painter for any squid on this skeleton (palette per mob)."""
     from mobs._squid_paint import painter
     return [("*", painter(mob_id))]
+
+
+# the eye, pupil and glint planes get 2 texels per pixel so the iris ring and the pupil stay round
+EYE_FACE_DENSITY = {**{f"eye_{s}:{'west' if s == 'left' else 'east'}": 2 for s in ("left", "right")},
+                    **{f"{b}_{s}:{f}": 2 for b in ("pupil", "glint") for s in ("left", "right") for f in ("west", "east")}}
+
+
+def density_one_geo(geo: dict) -> None:
+    """post_geo for the small squids: per-face UVs at 1 texel per model pixel (build_mob only builds
+    per-face UVs above density 1), eye planes at 2."""
+    desc = geo["minecraft:geometry"][0]["description"]
+    hd = to_geo_hd(bones(), desc["identifier"], density=1,
+                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
+                   sizes=(64, 128, 256), face_density=EYE_FACE_DENSITY)
+    geo.clear()
+    geo.update(hd)
 
 
 # ---------------------------------------------------------------------------- motion
@@ -72,16 +93,58 @@ def flare(i: int, amount: float) -> list[float]:
     return [-math.sin(a) * amount, -math.cos(a) * amount, 0]
 
 
-def arm_chain(i: int, base: float, wave_amp: float, period: float, phase: float, curl: float = 0.0) -> dict:
-    """Base opening plus a travelling wave down the four segments (each later and wider)."""
+def tangent(i: int, amount: float) -> list[float]:
+    """Swing arm i sideways around the crown (perpendicular to ``flare``)."""
+    a = math.radians(22.5 + i * 45)
+    return [-math.cos(a) * amount, math.sin(a) * amount, 0]
+
+
+def arm_rest(i: int, k: int) -> list[float]:
+    """Organic rest pose of arm i, segment k: the bases fan out from the head (the lateral arms
+    most), every later segment curls a little inwards and sideways (direction alternates per arm),
+    the tips bend down."""
+    a = math.radians(22.5 + i * 45)
+    s = 1 if i % 2 == 0 else -1
+    if k == 0:
+        v = flare(i, 4 + 6 * abs(math.cos(a)))
+    else:
+        v = [f + t for f, t in zip(flare(i, -(1 + k)), tangent(i, s * (3 + k)))]
+        if k == 3:
+            v[0] += 3
+    return [round(c, 2) for c in v]
+
+
+# the feeding tentacles hang a little lower than the arm crown (on top of the base's yaw of -3)
+TENTACLE_REST = {"": [6, 0, 0], "_b": [3, 0, 0], "_c": [2, 0, 0], "_club": [0, 0, 0]}
+
+
+def unrest(bone: str, vec: list[float]) -> list[float]:
+    """Clip value that reaches the pose ``vec`` reached on the old straight skeleton (GeckoLib adds
+    the rest rotation): used where a clip needs a precise streamline or grip."""
+    if bone.startswith("arm_"):
+        i = int(bone.split("_")[1])
+        r = arm_rest(i, ["", "_b", "_c", "_d"].index(bone[len(f"arm_{i}"):]))
+    elif bone.startswith("tentacle_"):
+        side = "left" if "_left" in bone else "right"
+        r = TENTACLE_REST[bone[len(f"tentacle_{side}"):]]
+    else:
+        return vec
+    return [round(v - q, 3) for v, q in zip(vec, r)]
+
+
+def arm_chain(i: int, base: float, wave_amp: float, period: float, phase: float, curl: float = 0.0,
+              cancel_rest: bool = False) -> dict:
+    """Base opening plus a travelling wave down the four segments (each later and wider).
+    ``cancel_rest`` first straightens the organic rest curl (streamlined swim)."""
     out = {}
     for k, (suffix, _, _) in enumerate(SEGMENTS):
         amp = wave_amp * (1 + 0.35 * k)
-        def fn(ph, k=k, amp=amp):
+        name = f"arm_{i}{suffix}"
+        def fn(ph, k=k, amp=amp, name=name):
             w = wave(ph, phase + i / ARMS + 0.12 * k)
             open_ = (base if k == 0 else curl * k) + amp * w
-            return flare(i, open_)
-        out[f"arm_{i}{suffix}"] = {"rotation": cycle(period, 12, fn)}
+            return unrest(name, flare(i, open_)) if cancel_rest else flare(i, open_)
+        out[name] = {"rotation": cycle(period, 12, fn)}
     return out
 
 
@@ -90,18 +153,21 @@ def clips() -> dict:
         return {"fin_left": {"rotation": cycle(period, 12, lambda ph: [0, 0, -amp * wave(ph)])},
                 "fin_right": {"rotation": cycle(period, 12, lambda ph: [0, 0, amp * wave(ph)])}}
 
-    def tentacles(period: float, amp: float, trail: float = 0.0) -> dict:
+    def tentacles(period: float, amp: float, trail: float = 0.0, cancel_rest: bool = False) -> dict:
         out = {}
         for side, s in (("left", 1), ("right", -1)):
             for k, suffix in enumerate(("", "_b", "_c", "_club")):
-                out[f"tentacle_{side}{suffix}"] = {"rotation": cycle(period, 12, lambda ph, k=k, s=s:
-                    [trail + amp * (1 + 0.4 * k) * wave(ph, 0.15 * k), s * amp * 0.5 * wave(ph, 0.2 + 0.15 * k), 0])}
+                name = f"tentacle_{side}{suffix}"
+                def fn(ph, k=k, s=s, name=name):
+                    v = [trail + amp * (1 + 0.4 * k) * wave(ph, 0.15 * k), s * amp * 0.5 * wave(ph, 0.2 + 0.15 * k), 0]
+                    return unrest(name, v) if cancel_rest else v
+                out[name] = {"rotation": cycle(period, 12, fn)}
         return out
 
     # idle: hovering, fins rippling, arms slowly curling, eyes "breathe" with the mantle
     idle = {}
     for i in range(ARMS):
-        idle.update(arm_chain(i, base=4, wave_amp=4, period=5.0, phase=0, curl=3))
+        idle.update(arm_chain(i, base=0, wave_amp=4, period=5.0, phase=0, curl=2))  # the rest pose already fans the crown
     idle.update(fins(2.5, 12))
     idle.update(tentacles(5.0, 4))
     idle["mantle"] = {"scale": cycle(5.0, 12, lambda ph: [1 + 0.025 * wave(ph), 1 + 0.03 * wave(ph), 1])}
@@ -115,9 +181,9 @@ def clips() -> dict:
     # swim: arms bundled into a streamline, strong fin beat, mantle jet pulses
     swim = {}
     for i in range(ARMS):
-        swim.update(arm_chain(i, base=-8, wave_amp=3, period=1.4, phase=0.1, curl=-1))
+        swim.update(arm_chain(i, base=-8, wave_amp=3, period=1.4, phase=0.1, curl=-1, cancel_rest=True))
     swim.update(fins(0.7, 30))
-    swim.update(tentacles(1.4, 3, trail=0))
+    swim.update(tentacles(1.4, 3, trail=0, cancel_rest=True))
     swim["mantle"] = {"scale": cycle(1.4, 12, lambda ph: [1 - 0.08 * max(0, wave(ph)), 1 - 0.08 * max(0, wave(ph)), 1 + 0.05 * max(0, wave(ph))])}
     swim["body"] = {"rotation": cycle(1.4, 12, lambda ph: [2 * wave(ph, 0.25), 0, 0]),
                     "position": cycle(1.4, 12, lambda ph: [0, 0, -0.8 * max(0, wave(ph, 0.1))])}
@@ -128,12 +194,14 @@ def clips() -> dict:
         out = {}
         for i in range(ARMS):
             for k, (suffix, _, _) in enumerate(SEGMENTS):
-                out[f"arm_{i}{suffix}"] = {"rotation": kf({
+                arm = f"arm_{i}{suffix}"  # the closing crown grips exactly as on the straight skeleton
+                out[arm] = {"rotation": kf({
                     0: [0, 0, 0], t_open: flare(i, 38 if k == 0 else 6), t_shoot: flare(i, 42 if k == 0 else 4),
-                    t_snap: flare(i, 20 if k == 0 else -8), t_close: flare(i, -18 if k == 0 else -14),
-                    length: [0, 0, 0]})}
+                    t_snap: unrest(arm, flare(i, 20 if k == 0 else -8)),
+                    t_close: unrest(arm, flare(i, -18 if k == 0 else -14)), length: [0, 0, 0]})}
         for side, s in (("left", 1), ("right", -1)):
-            out[f"tentacle_{side}"] = {"rotation": kf({0: [0, 0, 0], t_open: [-6, s * -4, 0], t_shoot: [0, s * 3, 0], length: [0, 0, 0]}),
+            out[f"tentacle_{side}"] = {"rotation": kf({0: [0, 0, 0], t_open: [-6, s * -4, 0], t_shoot: unrest(f"tentacle_{side}", [0, s * 3, 0]),
+                                                       length: [0, 0, 0]}),
                                        "scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.35], t_snap: [1, 1, 1.3],
                                                     t_close: [1, 1, 0.85], length: [1, 1, 1]})}
             out[f"tentacle_{side}_b"] = {"scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.25], t_snap: [1, 1, 1.2],
@@ -158,7 +226,8 @@ def clips() -> dict:
            "siphon": {"rotation": kf({0: [0, 0, 0], 0.25: [-35, 0, 0], 0.5: [-35, 0, 0], 0.8: [0, 0, 0]})},
            "root": {"position": kf({0: [0, 0, 0], 0.4: [0, 0, 0], 0.55: [0, 0, 6], 0.8: [0, 0, 7], 1.0: [0, 0, 0]})}}
     for i in range(ARMS):
-        ink[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 0.35: flare(i, -14), 0.8: flare(i, -10), 1.0: [0, 0, 0]})}
+        ink[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 0.35: unrest(f"arm_{i}", flare(i, -14)),
+                                           0.8: unrest(f"arm_{i}", flare(i, -10)), 1.0: [0, 0, 0]})}
     ink.update(fins(0.5, 25))
     for side in ("left", "right"):  # squint while jetting away
         ink[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], 0.3: [0, -1.8, 0], 0.8: [0, -1.5, 0], 1.0: [0, 0, 0]})}
@@ -185,7 +254,7 @@ def clips() -> dict:
 
 
 SPEC = {
-    "name": "Giant Squid", "name_de": "Riesenkalmar", "faction": "Living", "boss": True, "density": 4,
+    "name": "Giant Squid", "name_de": "Riesenkalmar", "faction": "Living", "boss": True, "density": 2,
     "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang: öffnet die Armkrone, schiesst die Hakententakel vor, zieht die Beute zum Schnabel und flieht in einer Tintenwolke.",
     "abilities": ["Fangschuss: Fangtentakel schnellen vor und packen (Ankündigung)", "Armkrone schliesst sich, Schnabelbiss",
                   "Tintenstoss mit Blindheit und Rückstoss-Flucht", "Riesige leuchtende Augen in der Tiefe"],
