@@ -50,6 +50,27 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return false;
     }
 
+    /**
+     * Where the main-hand item is drawn: a bone of the model plus an offset (model pixels) and a scale.
+     * {@code hand}: held in a fist exactly like vanilla's ItemInHandLayer (the offset is then in the
+     * item's grip space); otherwise carried (shown like a dropped item, e.g. in front of the allay's chest).
+     * Null = the held item is never drawn (a weapon that is part of the model: husk axe, stray bow).
+     */
+    record HeldItemAnchor(String bone, float x, float y, float z, float scale, boolean hand) {
+        public static HeldItemAnchor fist(String bone) {
+            // vanilla grip offset (1, 2, -10)/16 is measured from the shoulder; the hand bone sits 12 px lower
+            return new HeldItemAnchor(bone, 1.0F, 2.0F, 2.0F, 1.0F, true);
+        }
+
+        public static HeldItemAnchor carried(String bone, float x, float y, float z, float scale) {
+            return new HeldItemAnchor(bone, x, y, z, scale, false);
+        }
+    }
+
+    default HeldItemAnchor umrHeldItemAnchor() {
+        return null;
+    }
+
     /** True for mobs with see-through parts (e.g. the allay's insect wings): renders in the translucent pass. */
     default boolean umrTranslucent() {
         return false;

@@ -475,4 +475,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
         return com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CACKLE.get();
     }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return HeldItemAnchor.fist("hand_right"); // the potion she drinks, in her right fist
+    }
 }

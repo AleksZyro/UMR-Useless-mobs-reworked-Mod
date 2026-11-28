@@ -519,4 +519,9 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
     }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return HeldItemAnchor.carried("body", 0.0F, -1.0F, -7.5F, 0.9F); // the stolen object, held in the arm crown in front of the head
+    }
 }

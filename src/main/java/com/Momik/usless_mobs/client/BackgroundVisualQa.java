@@ -58,7 +58,7 @@ public final class BackgroundVisualQa {
             System.getProperty("umr.qa.performanceCounts", "1,16,64"));
     private static final int PERFORMANCE_WARMUP_FRAMES = 90;
     private static final int PERFORMANCE_SAMPLE_FRAMES = 240;
-    private static final boolean GECKO_IDLE_QA = GeckoIdlePilotRenderer.enabled() || GeckoHuskPilotRenderer.enabled();
+    private static final boolean GECKO_IDLE_QA = false || false;
     private static final String OCELOT_SCENE = "ocelot";
     private static final String ROOTED_HUSK_SCENE = "rooted_husk";
     private static final String AXOLOTL_SCENE = "axolotl";
@@ -119,22 +119,6 @@ public final class BackgroundVisualQa {
     private record CaptureRequest(String suffix, int requestedTick) {
     }
 
-    static void recordPose(LivingEntity entity, ExactWeightedRigPose pose, float ageInTicks) {
-        // No matrices are copied or serialised in ordinary gameplay.
-        if (PERFORMANCE_QA || !isSupportedScene() || cleanupComplete || qaSubject == null
-                || entity.getId() != qaSubject.getId()) return;
-        lastPoseSnapshot = pose.snapshot();
-        lastPoseSnapshot.addProperty("scene", SCENE);
-        lastPoseSnapshot.addProperty("render_ready_tick", readyTicks);
-        lastPoseSnapshot.addProperty("render_frame", renderFrame);
-        lastPoseSnapshot.addProperty("age_in_ticks", ageInTicks);
-        lastPoseSnapshot.addProperty("head_detail_camera_active", headDetailCameraActive);
-        if (entity instanceof RootedHuskEntity husk) {
-            lastPoseSnapshot.addProperty("axe_active", husk.isAxeAttacking());
-            lastPoseSnapshot.addProperty("axe_progress", husk.getAxeAttackProgress(ageInTicks - entity.tickCount));
-        }
-        lastPoseSnapshot.addProperty("scope", "bone_deformation_only_excludes_entity_and_layer_transforms");
-    }
 
     private BackgroundVisualQa() {
     }
@@ -147,43 +131,43 @@ public final class BackgroundVisualQa {
         data.addProperty("render_ready_tick", readyTicks);
         data.addProperty("render_frame", renderFrame);
         data.addProperty("age_in_ticks", ageInTicks);
-        if (GeckoIdlePilotRenderer.entityStateReview()
+        if (false
                 && ((readyTicks >= 58 && readyTicks <= 74) || (readyTicks >= 108 && readyTicks <= 138)
                 || (readyTicks >= 168 && readyTicks <= 184)))
             LOGGER.info("QA_OCELOT_ATTACK_FRAME {}", data);
-        if (GeckoHuskPilotRenderer.combinedReview()
+        if (false
                 && ((readyTicks >= 85 && readyTicks <= 112) || (readyTicks >= 168 && readyTicks <= 194)))
             LOGGER.info("QA_HUSK_COMBINED_FRAME {}", data);
-        if (GeckoHuskPilotRenderer.recoveryReview()
+        if (false
                 && ((readyTicks >= 70 && readyTicks <= 82) || (readyTicks >= 160 && readyTicks <= 180)))
             LOGGER.info("QA_HUSK_RECOVERY_FRAME {}", data);
-        if (GeckoHuskPilotRenderer.walkPreview() && readyTicks >= 60 && readyTicks <= 82)
+        if (false && readyTicks >= 60 && readyTicks <= 82)
             LOGGER.info("QA_HUSK_WALK_FRAME {}", data);
-        if (GeckoHuskPilotRenderer.walkPreview()
+        if (false
                 && ((readyTicks >= 38 && readyTicks <= 52) || (readyTicks >= 85 && readyTicks <= 101)
                 || (readyTicks >= 118 && readyTicks <= 136) || (readyTicks >= 183 && readyTicks <= 198)))
             LOGGER.info("QA_HUSK_LOCOMOTION_FRAME {}", data);
     }
 
     private static void runGeckoIdleCaptureSequence(Minecraft minecraft, MinecraftServer server) {
-        if (GeckoHuskPilotRenderer.combinedReview()) {
+        if (false) {
             runGeckoHuskCombinedSequence(minecraft, server);
             return;
         }
-        if (GeckoHuskPilotRenderer.walkPreview()) {
+        if (false) {
             runGeckoHuskLocomotionSequence(minecraft, server);
             return;
         }
-        if (GeckoHuskPilotRenderer.entityStateReview()) {
+        if (false) {
             runGeckoHuskAttackSequence(minecraft, server);
             return;
         }
-        if (GeckoIdlePilotRenderer.entityStateReview()) {
+        if (false) {
             runGeckoEntityAttackSequence(minecraft, server);
             return;
         }
-        boolean walking = GeckoIdlePilotRenderer.WALK_QA;
-        boolean attacking = GeckoIdlePilotRenderer.attackPreview() || GeckoHuskPilotRenderer.attackPreview();
+        boolean walking = false;
+        boolean attacking = false || false;
         String prefix = attacking ? "-gecko_attack-" : walking ? "-gecko_walk-" : "-gecko_idle-";
         int captureStep = attacking ? 7 : 10;
         if (readyTicks == 40) {
@@ -194,8 +178,8 @@ public final class BackgroundVisualQa {
                     // Matches authored 2.8/.65 pixel stride over 24 ticks.
                     // Controlled collision-checked gait probe, not autonomous AI.
                     qaStepDistance = 2.8D / .65D / 24D / 16D;
-                    if (GeckoHuskPilotRenderer.walkPreview())
-                        qaStepDistance = GeckoHuskPilotRenderer.WALK_BLOCKS_PER_TICK;
+                    if (false)
+                        qaStepDistance = 0.0F;
                     qaMotionTicks = 180;
                 }
             });
@@ -210,7 +194,7 @@ public final class BackgroundVisualQa {
         if (readyTicks == 190) capture(minecraft, prefix + "rear.png");
         if (readyTicks == 200) {
             // Preserve all side/rear hitbox evidence; clear the final face view.
-            if (GeckoHuskPilotRenderer.enabled()) minecraft.getEntityRenderDispatcher().setRenderHitBoxes(false);
+            if (false) minecraft.getEntityRenderDispatcher().setRenderHitBoxes(false);
             server.execute(() -> moveGeckoIdleCamera(server, 180));
         }
         if (readyTicks == 215) capture(minecraft, prefix + "front.png");
@@ -225,7 +209,7 @@ public final class BackgroundVisualQa {
         if (readyTicks == 40 || readyTicks == 130) {
             int steps = readyTicks == 40 ? 40 : 35;
             server.execute(() -> {
-                qaStepDistance = GeckoHuskPilotRenderer.WALK_BLOCKS_PER_TICK;
+                qaStepDistance = 0.0F;
                 qaMotionTicks = steps;
                 LOGGER.info("QA_HUSK_COMBINED_MOVE steps={}", steps);
             });
@@ -274,7 +258,7 @@ public final class BackgroundVisualQa {
         if (readyTicks == 40 || readyTicks == 120) {
             int steps = readyTicks == 40 ? 50 : 65;
             server.execute(() -> {
-                qaStepDistance = GeckoHuskPilotRenderer.WALK_BLOCKS_PER_TICK;
+                qaStepDistance = 0.0F;
                 qaMotionTicks = steps;
                 LOGGER.info("QA_HUSK_LOCOMOTION_START steps={}", steps);
             });
@@ -295,7 +279,7 @@ public final class BackgroundVisualQa {
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         if (player == null || qaSubject == null) return;
         double angle = Math.toRadians(angleDegrees);
-        boolean huskAttack = GeckoHuskPilotRenderer.attackPreview() || GeckoHuskPilotRenderer.entityStateReview();
+        boolean huskAttack = false || false;
         double distance = huskAttack ? 5.2D : 3.8D;
         double x = qaSubject.getX() + Math.sin(angle) * distance;
         double z = qaSubject.getZ() + Math.cos(angle) * distance;
@@ -309,7 +293,7 @@ public final class BackgroundVisualQa {
     }
 
     private static void runGeckoHuskAttackSequence(Minecraft minecraft, MinecraftServer server) {
-        if (GeckoHuskPilotRenderer.recoveryReview()) {
+        if (false) {
             runGeckoHuskRecoverySequence(minecraft, server);
             return;
         }
@@ -545,10 +529,10 @@ public final class BackgroundVisualQa {
             huskPoseAttackRunning = false;
             LOGGER.info("QA_HUSK_POSE_ATTACK_END");
         }
-        if ((COMBAT_QA || GeckoIdlePilotRenderer.entityStateReview() || GeckoHuskPilotRenderer.entityStateReview()) && !KING_MATERIAL_SCENE.equals(SCENE)
+        if ((COMBAT_QA || false || false) && !KING_MATERIAL_SCENE.equals(SCENE)
                 && event.phase == TickEvent.Phase.END && isSupportedScene()) {
             observeCombat();
-            if (!GeckoHuskPilotRenderer.combinedReview()) return;
+            if (!false) return;
         }
         if (event.phase != TickEvent.Phase.END || !isSupportedScene()
                 || qaMotionTicks <= 0 || qaSubject == null || qaSubject.isRemoved()) {
@@ -568,7 +552,7 @@ public final class BackgroundVisualQa {
 
     @SubscribeEvent
     public static void onCombatDamage(LivingDamageEvent event) {
-        if ((!COMBAT_QA && !GeckoIdlePilotRenderer.entityStateReview() && !GeckoHuskPilotRenderer.entityStateReview()) || !combatStarted || event.getEntity() != qaTarget
+        if ((!COMBAT_QA && !false && !false) || !combatStarted || event.getEntity() != qaTarget
                 || event.getSource().getEntity() != qaSubject) return;
         combatDamageEvents++;
         if (qaSubject instanceof LivingOcelotEntity ocelot
@@ -1092,9 +1076,9 @@ public final class BackgroundVisualQa {
             orientOcelot(ocelot, 180.0F);
         }
 
-        boolean damageableTarget = COMBAT_QA || GeckoIdlePilotRenderer.entityStateReview() || GeckoHuskPilotRenderer.entityStateReview();
+        boolean damageableTarget = COMBAT_QA || false || false;
         // A sun-safe, full-height target makes axe contact visible. No target AI.
-        LivingEntity target = GeckoHuskPilotRenderer.entityStateReview() ? EntityType.HUSK.create(level)
+        LivingEntity target = false ? EntityType.HUSK.create(level)
                 : damageableTarget ? EntityType.CHICKEN.create(level) : EntityType.ARMOR_STAND.create(level);
         if (target == null) {
             subject.discard();

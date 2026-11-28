@@ -226,4 +226,9 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
         return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_AMBIENT.get();
     }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return HeldItemAnchor.carried("body", 0.0F, 1.0F, -2.8F, 0.5F); // what the allay carries, held in front of its chest like the vanilla allay
+    }
 }

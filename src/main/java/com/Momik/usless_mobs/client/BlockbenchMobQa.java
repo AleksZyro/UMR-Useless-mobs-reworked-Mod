@@ -306,6 +306,20 @@ public final class BlockbenchMobQa {
     }
 
     private static void trigger(String action) {
+        if (action.startsWith("view_")) {
+            // QA camera: orbit to look at the subject from <degrees> (0 = its front, 90 = its side)
+            float degrees = Float.parseFloat(action.substring(5));
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            if (server != null) server.execute(() -> face(server, degrees));
+            return;
+        }
+        if (action.startsWith("hold_") && subject != null) {
+            // QA for held items (action hold_<namespace>.<item>, e.g. hold_minecraft.trident)
+            ResourceLocation item = ResourceLocation.tryParse(action.substring(5).replaceFirst("[.]", ":"));
+            subject.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ForgeRegistries.ITEMS.getValue(item)));
+            LOGGER.info("BBQA_HOLD mob={} item={}", MOB, item);
+            return;
+        }
         if ("charge".equals(action) && subject instanceof net.minecraft.world.entity.monster.Vex vex) {
             vex.setIsCharging(true); // the vex family's charge look (root spirit sap cracks)
             return;
