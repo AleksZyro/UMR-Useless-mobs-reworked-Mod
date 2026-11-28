@@ -843,5 +843,8 @@
   "subtitles.usless_mobs.witch_hound_hurt": "Hexenhund jault",
   "subtitles.usless_mobs.witch_hound_death": "Hexenhund stirbt",
   "subtitles.usless_mobs.witch_decoy_ambient": "Trugbild fiept",
-  "subtitles.usless_mobs.witch_decoy_death": "Trugbild zerplatzt"
+  "subtitles.usless_mobs.witch_decoy_death": "Trugbild zerplatzt",
+  "item.usless_mobs.root_spirit_spawn_egg": "Spawn-Ei des Wurzelgeists",
+  "item.usless_mobs.witch_hound_spawn_egg": "Spawn-Ei des Hexenhunds",
+  "item.usless_mobs.witch_decoy_spawn_egg": "Spawn-Ei des Hexenhasen-Köders"
 }

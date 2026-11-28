@@ -595,6 +595,15 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_BAT_SPAWN_EGG = ITEMS.register("living_bat_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_BAT, 0x27452E, 0x91D16E, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> ROOT_SPIRIT_SPAWN_EGG = ITEMS.register("root_spirit_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.ROOT_SPIRIT, 0x43291A, 0x9CFF6A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> WITCH_HOUND_SPAWN_EGG = ITEMS.register("witch_hound_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WITCH_HOUND, 0x221A2A, 0x7DFF3A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> WITCH_DECOY_SPAWN_EGG = ITEMS.register("witch_decoy_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WITCH_DECOY, 0x9C76C4, 0xFF4FD8, new Item.Properties().rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> ROOTED_HUSK_SPAWN_EGG = ITEMS.register("rooted_husk_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.ROOTED_HUSK, 0x4B3826, 0x77914A, new Item.Properties().rarity(Rarity.RARE)));
 

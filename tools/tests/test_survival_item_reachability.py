@@ -14,6 +14,7 @@ REGISTRIES = (
 DATA_ROOTS = (
     ROOT / "src/main/resources/data/usless_mobs",
     ROOT / "src/main/mobs/endermite/resources/data/usless_mobs",
+    ROOT / "src/main/resources/repath/data/usless_mobs",  # UMR Repath pack (selectable per world)
 )
 JAVA_ROOTS = (ROOT / "src/main/java", ROOT / "src/main/mobs")
 
