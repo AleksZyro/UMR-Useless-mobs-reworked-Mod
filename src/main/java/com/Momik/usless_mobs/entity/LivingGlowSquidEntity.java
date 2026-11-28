@@ -32,6 +32,13 @@ public final class LivingGlowSquidEntity extends GlowSquid implements UmrBlockbe
     }
 
     @Override
+    public void aiStep() {
+        float bodyBefore = this.yBodyRot;
+        super.aiStep();
+        SquidHeading.apply(this, bodyBefore, false); // peaceful: always mantle first
+    }
+
+    @Override
     public String umrAssetId() {
         return "living_glow_squid";
     }

@@ -35,6 +35,13 @@ public final class LivingSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     @Override
+    public void aiStep() {
+        float bodyBefore = this.yBodyRot;
+        super.aiStep();
+        SquidHeading.apply(this, bodyBefore, false); // peaceful: always mantle first
+    }
+
+    @Override
     public String umrAssetId() {
         return "living_squid";
     }
