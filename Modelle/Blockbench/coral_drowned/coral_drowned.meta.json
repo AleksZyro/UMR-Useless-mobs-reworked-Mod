@@ -2,11 +2,11 @@
   "name": "Coral Drowned",
   "name_de": "Korallen-Ertrunkener",
   "faction": "Living",
-  "summary": "Ein Ertrunkener, auf dem ein lebendes Riff zu wachsen beginnt: eine rosa Astkoralle auf dem Kopf, ein gelber Korallenfächer auf der Schulter, eine Hirnkoralle am Rücken und Seepocken. Stürmt nach vorne und schleudert eine Korallenwelle.",
+  "summary": "Ein versunkener Matrose des tiefen Riffs, den das Meer sich geholt hat: rotes Seemannstuch, gestreiftes Hemd und Seilgürtel, aus dem Kopf wächst eine Korallenkrone, auf der Schulter ein Korallenfächer, am Rücken eine Hirnkoralle, auf der Brust klebt ein Seestern, vom Arm tropft Seetang. Langsamer, unerbittlicher Wächter des Riffs mit traurig-wütendem Blick; ruft mit erhobenem Dreizack das Meer.",
   "abilities": [
     "Wasserbändigen: drei Wassergeschosse im Fächer",
-    "Korallenwelle (Surge) nach vorne",
-    "Dreizackstoss oder Prankenhieb mit Ausholbewegung",
+    "Korallenwelle (Surge): hebt den Dreizack und ruft das Meer",
+    "Dreizackstoss mit kräftigem Ausfallschritt",
     "Leuchtende Augen unter Wasser"
   ],
   "sounds": [
