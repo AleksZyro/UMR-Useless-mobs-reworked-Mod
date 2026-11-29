@@ -34,9 +34,9 @@ MEM_UNDER = ["#54402e", "#463526", "#3a2b1f", "#261a10"]
 BONE_TOP, BONE_UNDER, BONE_SIDE, KNUCKLE = "#4a3828", "#5c4834", "#3a2a1e", "#523f2d"
 SKIN, SKIN_DARK = "#33241a", "#24180f"                       # bare muzzle, ear backs, shins
 EAR_IN, EAR_IN_LIT, EAR_FOLD, TRAGUS, EAR_HOLE = "#946456", "#a8786a", "#6c463c", "#bc9282", "#3a201a"
-EYE_RIM = "#3a2616"  # soft dark-brown rim round the eye bead
-EYE, GLINT, NOSE, LIP, MOUTH, TOOTH = "#120b08", "#9e978e", "#0e0805", "#1c110b", "#5e2826", "#efe8dc"
+EYE, GLINT, NOSE, LIP, MOUTH, TOOTH = "#0d0806", "#f6f2e8", "#0e0805", "#1c110b", "#5e2826", "#efe8dc"
 CLAW, CLAW_TIP = "#1a110a", "#66563f"
+FANG = "#d6ccb9"  # the tiny front fangs, a shade below the eye glint so the eyes stay the brightest point
 
 MEMBRANE_Y = 10.25  # the wing plane runs through the arm bones, just above the legs (no z-fight)
 
@@ -66,7 +66,7 @@ def bones() -> list[Bone]:
     return b + left + mirror(left)
 
 
-FACE_DENSITY = {"head:north": 2, "snout:north": 2, "snout:down": 2, "jaw:north": 2, "jaw:up": 2, "ear_left:north": 2, "ear_right:north": 2}
+FACE_DENSITY = {"head:north": 2, "snout:north": 4, "snout:up": 4, "snout:down": 2, "jaw:north": 4, "jaw:up": 2, "ear_left:north": 2, "ear_right:north": 2}
 
 
 def _post_geo(geo: dict) -> None:
@@ -133,22 +133,18 @@ def _head(p, n) -> tuple:
         if n[1] > 0:
             return _fur(2 + max(0, _tuft(X, Z)))
         if n[2] < 0:
-            return _fur(3 if abs(x) < 0.6 else 2)  # forehead, lit centre
+            return _fur(5 if abs(x) < 0.6 else 4)  # forehead: light fur, no dark brow band
         return _fur(2)
-    if n[2] < 0:  # the face, 2 texels per pixel: 8 x 8
+    if n[2] < 0:  # the face, 2 texels per pixel: 8 x 8 (rows 4-7 of the centre hide behind snout and jaw)
         r, c = _i((12 - y) * 2), _i((x + 2) * 2)
         a = min(c, 7 - c)  # 0 = outer edge, 3 = centre
-        if r in (2, 3) and a in (1, 2):
-            return hexc(GLINT) if r == 2 and a == 1 else hexc(EYE)  # glossy black bead, one grey glint upper-outer
+        if r in (1, 2) and a in (1, 2):  # round bead, bright glint in the upper corner facing inwards
+            return hexc(GLINT) if r == 1 and a == 2 else hexc(EYE)
         if r == 0:
-            return _fur(2 if a < 3 else 3)
-        if r == 1:
-            return hexc(EYE_RIM) if a in (1, 2) else _fur(3)  # soft rim above the eye
-        if r in (2, 3):
-            return hexc(EYE_RIM) if a == 0 else _fur(3)  # rim beside the eye / lighter nose bridge
-        if a == 1:
-            return hexc(SKIN_DARK if r < 6 else SKIN)  # bare dark skin framing the muzzle
-        return _fur([4, 4, 5, 5][r - 4] if a == 0 else 3)
+            return _fur(5 if a == 3 else 4)  # pale forehead straight above the eyes
+        if r in (1, 2, 3):
+            return _fur(4 if a == 0 else 5)  # cheek beside the eye / pale nose bridge between the eyes
+        return _fur([5, 5, 6, 6][r - 4] if a < 2 else 4)  # pale cheek puffs round the muzzle
     if n[1] > 0:
         return _fur(2 + _tuft(X, Z) if z < -4 else 1 + max(0, _tuft(X, Z)))  # darker behind the ears
     if n[1] < 0:
@@ -162,23 +158,31 @@ def _head(p, n) -> tuple:
 
 def _snout(p, n) -> tuple:
     x, y, z = p
-    if n[2] < 0:  # nose pad: 4 x 2
-        c, r = _i((x + 1) * 2), _i((10 - y) * 2)
-        if r == 0:
-            return hexc(NOSE) if c in (1, 2) else hexc(SKIN_DARK)
-        return hexc(SKIN)  # upper lip
+    if n[2] < 0:  # muzzle front, 4 texels per pixel: 8 x 4; the pug nose sits on the top-front edge
+        c, r = _i((x + 1) * 4), _i((10 - y) * 4)
+        if (r == 0 and 2 <= c <= 5) or (r == 1 and c in (3, 4)):
+            return hexc(NOSE)  # one small dark pug nose, wider on top
+        return _fur(6 if c in (0, 7) else 5)  # light muzzle fur / upper lip
     if n[1] < 0:
         return hexc(TOOTH) if z < -8.5 and abs(x) > 0.5 else hexc(MOUTH)  # small upper fangs, palate
-    if n[1] > 0:
-        return hexc(SKIN) if z < -8 else _fur(2)
-    return hexc(SKIN_DARK) if z < -8 else _fur(2)
+    if n[1] > 0:  # muzzle top, 8 x 8: light fur between the eyes, the nose tip at the front edge
+        c, r = _i((x + 1) * 4), _i((z + 9) * 4)
+        if r == 0 and c in (3, 4):
+            return hexc(NOSE)
+        return _fur(5 if z < -8 else 4)
+    return _fur(4) if z < -8 else _fur(3)
 
 
 def _jaw(p, n) -> tuple:
     x, y, z = p
-    if n[2] < 0:
-        r = _i((9 - y) * 2)
-        return hexc(LIP) if r == 0 else _fur(4)  # mouth line, chin
+    if n[2] < 0:  # 4 texels per pixel: 8 x 4; a thin curved smile, one-texel fang tucked at each corner
+        r, c = _i((9 - y) * 4), _i((x + 1) * 4)
+        e = min(c, 7 - c)  # 0 = mouth corner, 3 = centre
+        if (r == 0 and e == 0) or (r == 1 and e == 1) or (r == 2 and e >= 2):
+            return hexc(LIP)
+        if r == 1 and e == 0:
+            return hexc(FANG)
+        return _fur(5)
     if n[1] > 0:
         return hexc(TOOTH) if z < -8.5 and abs(x) > 0.5 else hexc(MOUTH)  # small lower fangs, tongue bed
     if n[1] < 0:
@@ -320,6 +324,15 @@ def _flap(period: float, amp: float, sweep: float, steps: int = 16) -> dict:
     return out
 
 
+def _repeat(keys: dict, period: float, n: int) -> dict:
+    """Repeat a one-period keyframe loop n times back to back."""
+    out: dict = {}
+    for i in range(n):
+        for t, v in keys.items():
+            out[round(float(t) + i * period, 4)] = v
+    return kf(out)
+
+
 def clips() -> dict:
     tau = 2 * math.pi
     fly_p = 0.32
@@ -327,13 +340,27 @@ def clips() -> dict:
     fly["root"] = {"rotation": cycle(fly_p, 16, lambda ph: [4, 0, 0])}  # nose slightly down in level flight
     fly["head"] = {"rotation": cycle(fly_p, 16, lambda ph: [-4 + 2 * math.sin(tau * (ph - 0.1)), 0, 0])}
 
-    hover_p = 0.38
+    # Idle = hover. The wingbeat loops 8 times per clip so the clip is long enough for the curious
+    # head tilts and ear twitches laid over it.
+    hover_p, beats = 0.38, 8
+    idle_len = hover_p * beats
     hover = _flap(hover_p, 40, 22)  # flatter, more forward-and-back stroke
     hover["root"] = {"rotation": cycle(hover_p, 16, lambda ph: [-28, 0, 0])}  # body tilted up
-    hover["head"] = {"rotation": cycle(hover_p, 16, lambda ph: [24, 0, 0])}   # head level, looking ahead
     for side in ("left", "right"):
         hover[f"leg_{side}"] = {"rotation": cycle(hover_p, 16, lambda ph: [16 + 4 * math.sin(tau * ph), 0, 0])}
-        hover[f"ear_{side}"] = {"rotation": cycle(hover_p * 4, 8, lambda ph: [3 * math.sin(tau * ph), 0, 0])}
+    hover = {bone: {ch: _repeat(keys, hover_p, beats) for ch, keys in chans.items()} for bone, chans in hover.items()}
+    # head raised a little above level (alert), with quick curious tilts: look, cock the head, hold, back
+    hover["head"] = {"rotation": kf({0: [20, 0, 0], 0.45: [20, 0, 0], 0.6: [17, 6, 11], 1.25: [17, 6, 11],
+                                     1.4: [20, 0, 0], 1.85: [20, 0, 0], 2.0: [18, -8, -9], 2.5: [18, -8, -9],
+                                     2.65: [20, 0, 0], idle_len: [20, 0, 0]})}
+    # ears perked upright (tips a little forward against the raised head; the 18 deg V stays from the
+    # rest pose) with quick twitches: the ear flicks up and in, then back
+    for side, s, t0 in (("left", 1, 0.95), ("right", -1, 2.25)):
+        pts = {0: [8, 0, 0], t0: [8, 0, 0], t0 + 0.06: [14, 0, -s * 8], t0 + 0.12: [5, 0, s * 2],
+               t0 + 0.2: [8, 0, 0], idle_len: [8, 0, 0]}
+        if side == "left":  # small sympathetic flick while the other ear twitches
+            pts.update({2.3: [8, 0, 0], 2.36: [12, 0, -5], 2.44: [8, 0, 0]})
+        hover[f"ear_{side}"] = {"rotation": kf(pts)}
 
     # Roost: hanging head down from the feet, belly towards the front, wings folded along the
     # flanks like a cloak (membrane folded narrow), head bent up to look out.
@@ -377,7 +404,7 @@ def clips() -> dict:
     for side, s in (("left", 1), ("right", -1)):
         death[f"wing_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.3: [0, 0, s * 50], 1.0: [0, -s * 30, s * 25]})}
         death[f"wing_{side}_outer"] = {"rotation": kf({0: [0, 0, 0], 1.0: [0, -s * 70, s * 20]})}
-    return {"idle": clip(hover_p, hover, loop=True), "walk": clip(fly_p, fly, loop=True),
+    return {"idle": clip(idle_len, hover, loop=True), "walk": clip(fly_p, fly, loop=True),
             "roost": clip(roost_p, roost, loop=True), "attack": clip(0.55, bite), "hurt": hurt,
             "death": clip(1.0, death, loop="hold_on_last_frame")}
 
