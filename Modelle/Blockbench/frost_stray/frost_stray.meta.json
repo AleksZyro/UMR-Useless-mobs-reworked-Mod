@@ -2,7 +2,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Ein Vanilla-Streuner mit eisigem Einschlag: das bekannte Skelett im zerlumpten Kapuzenmantel, dazu eine Krone aus fünf Eiskristallen auf der Kapuze, Kristallbüschel auf den Schultern, Eiszapfen an den Mantelfetzen und blassblau leuchtende Augen. Spannt den Bogen in der Vanilla-Zielhaltung und ruft mit erhobenen Armen eine Eissalve herbei.",
+  "summary": "Ein uralter, einsamer Frostbogenschütze der Eiswüste: das bekannte Streuner-Skelett im zerlumpten Kapuzenmantel, kalt, geduldig und tödlich ruhig. Die Krone aus fünf Eiskristallen zeichnet ihn als Frostkönig der Toten, auf dem Rücken trägt er einen Köcher voller Eispfeile, Kapuzenzipfel und Mantelfetzen flattern im eisigen Wind, sein Atem gefriert zu Frostwölkchen und Reif kriecht ihm von den Füssen hoch. Er zieht den Bogen langsam und präzise, hält das Ziel eisern und reisst ihn zur Eissalve in den Himmel.",
   "abilities": [
     "Eisbogen-Schuss mit Verlangsamung",
     "Aufgeladene Eissalve",
