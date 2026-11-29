@@ -2,10 +2,10 @@
   "name": "Rooted Husk",
   "name_de": "Verwurzelter Wüstenzombie",
   "faction": "Living",
-  "summary": "Ein Vanilla-Husk, den lebende Wurzeln überwachsen haben: ein Wurzelgeweih wächst aus dem Kopf, eine dicke Wurzel windet sich um das linke Bein, ein Wurzelballen sitzt auf dem Rücken, Moos auf Kopf und Schulter, die Augen leuchten grün. Trägt die Steinaxt locker in der Hand und schlägt sie beidhändig über den Kopf nieder.",
+  "summary": "Ein Wüstenwanderer, den ein uralter Baumgeist verschluckt hat: halb toter Nomade, halb lebender Baum. Unter dem verblichenen Indigo-Turban glühen nur noch zwei grüne Augen, aus dem Kopf wachsen ein Wurzelgeweih und ein kleiner Eichensetzling, Rinde kriecht den linken Arm hinauf und das verwurzelte linke Bein schleift er hinter sich her. Mit seiner alten Holzfälleraxt holt er beidhändig über den Kopf aus – und fällt am Ende selbst wie ein gefällter Baum.",
   "abilities": [
-    "Beidhändiger Axthieb über den Kopf",
-    "Wurzelgeweih",
+    "Beidhändiger Holzfällerhieb über den Kopf",
+    "Wurzelgeweih und Setzling",
     "Leuchtende grüne Augen"
   ],
   "sounds": [
