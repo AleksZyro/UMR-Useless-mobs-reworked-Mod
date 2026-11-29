@@ -2,7 +2,7 @@
   "name": "Webbed Cave Spider",
   "name_de": "Netz-Höhlenspinne",
   "faction": "Living",
-  "summary": "Höhlenspinne mit eingesponnenem Hinterleib: verschiesst lähmende Netze und legt Netzfallen unter ihre Beute.",
+  "summary": "Die Minecraft-Höhlenspinne mit blau leuchtenden Augen und eingesponnenem Hinterleib: verschiesst lähmende Netze und legt Netzfallen unter ihre Beute.",
   "abilities": [
     "Netzschuss: Langsamkeit IV, Schwäche, Abbaulähmung",
     "Netzfalle als Wolke am Boden",
