@@ -1,34 +1,50 @@
-"""Octopus: a vanilla-squid relative (VANILLA-PLUS, 29.11.2026; the owner wants every mob to look
-like Minecraft). There is no vanilla octopus, so it is built and painted like the vanilla squid:
-big plain blocks, flat colours, a dark rim round every face with a lighter rounded centre and one
-highlight pixel, a few single pale spots, simple 2-pixel eyes.
+"""Octopus (V3 rework), after the common octopus (Octopus vulgaris).
 
-Model (faces -Z, model left = +X, ground y = 0):
-* body: the chunky head block 10 x 8 x 10 resting on the arm crown (the held-item anchor bone of
-  OctopusEntity.umrHeldItemAnchor: the catch is shown in front of the head);
-* mantle: the 8 x 7 x 8 sac on top of the head, leaning back;
-* eye_left / eye_right: two 3 x 3 x 3 eye bumps on the front corners of the head;
-* eight chunky arms arm_<i> (3 x 3 x 4), arm_<i>_mid (2 x 2 x 4) and arm_<i>_tip (2 x 2 x 4)
-  radiating from under the head; the tips curl up off the ground at rest.
-Texture: 1 texel per model pixel everywhere, rust red like a real octopus in the squid style; the
-"_camo" variant has the same UV layout in light greys, the renderer tints it with the colour of
-the ground while the octopus camouflages (OctopusEntity.umrRenderTint).
-Clips: idle (arms curl slowly, the mantle breathes), walk (crawl: neighbouring arms lift and pull
-in turn), swim (mantle first like the vanilla squid, the arms open and snap shut), camo (flat on the
-ground, arms spread), attack/grab (front arms reach up and wrap), squeeze, ink (mantle contracts,
-arms flick), hurt, death (arms go limp, the body slumps).
+Build (faces -Z, left = +X, ground y = 0): a low head carrying two raised eye turrets (pale lid
+ring, golden iris, horizontal bar pupil, a papilla "horn" above each eye), behind it the soft,
+bulbous mantle that lies back over the body and sags at its end, with skin folds across it and
+six papillae that rise when it camouflages. Eight muscular arms radiate from under the head,
+joined at the base by a scalloped web; each arm has five segments that taper from 3 x 2 px to a
+thin 1 px tip which curls up at rest. A siphon on the right flank.
+Skin (1 texel per model pixel, eyes 2): rust red-brown, light from above, deliberate darker
+mottling patches, pale papillae dots, dark cross bands on the arms, pale underside with two
+staggered rows of suckers under each arm. Camouflage: a near-white "_camo" texture variant with
+the same UV layout that the renderer tints towards the colour of the ground (see OctopusEntity)
+while the papillae rise and the body flattens.
+Motion: every arm moves as a wave that runs from the base to the tip (each segment lags the one
+before it). Crawl: metachronal arm wave, front arms reach and pull, rear arms push. Swim: mantle
+first, jet pulses, arms trailing. Grab with the front arm pair, squeeze, ink with a mantle
+contraction. The held item anchors on "body" (OctopusEntity.umrHeldItemAnchor).
 Hitbox 1.50 x 1.40.
 """
 from __future__ import annotations
 
 import math
 
-from surface import hexc, texels as _texels
-from umr_mob import Bone, box, clip, cycle, kf, to_geo_hd, wave
+from surface import cell_spots, hash01, hexc, surface_material
+from umr_mob import Bone, box, clip, cycle, hurt_flinch, kf, mirror, to_geo_hd, wave
 
 ARMS = 8
-SUFFIXES = ("", "_mid", "_tip")
-REST_CURL = {"": 0, "_mid": -6, "_tip": -30}  # the tips curl up off the ground
+# suffix, width, height, length (model px); the arm starts 2 px from the centre under the head
+SEGMENTS = (("", 3, 2, 5), ("_mid", 2, 2, 4), ("_end", 2, 1, 4), ("_tip", 1, 1, 3), ("_curl", 1, 1, 2))
+SUFFIXES = tuple(s for s, *_ in SEGMENTS)
+ARM_START = 2.0
+REST_CURL = {"": 0, "_mid": 0, "_end": -4, "_tip": -16, "_curl": -42}  # tips curl up off the ground
+REST_SWAY = (7, -9, 6, -7, 8, -6, 9, -8)  # each arm bends a little to one side, never in step
+SWAY_SHARE = {"": 0, "_mid": 0.5, "_end": 1.0, "_tip": 1.6, "_curl": 2.6}
+MANTLE_MAIN = (-5, 4, 1, 10, 7, 10)   # x, y, z, sx, sy, sz
+MANTLE_CAP = (-4, 11, 2, 8, 1, 8)
+PAPILLAE = ((-2, 3.5), (2, 3.5), (0, 5), (-2, 6.5), (2, 6.5), (0, 7.5))  # (x, z) on the mantle crown
+
+NORMAL = dict(deep="#3e160f", dark="#5a2117", base="#7b321f", light="#974427", high="#b25c37",
+              dot="#d08c62", side="#a65e46", belly="#e0b294", belly_dark="#c08b70",
+              sucker="#f6e6d2", web="#8a3c24", web_edge="#5a2117",
+              lid="#c99c74", beak="#2a120c")
+CAMO = dict(deep="#a9a9a3", dark="#bcbcb6", base="#d0d0ca", light="#dcdcd6", high="#e8e8e2",
+            dot="#f6f6f0", side="#e0e0da", belly="#ececE6", belly_dark="#d8d8d2",
+            sucker="#fafaf6", web="#d4d4ce", web_edge="#b4b4ae",
+            lid="#f4f4ee", beak="#8c8c86")  # near white: the renderer multiplies in the ground colour
+IRIS, IRIS_DARK, PUPIL, GLINT = "#d9ab3c", "#9c6f1e", "#120a06", "#fff6de"
 
 
 def arm_yaw(i: int) -> float:
@@ -36,269 +52,418 @@ def arm_yaw(i: int) -> float:
 
 
 def front_factor(i: int) -> float:
-    """+1 for the arms pointing forward (-Z), -1 for the rear arms."""
+    """+1 for the arms pointing forward (-Z), -1 for the rear arms (arms 0 and 7 lead)."""
     return math.cos(math.radians(arm_yaw(i)))
 
 
-# ------------------------------------------------------------------------------------------ model
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 4, 0), cubes=[box(-5, 3, -5, 10, 8, 10)]),
-         Bone("mantle", "body", (0, 9, 3), rotation=(-18, 0, 0), cubes=[box(-4, 9, -2, 8, 7, 8)]),
-         Bone("eye_left", "body", (3.5, 11, -3.5), cubes=[box(2, 10, -5.5, 3, 3, 3)]),
-         Bone("eye_right", "body", (-3.5, 11, -3.5), cubes=[box(-5, 10, -5.5, 3, 3, 3)])]
+         Bone("body", "root", (0, 4, 0), cubes=[box(-4, 2, -4, 8, 4, 7),      # low head over the arm crown
+                                                 box(-2.5, 6, -3, 5, 1, 5)]),  # dome between the eyes
+         Bone("web", "body", (0, 1, 0), cubes=[box(-7, 0.5, -7, 14, 1, 14)]),
+         # ONE soft mantle sac: a big main block and a single low cap (rounded by painted, darkened
+         # rims, not by more steps), plus the skin fold where it leaves the head
+         Bone("mantle", "body", (0, 6, 2), rotation=(-7, 0, 0),  # lies back, the end sagging
+              cubes=[box(*MANTLE_MAIN), box(*MANTLE_CAP), box(-4.5, 5.5, 0, 9, 2, 1)]),
+         Bone("siphon", "body", (-4, 4, 1), rotation=(0, 0, 18), cubes=[box(-5, 3, 0, 1, 2, 2)])]
+    for k, (px, pz) in enumerate(PAPILLAE):
+        # half sunk at rest (a low wart); camouflage raises them to 2.5 px horns
+        b.append(Bone(f"papilla_{k}", "mantle", (px, 11.5, pz), cubes=[box(px - 0.5, 11.5, pz - 0.5, 1, 1, 1)]))
+    # eye turrets stand 2 px out from the head side so they also read from the front
+    left = [Bone("eye_left", "body", (4.5, 6, -1.5), cubes=[box(3, 4.5, -3, 3, 3, 3)]),
+            Bone("eye_horn_left", "eye_left", (4.5, 7.5, -1.5), cubes=[box(4, 7.5, -2, 1, 1, 1)])]
     for i in range(ARMS):
-        sway = 6 if i % 2 else -6  # neighbours bend a little to opposite sides
-        b += [Bone(f"arm_{i}", "body", (0, 1.5, 0), rotation=(0, arm_yaw(i), 0),
-                   cubes=[box(-1.5, 0, -7, 3, 3, 4)]),
-              Bone(f"arm_{i}_mid", f"arm_{i}", (0, 1, -7), rotation=(REST_CURL["_mid"], sway, 0),
-                   cubes=[box(-1, 0, -11, 2, 2, 4)]),
-              Bone(f"arm_{i}_tip", f"arm_{i}_mid", (0, 1, -11), rotation=(REST_CURL["_tip"], sway, 0),
-                   cubes=[box(-1, 0, -15, 2, 2, 4)])]
-    return b
+        z, parent = -ARM_START, "body"
+        for suffix, w, h, length in SEGMENTS:
+            name = f"arm_{i}{suffix}"
+            yaw = arm_yaw(i) if not suffix else REST_SWAY[i] * SWAY_SHARE[suffix]
+            curl = REST_CURL[suffix] - (5 if not suffix and i in (0, 7) else 0)  # front pair a little raised
+            b.append(Bone(name, parent, (0, h / 2, z), rotation=(curl, yaw, 0),
+                          cubes=[box(-w / 2, 0, z - length, w, h, length)]))
+            parent, z = name, z - length
+    return b + left + mirror(left)
 
 
-def post_geo(geo: dict) -> None:
-    """Per-face UVs at 1 texel per model pixel (the face painter needs them)."""
-    hd = to_geo_hd(bones(), "geometry.octopus", 1, bounds=(3, 2), sizes=(64, 128, 256))
+EYE_FACES = {f"eye_{s}:{f}": 2 for s in ("left", "right") for f in ("north", "south", "east", "west", "up", "down")}
+
+
+def _post_geo(geo: dict) -> None:
+    """Per-face UVs at 1 texel per model pixel (build_mob only builds per-face UVs above density 1);
+    the eye turrets get 2 texels per pixel for lid ring, iris, bar pupil and glint."""
+    desc = geo["minecraft:geometry"][0]["description"]
+    hd = to_geo_hd(bones(), desc["identifier"], density=1,
+                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
+                   sizes=(64, 128, 256), face_density=EYE_FACES)
     geo.clear()
     geo.update(hd)
 
 
-# ---------------------------------------------------------------------------------------- texture
-NORMAL = dict(rim="#4e1c13", dark="#6e2a1c", base="#8f3a25", light="#aa5133", high="#c8774f",
-              spot="#d99a72", belly="#dcae92", belly_dark="#b98468", sucker="#f4e0cf",
-              white="#f2eee6", pupil="#150907", beak="#2a120c")
-CAMO = dict(rim="#a4a49e", dark="#b8b8b2", base="#cbcbc5", light="#d9d9d3", high="#e9e9e3",
-            spot="#f4f4ee", belly="#e4e4de", belly_dark="#cfcfc9", sucker="#f8f8f4",
-            white="#fbfbf8", pupil="#7c7c76", beak="#8a8a84")  # near white: tinted with the ground colour
+# ---------------------------------------------------------------- texture
+def _i(v: float) -> int:
+    return math.floor(v + 1e-6)
 
 
-def _local(cube, p, n):
-    """Face-local (i, j, w, h) in pixels: i left->right seen from outside, j top->bottom."""
-    (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
-    if n[2] == -1:
-        return int(p[0] - x0), int(y0 + sy - p[1]), sx, sy
-    if n[2] == 1:
-        return int(x0 + sx - p[0]), int(y0 + sy - p[1]), sx, sy
-    if n[0] == 1:
-        return int(p[2] - z0), int(y0 + sy - p[1]), sz, sy
-    if n[0] == -1:
-        return int(z0 + sz - p[2]), int(y0 + sy - p[1]), sz, sy
-    return int(p[0] - x0), int(p[2] - z0), sx, sz
-
-
-def _squid_face(i, j, w, h, salt=0, top=False):
-    """The vanilla squid face: dark rim, a lighter rounded centre, one highlight pixel up left,
-    a few single pale spots placed on a fixed rhythm."""
-    if i in (0, w - 1) or j in (0, h - 1):
-        return "rim"
-    u, v = (i + 0.5) / w - 0.5, (j + 0.5) / h - 0.5
-    if u * u + v * v > 0.16 + (0.03 if top else 0):
+def _patch(p, salt: int) -> str | None:
+    """Deliberate mottling: darker patches 2-4 px across on a jittered lattice, a few deep cores,
+    and single pale papilla dots between them."""
+    q = (_i(p[0]) + 0.5, _i(p[1]) + 0.5, _i(p[2]) + 0.5)
+    d, cid = cell_spots(q, 4.0, 0.3, salt)
+    if d < 0.2:
+        return "deep" if cid % 3 == 0 else "dark"
+    if d < 0.36:
         return "dark"
-    if i == max(1, w // 4) and j == max(1, h // 4):
-        return "high"
-    if (i * 3 + j * 5 + salt) % 13 == 0:
-        return "spot"
-    return "light" if top else "base"
+    d2, _ = cell_spots(q, 3.0, 0.25, salt + 11)
+    if d2 < 0.17:
+        return "dot"
+    return None
 
 
-def _body(cube, p, n):
-    i, j, w, h = _local(cube, p, n)
-    if n[1] == -1:  # under the head: beak in the middle of the arm crown, pale ring round it
-        if 4 <= i <= 5 and 4 <= j <= 5:
+def _skin(c, p, n, salt: int, top: float, bottom: float):
+    """Head, mantle and arm skin: lit from above, darker low on the sides, mottled."""
+    if n[1] > 0:
+        tone = "light"
+    elif n[1] < 0:
+        return "belly"
+    else:
+        h = (p[1] - bottom) / max(top - bottom, 1e-6)
+        tone = "light" if h > 0.75 else "base" if h > 0.2 else "dark"
+    mark = _patch(p, salt)
+    if mark == "dot":
+        return "dot" if tone != "dark" else "side"
+    if mark:
+        return "deep" if tone == "dark" or mark == "deep" else "dark"
+    return tone
+
+
+def _arm(bone: str, p, n):
+    i = int(bone.split("_")[1])
+    seg = next((sf for sf in reversed(SUFFIXES) if sf and bone.endswith(sf)), "")
+    w, h = next((sw, sh) for sf, sw, sh, _ in SEGMENTS if sf == seg)
+    t = -p[2]  # distance from the centre along the arm
+    x = p[0]
+    if n[1] < 0:  # underside: pale, two staggered rows of suckers along the groove
+        row = _i(t)
+        if w == 3:
+            col = _i(x + 1.5)  # 0, 1, 2
+            if col == 1:
+                return "belly_dark"  # the groove between the two rows
+            return "sucker" if (row + col // 2) % 2 == 0 else "belly"
+        if w == 2:
+            col = _i(x + 1)
+            return "sucker" if (row + col) % 2 == 0 else "belly"
+        return "sucker" if row % 2 == 0 else "belly_dark"
+    if n[2] < 0:  # the cut end of a segment that shows: paler tip
+        return "side" if seg in ("_tip", "_curl") else "base"
+    # dark cross bands round the arm (a few broken), fading out towards the tip
+    band = (_i(t) + 2 * i) % 4 == 0 and t < 15 and hash01(i, _i(t)) < 0.75
+    mark = _patch((x + 13 * i, p[1], t), 41)
+    if mark in ("dark", "deep") and n[1] > 0 and t < 14:
+        return "dark"
+    pale_tip = t >= 15.5
+    if n[1] > 0:
+        if band:
+            return "dark"
+        if pale_tip:
+            return "high"
+        if w == 3 and abs(x) < 0.6 and (_i(t) + i) % 4 == 2:
+            return "dot"  # papillae along the arm crest
+        return "light"
+    # sides: upper part skin tone, lowest row pale where the suckers begin
+    if h == 2 and p[1] < 1:
+        return "side"
+    if band:
+        return "deep" if h == 2 else "dark"
+    return "high" if pale_tip else "base"
+
+
+def _eye_disc(u: int, v: int):
+    """6 x 6 texel eye: pale lid ring, golden iris, horizontal bar pupil, one glint."""
+    if (u in (0, 5)) and (v in (0, 5)):
+        return "base"
+    if u in (0, 5) or v in (0, 5):
+        return "lid"
+    if v == 2:
+        return PUPIL
+    if v == 1 and u == 2:
+        return GLINT
+    if v == 1 or (v == 3 and u in (2, 3)):
+        return IRIS
+    return IRIS_DARK
+
+
+def _eye(bone: str, p, n):
+    x, y, z = p
+    side = 1 if bone.endswith("left") else -1
+    v = _i((7.5 - y) * 2)  # 0 = top
+    if n[2] < 0:  # front of the turret: the eye seen from ahead (0 = next to the head)
+        return _eye_disc(_i((abs(x) - 3) * 2), v)
+    if n[0] * side > 0:  # the eye looks outwards: 6 x 6 texels at 2 per pixel
+        return _eye_disc(_i((z + 3) * 2), v)  # u 0 = front
+    if n[1] > 0:  # lid on top: pale ring on the outer edge, skin inside
+        return "lid" if abs(x) > 5.5 or z < -2.5 else "light"
+    if n[1] < 0:
+        return "belly"
+    if abs(x) > 5.5:  # back face: pale rim along the outer edge
+        return "lid"
+    return "base" if y > 5.5 else "dark"
+
+
+def _web(p, n):
+    x, _, z = p
+    ang = math.atan2(x, z)
+    r = math.hypot(x, z)
+    edge = 5.0 + 1.7 * math.cos(ang * 8)  # reaches furthest between the arms
+    if r > edge:
+        return None
+    if n[1] < 0:
+        return "belly"
+    if n[1] > 0:
+        return "web_edge" if r > edge - 0.9 else "web"
+    return "web_edge"
+
+
+def _body(p, n):
+    x, y, z = p
+    if n[1] < 0:  # beak in the middle of the arm crown, pale lips round it
+        if abs(x) < 1 and -1.5 < z < 0.5:
             return "beak"
-        if 3 <= i <= 6 and 3 <= j <= 6:
+        if abs(x) < 2 and -2.5 < z < 1.5:
             return "belly_dark"
         return "belly"
-    if n[2] == -1 and j == h - 2 and 3 <= i <= 6:
-        return "rim"  # mouth crease above the arm crown, like the squid's face line
-    return _squid_face(i, j, w, h, salt=(3 if n[0] else 7), top=n[1] == 1)
-
-
-def _mantle(cube, p, n):
-    i, j, w, h = _local(cube, p, n)
-    if n[1] == -1:
+    if n[1] > 0 and y > 6.5:
+        return "high" if abs(x) < 1.5 and -2 < z < 1 else "light"
+    if n[2] < 0 and 4 <= y < 5 and abs(x) < 3:  # front of the head: darker brow band under the eyes
         return "dark"
-    return _squid_face(i, j, w, h, salt=11 if n[2] else 5, top=n[1] == 1)
+    return _skin(None, p, n, 21, 6, 2)
 
 
-def _eye(bone, cube, p, n):
-    i, j, w, h = _local(cube, p, n)
-    outward = n[0] == (1 if bone.endswith("left") else -1)
-    if outward or n[2] == -1:
-        # simple squid eye: a white pixel pair with the dark pupil on the inner / front side
-        if j == 1:
-            if n[2] == -1:
-                inner = i == (0 if bone.endswith("left") else 2)
-                return "rim" if inner else ("pupil" if i == 1 else "white")
-            return "pupil" if i == 0 else "white" if i == 1 else "rim"
-        return "light" if j == 0 else "rim"
-    if n[1] == 1:
-        return "light" if i == 1 and j == 1 else "base"
-    return "rim" if n[1] == -1 else "dark"
+def _mantle(bone: str, p, n):
+    x, y, z = p
+    if bone == "mantle" and 0 <= z < 1:  # the skin fold where the sac leaves the head
+        return "dark" if n[1] > 0 else "base"
+    if n[1] > 0 or (n[0] != 0 and y > 7):
+        # two soft transverse skin folds (wavy, not ruled): a dark crease behind a lit ridge
+        wob = 1 if (_i(x) // 2) % 2 else 0
+        for crease in (4.5, 8.5):
+            c = crease + wob
+            if c <= z < c + 1:
+                return "dark"
+            if c - 1 <= z < c:
+                return "high"
+    return _skin(None, p, n, 31, 11, 4)
 
 
-def _arm(bone, cube, p, n):
-    i, j, w, h = _local(cube, p, n)
-    seg = "tip" if bone.endswith("_tip") else "mid" if bone.endswith("_mid") else "base"
-    if n[1] == -1:  # underside: pale with a row of suckers
-        if w == 3:
-            return "sucker" if i == 1 and j % 2 == 0 else "belly"
-        return "sucker" if (i + j) % 2 == 0 else "belly"
-    if n[2] != 0:  # the cut ends
-        return "light" if seg == "tip" else "base"
-    if n[1] == 1:  # top: lit, the tip a little paler, a dark rim along the edges of the thick base
-        if seg == "tip":
-            return "high" if j == 0 else "light"
-        if w == 3 and i != 1:
-            return "base"
-        return "light"
-    # sides: skin tone, a dark lowest row where the arm meets the ground, one spot per segment
-    k = int(bone.split("_")[1])
-    if j == h - 1:
-        return "dark" if seg != "tip" else "base"
-    if i == (k + (1 if n[0] > 0 else 2)) % 4 and seg != "tip":
-        return "spot"
-    return "base" if seg != "tip" else "light"
+DARKER = {"high": "light", "light": "base", "dot": "base", "base": "dark", "dark": "deep", "deep": "deep",
+          "belly": "belly_dark", "belly_dark": "belly_dark"}
 
 
-def _paint(bone, cube, p, n):
+def _rim(bone: str, p, n) -> int:
+    """How many face edges a mantle texel touches (0 inside, 1 along a rim, 2 in a corner): the
+    rims are painted darker so the blocks read as one rounded sac instead of more steps."""
+    for x0, y0, z0, sx, sy, sz in (MANTLE_MAIN, MANTLE_CAP):
+        lo, hi = (x0, y0, z0), (x0 + sx, y0 + sy, z0 + sz)
+        if all(lo[a] - 1e-3 <= p[a] <= hi[a] + 1e-3 for a in range(3)):
+            axes = [a for a in range(3) if n[a] == 0]
+            return sum(1 for a in axes if p[a] - lo[a] < 1 or hi[a] - p[a] < 1)
+    return 0
+
+
+def _mantle_round(bone: str, p, n):
+    tone = _mantle(bone, p, n)
+    if bone == "mantle" and 0 <= p[2] < 1:
+        return tone
+    for _ in range(_rim(bone, p, n)):
+        tone = DARKER.get(tone, tone)
+    return tone
+
+
+def _paint(bone: str, p, n):
     if bone.startswith("arm_"):
-        return _arm(bone, cube, p, n)
+        return _arm(bone, p, n)
+    if bone.startswith("eye_horn"):
+        return "dot" if n[1] > 0 else "light"
     if bone.startswith("eye_"):
-        return _eye(bone, cube, p, n)
-    if bone == "mantle":
-        return _mantle(cube, p, n)
-    return _body(cube, p, n)
+        return _eye(bone, p, n)
+    if bone.startswith("papilla"):
+        return "high" if n[1] > 0 else "light"
+    if bone == "web":
+        return _web(p, n)
+    if bone == "siphon":
+        if n[2] < 0:
+            return "deep"  # the opening
+        return "belly_dark" if n[1] < 0 else "base"
+    if bone.startswith("mantle"):
+        return _mantle_round(bone, p, n)
+    return _body(p, n)
 
 
-def painter(colours: dict):
-    def material(img_painter, cube, name):
-        for tx, ty, point, normal in _texels(cube):
-            tone = _paint(name, cube, point, normal)
-            if tone is not None:
-                img_painter.img.putpixel((tx, ty), hexc(colours[tone]))
-    return material
+def painter(c: dict):
+    def paint(bone, p, n):
+        tone = _paint(bone, p, n)
+        if tone is None:
+            return None
+        return hexc(c.get(tone, tone) if not tone.startswith("#") else tone)
+
+    return surface_material(paint)
 
 
-# ------------------------------------------------------------------------------------------ clips
-def _arms(out: dict, period: float, steps: int, fn):
-    """fn(i, k, phase) -> rotation for segment k (0 base, 1 mid, 2 tip) of arm i."""
-    for i in range(ARMS):
-        for k, suffix in enumerate(SUFFIXES):
-            out.setdefault(f"arm_{i}{suffix}", {})["rotation"] = cycle(period, steps, lambda ph, i=i, k=k: fn(i, k, ph))
+# ---------------------------------------------------------------- animation
+def _travel(out: dict, i: int, period: float, steps: int, fn, lag: float = 0.09):
+    """Give every segment of arm i a rotation from fn(phase, k) where segment k lags k * lag behind
+    the one before it: a wave that runs from the arm base to the tip."""
+    for k, suffix in enumerate(SUFFIXES):
+        out.setdefault(f"arm_{i}{suffix}", {})["rotation"] = cycle(period, steps, lambda ph, k=k: fn(ph - k * lag, k))
 
 
 def clips() -> dict:
-    # ---- idle: the arms curl and uncurl slowly, each a little out of step; the mantle breathes
-    P = 4.0
-    idle = {"mantle": {"scale": cycle(P, 12, lambda ph: [1 + 0.04 * wave(ph), 1 + 0.05 * wave(ph), 1 + 0.03 * wave(ph)]),
-                       "rotation": cycle(P, 12, lambda ph: [2 * wave(ph, 0.2), 0, 0])},
-            "body": {"position": cycle(P, 12, lambda ph: [0, 0.2 * wave(ph), 0])}}
-    _arms(idle, P, 12, lambda i, k, ph: [(0, -6, -10)[k] * (0.5 + 0.5 * wave(ph, i / ARMS)), 0, 0])
+    idle = {"mantle": {"scale": cycle(3.0, 12, lambda ph: [1 + 0.05 * wave(ph), 1 + 0.06 * wave(ph), 1 + 0.03 * wave(ph)])},
+            "siphon": {"rotation": cycle(3.0, 12, lambda ph: [0, 0, 6 * wave(ph, 0.4)])}}
+    amp_x = (1.5, 3, 5, 8, 12)
+    amp_y = (2, 3, 4, 6, 8)
+    for i in range(ARMS):
+        o = i / ARMS + 0.07 * hash01(i, 2)
+        _travel(idle, i, 6.0, 24, lambda ph, k, o=o: [amp_x[k] * wave(ph, o), amp_y[k] * wave(ph, o + 0.25), 0], lag=0.07)
 
-    # ---- walk: crawl. Neighbouring arms alternate: one lifts and reaches while the other is
-    # planted and pulls; the body glides low with a small sway
-    W = 1.4
+    # Crawl like the real animal (Huffard 2006, Levy et al. 2015): the arms lie on the ground and
+    # stick with their suckers; the body glides forward at an even speed, low, without bobbing.
+    # A planted arm keeps its tip still, so relative to the body the tip slides backwards: front
+    # arms shorten (pull), rear arms lengthen (push), side arms sweep back. Then the arm lifts,
+    # a curl wave runs out to its tip and it reaches out again. Neighbours alternate.
+    period, duty = 2.2, 0.68
 
-    def crawl(i, k, ph):
-        o = 0.5 * (i % 2)
-        lift = max(0.0, wave(ph, o))
-        sweep = 10 * wave(ph, o + 0.25)
-        return [(-22, 10, 20)[k] * lift, sweep if k == 0 else 0, 0]
-
-    walk = {"body": {"position": cycle(W, 12, lambda ph: [0, 0.4 + 0.2 * wave(2 * ph), 0]),
-                     "rotation": cycle(W, 12, lambda ph: [0, 3 * wave(ph), 1.5 * wave(ph, 0.25)])},
-            "mantle": {"rotation": cycle(W, 12, lambda ph: [3 * wave(2 * ph), 4 * wave(ph, 0.2), 0])}}
-    _arms(walk, W, 12, crawl)
-
-    # ---- swim: like the vanilla squid, mantle first; the arms trail and open and snap shut
-    S = 1.2
-
-    def pulse(ph):
+    def stance(ph: float):
+        """Returns (s, lift): s runs -1 -> +1 while planted (even speed) and back while lifted."""
         ph %= 1.0
-        return math.sin(math.pi * ph / 0.6) if ph < 0.6 else 0.0  # slow open, quick close
+        if ph < duty:
+            return -1 + 2 * ph / duty, 0.0
+        u = (ph - duty) / (1 - duty)
+        return 1 - 2 * (u * u * (3 - 2 * u)), math.sin(math.pi * u)
 
-    swim = {"body": {"rotation": cycle(S, 12, lambda ph: [80, 0, 0]),
-                     "position": cycle(S, 12, lambda ph: [0, 6 + 0.5 * wave(ph), 0])},
-            "mantle": {"rotation": cycle(S, 12, lambda ph: [14, 0, 0]),
-                       "scale": cycle(S, 12, lambda ph: [1 + 0.1 * pulse(ph), 1 + 0.08 * pulse(ph), 1])}}
-    _arms(swim, S, 12, lambda i, k, ph: [(70 - 35 * pulse(ph), 6 + 10 * pulse(ph), 30 + 10 * pulse(ph))[k], 0, 0])
-
-    # ---- camo: flat on the ground, the arms spread and unroll, a slow breath
-    C = 4.0
-    camo = {"body": {"scale": cycle(C, 8, lambda ph: [1.1, 0.8 + 0.02 * wave(ph), 1.1]),
-                     "position": cycle(C, 8, lambda ph: [0, -0.8, 0])},
-            "mantle": {"rotation": cycle(C, 8, lambda ph: [12, 0, 0]),
-                       "scale": cycle(C, 8, lambda ph: [1.05, 0.8, 1.05])},
-            "eye_left": {"scale": cycle(C, 8, lambda ph: [1, 1.3, 1])},
-            "eye_right": {"scale": cycle(C, 8, lambda ph: [1, 1.3, 1])}}
-    _arms(camo, C, 8, lambda i, k, ph: [(1, 6, 28 + 3 * wave(ph, i / ARMS))[k], 0, 0])
-
-    # ---- grab: the front arms rise and reach, then slam down and wrap round the prey in front
-    G = 0.8
-    front = sorted(range(ARMS), key=lambda i: -front_factor(i))[:4]
-    grab: dict = {"body": {"rotation": kf({0: [0, 0, 0], 0.25: [-10, 0, 0], 0.45: [8, 0, 0], G: [0, 0, 0]}),
-                           "position": kf({0: [0, 0, 0], 0.25: [0, 1, 1], 0.45: [0, 0, -2], G: [0, 0, 0]})}}
-    for i in front:
-        strong = front_factor(i) > 0.8
-        reach, wrap = ((-55, 10, 30), (15, 45, 60)) if strong else ((-30, 6, 20), (8, 30, 45))
-        for k, suffix in enumerate(SUFFIXES):
-            grab[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.22 + 0.03 * k: [reach[k], 0, 0],
-                                                         0.45 + 0.04 * k: [wrap[k], 0, 0], G: [0, 0, 0]})}
-
-    # ---- squeeze: every arm coils up and in, the mantle swells and holds
-    Q = 1.2
-    squeeze = {"mantle": {"scale": kf({0: [1, 1, 1], 0.3: [0.9, 1.12, 0.9], 0.9: [0.92, 1.1, 0.92], Q: [1, 1, 1]})},
-               "body": {"scale": kf({0: [1, 1, 1], 0.3: [0.94, 1.06, 0.94], 0.9: [0.94, 1.06, 0.94], Q: [1, 1, 1]})}}
+    walk = {"body": {"position": cycle(period, 24, lambda ph: [0.15 * wave(ph), 0.4 + 0.06 * wave(2 * ph), 0]),
+                     "rotation": cycle(period, 24, lambda ph: [-1.5, 2.5 * wave(ph, 0.1), 1.2 * wave(ph, 0.35)])},
+            "mantle": {"rotation": cycle(period, 24, lambda ph: [-4 + 2 * wave(2 * ph, 0.2), -4 * wave(ph, 0.3), 0]),
+                       "scale": cycle(period, 24, lambda ph: [1, 1 + 0.03 * wave(ph, 0.5), 1 - 0.02 * wave(ph, 0.5)])},
+            "web": {"scale": cycle(period, 24, lambda ph: [1 + 0.03 * wave(2 * ph), 1, 1 + 0.03 * wave(2 * ph)])}}
+    lift_x = (-10, -6, -10, -18, -26)   # how far each segment rises while the arm reaches (wave base -> tip)
+    plant_x = (1, 1, 2, 12, 34)         # planted: the arm presses flat, the curled tip unrolls on the ground
     for i in range(ARMS):
-        for k, (suffix, a) in enumerate(zip(SUFFIXES, (-30, -45, -50))):
-            squeeze[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.25 + 0.05 * k: [a, 0, 0], 0.9: [a - 5, 0, 0], Q: [0, 0, 0]})}
+        f, yaw = front_factor(i), math.radians(arm_yaw(i))
+        o = 0.5 * (i % 2) + 0.06 * hash01(i, 7, 3)  # alternate neighbours, a little irregular
+        sweep = 11 * math.sin(yaw)  # side arms sweep backwards while planted
 
-    # ---- ink: the mantle fills, then contracts hard; the body jolts back and the arms flick
-    I = 0.7
-    ink = {"mantle": {"scale": kf({0: [1, 1, 1], 0.2: [1.15, 1.12, 1.1], 0.35: [0.82, 0.85, 0.88], I: [1, 1, 1]}),
-                      "rotation": kf({0: [0, 0, 0], 0.2: [-8, 0, 0], 0.35: [10, 0, 0], I: [0, 0, 0]})},
-           "body": {"position": kf({0: [0, 0, 0], 0.35: [0, 0.5, 1.5], I: [0, 0, 0]})}}
+        def seg(ph, k, o=o, sw=sweep):
+            s, lift = stance(ph + o)
+            return [plant_x[k] * (1 - lift) + lift_x[k] * lift, (sw * s if k == 0 else 3 * lift * (1 if sw > 0 else -1)), 0]
+
+        _travel(walk, i, period, 24, seg, lag=0.06)
+        walk[f"arm_{i}"]["scale"] = cycle(period, 24, lambda ph, o=o, f=f: [1, 1, 1 - f * 0.16 * stance(ph + o)[0]])
+
+    # Swim: jet propulsion, mantle first. The mantle slowly fills (arms and web open a little), then
+    # contracts hard: the jet pushes it forward and the arms snap together; a wave runs down the
+    # trailing arms.
+    sp = 1.5
+    fill = 0.62
+
+    def pulse(ph: float) -> float:
+        ph %= 1.0
+        if ph < fill:
+            u = ph / fill
+            return u * u * (3 - 2 * u)
+        u = (ph - fill) / (1 - fill)
+        return (1 - u) ** 3
+
+    def jet(ph: float) -> float:
+        u = (ph % 1.0 - fill) % 1.0
+        return math.exp(-5 * u)
+
+    swim = {"root": {"rotation": cycle(sp, 24, lambda ph: [0, 180, 0])},
+            "body": {"position": cycle(sp, 24, lambda ph: [0, 4.0, 0.8 * jet(ph)]),
+                     "rotation": cycle(sp, 24, lambda ph: [4 - 3 * pulse(ph), 0, 0])},
+            "mantle": {"rotation": cycle(sp, 24, lambda ph: [7, 0, 0]),  # the sac streams straight out ahead
+                       "scale": cycle(sp, 24, lambda ph: [0.86 + 0.24 * pulse(ph), 0.88 + 0.22 * pulse(ph), 1.0 + 0.06 * pulse(ph)])},
+            "siphon": {"rotation": cycle(sp, 24, lambda ph: [0, 0, 32 - 22 * pulse(ph)])},
+            "web": {"scale": cycle(sp, 24, lambda ph: [0.5 + 0.15 * pulse(ph), 1, 0.5 + 0.15 * pulse(ph)])}}  # folded with the arms
+    trail = (0, 4, 8, 18, 36)  # trailing arms lie straight: the rest curl is undone
+    swave = (0, 5, 7, 9, 12)
+    for i in range(ARMS):
+        rest = ((arm_yaw(i) + 180) % 360) - 180
+        cone = 7 if i % 2 else -7  # alternate arms above and below: a trailing cone, not a flat fan
+        o = i / ARMS
+
+        def sseg(ph, k, rest=rest, cone=cone, o=o):
+            if k == 0:
+                spread = 0.14 + 0.16 * pulse(ph)
+                return [cone * (0.6 + pulse(ph)), -rest * (1 - spread), 0]
+            return [trail[k] + swave[k] * (0.4 + pulse(ph)) * wave(ph, o), -REST_SWAY[i] * SWAY_SHARE[SUFFIXES[k]] * 0.7, 0]
+
+        _travel(swim, i, sp, 24, sseg, lag=0.1)
+        swim[f"arm_{i}"]["scale"] = cycle(sp, 24, lambda ph: [1, 1, 1.08 - 0.06 * pulse(ph)])
+
+    # Camouflage: flatten onto the ground, spread and unroll the arms, raise papillae and eye horns.
+    camo = {"body": {"scale": cycle(4.0, 8, lambda ph: [1.08, 0.82, 1.08]),
+                     "position": cycle(4.0, 8, lambda ph: [0, -0.6, 0])},
+            "mantle": {"rotation": cycle(4.0, 8, lambda ph: [2, 0, 0]),
+                       "scale": cycle(4.0, 8, lambda ph: [1.05, 0.85 + 0.02 * wave(ph), 1])}}
+    for k in range(len(PAPILLAE)):
+        camo[f"papilla_{k}"] = {"scale": cycle(4.0, 8, lambda ph, k=k: [1.2, 2.6 + 0.3 * wave(ph, k / 6), 1.2])}
+    for side in ("left", "right"):
+        camo[f"eye_horn_{side}"] = {"scale": cycle(4.0, 8, lambda ph: [1.3, 2.4, 1.3])}
+    flat = (3, 3, 5, 14, 30)
+    for i in range(ARMS):
+        _travel(camo, i, 4.0, 8, lambda ph, k, o=i / ARMS: [flat[k] + (3 * wave(ph, o) if k == 4 else 0), 0, 0])
+
+    # Grab: the front arm pair shoots out, then a curl wave wraps it round the prey from base to tip.
+    front = sorted(range(ARMS), key=lambda i: -front_factor(i))
+    grab: dict = {"body": {"rotation": kf({0: [0, 0, 0], 0.25: [-10, 0, 0], 0.5: [6, 0, 0], 0.8: [0, 0, 0]}),
+                           "position": kf({0: [0, 0, 0], 0.25: [0, 0, 1], 0.5: [0, 0, -2], 0.8: [0, 0, 0]})}}
+    for i in front[:4]:
+        strong = i in front[:2]
+        reach = [-35 if strong else -20, 6, 8, 14, 38]
+        wrap = [10, 28, 38, 46, 52]  # then they slam down and wrap round the prey in front
+        for k, suffix in enumerate(SUFFIXES):
+            d = 0.04 * k  # the wrap travels out along the arm
+            grab[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.22 + d * 0.5: [reach[k], 0, 0],
+                                                         0.45 + d: [wrap[k], 0, 0], 0.8: [0, 0, 0]})}
+    squeeze = {"mantle": {"scale": kf({0: [1, 1, 1], 0.3: [0.9, 1.1, 0.9], 0.9: [0.92, 1.08, 0.92], 1.2: [1, 1, 1]})}}
+    for i in range(ARMS):
+        for k, (suffix, a) in enumerate((("_mid", -30), ("_end", -45), ("_tip", -45), ("_curl", -35))):
+            d = 0.05 * k
+            squeeze[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.25 + d: [a, 0, 0], 0.9: [a - 5, 0, 0], 1.2: [0, 0, 0]})}
+    ink = {"mantle": {"scale": kf({0: [1, 1, 1], 0.2: [1.15, 1.12, 1.1], 0.35: [0.82, 0.85, 0.9], 0.7: [1, 1, 1]}),
+                      "rotation": kf({0: [0, 0, 0], 0.2: [10, 0, 0], 0.7: [0, 0, 0]})},
+           "siphon": {"rotation": kf({0: [0, 0, 0], 0.2: [0, 0, 35], 0.5: [0, 0, 30], 0.7: [0, 0, 0]})}}
     for i in range(ARMS):
         for k, suffix in enumerate(SUFFIXES):
-            ink[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.18 + 0.03 * k: [(-18, -8, -12)[k], 0, 0],
-                                                        0.38 + 0.03 * k: [(10, 8, 16)[k], 0, 0], I: [0, 0, 0]})}
-
-    # ---- hurt: a flinch, the arms twitch in
-    hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.08: [-8, 8, 0], 0.18: [3, -4, 0], 0.3: [0, 0, 0]})},
-            "mantle": {"scale": kf({0: [1, 1, 1], 0.08: [0.9, 0.92, 0.9], 0.3: [1, 1, 1]})}}
+            d = 0.035 * k  # the arms flick, the snap travelling to the tips
+            ink[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.18 + d: [(-20, -6, -8, -12, -16)[k], 0, 0],
+                                                        0.38 + d: [(22, 6, 8, 12, 18)[k], 0, 0], 0.7: [0, 0, 0]})}
+    hurt = hurt_flinch("body", 10)
     for i in range(ARMS):
         for k, suffix in enumerate(SUFFIXES[1:], 1):
-            hurt[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.08 + 0.02 * k: [-10 * k, 0, 0], 0.3: [0, 0, 0]})}
-
-    # ---- death: the arms go limp and flat, the curled tips unroll, the body slumps
-    D = 1.2
-    death = {"body": {"scale": kf({0: [1, 1, 1], 0.6: [1.08, 0.82, 1.08], D: [1.15, 0.65, 1.15]}),
-                      "position": kf({0: [0, 0, 0], D: [0, -0.6, 0]})},
-             "mantle": {"rotation": kf({0: [0, 0, 0], D: [30, 0, 0]}),
-                        "scale": kf({0: [1, 1, 1], D: [1.1, 0.75, 1.05]})}}
+            hurt["bones"][f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.08 + 0.02 * k: [-6 * k, 0, 0], 0.3: [0, 0, 0]})}
+    death = {"body": {"scale": kf({0: [1, 1, 1], 0.6: [1.1, 0.8, 1.1], 1.2: [1.2, 0.6, 1.2]}),
+                      "position": kf({0: [0, 0, 0], 1.2: [0, -0.5, 0]})},
+             "mantle": {"rotation": kf({0: [0, 0, 0], 1.2: [-25, 0, 0]}),
+                        "scale": kf({0: [1, 1, 1], 1.2: [1.1, 0.75, 1.05]})}}
+    limp = (6, 2, 4, 16, 42)  # every arm falls flat, the curled tips unroll
     for i in range(ARMS):
         for k, suffix in enumerate(SUFFIXES):
-            limp = (2, 6, 30)[k]
-            death[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.5 + 0.1 * k: [limp * 0.7, 0, 0], D: [limp, 0, 0]})}
-
-    return {"idle": clip(P, idle, loop=True), "walk": clip(W, walk, loop=True), "swim": clip(S, swim, loop=True),
-            "camo": clip(C, camo, loop=True), "attack": clip(G, grab), "grab": clip(G, grab),
-            "squeeze": clip(Q, squeeze), "ink": clip(I, ink), "hurt": clip(0.3, hurt),
-            "death": clip(D, death, loop="hold_on_last_frame")}
+            death[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.5 + 0.1 * k: [limp[k] * 0.7, 0, 0], 1.2: [limp[k], 0, 0]})}
+    return {"idle": clip(6.0, idle, loop=True), "walk": clip(period, walk, loop=True), "swim": clip(sp, swim, loop=True),
+            "camo": clip(4.0, camo, loop=True), "attack": clip(0.8, grab), "grab": clip(0.8, grab),
+            "squeeze": clip(1.2, squeeze), "ink": clip(0.7, ink), "hurt": hurt,
+            "death": clip(1.2, death, loop="hold_on_last_frame")}
 
 
 SPEC = {
     "name": "Octopus", "name_de": "Oktopus", "faction": "Living",
-    "summary": "Ein Verwandter des Minecraft-Tintenfischs: kantiger Kopf mit Mantel, zwei Augen und acht kräftige Arme, die sich einrollen. Kriecht über den Grund, schwimmt mit Schirmstössen und tarnt sich in der Farbe des Untergrunds.",
-    "abilities": ["Tarnung: Farbe des Untergrunds, flach angelegt", "Tentakelgriff mit Würgen",
+    "summary": "Gemeiner Krake im Minecraft-Stil: kriecht mit einer Wellenbewegung über die Arme, schwimmt mit Schirmstössen und tarnt sich wie in echt, die Haut nimmt die Farbe des Untergrunds an und Hautwarzen richten sich auf.",
+    "abilities": ["Echte Tarnung: Farbe des Untergrunds, aufgerichtete Papillen, flach angelegt", "Tentakelgriff mit Würgen",
                   "Tintenwolke", "Hinterhalt aus der Tarnung"],
     "sounds": ["octopus/ambient", "octopus/grab", "octopus/squeeze", "octopus/ink", "octopus/camouflage"],
     "triggers": ["grab", "squeeze", "ink"],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2), "density": 1,
-    "post_geo": post_geo,
+    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2), "density": 1, "face_density": EYE_FACES,
+    "post_geo": _post_geo,
     "materials": [("*", painter(NORMAL))],
     "texture_variants": {"_camo": [("*", painter(CAMO))]},
 }
