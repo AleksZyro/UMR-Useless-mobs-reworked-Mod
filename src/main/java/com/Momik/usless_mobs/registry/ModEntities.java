@@ -128,7 +128,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingSquidEntity>> LIVING_SQUID = ENTITY_TYPES.register("living_squid",
             () -> EntityType.Builder.of(LivingSquidEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(2.60F, 1.30F)
+                    .sized(0.80F, 0.80F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_squid"));
@@ -142,7 +142,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingGlowSquidEntity>> LIVING_GLOW_SQUID = ENTITY_TYPES.register("living_glow_squid",
             () -> EntityType.Builder.of(LivingGlowSquidEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(1.60F, 0.90F)
+                    .sized(0.80F, 0.80F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_glow_squid"));

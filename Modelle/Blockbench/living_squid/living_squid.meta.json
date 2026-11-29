@@ -2,17 +2,17 @@
   "name": "Living Squid",
   "name_de": "Lebendiger Tintenfisch",
   "faction": "Living",
-  "summary": "Friedlicher Kalmar nach dem Vorbild des Gemeinen Kalmars: schlanker Mantel mit Rautenflossen, helle Rückenzeichnung, flieht bei Gefahr mit Rückstoss.",
+  "summary": "Friedlicher Tintenfisch im vertrauten Minecraft-Look: blauer Körperblock, acht Tentakel, schwimmt mit kräftigen Tentakelschlägen und flieht mit einer Tintenwolke.",
   "abilities": [
     "Friedlich",
-    "Rückstoss-Schwimmen mit Mantelpuls",
-    "Flossenschlag beim Gleiten",
+    "Rückstoss-Schwimmen mit Tentakelschlag",
+    "Tintenwolke",
     "Flieht bei Treffern"
   ],
   "sounds": [],
   "id": "living_squid",
   "scale": 0.7,
-  "glow": true,
+  "glow": false,
   "clips": [
     "attack",
     "death",
