@@ -37,8 +37,10 @@ from umr_mob import Bone, box, clip, death_topple, kf, to_geo_hd
 
 TAIL_REST = 51.57                     # vanilla tail1.xRot = 0.9 rad
 TAIL2_REST = 99.0 - TAIL_REST         # vanilla tail2.xRot = 1.7279 rad (absolute), chained to tail
-TAIL3_REST = 20.0                     # relaxed hook of the last link
-REST = {"tail": [TAIL_REST, 0, 0], "tail_2": [TAIL2_REST, 0, 0], "tail_3": [TAIL3_REST, 0, 0]}
+TAIL3_REST = 20.0                     # relaxed hook of the last links
+TAIL4_REST = 16.0
+REST = {"tail": [TAIL_REST, 0, 0], "tail_2": [TAIL2_REST, 0, 0], "tail_3": [TAIL3_REST, 0, 0],
+        "tail_4": [TAIL4_REST, 0, 0]}
 # clips state full poses (clips_absolute): the build subtracts the rest rotations
 
 
@@ -48,11 +50,13 @@ def _leg_pair(side: str, s: int) -> list[Bone]:
     fx, hx = 0.2, 0.1                    # vanilla leg offsets from the centre line
     fl = (lambda a, w: a if s > 0 else -(a + w))
     return [
+        # upper arm reaches up to the back line: the shoulder blade under the withers
         Bone(f"leg_front_{side}", "root", (s * 1.2, 9.9, -4), cubes=[box(fl(fx, 2), 4.9, -5, 2, 5, 2)]),
         Bone(f"leg_front_{side}_lower", f"leg_front_{side}", (s * 1.2, 4.9, -4),
              cubes=[box(fl(fx, 2), 0.9, -5, 2, 4, 2),            # forearm
-                    box(fl(fx, 2), -0.1, -6, 2, 1, 3)]),         # paw, 1 px toe in front
-        Bone(f"leg_back_{side}", "root", (s * 1.1, 7, 7), cubes=[box(fl(hx, 2), 3, 5.5, 2, 4, 3)]),   # haunch
+                    box(fl(fx, 2), -0.1, -6, 2, 1, 3)]),         # paw, 1 px toes in front
+        # haunch: a 4 px deep thigh that stands 0.5 px out of the flank (the cat's hip muscle)
+        Bone(f"leg_back_{side}", "root", (s * 1.1, 7, 7), cubes=[box(fl(0.5, 2), 3, 5, 2, 5, 4)]),
         Bone(f"leg_back_{side}_lower", f"leg_back_{side}", (s * 1.1, 3, 7.5),
              cubes=[box(fl(hx, 2), 1, 6.5, 2, 2, 2),             # shank
                     box(fl(hx, 2), 0, 5.5, 2, 1, 3)]),           # paw
@@ -63,21 +67,28 @@ def bones() -> list[Bone]:
     return [
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 12, -10), cubes=[
-            box(-2, 4, -7, 4, 6, 7),            # chest (vanilla body depth)
-            box(-2, 5, 0, 4, 5, 9),             # hind body, belly tucked up 1 px
+            box(-2, 4, -7, 4, 6, 6),            # deep chest
+            box(-2, 10, -6, 4, 1, 3),           # withers over the shoulder blades
+            box(-2, 6, -1, 4, 4, 5),            # waist, belly tucked up 2 px
+            box(-2, 5, 4, 4, 5, 5),             # hind body / rump
         ]),
-        Bone("head", "root", (0, 9, -9), cubes=[
-            box(-2.5, 7, -12, 5, 4, 5),         # vanilla skull
-            box(-1.5, 7, -13, 3, 2, 2),         # vanilla nose cube
+        # the vanilla head, carried 1 px higher than vanilla (alert, head up)
+        Bone("head", "root", (0, 10, -9), cubes=[
+            box(-2.5, 8, -12, 5, 4, 5),         # vanilla skull
+            box(-1.5, 8, -13, 3, 2, 2),         # vanilla nose cube (the muzzle)
+            box(2.5, 8, -10, 1, 2, 2),          # cheek fur, sides only (behind the face plane)
+            box(-3.5, 8, -10, 1, 2, 2),
         ]),
-        # upright cat ears on the back half of the skull: 2 px base, 1 px tip over the outer side
-        Bone("ear_left", "head", (1.5, 11, -8.5), cubes=[box(0.5, 11, -9, 2, 1, 1), box(1.5, 12, -9, 1, 1, 1)]),
-        Bone("ear_right", "head", (-1.5, 11, -8.5), cubes=[box(-2.5, 11, -9, 2, 1, 1), box(-2.5, 12, -9, 1, 1, 1)]),
+        # cat ears on the back half of the skull: 2 px base, 1 px tip over the outer side
+        Bone("ear_left", "head", (1.5, 12, -8.5), cubes=[box(0.5, 12, -9, 2, 1, 1), box(1.5, 13, -9, 1, 1, 1)]),
+        Bone("ear_right", "head", (-1.5, 12, -8.5), cubes=[box(-2.5, 12, -9, 2, 1, 1), box(-2.5, 13, -9, 1, 1, 1)]),
         *_leg_pair("left", 1),
         *_leg_pair("right", -1),
+        # tail 8 + 4 + 2 + 2 px (the vanilla length), the two short tip links curl
         Bone("tail", "root", (0, 9, 8), rotation=tuple(REST["tail"]), cubes=[box(-0.5, 1, 8, 1, 8, 1)]),
         Bone("tail_2", "tail", (0, 1, 8), rotation=tuple(REST["tail_2"]), cubes=[box(-0.5, -3, 8, 1, 4, 1)]),
-        Bone("tail_3", "tail_2", (0, -3, 8), rotation=tuple(REST["tail_3"]), cubes=[box(-0.5, -7, 8, 1, 4, 1)]),
+        Bone("tail_3", "tail_2", (0, -3, 8), rotation=tuple(REST["tail_3"]), cubes=[box(-0.5, -5, 8, 1, 2, 1)]),
+        Bone("tail_4", "tail_3", (0, -5, 8), rotation=tuple(REST["tail_4"]), cubes=[box(-0.5, -7, 8, 1, 2, 1)]),
     ]
 
 
@@ -92,24 +103,45 @@ def post_geo(geo: dict) -> None:
 # ---------------------------------------------------------------- texture (density 1, vanilla palette)
 # the vanilla ocelot head (skull + nose cube) with its texture, sampled 1:1
 VANILLA_HEAD = VanillaModel("ocelot.png", [
-    VanillaPart("head", (0, 0), (-2.5, -2, -3, 5, 4, 5), pivot=(0, 15, -9)),
-    VanillaPart("nose", (0, 24), (-1.5, -0.001, -4, 3, 2, 2), pivot=(0, 15, -9)),
+    VanillaPart("head", (0, 0), (-2.5, -2, -3, 5, 4, 5), pivot=(0, 14, -9)),
+    VanillaPart("nose", (0, 24), (-1.5, -0.001, -4, 3, 2, 2), pivot=(0, 14, -9)),
 ], tolerance=0.3)
 
 LIGHT, COAT, COAT_2, SHADE = "#ffdd74", "#f0cb74", "#f1b363", "#db9e55"     # vanilla coat tones
-SPOT, SPOT_MID = "#8e552a", "#b5874b"                                         # vanilla spot tones
-CREAM, CREAM_LT = "#f2d19a", "#f6e3aa"
+RING, WARM = "#8e552a", "#de9a48"            # rosette: dark vanilla spot ring around a warm centre
+DARK = "#5e3618"                             # spine line, ear backs, tail tip
+CREAM, CREAM_LT, WHITE = "#f2d19a", "#f6e3aa", "#fff4dc"
+PINK = "#eaa58e"                             # inner ear
 PAD = "#7a4a26"
 
-D, M = SPOT, SPOT_MID
-# flank spots (tz, ty) -> colour, tz = floor(z), ty = floor(y); a calm vanilla-like scatter
-FLANK_L = {(-6, 8): D, (-5, 8): M, (-3, 6): D, (-1, 8): D, (0, 8): M, (1, 6): D, (3, 8): D,
-           (4, 6): M, (5, 6): D, (7, 8): D, (8, 7): M}
-FLANK_R = {(-6, 7): D, (-4, 8): D, (-3, 8): M, (-2, 6): D, (0, 7): D, (2, 8): D, (3, 8): M,
-           (4, 6): D, (6, 8): D, (7, 6): M}
-# back (tx, tz): spots along both sides of the spine
-BACK = {(-2, -5): D, (1, -4): D, (-2, -1): M, (1, 0): D, (-2, 2): D, (1, 4): M, (-2, 5): D, (1, 7): D}
-LEG_SPOTS = {"leg_front": {(-4, 7): D, (-5, 3): M}, "leg_back": {(6, 5): D, (7, 2): M}}
+# rosettes as small pixel stamps: rows top -> bottom, columns front (-Z) -> back (+Z)
+ROS = {"o": [".DD.", "DWWD", ".DD."],      # oval ring
+       "c": [".DD", "DW.", ".DD"],          # ring open to the back
+       "u": ["D.D", "DWD"]}                 # half ring
+
+
+def _stamp(out: dict, kind: str, z0: int, y0: int) -> None:
+    for r, row in enumerate(ROS[kind]):
+        for c, ch in enumerate(row):
+            if ch != ".":
+                out[(z0 + c, y0 - r)] = RING if ch == "D" else WARM
+
+
+def _flank(stamps, dashes) -> dict:
+    out: dict = {}
+    for kind, z0, y0 in stamps:
+        _stamp(out, kind, z0, y0)
+    for z, y in dashes:
+        out[(z, y)] = RING
+    return out
+
+
+# (tz, ty) -> colour; tz = floor(z), ty = floor(y). A neck stripe in front, two rosettes along the
+# flank (chest behind the elbow, waist); the haunch carries its own rosette. Calm on purpose.
+FLANK_L = _flank([("u", -3, 8), ("o", 0, 9)], [(-7, 8), (-6, 8), (5, 9)])
+FLANK_R = _flank([("c", -3, 9), ("o", 0, 8)], [(-7, 7), (-6, 7), (6, 9)])
+# spine: a broken dark line that wanders between the two centre columns
+SPINE = {(-1, z) for z in (-6, -5, 0, 1, 6, 7)} | {(0, z) for z in (-3, -2, 3, 4)}
 
 
 def _f(v: float) -> int:
@@ -118,55 +150,98 @@ def _f(v: float) -> int:
 
 def _body(x, y, z, n):
     tx, ty, tz = _f(x), _f(y), _f(z)
-    if n[1] > 0.5:                                  # back: light coat with calm spots
-        return hexc(BACK.get((tx, tz), LIGHT))
+    if n[1] > 0.5:                                  # back: light coat, spine line
+        return hexc(DARK) if (tx, tz) in SPINE else hexc(LIGHT)
     if n[1] < -0.5:                                 # cream belly
         return hexc(CREAM)
-    if n[2] < -0.5:                                 # chest front: cream throat between coat
-        return hexc(CREAM) if abs(x) < 1.01 and ty < 8 else (hexc(LIGHT) if ty == 9 else hexc(COAT))
+    if n[2] < -0.5:                                 # chest front: cream throat bib, coat edges
+        if ty >= 10:
+            return hexc(LIGHT)
+        if abs(x) < 1.01 and ty < 9:
+            return hexc(CREAM_LT if ty >= 6 else CREAM)
+        return hexc(COAT)
     if n[2] > 0.5:                                  # rump
+        if ty <= 5:
+            return hexc(CREAM)
         return hexc(COAT) if ty >= 8 else hexc(COAT_2)
+    if ty >= 10:                                    # withers sides
+        return hexc(LIGHT)
     spot = (FLANK_L if x > 0 else FLANK_R).get((tz, ty))
     if spot:
         return hexc(spot)
+    bottom = 4 if z < -1 else (6 if z < 4 else 5)   # lowest row of chest / waist / rump
+    if ty == bottom:
+        return hexc(CREAM)                          # cream belly line
+    if ty == bottom + 1:
+        return hexc(COAT_2)
     if ty == 9:
         return hexc(LIGHT)
-    if ty == 4 or (ty == 5 and z > 0):
-        return hexc(CREAM)                          # cream belly line
-    if ty == 5:
-        return hexc(COAT_2)
     return hexc(COAT)
 
 
 def _head(x, y, z, n):
+    if abs(x) > 2.51 or (abs(x) > 2.49 and n[0] * x > 0 and -10 <= z <= -8 and y < 10):
+        return _cheek(x, y, z, n)
     c = VANILLA_HEAD.sample((x, y, z), n)
+    if c is not None and n[0] * x > 0.5 and _f(z) == -13 and _f(y) == 9:
+        return hexc(WHITE)                          # whisker pad pixel on the muzzle side
     return c if c is not None else hexc(COAT)
+
+
+def _cheek(x, y, z, n):
+    ty, tz = _f(y) - 1, _f(z)
+    if n[2] < -0.5:                                 # front of the ruff: whisker pixels
+        return hexc(CREAM_LT) if ty == 8 else hexc(CREAM)
+    if n[1] < -0.5:
+        return hexc(CREAM)
+    if n[1] > 0.5:
+        return hexc(COAT)
+    if abs(n[0]) > 0.5:                             # outer side: the dark cheek stripe running back
+        if ty == 8:
+            return hexc(RING) if tz == -9 else hexc(COAT)
+        return hexc(CREAM)
+    return hexc(COAT_2)
 
 
 def _ear(x, y, z, n):
     inner = abs(x) < 1.5                            # the column next to the skull centre
-    tip = y > 12
-    if n[2] < -0.5:                                 # front: cream inner ear, coat rim
+    tip = y > 13
+    if n[2] < -0.5:                                 # front: pink inner ear, coat rim
         if tip:
             return hexc(SHADE)
-        return hexc(CREAM_LT) if inner else hexc(COAT_2)
-    if n[2] > 0.5 or (n[1] > 0.5 and tip):          # back: dark like the vanilla ear
-        return hexc(SPOT_MID) if tip else hexc(SHADE)
-    return hexc(COAT_2)
+        return hexc(PINK) if inner else hexc(COAT_2)
+    if n[2] > 0.5:                                  # back: dark with the ocelot's pale ear spot
+        if tip:
+            return hexc(DARK)
+        return hexc(CREAM_LT) if not inner else hexc(DARK)
+    if n[1] > 0.5:                                  # the dark tuft on the tip
+        return hexc(DARK) if tip else hexc(SHADE)
+    return hexc(SHADE)
+
+
+# leg bands / rosette on the outer leg faces, (tz, ty)
+ARM_BANDS = {(-5, 7): RING, (-4, 7): RING, (-4, 3): RING}
+THIGH_ROS = {(6, 7): RING, (7, 7): RING, (5, 6): RING, (6, 6): WARM, (7, 6): WARM, (8, 6): RING,
+             (6, 5): RING}
+SHANK_BANDS = {(7, 2): RING}
 
 
 def _leg(bone, x, y, z, n):
     left = x > 0
     outer = (n[0] > 0.5) if left else (n[0] < -0.5)
     inner = (n[0] < -0.5) if left else (n[0] > 0.5)
-    paw = y < 0.9 + 1e-3 if bone.startswith("leg_front") else y < 1.0 + 1e-3
+    front = bone.startswith("leg_front")
+    paw = y < (0.9 if front else 1.0) + 1e-3
+    tz, ty = _f(z), _f(y)
     if n[1] < -0.5:
         return hexc(PAD)                            # paw pads
     if paw:
-        return hexc(CREAM_LT) if n[1] < 0.5 else hexc(CREAM)
+        if n[1] > 0.5:                              # toes: lighter front row
+            return hexc(CREAM_LT) if z < (-5 if front else 6.5) else hexc(CREAM)
+        return hexc(CREAM_LT) if n[2] < -0.5 else hexc(CREAM)
     if outer:
-        key = "leg_front" if bone.startswith("leg_front") else "leg_back"
-        spot = LEG_SPOTS[key].get((_f(z), _f(y)))
+        bands = ARM_BANDS if front else (SHANK_BANDS if bone.endswith("_lower") else THIGH_ROS)
+        spot = bands.get((tz, ty))
         if spot:
             return hexc(spot)
     if inner:
@@ -182,14 +257,14 @@ def _tail(bone, x, y, z, n):
     k = 9 - y if bone == "tail" else 8 + (1 - y)    # length from the tail root: 0 .. 16
     under = n[2] < -0.5                             # the local -Z face is the underside at rest
     kk = _f(k)
-    if kk >= 15:
-        return hexc(SPOT)                           # dark tip
-    if kk in (6, 9, 12):
-        return hexc(SPOT_MID) if under else hexc(SPOT)   # rings
+    if kk >= 14:
+        return hexc(DARK)                           # dark tip
+    if kk in (5, 8, 11):
+        return hexc(RING)                           # rings, closer towards the tip
     if under:
         return hexc(CREAM)
-    if bone == "tail" and n[2] > 0.5 and kk == 3:
-        return hexc(SPOT_MID)
+    if kk == 2 and n[2] > 0.5:
+        return hexc(RING)                           # a short spine dash at the root
     return hexc(LIGHT) if n[2] > 0.5 else hexc(COAT)
 
 
@@ -211,7 +286,7 @@ def _paint(bone: str, p, n):
 # ---------------------------------------------------------------- animation helpers
 ANIM_BONES = ("root", "body", "head", "ear_left", "ear_right", "leg_front_left", "leg_front_right",
               "leg_back_left", "leg_back_right", "leg_front_left_lower", "leg_front_right_lower",
-              "leg_back_left_lower", "leg_back_right_lower", "tail", "tail_2", "tail_3")
+              "leg_back_left_lower", "leg_back_right_lower", "tail", "tail_2", "tail_3", "tail_4")
 LEGS = ("leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right")
 LOWER = {f"{b}_lower": b for b in LEGS}       # forearm / shank -> its upper leg
 ZERO = [0.0, 0.0, 0.0]
@@ -267,6 +342,13 @@ def _bake(length: float, fn, fps: int = 20, bones_=ANIM_BONES) -> dict:
     """Sample fn(bone, ch, t) -> vec into rotation/position keyframes for every bone and channel."""
     steps = max(2, round(length * fps))
     out: dict = {}
+    inner = fn
+
+    def fn(b, ch, t):                       # noqa: F811 - the tip link curls on with the third link
+        if b == "tail_4":
+            v = inner("tail_3", ch, t)
+            return [0.8 * v[0], 0.8 * v[1], v[2]] if ch == "rot" else list(ZERO)
+        return inner(b, ch, t)
     for b in bones_:
         for ch, key in (("rot", "rotation"), ("pos", "position")):
             pts = {round(length * i / steps, 4): fn(b, ch, length * i / steps) for i in range(steps + 1)}
@@ -289,7 +371,7 @@ def _sin(t: float, period: float, phase: float = 0.0) -> float:
 
 # ---------------------------------------------------------------- key poses
 STAND = pose(ear_left=([6, 0, 0],), ear_right=([6, 0, 0],),
-             tail=([58, 0, 0],), tail_2=([52, 0, 0],), tail_3=([38, 0, 0],))   # tail curves up into a J
+             tail=([58, 0, 0],), tail_2=([52, 0, 0],), tail_3=([30, 0, 0],))   # tail curves up into a J
 # vanilla CatModel sitting pose (body PI/4 and offsets), legs kept on the ground, tail curled round
 SIT = pose(
     body=([-45, 0, 0], [0, 4, 5]),
@@ -329,7 +411,8 @@ def _idle():
             lick = 5 * _sin(t, 0.4) * _ease((t - 4.6) / 0.3) * _ease((6.2 - t) / 0.3)
             v = _add(v, [lick + 2 * stand * _sin(t, 6), 14 * stand * _bump(t, 9.6, 2.4), 0])
         elif b == "ear_left":
-            v = _add(v, [-30 * _bump(t, 3.2, 0.22) - 30 * _bump(t, 10.6, 0.22), 0, 12 * _bump(t, 3.2, 0.22)])
+            v = _add(v, [-30 * _bump(t, 0.35, 0.2) - 30 * _bump(t, 3.2, 0.22) - 30 * _bump(t, 10.6, 0.22), 0,
+                         12 * _bump(t, 3.2, 0.22) + 10 * _bump(t, 0.35, 0.2)])
         elif b == "ear_right":
             v = _add(v, [-30 * _bump(t, 7.6, 0.22) - 30 * _bump(t, 11.2, 0.22), 0, -12 * _bump(t, 7.6, 0.22)])
         elif b == "tail":
@@ -338,7 +421,8 @@ def _idle():
             v = _add(v, [0, -12 * stand * _sin(t, 4.0, 0.15), 0])        # slow S-curve while standing
         elif b == "tail_3":
             flick = _bump(t, 3.0, 0.5) + _bump(t, 5.4, 0.5) + _bump(t, 7.4, 0.5)
-            v = _add(v, [-25 * s * flick, 16 * stand * _sin(t, 4.0, 0.3), 0])
+            curl = _bump(t, 0.1, 0.8) + _bump(t, 10.0, 1.4)            # the tip curls into a hook and lets go
+            v = _add(v, [-25 * s * flick + 35 * stand * curl, 16 * stand * _sin(t, 4.0, 0.3), 0])
         elif b == "leg_front_left":
             v = _add(v, [-4 * _sin(t, 0.4) * _ease((t - 4.6) / 0.3) * _ease((6.2 - t) / 0.3), 0, 0])
         elif b == "body":
@@ -362,7 +446,9 @@ def _walk():
         ph = t / step
         if ch == "pos":
             if b == "body":
-                return [0, 0.25 * abs(math.sin(2 * math.pi * ph)), 0]
+                return [0, 0.5 * abs(math.sin(2 * math.pi * ph)), 0]
+            if b == "head":
+                return [0, 0.5 * abs(math.sin(2 * math.pi * ph + 0.6)), 0]
             return list(ZERO)
         if b in TROT:
             return [_trot(t, step, 30, TROT[b]), 0, 0]
