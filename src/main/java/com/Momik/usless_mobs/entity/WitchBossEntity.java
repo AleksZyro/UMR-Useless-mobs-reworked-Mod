@@ -271,6 +271,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     private void curseBrew(LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack"); // the throw sound below gets its throwing arm
         target.addEffect(new MobEffectInstance(MobEffects.POISON, 7 * 20, 1));
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5 * 20, 1));
         target.hurt(this.damageSources().magic(), difficultyProfile().damage(3.0F));

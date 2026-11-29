@@ -30,6 +30,8 @@ from types import SimpleNamespace
 from surface import hexc
 from umr_mob import Bone, box, clip, kf, to_geo_hd
 
+from mobs._ease import ease_points
+
 
 # ------------------------------------------------------------------------------------- rest pose
 D = 1                         # texels per model pixel (vanilla)
@@ -1093,6 +1095,8 @@ def _chop_keys():
     hold = {n: list(v) for n, v in keys[0.22].items()}
     hold["body"] = [-14, 0, 0]
     hold["head"] = [3.0, 0, 0]
+    hold["axe"] = [hold["axe"][0] + 5, hold["axe"][1], hold["axe"][2]]   # the head sags back a little: strain, no dead stop
+    hold["arm_right"] = [hold["arm_right"][0] - 2, hold["arm_right"][1], hold["arm_right"][2]]
     keys[0.30] = hold
     return dict(sorted(keys.items()))
 
@@ -1135,10 +1139,35 @@ def _attack():
         _drag_root(full)
         p["heel_root"] = full["heel_root"]
     names = sorted({n for p in keys.values() for n in p})
-    frames = {t: {n: p.get(n, REST[n]) for n in names} for t, p in keys.items()}
+    frames = {CHOP_WARP(t): {n: p.get(n, REST[n]) for n in names} for t, p in keys.items()}
+    frames = _eased_frames(frames)
     bones_ = _tracks(frames)
     bones_["root"] = {"position": _grounded({t: _full(p) for t, p in frames.items()})}
     return clip(CHOP_LENGTH, bones_)
+
+
+# Java: AXE_DURATION 12 ticks, the hit lands with 4 ticks left (tick 8) and the action controller
+# blends 2 ticks in, so the bit must strike at clip time 0.30 s. The keys were authored with the hit
+# at 0.40: the warp shortens the lift and the strain hold and gives the time to the heavy recovery.
+_CHOP_WARP = ((0.0, 0.0), (0.10, 0.07), (0.22, 0.16), (0.30, 0.22), (0.40, 0.30), (0.50, 0.38), (0.70, 0.60),
+              (CHOP_LENGTH, CHOP_LENGTH))
+
+
+def CHOP_WARP(t):
+    for (a, wa), (b, wb) in zip(_CHOP_WARP, _CHOP_WARP[1:]):
+        if a <= t <= b:
+            return round(wa + (wb - wa) * (t - a) / (b - a), 4)
+    return t
+
+
+def _eased_frames(frames, step=0.05):
+    """Key poses -> dense poses along eased (monotone cubic) rotation curves, one per ``step``, so
+    GeckoLib's linear interpolation no longer starts and stops dead on every key; the root is
+    re-grounded on every dense frame by the caller."""
+    names = sorted({n for p in frames.values() for n in p})
+    curves = {n: ease_points({t: p[n] for t, p in frames.items()}, step) for n in names}
+    times = sorted(curves[names[0]])
+    return {t: {n: [round(v, 2) for v in curves[n][t]] for n in names} for t in times}
 
 
 # ---- hurt: the wood takes the blow - a hard creaking shake through the whole trunk (bark
@@ -1230,7 +1259,15 @@ def _death():
         lift = -_lowest(full, {"root": (0, 0, dz)}, prefixes=solid)
         rot[t], pos[t] = roll, [0, round(lift, 2), round(dz, 2)]
     bones_["root"] = {"rotation": kf(rot), "position": kf(pos)}
-    return clip(DEATH, bones_, loop="hold_on_last_frame")
+    # the entity is removed 20 ticks after death (the action controller blends 2 ticks in), so only
+    # 0.9 s are ever seen: the fall is played 15 % faster so the impact (0.61 s), the bounce and the
+    # still body (0.73 s) all happen on screen
+    sc = DEATH_SPEED
+    bones_ = {b: {ch: {f"{float(t) * sc:.4g}": v for t, v in keys.items()} for ch, keys in tr.items()} for b, tr in bones_.items()}
+    return clip(round(DEATH * sc, 3), bones_, loop="hold_on_last_frame")
+
+
+DEATH_SPEED = 0.85
 
 
 SPEC = {

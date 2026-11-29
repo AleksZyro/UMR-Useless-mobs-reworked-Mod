@@ -63,6 +63,12 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     private static final int SCYTHE_RETURN_DELAY_TICKS = 12;
     private static final int DEATH_MARK_COOLDOWN = 260;
     private static final int DEATH_MARK_WARMUP_TICKS = 34;
+    // Sound sync with the clips (the "main" controller blends 5 ticks in): the cleave sound peaks
+    // 0.27 s in and the blade crosses the front at clip 0.36 s (tick ~12); the snare sound peaks on
+    // the haul (clip 0.42 s, tick ~13); the siphon sound peaks when the souls reach the chest (~tick 27).
+    private static final int CLEAVE_SOUND_DELAY_TICKS = 7;
+    private static final int SNARE_SOUND_DELAY_TICKS = 6;
+    private static final int SIPHON_SOUND_DELAY_TICKS = 5;
     private static final double VOID_CLEAVE_RADIUS = 4.6D;
     private static final double SOUL_SNARE_RANGE_SQR = 16.0D * 16.0D;
     private static final double VOID_RIFT_LENGTH = 8.5D;
@@ -91,6 +97,22 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     private Vec3 voidRiftOrigin = Vec3.ZERO;
     private Vec3 voidRiftDirection = Vec3.ZERO;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private final java.util.List<PendingSound> pendingSounds = new java.util.ArrayList<>();
+
+    /** A sound held back a few ticks so it lands on the matching key of the clip. */
+    private static final class PendingSound {
+        private int ticks;
+        private final net.minecraft.sounds.SoundEvent sound;
+        private final float volume;
+        private final float pitch;
+
+        private PendingSound(net.minecraft.sounds.SoundEvent sound, int ticks, float volume, float pitch) {
+            this.sound = sound;
+            this.ticks = ticks;
+            this.volume = volume;
+            this.pitch = pitch;
+        }
+    }
 
     public VoidReaperEntity(EntityType<? extends Zombie> entityType, Level level) {
         super(entityType, level);
@@ -126,6 +148,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         super.aiStep();
 
         this.tickReaperAction();
+        this.tickPendingSounds();
         this.tickCooldowns();
         this.tickPendingCustomAttacks();
         this.tickCustomAttacks();
@@ -151,7 +174,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
             this.setReaperAction(ACTION_CLEAVE, 16);
             living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0));
             living.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
-            this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), 0.8F, 1.1F);
+            this.playSoundLater(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), CLEAVE_SOUND_DELAY_TICKS, 0.8F, 1.1F);
         }
         return hurt;
     }
@@ -160,6 +183,28 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     public void tick() {
         super.tick();
         this.applyBaselineAttributes(true);
+    }
+
+    private void playSoundLater(net.minecraft.sounds.SoundEvent sound, int delayTicks, float volume, float pitch) {
+        if (!this.level().isClientSide) {
+            this.pendingSounds.add(new PendingSound(sound, delayTicks, volume, pitch));
+        }
+    }
+
+    private void tickPendingSounds() {
+        if (this.level().isClientSide || this.pendingSounds.isEmpty()) {
+            return;
+        }
+        java.util.Iterator<PendingSound> it = this.pendingSounds.iterator();
+        while (it.hasNext()) {
+            PendingSound pending = it.next();
+            if (--pending.ticks <= 0) {
+                it.remove();
+                if (this.isAlive()) {
+                    this.playSound(pending.sound, pending.volume, pending.pitch);
+                }
+            }
+        }
     }
 
     private void tickCooldowns() {
@@ -392,7 +437,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
 
         serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, this.getX(), this.getY(0.7D), this.getZ(), 4, 1.5D, 0.25D, 1.5D, 0.0D);
         serverLevel.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), this.getX(), this.getY(0.55D), this.getZ(), 26, 1.4D, 0.35D, 1.4D, 0.04D);
-        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), 1.35F, 0.9F);
+        this.playSoundLater(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_CLEAVE.get(), CLEAVE_SOUND_DELAY_TICKS, 1.35F, 0.9F);
         this.scytheReturnTicks = SCYTHE_RETURN_DELAY_TICKS;
         if (hits > 0) {
             this.heal(Math.min(6.0F, hits * 2.0F));
@@ -516,7 +561,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         }
         serverLevel.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), player.getX(), player.getY(1.15D), player.getZ(),
                 5, 0.28D, 0.35D, 0.28D, 0.02D);
-        if (this.deathMarkWarmup % 8 == 0) {
+        if (this.deathMarkWarmup % 16 == 14) { // two whispers (ticks 4 and 20), not five overlapping 1.8 s calls
             this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_AMBIENT.get(), 0.4F, 1.2F);
         }
     }
@@ -557,7 +602,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
 
         serverLevel.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), target.getX(), target.getY(0.45D), target.getZ(), 22, 0.65D, 0.12D, 0.65D, 0.02D);
         serverLevel.sendParticles(net.mysith.registry.ModParticles.VOID_WISP.get(), this.getX(), this.getY(0.85D), this.getZ(), 24, 0.35D, 0.35D, 0.35D, 0.22D);
-        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_SNARE.get(), 1.0F, 1.0F);
+        this.playSoundLater(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_SNARE.get(), SNARE_SOUND_DELAY_TICKS, 1.0F, 1.0F);
     }
 
     private void soulSiphon(ServerLevel serverLevel) {
@@ -584,7 +629,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
         this.heal(Math.min(18.0F, drained * 5.0F));
         this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 65, 0));
         serverLevel.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), this.getX(), this.getY(0.85D), this.getZ(), 42, 0.6D, 0.75D, 0.6D, 0.04D);
-        this.playSound(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_SIPHON.get(), 1.0F, 1.0F);
+        this.playSoundLater(com.Momik.usless_mobs.registry.ModSounds.VOID_REAPER_SIPHON.get(), SIPHON_SOUND_DELAY_TICKS, 1.0F, 1.0F);
     }
 
     private boolean isValidReaperTarget(LivingEntity living) {

@@ -35,6 +35,11 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int AXE_DURATION = 12;
     private static final int AXE_CONTACT_REMAINING = 4;
+    /**
+     * The chop sound has a 0.37 s wind-up before its crack (0.43 s at pitch 0.85): started with the
+     * swing (tick 0) it cracks on the hit (tick 8, clip 0.30 s after the 2-tick blend).
+     */
+    private static final int AXE_SOUND_REMAINING = AXE_DURATION;
     private static final EntityDataAccessor<Integer> AXE_TICKS =
             SynchedEntityData.defineId(RootedHuskEntity.class, EntityDataSerializers.INT);
     private UUID axeTargetId;
@@ -102,6 +107,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
             this.axeTargetId = null;
             return;
         }
+        if (remaining == AXE_SOUND_REMAINING) playChopSound(target);
         if (remaining == AXE_CONTACT_REMAINING && canAxeContact(target)) applyAxeHit(target);
         this.entityData.set(AXE_TICKS, remaining - 1);
         if (remaining == 1) this.axeTargetId = null;
@@ -129,15 +135,12 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
                     net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     living.getX(), living.getY(0.65D), living.getZ(),
                     10, 0.3D, 0.3D, 0.3D, 0.01D);
-            serverLevel.playSound(
-                    null,
-                    living.blockPosition(),
-                    ModSounds.ROOTED_HUSK_CHOP.get(),
-                    SoundSource.HOSTILE,
-                    0.8F,
-                    0.75F);
         }
         return true;
+    }
+
+    private void playChopSound(Entity target) {
+        this.level().playSound(null, target.blockPosition(), ModSounds.ROOTED_HUSK_CHOP.get(), SoundSource.HOSTILE, 0.8F, 0.85F);
     }
 
     @Override

@@ -35,6 +35,8 @@ import math as _m
 from surface import VanillaModel, VanillaPart, hexc as _c, texels as _texels
 from umr_mob import Bone, clip, cycle, kf, to_geo_hd, wave
 
+from mobs._ease import ease_clip_bones
+
 DEN = 1                 # texels per model pixel (vanilla texel size)
 SLEEVE_INFLATE = 0.25
 WRAP_INFLATE = 0.25
@@ -302,60 +304,95 @@ def clips() -> dict:
     }
 
     # ---- cleave: two-handed reaping sweep (forward kinematics poses); the robe trails the arc
+    # Timing (Java): the hit lands on the trigger tick and this controller blends 5 ticks in, so
+    # the anticipation is kept short: the FK path (authored with the hit at 0.5 s) is time-warped
+    # so the blade crosses the front at 0.36 s (game tick ~12, where the delayed cleave sound
+    # peaks); the follow-through and the two-handed recovery get the time instead (weight).
     C = 0.9
+    warp_pts = ((0, 0), (0.16, 0.1), (0.38, 0.28), (0.5, 0.36), (0.62, 0.48), (0.76, 0.66), (C, C))
+
+    def warp(t):
+        for (a, wa), (b, wb) in zip(warp_pts, warp_pts[1:]):
+            if a <= t <= b:
+                return round(wa + (wb - wa) * (t - a) / (b - a), 4)
+        return t
     cleave = {}
     for name, rest in (("body", Z), ("arm_right", ar), ("arm_left", al), ("scythe", sc)):
         keys = {0: rest, C: rest}
-        keys.update({t: list(pose[name]) for t, pose in CLEAVE_PATH.items()})
+        keys.update({warp(t): list(pose[name]) for t, pose in CLEAVE_PATH.items()})
         cleave[name] = keyed(keys)
-    cleave["forearm_left"] = keyed({0: fl, 0.1: [-30, 0, 0], 0.16: Z, 0.76: Z, 0.84: [-20, 0, 0], C: fl})
-    cleave["head"] = keyed({0: Z, 0.3: [-4, -24, 0], 0.46: [4, 0, 0], 0.62: [6, 20, 0], C: Z})
-    cleave["jaw"] = keyed({0: Z, 0.3: [4, 0, 0], 0.48: [16, 0, 0], 0.62: [6, 0, 0], C: Z})
-    cleave["hood_peak"] = keyed({0: [PK, 0, 0], 0.3: [PK + 4, 0, 8], 0.5: [PK - 6, 0, -10], 0.66: [PK - 2, 0, 6], C: [PK, 0, 0]})
-    cleave["root"] = {"position": kf({0: Z, 0.3: [0, 1.5, 0], 0.5: [0, -1, -1.5], C: Z})}
-    cleave.update(cloth_keys({0: [0, 0], 0.3: [-4, 8], 0.5: [10, -10], 0.66: [6, -14], 0.8: [-3, 4], C: [0, 0]}))
+
+    def wk(points):
+        return {warp(t): v for t, v in points.items()}
+    cleave["forearm_left"] = keyed(wk({0: fl, 0.1: [-30, 0, 0], 0.16: Z, 0.76: Z, 0.83: [-24, 0, 0], C: fl}))
+    cleave["forearm_right"] = keyed(wk({0: Z, 0.3: [-10, 0, 0], 0.5: [4, 0, 0], 0.62: Z, C: Z}))
+    cleave["head"] = keyed(wk({0: Z, 0.3: [-4, -24, 0], 0.46: [4, 0, 0], 0.62: [6, 20, 0], 0.76: [2, 8, 0], C: Z}))
+    cleave["jaw"] = keyed(wk({0: Z, 0.3: [4, 0, 0], 0.48: [16, 0, 0], 0.62: [6, 0, 0], C: Z}))
+    cleave["hood_peak"] = keyed(wk({0: [PK, 0, 0], 0.34: [PK + 4, 0, 8], 0.54: [PK - 8, 0, -12], 0.7: [PK - 2, 0, 7],
+                                    0.82: [PK + 2, 0, -2], C: [PK, 0, 0]}))
+    cleave["root"] = {"position": kf(wk({0: Z, 0.3: [0, 1.5, 0.6], 0.5: [0, -1, -1.5], 0.62: [0, -0.6, -1.2], C: Z}))}
+    cleave.update(cloth_keys(wk({0: [0, 0], 0.3: [-4, 8], 0.5: [10, -10], 0.66: [6, -14], 0.8: [-3, 4], C: [0, 0]})))
     cleave.update(orbs(C, 1, r=ORB_R + 1))
 
     # ---- rift_cast: the evoker's spell pose with the left arm (raised out, weaving), the scythe
     # lifted forward in the right hand; the souls widen their ring
-    R = 1.2
+    # Java: the rift is telegraphed for 24 ticks and released on tick 24 (second rift sound); with
+    # the 5-tick blend that is clip time 0.95 s. The hand weaves the rift open, then on the release
+    # drives down and forward (the rift tears along the ground), the jaw gapes; the action lasts
+    # 34 ticks, so the clip settles until 1.45 s instead of standing still at rest.
+    R = 1.45
     rift = {
-        "arm_left": keyed({0: al, 0.3: [-20, 0, -120], 0.6: [-10, 0, -130], 0.9: [-20, 0, -120], R: al}),
-        "forearm_left": keyed({0: fl, 0.3: [-35, 0, 0], 0.6: [-10, 0, 0], 0.9: [-35, 0, 0], R: fl}),
-        "jaw": keyed({0: Z, 0.3: [12, 0, 0], 0.6: [6, 0, 0], 0.9: [12, 0, 0], R: Z}),
-        "arm_right": keyed({0: ar, 0.3: [-70, 0, 20], 0.9: [-75, 0, 22], R: ar}),
-        "scythe": keyed({0: sc, 0.3: [70, 20, -10], 0.9: [75, 20, -10], R: sc}),
-        "body": keyed({0: Z, 0.3: [-6, 0, 0], 0.9: [-6, 0, 0], R: Z}),
-        "head": keyed({0: Z, 0.3: [-14, 0, 0], 0.9: [-16, 0, 0], R: Z}),
-        "hood_peak": keyed({0: [PK, 0, 0], 0.3: [PK + 10, 0, 0], 0.9: [PK + 10, 0, 0], R: [PK, 0, 0]}),
-        "root": {"position": kf({0: Z, 0.3: [0, 2, 0], 0.9: [0, 2, 0], R: Z})},
-        **cloth_keys({0: [0, 0], 0.3: [-5, 3], 0.6: [-6, -3], 0.9: [-5, 3], R: [0, 0]}),
+        "arm_left": keyed({0: al, 0.3: [-20, 0, -120], 0.55: [-10, 0, -130], 0.8: [-26, 0, -122], 0.88: [-40, 0, -128],
+                           0.95: [-62, 0, -40], 1.05: [-66, 0, -34], 1.2: [-30, 0, -14], R: al}),
+        "forearm_left": keyed({0: fl, 0.3: [-35, 0, 0], 0.55: [-10, 0, 0], 0.8: [-35, 0, 0], 0.88: [-45, 0, 0],
+                               0.95: [-4, 0, 0], 1.05: [-6, 0, 0], 1.25: [-20, 0, 0], R: fl}),
+        "jaw": keyed({0: Z, 0.3: [12, 0, 0], 0.55: [6, 0, 0], 0.8: [10, 0, 0], 0.95: [26, 0, 0], 1.1: [18, 0, 0], 1.3: [4, 0, 0], R: Z}),
+        "arm_right": keyed({0: ar, 0.3: [-70, 0, 20], 0.88: [-76, 0, 22], 0.95: [-62, 0, 16], 1.25: add(ar, [-6, 0, 2]), R: ar}),
+        "scythe": keyed({0: sc, 0.3: [70, 20, -10], 0.88: [75, 20, -10], 0.95: [62, 20, -6], 1.25: add(sc, [4, 0, 0]), R: sc}),
+        "body": keyed({0: Z, 0.3: [-6, 0, 0], 0.88: [-9, 4, 0], 0.95: [10, -6, 0], 1.1: [8, -4, 0], R: Z}),
+        "head": keyed({0: Z, 0.3: [-14, 0, 0], 0.88: [-18, 0, 0], 0.95: [6, 0, 0], 1.1: [4, 0, 0], R: Z}),
+        "hood_peak": keyed({0: [PK, 0, 0], 0.3: [PK + 10, 0, 0], 0.88: [PK + 12, 0, 0], 1.0: [PK - 10, 0, 0], 1.2: [PK + 3, 0, 0], R: [PK, 0, 0]}),
+        "root": {"position": kf({0: Z, 0.3: [0, 2, 0], 0.88: [0, 2.4, 0], 0.95: [0, 0.2, -1], 1.1: [0, 0.4, -0.8], R: Z})},
+        **cloth_keys({0: [0, 0], 0.3: [-5, 3], 0.55: [-6, -3], 0.88: [-6, 3], 1.0: [10, -2], 1.2: [-3, 1], R: [0, 0]}),
         **orbs(R, 1, r=ORB_R + 2),
     }
 
     # ---- death_mark: the left arm points at the victim, the hooded head tilts, very still
-    M = 1.0
+    # Java: the mark is held 34 ticks (warm-up) and released with the second mark sound on tick 34
+    # = clip 1.45 s; the action lasts 46 ticks. The finger points and holds (only a slow hover and a
+    # creeping lean in), on the release the hand closes and yanks back - the mark is called in.
+    M = 2.05
     mark = {
-        "arm_left": keyed({0: al, 0.3: [-90, 8, 0], 0.8: [-92, 8, 0], M: al}),
-        "forearm_left": keyed({0: fl, 0.3: Z, 0.8: Z, M: fl}),
-        "body": keyed({0: Z, 0.3: [-4, -10, 0], 0.8: [-4, -10, 0], M: Z}),
-        "head": keyed({0: Z, 0.3: [-6, 6, 14], 0.8: [-8, 6, 14], M: Z}),
-        "hood_peak": keyed({0: [PK, 0, 0], 0.3: [PK + 4, 0, -8], 0.8: [PK + 4, 0, -8], M: [PK, 0, 0]}),
-        **cloth_keys({0: [0, 0], 0.3: [3, -4], 0.8: [2, -3], M: [0, 0]}),
-        **orbs(M, 0),
+        "arm_left": keyed({0: al, 0.12: [-60, 4, 6], 0.3: [-92, 8, 0], 0.36: [-89, 8, 0], 1.3: [-94, 8, -2],
+                           1.38: [-98, 8, -4], 1.47: [-62, 10, 8], 1.58: [-56, 10, 10], 1.8: [-24, 4, 2], M: al}),
+        "forearm_left": keyed({0: fl, 0.12: [-30, 0, 0], 0.3: Z, 1.38: Z, 1.47: [-62, 0, 0], 1.58: [-58, 0, 0], 1.85: [-20, 0, 0], M: fl}),
+        "body": keyed({0: Z, 0.3: [-4, -10, 0], 1.38: [-6, -12, 0], 1.47: [3, -6, 0], 1.6: [2, -5, 0], M: Z}),
+        "head": keyed({0: Z, 0.3: [-6, 6, 14], 1.38: [-9, 6, 16], 1.47: [-2, 4, 8], 1.6: [-3, 4, 8], M: Z}),
+        "jaw": keyed({0: Z, 0.3: [3, 0, 0], 1.38: [5, 0, 0], 1.47: [20, 0, 0], 1.6: [14, 0, 0], 1.85: [2, 0, 0], M: Z}),
+        "hood_peak": keyed({0: [PK, 0, 0], 0.36: [PK + 4, 0, -8], 1.38: [PK + 5, 0, -9], 1.52: [PK - 8, 0, 4], 1.7: [PK + 2, 0, -2], M: [PK, 0, 0]}),
+        "root": {"position": kf({0: Z, 0.3: [0, 0.6, 0], 0.8: [0, 1.4, 0], 1.38: [0, 0.8, -0.4], 1.47: [0, 1.6, 0.8],
+                                 1.7: [0, 0.6, 0.3], M: Z})},
+        **cloth_keys({0: [0, 0], 0.3: [3, -4], 1.38: [3, -5], 1.5: [-6, 3], 1.7: [2, -1], M: [0, 0]}),
+        **orbs(M, 1),
     }
 
     # ---- snare: the free arm flings out to the side and pulls back in, the body rocks
-    S = 0.9
+    # Java: 26 ticks; the victim is yanked on the trigger tick, the snare sound (delayed 6 ticks)
+    # peaks on tick ~13 = clip 0.42 s, the pull. Anticipation: the hand gathers in across the
+    # chest (0.1), flings the soul chain out (0.22), holds the catch, then hauls it in hard (0.42)
+    # with the body rocking back, and settles.
+    S = 1.05
     snare = {
-        "arm_left": keyed({0: al, 0.3: [-50, 0, -80], 0.6: [-60, 0, -5], S: al}),
-        "forearm_left": keyed({0: fl, 0.3: [-5, 0, 0], 0.6: [-60, 0, 0], S: fl}),
-        "jaw": keyed({0: Z, 0.3: [10, 0, 0], 0.6: [2, 0, 0], S: Z}),
-        "arm_right": keyed({0: ar, 0.3: add(ar, [-10, 0, 12]), 0.6: add(ar, [-4, 0, 2]), S: ar}),
-        "body": keyed({0: Z, 0.3: [-8, 8, 0], 0.6: [10, -6, 0], S: Z}),
-        "head": keyed({0: Z, 0.3: [-8, 0, 0], 0.6: [8, 0, 0], S: Z}),
-        "hood_peak": keyed({0: [PK, 0, 0], 0.3: [PK + 8, 0, 0], 0.6: [PK - 10, 0, 0], S: [PK, 0, 0]}),
-        **cloth_keys({0: [0, 0], 0.3: [-6, 6], 0.6: [10, -4], S: [0, 0]}),
+        "arm_left": keyed({0: al, 0.1: [-40, 0, 20], 0.22: [-52, 0, -84], 0.3: [-50, 0, -80], 0.42: [-62, 0, -6],
+                           0.5: [-58, 0, -2], 0.75: [-20, 0, -4], S: al}),
+        "forearm_left": keyed({0: fl, 0.1: [-70, 0, 0], 0.22: [-4, 0, 0], 0.3: [-6, 0, 0], 0.42: [-64, 0, 0], 0.55: [-56, 0, 0], 0.8: [-22, 0, 0], S: fl}),
+        "jaw": keyed({0: Z, 0.22: [10, 0, 0], 0.32: [6, 0, 0], 0.42: [16, 0, 0], 0.6: [3, 0, 0], S: Z}),
+        "arm_right": keyed({0: ar, 0.22: add(ar, [-10, 0, 12]), 0.42: add(ar, [-4, 0, 2]), S: ar}),
+        "body": keyed({0: Z, 0.1: [2, -10, 0], 0.22: [-8, 10, 0], 0.32: [-7, 9, 0], 0.42: [10, -8, 0], 0.55: [8, -6, 0], S: Z}),
+        "head": keyed({0: Z, 0.1: [2, -6, 0], 0.22: [-8, 4, 0], 0.42: [8, -2, 0], 0.6: [4, 0, 0], S: Z}),
+        "hood_peak": keyed({0: [PK, 0, 0], 0.26: [PK + 8, 0, 0], 0.48: [PK - 10, 0, 0], 0.66: [PK + 3, 0, 0], S: [PK, 0, 0]}),
+        "root": {"position": kf({0: Z, 0.22: [0, 0.8, -0.6], 0.42: [0, -0.4, 1.0], 0.6: [0, 0, 0.6], S: Z})},
+        **cloth_keys({0: [0, 0], 0.22: [-6, 6], 0.42: [10, -4], 0.62: [-3, 1], S: [0, 0]}),
         **orbs(S, 0),
     }
 
@@ -469,6 +506,20 @@ def clips() -> dict:
             scl[t] = [round(max(0.01, 1 - u ** 1.5), 3)] * 3
         death[f"soul_orb_{k}"] = {"position": kf(pts), "scale": kf(scl)}
 
+    # The entity is removed 20 ticks after death and this controller blends 5 ticks in, so only
+    # 0.75 s of the death clip are ever seen: the whole fall is compressed into that window.
+    DF = 0.72
+    death = {bone: {ch: {f"{float(t) * DF:.4g}": v for t, v in keys.items()} for ch, keys in track.items()}
+             for bone, track in death.items()}
+    for track in death.values():                # the clip stays 1 s long: the end pose is held
+        for keys in track.values():
+            keys[f"{D:.4g}"] = keys[max(keys, key=float)]
+
+    # every hand-keyed action eases in and out of its poses (GeckoLib interpolates linearly);
+    # the soul-orb paths are already dense
+    orbs_ = tuple(f"soul_orb_{k}" for k in range(ORB_N))
+    cleave, rift, mark, snare, siphon, step, hurt, death = (
+        ease_clip_bones(c, skip=orbs_) for c in (cleave, rift, mark, snare, siphon, step, hurt, death))
     return {"idle": clip(L, idle, loop=True), "float_walk": clip(W, walk, loop=True), "cleave": clip(C, cleave),
             "rift_cast": clip(R, rift), "death_mark": clip(M, mark), "snare": clip(S, snare),
             "siphon": clip(P, siphon), "shadow_step": clip(T, step), "hurt": clip(0.3, hurt),
