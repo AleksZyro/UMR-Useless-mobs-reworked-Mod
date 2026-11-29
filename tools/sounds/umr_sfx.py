@@ -1,11 +1,19 @@
 """Small deterministic sound synthesis kit for UMR mob sounds (numpy + soundfile only).
 
-Building blocks:
-- ``voice``: an animal voice built additively from harmonics of a moving pitch, weighted by
-  moving formant peaks (meows, growls, squeaks, groans).
-- ``shaped``: noise coloured in the frequency domain (hiss, water, wind, wood grain).
-- ``chirp``, ``clicks``: sweeps and short transients (echolocation, mandibles, ice ticks).
-- ``reverb``: convolution with a decaying noise tail (cave, water, open air).
+Owner brief: Minecraft-like but upgraded - organic creature and material sounds, never an instrument,
+a bell or a struck metal plate. So nothing here makes a pure or sustained tone. Building blocks:
+
+- ``creature_voice``: a throat - a jittery, shimmering glottal pulse train with aspiration noise (and
+  optional vocal fry / growl roughness) through moving formant resonances (meows, growls, groans, squeaks).
+- ``shaped``: noise coloured by broad bands (breath, hiss, wind, water, wood grain).
+- ``moving_band``: noise through a band that moves over time (whooshes, swishes, inhales, gulps).
+- ``tick`` / ``ticks`` / ``rattle`` / ``crackle``: short noise bursts through low-Q bands, decaying in
+  milliseconds (clicks, mandibles, bone knocks, cracks, frost) - no sine partials.
+- ``creak``: stick-slip friction - an irregular impulse train through heavily damped wood bands.
+- ``thud``: a low-passed noise burst with a fast decay (footfalls, impacts, body hits).
+- ``bubbles`` / ``gurgle`` / ``squelch`` / ``splash``: water and gel; a bubble is a 5-20 ms damped
+  rising blip inside noise (the only sine, and it is gone before it can ring).
+- ``reverb``: a short noise-tail room (no metallic comb filters).
 Everything is seeded, so a build always produces the same files.
 """
 from __future__ import annotations
@@ -54,32 +62,17 @@ def decay(dur: float, rate: float, attack: float = 0.003) -> np.ndarray:
     return a * np.exp(-t * rate)
 
 
-def voice(f0: np.ndarray, formants: list[tuple[np.ndarray | float, float, float]], seed: int,
-          jitter: float = 0.01, breath: float = 0.08, harmonics: int = 48, tilt: float = 1.0) -> np.ndarray:
-    """Additive voice: harmonics k*f0 weighted by Gaussian formant peaks (centre, width, gain).
-    ``tilt`` > 1 gives a darker, softer source; jitter adds natural pitch wobble."""
-    g = rng(seed)
-    n = len(f0)
-    wob = np.cumsum(g.normal(0, 1, n))
-    wob = (wob - np.convolve(wob, np.ones(2000) / 2000, mode="same")) / 400.0
-    f = f0 * (1.0 + jitter * np.clip(wob, -3, 3))
-    phase = 2 * np.pi * np.cumsum(f) / RATE
+def fit(x: np.ndarray, dur: float) -> np.ndarray:
+    """Cut or zero-pad ``x`` to exactly ``dur`` seconds."""
+    n = n_samples(dur)
     out = np.zeros(n)
-    for k in range(1, harmonics + 1):
-        fk = f * k
-        if np.min(fk) > RATE / 2 - 500:
-            break
-        gain = np.zeros(n)
-        for centre, width, amp in formants:
-            c = centre if isinstance(centre, np.ndarray) else np.full(n, centre)
-            gain += amp * np.exp(-0.5 * ((fk - c) / width) ** 2)
-        gain *= (1.0 / k ** (0.5 * tilt)) * (fk < RATE / 2 - 500)
-        out += gain * np.sin(k * phase + g.uniform(0, 2 * np.pi))
-    if breath:
-        centre = np.mean(formants[0][0]) if isinstance(formants[0][0], np.ndarray) else formants[0][0]
-        air = shaped((n + 2) / RATE, [(centre, formants[0][1] * 3, 1.0)], seed + 7)[:n]  # exact length, never off by one
-        out += breath * air * np.std(out) * 4
+    m = min(n, len(x))
+    out[:m] = x[:m]
     return out
+
+
+def norm(x: np.ndarray) -> np.ndarray:
+    return x / (np.std(x) + 1e-12)
 
 
 def white(dur: float, seed: int) -> np.ndarray:
@@ -87,7 +80,8 @@ def white(dur: float, seed: int) -> np.ndarray:
 
 
 def shaped(dur: float, bands: list[tuple[float, float, float]], seed: int, lowpass: float | None = None) -> np.ndarray:
-    """Noise with a spectrum made of Gaussian bands (centre Hz, width Hz, gain)."""
+    """Noise with a spectrum made of Gaussian bands (centre Hz, width Hz, gain). Keep widths broad
+    (about a third of the centre or more): a very narrow band of noise starts to sound like a tone."""
     x = white(dur, seed)
     spec = np.fft.rfft(x)
     freqs = np.fft.rfftfreq(len(x), 1.0 / RATE)
@@ -112,40 +106,304 @@ def highpass(x: np.ndarray, cutoff: float, order: int = 4) -> np.ndarray:
     return np.fft.irfft(spec * (1.0 - 1.0 / (1.0 + (freqs / cutoff) ** order)), n=len(x))
 
 
-def chirp(f_start: float, f_end: float, dur: float, curve_power: float = 1.0) -> np.ndarray:
-    t = np.linspace(0.0, 1.0, n_samples(dur))
-    f = f_start + (f_end - f_start) * t ** curve_power
-    return np.sin(2 * np.pi * np.cumsum(f) / RATE)
+def smooth_noise(dur: float, seed: int, rate: float) -> np.ndarray:
+    """A slow random control signal (about ``rate`` Hz), zero mean, unit deviation."""
+    return norm(lowpass(white(dur, seed), rate, 2))
 
 
-def tone(freq: np.ndarray | float, dur: float, partials: list[tuple[float, float, float]] = ((1, 1, 0),)) -> np.ndarray:
-    """Bell or string tone: partials (ratio, gain, decay per second)."""
-    t = timeline(dur)
-    f = freq if isinstance(freq, np.ndarray) else np.full(len(t), freq)
-    phase = 2 * np.pi * np.cumsum(f) / RATE
-    return sum(g * np.sin(r * phase) * np.exp(-d * t) for r, g, d in partials)
+# ---------------------------------------------------------------- time-varying filtering (STFT)
+_N_FFT, _HOP = 1024, 256
 
 
-def clicks(dur: float, times: list[float], freq: float, seed: int, width: float = 0.006, sharp: float = 900.0) -> np.ndarray:
-    out = np.zeros(n_samples(dur))
+def stft_filter(x: np.ndarray, gain) -> np.ndarray:
+    """Filter ``x`` with a magnitude response that may change over time.
+    ``gain(times, freqs)`` gets the frame centre times (s, shape (F, 1)) and bin frequencies (shape (1, B))
+    and returns the gain per frame and bin (broadcastable to (F, B))."""
+    n = len(x)
+    pad = np.concatenate([np.zeros(_N_FFT), x, np.zeros(2 * _N_FFT)])
+    count = 1 + (len(pad) - _N_FFT) // _HOP
+    w = np.sqrt(np.hanning(_N_FFT + 1)[:-1])
+    idx = np.arange(_N_FFT)[None, :] + _HOP * np.arange(count)[:, None]
+    spec = np.fft.rfft(pad[idx] * w, axis=1)
+    times = ((np.arange(count) * _HOP + _N_FFT / 2 - _N_FFT) / RATE)[:, None]
+    freqs = np.fft.rfftfreq(_N_FFT, 1.0 / RATE)[None, :]
+    frames = np.fft.irfft(spec * gain(np.clip(times, 0, None), freqs), n=_N_FFT, axis=1) * w
+    out = np.zeros(len(pad))
+    weight = np.zeros(len(pad))
+    w2 = w * w
+    for i in range(count):
+        s = i * _HOP
+        out[s:s + _N_FFT] += frames[i]
+        weight[s:s + _N_FFT] += w2
+    out = out / np.maximum(weight, 1e-6)
+    return out[_N_FFT:_N_FFT + n]
+
+
+def _at(value, times: np.ndarray, dur: float) -> np.ndarray:
+    """Sample a control (number or per-sample curve of a sound ``dur`` long) at the frame times."""
+    if isinstance(value, np.ndarray):
+        t = np.linspace(0.0, dur, len(value))
+        return np.interp(times, t, value)
+    return np.full(times.shape, float(value))
+
+
+def resonance(freqs: np.ndarray, centre, bandwidth) -> np.ndarray:
+    """Magnitude of a damped second-order resonance (peak ~1): the shape of a formant or a hollow body."""
+    c = np.maximum(centre, 20.0)
+    q = c / np.maximum(bandwidth, 1.0)
+    r = freqs / c
+    return 1.0 / np.sqrt((1.0 - r * r) ** 2 + (r / q) ** 2) / q
+
+
+def formant_filter(x: np.ndarray, formants: list[tuple], tilt: float = 0.0) -> np.ndarray:
+    """Formants (centre Hz or curve, bandwidth Hz or curve, gain) moving over the sound's length.
+    ``tilt`` in dB per octave above 500 Hz (negative = darker)."""
+    dur = len(x) / RATE
+
+    def gain(times, freqs):
+        g = np.zeros((times.shape[0], freqs.shape[1]))
+        for centre, bw, amp in formants:
+            g = g + amp * resonance(freqs, _at(centre, times, dur), _at(bw, times, dur))
+        if tilt:
+            g = g * (np.maximum(freqs, 500.0) / 500.0) ** (tilt / 6.02)
+        return g
+
+    return stft_filter(x, gain)
+
+
+def moving_band(dur: float, centre, width, seed: int, source: np.ndarray | None = None) -> np.ndarray:
+    """Noise (or ``source``) through a broad Gaussian band whose centre/width follow curves: whooshes,
+    swishes, inhales and gulps."""
+    x = white(dur, seed) if source is None else fit(source, dur)
+
+    def gain(times, freqs):
+        c = _at(centre, times, dur)
+        w = _at(width, times, dur)
+        return np.exp(-0.5 * ((freqs - c) / np.maximum(w, 10.0)) ** 2)
+
+    return norm(stft_filter(x, gain))
+
+
+# ---------------------------------------------------------------- voices
+def glottal(f0: np.ndarray, seed: int, jitter: float = 0.03, shimmer: float = 0.25, fry: float = 0.0,
+            open_quotient: float = 0.6) -> tuple[np.ndarray, np.ndarray]:
+    """A throat's pulse train: Rosenberg glottal-flow derivative pulses, every cycle a little off in
+    period (``jitter``) and strength (``shimmer``); ``fry`` is the chance of an irregular, creaky cycle.
+    Returns (excitation, flow) - the flow gates the breath noise."""
     g = rng(seed)
-    for at in times:
-        s = int(at * RATE)
-        w = int(width * RATE)
-        if s + w > len(out):
-            continue
-        lt = np.arange(w) / RATE
-        f = freq * g.uniform(0.85, 1.15)
-        out[s:s + w] += np.sin(2 * np.pi * f * lt) * np.exp(-lt * sharp) * g.uniform(0.6, 1.0)
-    return out
+    n = len(f0)
+    extra = RATE // 10
+    out = np.zeros(n + extra)
+    flow = np.zeros(n + extra)
+    pos = float(g.uniform(0, RATE / max(f0[0], 20)))
+    while pos < n:
+        f = max(float(f0[int(pos)]), 15.0)
+        period = RATE / f * max(0.5, 1.0 + jitter * g.normal())
+        amp = max(0.1, 1.0 + shimmer * g.normal())
+        if fry and g.random() < fry:
+            period *= g.uniform(1.3, 2.4)
+            amp *= g.uniform(0.3, 1.6)
+        to = min(extra - 2, max(4, int(period * open_quotient)))
+        tp = max(2, int(to * 0.62))
+        tn = max(2, to - tp)
+        pulse = np.concatenate([0.5 * (1 - np.cos(np.pi * np.arange(tp) / tp)),
+                                np.cos(0.5 * np.pi * np.arange(tn) / tn)])
+        s = int(pos)
+        d = np.diff(np.concatenate([[0.0], pulse, [0.0]]))
+        out[s:s + len(d)] += amp * d
+        flow[s:s + len(pulse)] += amp * pulse
+        pos += period
+    return out[:n], flow[:n]
+
+
+def creature_voice(f0: np.ndarray, formants: list[tuple], seed: int, jitter: float = 0.03,
+                   shimmer: float = 0.25, breath: float = 0.4, fry: float = 0.0, wander: float = 0.03,
+                   rough: float = 0.0, tilt: float = -3.0) -> np.ndarray:
+    """An animal / monster voice: a rough glottal source (pitch wandering by ``wander``, cycle jitter,
+    shimmer, fry) plus pulsed aspiration noise (``breath`` 0..1 = share of noise), filtered by moving
+    formants. ``rough`` adds a fast random amplitude flutter (growl, snarl)."""
+    n = len(f0)
+    dur = (n + 1) / RATE
+
+    def same(x):  # exactly n samples
+        return np.concatenate([x, np.zeros(max(0, n - len(x)))])[:n]
+
+    f = f0 * (1.0 + wander * np.clip(same(smooth_noise(dur, seed + 11, 7.0)), -2.5, 2.5))
+    src, flow = glottal(f, seed, jitter, shimmer, fry)
+    gate = 0.35 + lowpass(flow, 400, 2) / (np.max(flow) + 1e-9)
+    asp = highpass(same(white(dur, seed + 13)), 300, 2) * gate
+    x = (1.0 - breath) * norm(src) + breath * 1.6 * norm(asp)
+    if rough:
+        flutter = 1.0 + rough * np.clip(same(smooth_noise(dur, seed + 17, 45.0)), -1.5, 1.5)
+        x = x * np.maximum(flutter, 0.0)
+    return norm(formant_filter(x, formants, tilt))
+
+
+# ---------------------------------------------------------------- transients and textures
+def tick(centre: float, width: float, seed: int, length: float = 0.03, rate: float = 300.0) -> np.ndarray:
+    """One click / knock: a noise burst through a broad band, gone in a few milliseconds."""
+    return shaped(length, [(centre, width, 1.0)], seed) * decay(length, rate, 0.0004)
 
 
 def place(dur: float, part: np.ndarray, at: float, gain: float = 1.0) -> np.ndarray:
     out = np.zeros(n_samples(dur))
     s = int(at * RATE)
+    if s >= len(out) or s < 0:
+        return out
     e = min(len(out), s + len(part))
     out[s:e] += part[:e - s] * gain
     return out
+
+
+def ticks(dur: float, times, centre: float, width: float, seed: int, rate: float = 300.0,
+          spread: float = 0.15, gains=None) -> np.ndarray:
+    """Several ticks; each one's band is shifted by up to +-``spread`` so no two are the same."""
+    g = rng(seed)
+    out = np.zeros(n_samples(dur))
+    for i, at in enumerate(times):
+        c = centre * g.uniform(1 - spread, 1 + spread)
+        amp = gains[i] if gains is not None else g.uniform(0.55, 1.0)
+        out = out + place(dur, tick(c, width, int(g.integers(1 << 30)), 0.04, rate * g.uniform(0.8, 1.25)), at, amp)
+    return out
+
+
+def rattle(dur: float, seed: int, count: int = 8, start: float = 0.0, spread: float = 0.3,
+           centre: float = 2200.0, rate: float = 320.0) -> np.ndarray:
+    """Dry bones knocking together: a loose cluster of hollow knocks (low-Q, a few ms each)."""
+    g = rng(seed)
+    times = sorted(start + spread * g.beta(1.3, 1.8) for _ in range(count))
+    out = np.zeros(n_samples(dur))
+    for at in times:
+        c = centre * g.uniform(0.6, 1.4)
+        knock = tick(c, c * 0.45, int(g.integers(1 << 30)), 0.03, rate * g.uniform(0.8, 1.3))
+        knock = knock + 0.5 * tick(c * 0.45, c * 0.25, int(g.integers(1 << 30)), 0.03, rate * 0.7)
+        out = out + place(dur, knock, at, g.uniform(0.4, 1.0))
+    return out
+
+
+def crackle(dur: float, seed: int, density: float, centre: float = 2500.0, width: float = 1500.0,
+            envelope: np.ndarray | None = None) -> np.ndarray:
+    """Dense tiny random ticks (``density`` per second): frost crackle, sticky gel, crumbling earth."""
+    g = rng(seed)
+    n = n_samples(dur)
+    imp = np.zeros(n)
+    count = max(1, int(density * dur))
+    pos = g.integers(0, n, count)
+    imp[pos] = g.normal(0, 1, count)
+    if envelope is not None:
+        imp = imp * fit(envelope, dur)
+    spec = np.fft.rfft(imp)
+    freqs = np.fft.rfftfreq(n, 1.0 / RATE)
+    y = np.fft.irfft(spec * np.exp(-0.5 * ((freqs - centre) / width) ** 2), n=n)
+    return y / (np.std(y) + 1e-12)
+
+
+def creak(dur: float, seed: int, rate, bands: list[tuple[float, float, float]] | None = None,
+          irregular: float = 0.3) -> np.ndarray:
+    """Creaking wood / bark / leather: stick-slip friction - an irregular impulse train (``rate`` pulses
+    per second, number or curve) through heavily damped body bands, so it reads as friction, not pitch."""
+    g = rng(seed)
+    n = n_samples(dur)
+    r = fit(rate, dur) if isinstance(rate, np.ndarray) else np.full(n, float(rate))
+    amp_env = 0.6 + 0.4 * np.clip(smooth_noise(dur, seed + 3, 6.0), -1.5, 1.5)
+    imp = np.zeros(n)
+    pos = 0.0
+    while pos < n:
+        i = int(pos)
+        imp[i] += amp_env[i] * g.uniform(0.3, 1.0) * (1 if g.random() < 0.8 else -1)
+        pos += RATE / max(float(r[i]), 5.0) * max(0.2, 1.0 + irregular * g.normal())
+    bands = bands or [(450, 250, 1.0), (1100, 600, 0.6), (2400, 1200, 0.3)]
+    ir_len = 0.025
+    ir = shaped(ir_len, bands, seed + 5) * decay(ir_len, 220, 0.0003)
+    m = n + len(ir)
+    y = np.fft.irfft(np.fft.rfft(imp, m) * np.fft.rfft(ir, m), n=m)[:n]
+    return y / (np.std(y) + 1e-12)
+
+
+def thud(dur: float, seed: int, cutoff: float = 220.0, rate: float = 14.0, knock: float = 0.25) -> np.ndarray:
+    """A heavy, soft impact: low-passed noise with a fast decay, darker as it dies, plus a dull knock."""
+    t = timeline(dur)
+    body = moving_band(dur, cutoff * (0.6 + 0.6 * np.exp(-t * rate * 1.5)), cutoff * 1.2, seed)  # broad: no hum
+    hit = place(dur, tick(cutoff * 4, cutoff * 3, seed + 1, 0.03, 160), 0.0)
+    return norm(body * decay(dur, rate, 0.002) + knock * norm(hit) * 0.5)
+
+
+def bubble(seed: int, freq: float, length: float = 0.03) -> np.ndarray:
+    """One water bubble: a 5-20 ms damped blip whose pitch rises as it closes, with a breath of noise."""
+    g = rng(seed)
+    t = timeline(length)
+    f = freq * (1.0 + 0.9 * t / length)
+    rate = max(170.0, freq * 0.22)
+    blip = np.sin(2 * np.pi * np.cumsum(f) / RATE + g.uniform(0, 6)) * np.exp(-t * rate)
+    blip = blip * np.minimum(1.0, t / 0.0015)
+    fizz = shaped(length, [(freq * 2, freq * 1.5, 1.0)], seed + 1) * np.exp(-t * rate * 1.5)
+    return blip + 0.6 * fizz
+
+
+def bubbles(dur: float, times, seed: int, lo: float = 350.0, hi: float = 1100.0, gain_spread=(0.4, 1.0)) -> np.ndarray:
+    g = rng(seed)
+    out = np.zeros(n_samples(dur))
+    for at in times:
+        f = float(np.exp(g.uniform(np.log(lo), np.log(hi))))
+        out = out + place(dur, bubble(int(g.integers(1 << 30)), f), at, g.uniform(*gain_spread))
+    return out
+
+
+def gurgle(dur: float, seed: int, rate: float = 14.0, lo: float = 250.0, hi: float = 900.0,
+           wet: float = 1.0) -> np.ndarray:
+    """A throat or pipe full of water: wet low noise churning, with irregular bubbles (``rate`` per second)."""
+    g = rng(seed)
+    churn = moving_band(dur, 380 + 160 * np.clip(smooth_noise(dur, seed + 1, 9.0), -2, 2), 220, seed + 2)
+    churn = churn * (0.5 + 0.5 * np.clip(smooth_noise(dur, seed + 3, 12.0), -1, 2))
+    count = max(1, int(rate * dur))
+    times = np.sort(g.uniform(0.0, max(0.01, dur - 0.04), count))
+    return norm(0.6 * churn + wet * 1.4 * norm(bubbles(dur, times, seed + 4, lo, hi)))
+
+
+def squelch(dur: float, seed: int, f_start: float = 700.0, f_end: float = 250.0, wet: float = 1.0,
+            sticky: float = 0.4) -> np.ndarray:
+    """A wet gel squelch: low noise squeezed through a broad hollow that slides from ``f_start`` to
+    ``f_end`` (fast attack, soft decay), sticky crackle while it deforms, and a few bubbles."""
+    g = rng(seed)
+    t = timeline(dur)
+    c = f_end + (f_start - f_end) * np.exp(-t * 5.0 / dur)
+    body = moving_band(dur, c, np.maximum(c * 0.8, 90.0), seed + 1, lowpass(white(dur, seed + 2), 2500, 2))
+    body = body * decay(dur, 3.5 / dur, 0.006)
+    stick = crackle(dur, seed + 3, 260, 1800, 900, decay(dur, 6.0 / dur, 0.002)) * sticky
+    pops = bubbles(dur, list(dur * np.sort(g.uniform(0.15, 0.7, 3))), seed + 4, 250, 700) * 0.8 * wet
+    return norm(body + 0.35 * stick + pops)
+
+
+def splash(dur: float, seed: int, size: float = 1.0) -> np.ndarray:
+    """Water hit or burst: a bright broad noise splash, falling droplets and a few bubbles."""
+    g = rng(seed)
+    t = timeline(dur)
+    sheet = moving_band(dur, 2200 / size * (0.5 + 0.5 * np.exp(-t * 6)), 1600 / size, seed + 1)
+    sheet = sheet * decay(dur, 9 / size, 0.003)
+    drops = ticks(dur, list(np.sort(g.uniform(0.06, dur * 0.8, 6))), 3000 / size, 1400, seed + 2, 260) * 0.35
+    pops = bubbles(dur, list(np.sort(g.uniform(0.03, dur * 0.6, 4))), seed + 3, 400 / size, 1400 / size) * 0.6
+    return norm(sheet + drops + pops)
+
+
+def whoosh(dur: float, seed: int, lo: float = 400.0, hi: float = 1600.0, peak: float = 0.5) -> np.ndarray:
+    """Air moved by a swing or a body: noise whose band rises to ``hi`` at ``peak`` and falls again."""
+    c = curve([(0, lo), (peak, hi), (1, lo * 0.8)], dur)
+    e = curve([(0, 0), (peak, 1), (min(1.0, peak + 0.25), 0.25), (1, 0)], dur)
+    return moving_band(dur, c, c * 0.6, seed) * e
+
+
+def swish(dur: float, seed: int, cutoff: float = 2500.0, peak: float = 0.4) -> np.ndarray:
+    """Cloth, robes, wings or leaves moving: high-passed noise with a soft swell and a grainy flutter."""
+    x = highpass(white(dur, seed), cutoff, 2)
+    grain = 0.7 + 0.3 * np.clip(smooth_noise(dur, seed + 1, 40.0), -2, 2)
+    return norm(x * grain) * curve([(0, 0), (peak, 1), (1, 0)], dur)
+
+
+def breath(dur: float, seed: int, centre: float = 900.0, width: float = 700.0, inhale: bool = False) -> np.ndarray:
+    """A breath through a throat: broad noise with soft formants, swelling and fading."""
+    x = shaped(dur, [(centre, width, 1.0), (centre * 2.6, width * 1.5, 0.45), (centre * 0.45, width * 0.4, 0.5)], seed)
+    shape = curve([(0, 0), (0.75, 1), (1, 0)], dur) if inhale else curve([(0, 0), (0.15, 1), (1, 0)], dur)
+    return x * shape
 
 
 def mix(*parts: np.ndarray) -> np.ndarray:
@@ -173,6 +431,13 @@ def underwater(x: np.ndarray, seed: int) -> np.ndarray:
     t = np.arange(len(x)) / RATE
     wobble = 1.0 + 0.04 * np.sin(2 * np.pi * 3.3 * t + rng(seed).uniform(0, 6))
     return lowpass(x, 1400, 3) * wobble
+
+
+def lofi(x: np.ndarray, cutoff: float = 9000.0, drive: float = 1.4) -> np.ndarray:
+    """Vanilla-like grit: a gentle top-end roll-off and a soft saturation."""
+    y = lowpass(x, cutoff, 2)
+    y = y / (np.max(np.abs(y)) + 1e-12)
+    return np.tanh(drive * y) / np.tanh(drive)
 
 
 PEAK_CEILING = 0.84          # -1.5 dBFS sample peak before encoding; Vorbis overshoot stays below -1 dBFS
