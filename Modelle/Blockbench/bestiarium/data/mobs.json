@@ -641,11 +641,11 @@
   "name": "Rooted Husk",
   "name_de": "Verwurzelter Wüstenzombie",
   "faction": "Living",
-  "summary": "Ein Vanilla-Husk, den lebende Wurzeln überwachsen haben: ein Wurzelgeweih wächst aus dem Kopftuch, dicke Wurzeln winden sich um den linken Unterarm und das rechte Bein, ein Wurzelballen mit drei Ranken sitzt auf dem Rücken, Moos und ein Spross auf der Schulter. Trägt die Steinaxt locker in der Hand und schlägt sie beidhändig über den Kopf nieder.",
+  "summary": "Ein Vanilla-Husk, den lebende Wurzeln überwachsen haben: ein Wurzelgeweih wächst aus dem Kopf, eine dicke Wurzel windet sich um das linke Bein, ein Wurzelballen sitzt auf dem Rücken, Moos auf Kopf und Schulter, die Augen leuchten grün. Trägt die Steinaxt locker in der Hand und schlägt sie beidhändig über den Kopf nieder.",
   "abilities": [
    "Beidhändiger Axthieb über den Kopf",
-   "Wurzelgeweih und Wurzelranken",
-   "Leuchtende Augenschlitze"
+   "Wurzelgeweih",
+   "Leuchtende grüne Augen"
   ],
   "triggers": [],
   "clips": [
@@ -695,7 +695,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Zum Frost-Wiedergänger gewordener Streuner: ein ganzes, bereiftes Skelett mit klappernder Kinnlade, einzelnen Rippenbögen, Elle und Speiche, knöchernen Händen und Füssen, darüber eine offene, gefrorene Kutte mit überhängender Kapuze, schwingenden Mantelbahnen und Eiszapfen an jedem Saum. Eiskristalle wachsen aus Schultern, Gelenken und Wirbelsäule, eine Krone aus Eisstacheln sitzt auf der Kapuze, die Augenhöhlen leuchten blassblau. Spannt den Bogen seitlich stehend bis ans Kinn und bricht im Tod zu einem Knochenhaufen unter dem Mantel zusammen.",
+  "summary": "Ein Vanilla-Streuner mit eisigem Einschlag: das bekannte Skelett im zerlumpten Kapuzenmantel, dazu eine Krone aus fünf Eiskristallen auf der Kapuze, Kristallbüschel auf den Schultern, Eiszapfen an den Mantelfetzen und blassblau leuchtende Augen. Spannt den Bogen in der Vanilla-Zielhaltung und ruft mit erhobenen Armen eine Eissalve herbei.",
   "abilities": [
    "Eisbogen-Schuss mit Verlangsamung",
    "Aufgeladene Eissalve",
@@ -756,7 +756,7 @@
   "name": "Coral Drowned",
   "name_de": "Korallen-Ertrunkener",
   "faction": "Living",
-  "summary": "Aufgedunsene Wasserleiche, von einem lebenden Riff überwuchert: Hirschhorn-Korallen an den Schläfen und am Rücken, Sonnenkorallen und ein Seefächer auf den Schultern, Hirnkoralle am Rücken, Seepocken, Tang im Haar und zerrissene Kleider. Stürmt nach vorne und schleudert eine Korallenwelle.",
+  "summary": "Ein Ertrunkener, auf dem ein lebendes Riff zu wachsen beginnt: eine rosa Astkoralle auf dem Kopf, ein gelber Korallenfächer auf der Schulter, eine Hirnkoralle am Rücken und Seepocken. Stürmt nach vorne und schleudert eine Korallenwelle.",
   "abilities": [
    "Wasserbändigen: drei Wassergeschosse im Fächer",
    "Korallenwelle (Surge) nach vorne",
@@ -979,7 +979,7 @@
   "name": "Living Warden",
   "name_de": "Lebendiger Wächter",
   "faction": "Living",
-  "summary": "Uralter Waldwächter wie ein riesiger Elch aus lebendem Holz: Moosmähne über dem Widerrist, Schaufelgeweih und ein leuchtendes Saftherz im Brustspalt. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
+  "summary": "Uralter Waldwächter, gebaut wie ein Verwüster aus lebendem Eichenholz: Moosrücken, verzweigtes Holzgeweih mit Laub, leuchtende Augen und ein Saftherz in den Jahresringen der Brust. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
   "abilities": [
    "Wurzelwelle (Stampfen)",
    "Erdbruch (Aufbäumen und Aufschlag)",
