@@ -44,11 +44,11 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(),
                 context -> new BlockbenchMobRenderer<>(context, "helping_allay", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_squid", 1.0F, 0.4F));
+                context -> new BlockbenchMobRenderer<>(context, "living_squid", 0.7F, 0.8F));
         event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 1.0F, 0.4F));
+                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 0.55F, 0.6F));
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_polar_bear", 1.0F, 1.0F));
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),

@@ -2,10 +2,10 @@
   "name": "Living Glow Squid",
   "name_de": "Lebendiger Leuchttintenfisch",
   "faction": "Living",
-  "summary": "Leuchttintenfisch wie aus dem Vanilla-Spiel: türkiser Körperblock mit leuchtenden Flecken, acht Tentakel, pulsiert beim Schwimmen.",
+  "summary": "Vanilla-Leuchttintenfisch im echten Kalmar-Körperbau: Leuchtpunkte (Photophoren) entlang Mantel und Saugnapfreihen, pulsiert beim Schwimmen.",
   "abilities": [
-    "Leuchtende Flecken im Dunkeln",
-    "Rückstoss-Schwimmen mit Tentakelschlag",
+    "Leuchtpunkte (Photophoren) im Dunkeln",
+    "Rückstoss-Schwimmen mit Mantelpuls",
     "Droppt Leuchttinte für Leuchtfackeln"
   ],
   "sounds": [],
