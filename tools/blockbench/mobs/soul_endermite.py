@@ -1,479 +1,228 @@
-"""Soul Endermite (rework 28.11.2026, vanilla texel density).
+"""Soul Endermite (vanilla-plus pass, 29.11.2026).
 
-A vanilla endermite corrupted into a soul-eating mite. The vanilla silhouette stays: four
-segments in a row (head 4x3x2, body 6x4x5, abdomen 3x3x1, tail 1x2x1, exactly the vanilla
-EndermiteModel sizes and spacing). On top of that, like a real mite / woodlouse:
-* three overlapping dorsal plates (7x1x2) laid like roof tiles (front edge tucked under the
-  plate in front, rear edge raised) plus a head shield that overhangs the eyes like a brow;
-* four pairs of jointed legs (femur up and out to a high knee, tibia down to the ground), the
-  front pairs reaching forward, the rear pairs back; the rest pose is solved so every foot
-  stands on the ground;
-* a pair of mandibles and two-part antennae.
-Texture: 1 texel per model pixel (the face 2 for the eyes), painted by hand, no noise: glossy
-black-violet chitin, every plate with a specular line along its front, a dark gap under the
-plate in front and a crimson rim on its rear edge (glowing), glowing crimson soul spots in
-fixed positions, two small glowing eyes with a highlight, a paler violet underside.
-Motion: alternating tetrapod gait (L0 R1 L2 R3 against R0 L1 R2 L3) with a real stance/swing
-cycle (the foot sweeps back on the ground, lifts and swings forward; the knee is solved every
-frame so the planted foot stays on the ground), the segments wiggle like the vanilla endermite,
-the antennae feel ahead. Bite: rear up, mandibles spread, lunge and snap. Death: convulse, flip
-onto the back, legs curl in.
-Faces -Z, model left = +X, ground y = 0. Hitbox 0.40 x 0.30 (Elder: renderer scale 1.6).
+Owner rule (VANILLA_PLUS): it must read as the vanilla endermite at a glance. Model: the exact
+vanilla EndermiteModel - four segments in a row, head 4x3x2, body 6x4x5, abdomen 3x3x1, tail
+1x2x1 with the vanilla spacing - raised by 1 px. The only addition: four short legs per side
+(1x1x2, one cube each) under the body segment, angled down to the ground (the vanilla endermite
+itself has no legs).
+Texture: 1 texel per model pixel, sampled from the vanilla endermite.png and recoloured into a
+dark violet-black ramp (same pixel layout and tone pattern as Mojang's texture), plus crimson
+accents: two glowing crimson eyes, a few glowing crimson soul spots in fixed, symmetric places on
+the back and a crimson rear rim on each segment. Legs painted by hand in the same ramp.
+Motion: the vanilla segment wiggle (EndermiteModel.setupAnim: per-segment yaw and side shift with
+a phase offset of 0.15 pi per segment), slow in idle and at vanilla speed in move, with the legs
+stepping in alternating pairs. Bite: rear up and lunge. Death: frantic wiggle, roll onto the side
+(the vanilla death flop; the renderer's own flop is off), legs curl.
+Faces -Z, model left = +X, ground y = 0. Hitbox 0.40 x 0.30 like vanilla.
 Clip contract (SoulEndermite.java): idle, move, attack, hurt, death.
 """
 from __future__ import annotations
 
 import math
 
-from surface import hexc, surface_material
+from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
 
-# ---------------------------------------------------------------- palette (3-6 tones per material)
-VOID = "#07040a"                       # plate gaps, mouth, claw tips
-CH_DK, CH, CH_MID, CH_HI, GLOSS = "#1a0e22", "#2a1834", "#3a2448", "#523868", "#7e6296"  # chitin
-UND_DK, UND, UND_HI = "#4a3462", "#5e4478", "#78609a"                                   # underside
-RIM_DK, RIM, RIM_HI = "#5a0a16", "#a3142a", "#d4283a"                                   # crimson
-SOUL, SOUL_HI = "#f03644", "#ffc8bc"                                                    # glow
+LIFT = 1  # the segments stand 1 px above the ground on their legs
 
-LEG_Z = (-1.9, -0.6, 0.7, 2.0)       # four leg pairs along the body segment
-LEG_YAW = (-46.0, -16.0, 16.0, 44.0)  # front pairs reach forward, rear pairs back
-FEMUR_LIFT = -32.0                    # femur rises to a high knee (negative Z raises a +X limb)
-LEG_Y = 1.5                           # leg socket height (centre line)
-SEG = 3.0                             # femur and tibia length
-FOOT_Y = 0.35                         # tibia tip centre line height (box bottom ~0 when steep)
-PLATE_TILT = 12.0                     # shingled plates: front edge down, rear edge up
+# vanilla EndermiteModel: (w, h, d) and texOffs per segment, pivot z from the vanilla loop
+SIZES = ((4, 3, 2), (6, 4, 5), (3, 3, 1), (1, 2, 1))
+TEXS = ((0, 0), (0, 5), (0, 14), (0, 18))
+SEGMENTS = ("head", "body", "abdomen", "tail")
 
 
-# ---------------------------------------------------------------- kinematics (GeckoLib convention)
-# Yaw: this module states yaw as "positive = tip of a +X limb swings to -Z (forward)"; the geo
-# (and GeckoLib, checked in the bestiary viewer) uses the opposite sign, so geo yaw = -design yaw.
-# X and Z follow the brief: positive X tips a -Z end down, positive Z lowers a +X limb.
-def _geo(rot):
-    return (rot[0], -rot[1], rot[2])
+def _seg_z() -> list[float]:
+    z, out = -3.5, []
+    for i in range(4):
+        out.append(z)
+        if i < 3:
+            z += (SIZES[i][2] + SIZES[i + 1][2]) * 0.5
+    return out
 
 
-def _rot(v, euler):
-    """Design euler (deg) applied as GeckoLib does (Z outermost, then Y, then X), y up."""
-    x, y, z = v
-    ax, ay, az = (math.radians(-a) for a in euler)
-    y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
-    x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
-    x, y = x * math.cos(az) - y * math.sin(az), x * math.sin(az) + y * math.cos(az)
-    return x, y, z
+SEG_Z = _seg_z()  # -3.5, 0, 3, 4
+LEG_Z = (-1.875, -0.625, 0.625, 1.875)
+LEG_YAW = (24.0, 8.0, -8.0, -24.0)  # front pairs reach forward, rear pairs back
+LEG_DROP = 45.0                      # positive Z lowers a +X limb
+
+# ---------------------------------------------------------------- palette: violet-black chitin
+VOID = "#07040a"
+RAMP = ["#0e0814", "#1a0f25", "#271735", "#352046", "#462b5c"]  # dark -> light chitin
+RIM_DK, RIM = "#5a0a1c", "#9c1430"
+SOUL = "#e8203c"
 
 
-def _foot_y(femur, tibia_z):
-    """Height of the tibia tip (left leg) for a femur euler and a tibia Z angle."""
-    knee = _rot((SEG, 0, 0), femur)
-    tip = _rot(_rot((SEG, 0, 0), (0, 0, tibia_z)), femur)
-    return LEG_Y + knee[1] + tip[1]
-
-
-def _plant(femur, target=FOOT_Y):
-    """Tibia Z angle that puts the foot on the ground (bisection; more Z = lower foot)."""
-    lo, hi = 0.0, 170.0
-    for _ in range(40):
-        mid = (lo + hi) / 2
-        if _foot_y(femur, mid) > target:
-            lo = mid
-        else:
-            hi = mid
-    return round((lo + hi) / 2, 2)
-
-
-def _rest_tibia(i):
-    return _plant((0, LEG_YAW[i], FEMUR_LIFT))
-
-
-# ---------------------------------------------------------------- geometry
 def bones() -> list[Bone]:
-    b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 2.5, -0.5), cubes=[box(-3, 0.5, -2.5, 6, 4, 5)]),
-         Bone("head", "body", (0, 2, -2.5), cubes=[box(-2, 0.5, -4.5, 4, 3, 2)]),
-         Bone("head_shield", "head", (0, 3.5, -3.75), cubes=[box(-2.5, 3, -4.75, 5, 1, 2)]),
-         Bone("abdomen", "body", (0, 2, 2.5), cubes=[box(-1.5, 0.5, 2.5, 3, 3, 1)]),
-         Bone("tail", "abdomen", (0, 1.5, 3.5), cubes=[box(-0.5, 0.5, 3.5, 1, 2, 1)])]
-    for k, z0 in enumerate((-2.75, -0.75, 1.25)):
-        b.append(Bone(f"plate_{k}", "body", (0, 4.5, z0 + 1), rotation=(PLATE_TILT, 0, 0),
-                      cubes=[box(-3.5, 4, z0, 7, 1, 2)]))
-    left = [Bone("antenna_left", "head", (1.25, 3.5, -4.5), rotation=_geo((-14, 24, 0)),
-                 cubes=[box(0.75, 3, -7.5, 1, 1, 3)]),
-            Bone("antenna_left_tip", "antenna_left", (1.25, 3.5, -7.5), rotation=_geo((20, 10, 0)),
-                 cubes=[box(0.75, 3, -9.5, 1, 1, 2)]),
-            Bone("mandible_left", "head", (1, 1, -4.5), rotation=_geo((0, -14, 0)),
-                 cubes=[box(0.5, 0.5, -6.5, 1, 1, 2)])]
+    b = [Bone("root", None, (0, 0, 0))]
+    for name, (w, h, d), z in zip(SEGMENTS, SIZES, SEG_Z):
+        b.append(Bone(name, "root", (0, LIFT, z), cubes=[box(-w / 2, LIFT, z - d / 2, w, h, d)]))
+    left = []
     for i, (z, yaw) in enumerate(zip(LEG_Z, LEG_YAW)):
-        left += [Bone(f"leg_{i}_left", "body", (3, LEG_Y, z), rotation=_geo((0, yaw, FEMUR_LIFT)),
-                      cubes=[box(3, LEG_Y - 0.5, z - 0.5, 3, 1, 1)]),
-                 Bone(f"leg_{i}_left_lower", f"leg_{i}_left", (6, LEG_Y, z), rotation=(0, 0, _rest_tibia(i)),
-                      cubes=[box(6, LEG_Y - 0.5, z - 0.5, 3, 1, 1)])]
+        left.append(Bone(f"leg_{i}_left", "body", (3, LIFT + 1, z), rotation=(0, yaw, LEG_DROP),
+                         cubes=[box(3, LIFT + 0.5, z - 0.5, 2, 1, 1)]))
     return b + left + mirror(left)
 
 
-FACE_DENSITY = {"head:north": 2}  # the eyes: 1 px eyes with a highlight need 2 texels per pixel
-
-
 def _post_geo(geo: dict) -> None:
-    """Per-face UVs at 1 texel per model pixel (build_mob only builds per-face UVs above density 1)."""
+    """Per-face UVs at 1 texel per model pixel everywhere (also the face)."""
     desc = geo["minecraft:geometry"][0]["description"]
     hd = to_geo_hd(bones(), desc["identifier"], density=1,
-                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                   sizes=(64, 128, 256), face_density=FACE_DENSITY)
+                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]), sizes=(64, 128))
     geo.clear()
     geo.update(hd)
 
 
 # ---------------------------------------------------------------- texture
-_ORIGIN = {}
+# the vanilla parts in Minecraft model space, shifted up by LIFT (model y = 24 - geo y)
+VANILLA = VanillaModel("endermite.png", [
+    VanillaPart(name, uv, (-w / 2, 0, -d / 2, w, h, d), pivot=(0, 24 - h - LIFT, z))
+    for name, uv, (w, h, d), z in zip(SEGMENTS, TEXS, SIZES, SEG_Z)])
 
 
-def _local(bone, p):
-    """Point relative to the bone's (first) cube origin; right-side bones mirrored to the left."""
-    if not _ORIGIN:
-        for bn in bones():
-            if bn.cubes:
-                (ox, oy, oz), (sx, _, _), *_ = bn.cubes[0]
-                _ORIGIN[bn.name] = (ox if "_right" not in bn.name else -(ox + sx), oy, oz)
-    o = _ORIGIN[bone]
-    x = p[0] if "_right" not in bone else -p[0]
-    return x - o[0], p[1] - o[1], p[2] - o[2]
+def _recolour(c) -> tuple:
+    """Vanilla endermite pixel -> violet-black ramp by its luminance (keeps Mojang's pattern)."""
+    r, g, b, _ = c
+    if r > 1.4 * b:  # the vanilla magenta eye pixels: handled by the eye overrides
+        return hexc(RAMP[1])
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    k = 0 if lum < 21 else 1 if lum < 30 else 2 if lum < 49 else 3 if lum < 56 else 4
+    return hexc(RAMP[k])
 
 
 def _c(h, glow=False):
     return (hexc(h), True) if glow else hexc(h)
 
 
-# soul spots (plate index -> top-row-1 columns): placed by hand, symmetric
-_PLATE_SPOTS = {0: (), 1: (1, 5), 2: (3,)}
-
-
-def _plate(k, lp, n):
-    cx, cz = int(lp[0]), int(lp[2])                 # column 0..6, row 0 (front) / 1 (rear)
-    if n[1] > 0:
-        if cz == 0:                                 # specular line along the front of the plate
-            return _c(GLOSS if cx == 3 else CH_HI if 2 <= cx <= 4 else CH_MID if cx in (1, 5) else CH)
-        if cx in _PLATE_SPOTS[k]:
-            return _c(SOUL, True)                   # glowing soul spot
-        return _c(RIM_DK if cx in (0, 6) else CH_DK)
-    if n[2] > 0:                                    # rear edge: crimson rim (glows)
-        return _c(RIM if cx in (0, 6) else RIM_HI, True)
-    if n[2] < 0 or n[1] < 0:
-        return _c(VOID)                             # tucked front edge / underside: dark gap
-    return _c(CH if cz == 0 else RIM)               # flank ends of the plate
-
-
-def _body(lp, n):
-    lx, ly, lz = lp
-    row = 3 - int(ly)                               # 0 = top row
-    col = int(lz)                                   # 0 (front) .. 4 (rear)
-    if n[1] < 0:                                    # belly: pale violet sternites
-        return _c(UND_DK if col in (1, 3) else UND_HI if 1 <= lx < 5 else UND)
-    if n[0] != 0:                                   # flanks: pleural plates under the dorsal shingles
-        if row == 0:
-            return _c(CH_DK)                        # shadowed under the plate overhang
-        if row == 1:
-            return _c(CH_MID if col in (0, 2, 4) else CH)
-        if row == 2:
-            if col == 2:
-                return _c(RIM_HI, True)             # glowing spiracle (soul vent)
-            return _c(CH_DK)
-        return _c(UND if col in (0, 2, 4) else UND_DK)  # wraps into the pale underside
-    if n[2] < 0:
-        return _c(CH if row == 1 else CH_DK if row < 3 else UND_DK)
-    if n[1] > 0:
-        return _c(CH_DK)
-    return _c(RIM_DK if row == 0 else CH_DK if row < 3 else UND_DK)  # rear face behind the abdomen
-
-
-def _head(lp, n):
-    lx, ly, lz = lp
-    if n[2] < 0:                                    # the face, 8 x 6 texels
-        col, row = int(lx * 2), int((3 - ly) * 2)
-        mx = min(col, 7 - col)                      # 0 = outer edge .. 3 = centre
-        if row in (1, 2) and mx in (1, 2):          # eyes: 2x2 each, highlight upper outer
-            if row == 1 and mx == 1:
-                return _c(SOUL_HI, True)
-            if row == 2 and mx == 2:
-                return _c(RIM_HI, True)
-            return _c(SOUL, True)
-        if row == 0:
-            return _c(VOID)                         # shadow under the brow
-        if row in (1, 2):
-            return _c(VOID if mx == 0 else CH_DK)   # dark eye sockets
-        if row == 3:
-            return _c(CH_MID if mx >= 2 else CH)    # clypeus
-        if mx >= 2:
-            return _c(RIM_DK if row == 5 and mx == 3 else VOID)  # mouth with a red throat
-        return _c(CH_DK)
-    if n[1] < 0:
-        return _c(UND)
-    if n[1] > 0:
-        return _c(CH_DK)
-    if n[2] > 0:
-        return _c(CH_DK)
-    row = int(3 - ly)                               # cheeks
-    return _c(CH if row == 0 else CH_DK if row == 1 else UND_DK)
-
-
-def _shield(lp, n):
-    cx, cz = int(lp[0]), int(lp[2])
-    if n[1] > 0:
-        if cz == 0:
-            return _c(GLOSS if cx == 2 else CH_HI if 1 <= cx <= 3 else CH_MID)
-        return _c(RIM_DK if cx in (0, 4) else CH_DK)
-    if n[2] > 0:
-        return _c(RIM_HI if 1 <= cx <= 3 else RIM, True)
-    if n[2] < 0:
-        return _c(CH_MID if 1 <= cx <= 3 else CH)   # brow edge catches the light
-    if n[1] < 0:
-        return _c(VOID)
-    return _c(CH if cz == 0 else RIM)
-
-
-def _abdomen(lp, n):
-    lx, ly, _ = lp
-    col, row = int(lx), int(3 - ly)
-    if n[1] > 0:
-        return _c(GLOSS if col == 1 else CH_HI)
-    if n[1] < 0:
-        return _c(UND)
-    if n[2] > 0:
-        if row == 0:
-            return _c(RIM_HI, True)                 # crimson rim of the abdomen plate
-        if row == 1:
-            return _c(SOUL if col == 1 else CH_DK, col == 1)
-        return _c(UND_DK)
-    if n[2] < 0:
-        return _c(CH_DK)
-    return _c(CH_MID if row == 0 else CH_DK if row == 1 else UND_DK)
-
-
-def _tail(lp, n):
-    row = int(2 - lp[1])
-    if n[2] > 0:
-        return _c(SOUL if row == 0 else RIM, True)  # glowing tail tip
-    if n[1] > 0:
-        return _c(CH_HI)
-    if n[1] < 0:
-        return _c(UND)
-    return _c(CH if row == 0 else UND_DK)
-
-
-def _leg(lower, lp, n):
-    i = int(lp[0])                                  # 0 = joint end .. 2 = distal end
-    if not lower:
-        if i == 2 or n[0] > 0:
-            return _c(RIM_DK if n[1] >= 0 else VOID)  # dark crimson knee joint
-        if n[1] > 0:
-            return _c(CH_HI if i == 1 else CH_MID)  # glossy top of the femur
-        if n[1] < 0:
-            return _c(UND)
-        return _c(CH if i == 1 else CH_DK)
-    if i == 2 or n[0] > 0:
-        return _c(VOID)                             # dark claw
-    if n[1] > 0:
-        return _c(CH_MID if i == 0 else CH)
-    if n[1] < 0:
-        return _c(UND_DK)
-    return _c(CH_DK)
-
-
-def _antenna(tip, lp, n):
-    i = int(lp[2])                                  # 0 = distal (front) .. len-1 = base
-    if tip:
-        if n[2] < 0:
-            return _c(RIM, True)                    # glowing feeler tip (end face only)
-        if i == 0:
-            return _c(RIM_DK)
-        return _c(CH_MID if n[1] > 0 else CH_DK)
-    if i == 0 or n[2] < 0:
-        return _c(RIM_DK)                           # joint to the tip segment
-    return _c(CH_HI if n[1] > 0 and i == 1 else CH_MID if n[1] > 0 else CH_DK)
-
-
-def _mandible(lp, n):
-    i = int(lp[2])                                  # 0 = tip .. 1 = base
-    if i == 0 and n[0] < 0:
-        return _c(RIM)                              # red biting edge on the inner side
-    if n[2] < 0:
-        return _c(RIM_DK)                           # dark red point
-    if i == 0:
-        return _c(RIM_DK)
-    return _c(CH_MID if n[1] > 0 else CH_DK)
+# glowing soul spots on the body's top face: (column from the left x edge, row from the front)
+BODY_SPOTS = {(1, 1), (4, 1), (2, 3), (3, 3)}
 
 
 def _paint(bone, p, n):
-    lp = _local(bone, p)
-    if "_right" in bone:
-        n = (-n[0], n[1], n[2])  # mirrored: paint the right side as the left
-    if bone.startswith("plate_"):
-        return _plate(int(bone[-1]), lp, n)
-    if bone == "body":
-        return _body(lp, n)
-    if bone == "head":
-        return _head(lp, n)
-    if bone == "head_shield":
-        return _shield(lp, n)
-    if bone == "abdomen":
-        return _abdomen(lp, n)
-    if bone == "tail":
-        return _tail(lp, n)
+    x, y, z = p
     if bone.startswith("leg_"):
-        return _leg(bone.endswith("_lower"), lp, n)
-    if bone.startswith("antenna_"):
-        return _antenna(bone.endswith("_tip"), lp, n)
-    if bone.startswith("mandible_"):
-        return _mandible(lp, n)
-    return _c(CH_DK)
+        right = "_right" in bone
+        lx = (-x if right else x) - 3  # 0 at the socket .. 2 at the foot
+        if lx > 1.0:
+            return _c(VOID if n[1] <= 0 or abs(n[0]) > 0 else RAMP[1])  # dark claw
+        if n[1] > 0:
+            return _c(RAMP[3])
+        if n[1] < 0:
+            return _c(RAMP[0])
+        return _c(RAMP[2] if n[2] != 0 else RAMP[1])
+    seg = SEGMENTS.index(bone)
+    w, h, d = SIZES[seg]
+    x0, z0 = -w / 2, SEG_Z[seg] - d / 2
+    col, row = int(x - x0), int(LIFT + h - y)
+    if bone == "head" and n[2] < 0:  # face: two glowing crimson eyes, dark mouth
+        if row == 0 and col in (0, 3):
+            return _c(SOUL, True)
+        if row == 1 and col in (0, 3):
+            return _c(RIM, True)
+        if row == 2 and col in (1, 2):
+            return _c(VOID)
+    if bone == "body" and n[1] > 0 and (col, int(z - z0)) in BODY_SPOTS:
+        return _c(SOUL, True)
+    if bone == "body" and n[0] != 0 and row == 2 and int(z - z0) == 2:
+        return _c(SOUL, True)  # one glowing spiracle per flank
+    if n[2] > 0 and row == 0 and bone in ("head", "body", "abdomen"):
+        return _c(RIM if bone == "body" else RIM_DK)  # crimson rear rim of the segment plate
+    if bone == "tail" and n[2] > 0:
+        return _c(RIM, True)  # glowing tail tip
+    if n[1] > 0 and int(z - z0) == d - 1 and bone in ("head", "body", "abdomen") and 0 < col < w - 1:
+        return _c(RIM_DK)  # the rim continues on the top edge
+    s = VANILLA.sample(p, n, only=(bone,))
+    if s is None:
+        return _c(RAMP[1])
+    return _recolour(s)
 
 
 # ---------------------------------------------------------------- animation
 SIDES = (("left", 1), ("right", -1))
 
 
-def _group(i: int, side: str) -> float:
-    """Alternating tetrapod: L0 R1 L2 R3 step together, then R0 L1 R2 L3."""
-    return 0.0 if (i % 2 == 0) == (side == "left") else 0.5
+def _wiggle(period: float, amp: float, steps: int = 12) -> dict:
+    """EndermiteModel.setupAnim: yRot = cos(t + i 0.15 pi) * pi 0.01 * (1 + |i - 2|),
+    x = sin(t + i 0.15 pi) * pi 0.1 * |i - 2| (radians / px), scaled by ``amp``."""
+    out = {}
+    for i, name in enumerate(SEGMENTS):
+        k = 1 + abs(i - 2)
+        out[name] = {
+            "rotation": cycle(period, steps, lambda ph, i=i, k=k: [
+                0, amp * math.degrees(math.pi * 0.01 * k) * math.cos(2 * math.pi * (ph + 0.075 * i)), 0]),
+            "position": cycle(period, steps, lambda ph, i=i: [
+                amp * math.pi * 0.1 * abs(i - 2) * math.sin(2 * math.pi * (ph + 0.075 * i)), 0, 0])}
+    return out
 
 
-def _step(ph, sweep, lift):
-    """Stance (first half): foot sweeps from front to back on the ground. Swing (second half):
-    lifted and brought forward. Returns (yaw offset for a left leg, lift, planted)."""
-    ph %= 1.0
-    if ph < 0.5:
-        return sweep * (4 * ph - 1), 0.0, True
-    s = (ph - 0.5) / 0.5
-    return sweep * (1 - 2 * s), lift * math.sin(math.pi * s), False
-
-
-def _gait(period, sweep, lift, steps=16, tuck=18.0):
+def _legs(period: float, sweep: float, lift: float, steps: int = 12) -> dict:
+    """Alternating pairs: L0 R1 L2 R3 against R0 L1 R2 L3; a leg swings forward lifted, then
+    sweeps back on the ground."""
     out = {}
     for i in range(4):
-        rest_t = _rest_tibia(i)
         for side, s in SIDES:
-            off = _group(i, side)
-
-            def femur(ph, i=i, off=off):
-                yaw, up, _ = _step(ph + off, sweep, lift)
-                return [0, yaw, -up]                # left: +yaw = foot back, -Z = raise
-
-            def tibia(ph, i=i, off=off):
-                yaw, up, planted = _step(ph + off, sweep, lift)
-                t = _plant((0, LEG_YAW[i] + yaw, FEMUR_LIFT - up)) - rest_t
-                if not planted:
-                    t -= tuck * math.sin(math.pi * ((ph + off) % 1.0 - 0.5) / 0.5)  # fold the foot up
-                return [0, 0, t]
-
-            out[f"leg_{i}_{side}"] = {"rotation": cycle(period, steps, lambda ph, f=femur, s=s: [
-                v * (s if k else 1) for k, v in enumerate(f(ph))])}
-            out[f"leg_{i}_{side}_lower"] = {"rotation": cycle(period, steps, lambda ph, f=tibia, s=s: [
-                v * (s if k else 1) for k, v in enumerate(f(ph))])}
+            off = 0.0 if (i % 2 == 0) == (side == "left") else 0.5
+            out[f"leg_{i}_{side}"] = {"rotation": cycle(period, steps, lambda ph, off=off, s=s: [
+                0, s * sweep * wave(ph, off + 0.25), -s * lift * max(0.0, wave(ph, off))])}
     return out
 
 
 def clips() -> dict:
-    # ---- idle: breathing abdomen, feeling antennae, chewing mandibles, a front leg taps the ground
-    ip = 3.0
-    idle = {"abdomen": {"scale": cycle(ip, 12, lambda ph: [1 + 0.05 * wave(2 * ph), 1 + 0.06 * wave(2 * ph), 1])},
-            "body": {"position": cycle(ip, 12, lambda ph: [0, 0.06 * wave(2 * ph), 0])},
-            "head": {"rotation": cycle(ip, 12, lambda ph: [2 * wave(ph, 0.2), 5 * wave(ph), 0])},
-            "tail": {"rotation": cycle(ip, 12, lambda ph: [0, 6 * wave(ph, 0.4), 0])},
-            "antenna_left": {"rotation": cycle(ip, 24, lambda ph: [6 * wave(3 * ph) + 6 * max(0.0, wave(ph, 0.1)),
-                                                                    10 * wave(ph, 0.1), 0])},
-            "antenna_right": {"rotation": cycle(ip, 24, lambda ph: [6 * wave(3 * ph, 0.35) + 6 * max(0.0, wave(ph, 0.6)),
-                                                                     -10 * wave(ph, 0.6), 0])},
-            "antenna_left_tip": {"rotation": cycle(ip, 24, lambda ph: [10 * wave(3 * ph, 0.15), 0, 0])},
-            "antenna_right_tip": {"rotation": cycle(ip, 24, lambda ph: [10 * wave(3 * ph, 0.5), 0, 0])},
-            "mandible_left": {"rotation": cycle(ip, 24, lambda ph: [0, 10 * max(0.0, wave(4 * ph)), 0])},
-            "mandible_right": {"rotation": cycle(ip, 24, lambda ph: [0, -10 * max(0.0, wave(4 * ph)), 0])}}
-    for side, s, t0 in (("left", 1, 0.15), ("right", -1, 0.62)):  # a front leg lifts, feels and sets down
-        idle[f"leg_0_{side}"] = {"rotation": kf({0: [0, 0, 0], t0 * ip: [0, 0, 0], (t0 + 0.05) * ip: [0, -s * 8, -s * 22],
-                                                 (t0 + 0.09) * ip: [0, -s * 12, -s * 16],
+    ip = 1.4
+    idle = _wiggle(ip, 0.7, steps=16)
+    for side, s, t0 in (("left", 1, 0.2), ("right", -1, 0.65)):  # a front leg twitches now and then
+        idle[f"leg_0_{side}"] = {"rotation": kf({0: [0, 0, 0], t0 * ip: [0, 0, 0], (t0 + 0.06) * ip: [0, s * 10, -s * 25],
                                                  (t0 + 0.14) * ip: [0, 0, 0], ip: [0, 0, 0]})}
-        idle[f"leg_0_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], t0 * ip: [0, 0, 0], (t0 + 0.05) * ip: [0, 0, -s * 14],
-                                                       (t0 + 0.09) * ip: [0, 0, -s * 8],
-                                                       (t0 + 0.14) * ip: [0, 0, 0], ip: [0, 0, 0]})}
 
-    # ---- move: quick scuttle, tetrapod gait; segments wiggle like the vanilla endermite
-    mp = 0.4
-    move = _gait(mp, sweep=16.0, lift=24.0)
-    move.update({
-        "body": {"position": cycle(mp, 16, lambda ph: [0, 0.12 * abs(wave(2 * ph, 0.25)), 0]),
-                 "rotation": cycle(mp, 16, lambda ph: [0, 2.5 * wave(ph), 1.5 * wave(ph, 0.25)])},
-        "head": {"rotation": cycle(mp, 16, lambda ph: [0, -4 * wave(ph, 0.1), 0])},
-        "abdomen": {"rotation": cycle(mp, 16, lambda ph: [0, -5 * wave(ph, 0.2), 0])},
-        "tail": {"rotation": cycle(mp, 16, lambda ph: [0, -8 * wave(ph, 0.35), 0])},
-        "antenna_left": {"rotation": cycle(mp, 16, lambda ph: [-6 + 5 * wave(2 * ph), -6 + 8 * wave(ph), 0])},
-        "antenna_right": {"rotation": cycle(mp, 16, lambda ph: [-6 + 5 * wave(2 * ph, 0.5), 6 - 8 * wave(ph, 0.5), 0])},
-        "antenna_left_tip": {"rotation": cycle(mp, 16, lambda ph: [8 * wave(2 * ph, 0.2), 0, 0])},
-        "antenna_right_tip": {"rotation": cycle(mp, 16, lambda ph: [8 * wave(2 * ph, 0.7), 0, 0])},
-    })
+    mp = 0.36  # vanilla: 0.9 rad per tick = one wiggle every 7 ticks
+    move = _wiggle(mp, 1.5)
+    move.update(_legs(mp, 18, 28))
 
-    # ---- attack: rear up with spread mandibles, lunge, snap shut, settle
-    T = (0.0, 0.16, 0.24, 0.45)
+    T = (0.0, 0.14, 0.24, 0.45)
 
-    def strike(a, b, c):
-        return kf({T[0]: [0, 0, 0], T[1]: a, T[2]: b, T[3]: c})
+    def strike(a, b):
+        return kf({T[0]: [0, 0, 0], T[1]: a, T[2]: b, T[3]: [0, 0, 0]})
 
-    z = [0, 0, 0]
-    attack = {"body": {"rotation": strike([-18, 0, 0], [8, 0, 0], z),
-                       "position": strike([0, 0.9, 0.6], [0, 0, -1.6], z)},
-              "head": {"rotation": strike([-10, 0, 0], [12, 0, 0], z)},
-              "abdomen": {"rotation": strike([10, 0, 0], [-4, 0, 0], z)},
-              "antenna_left": {"rotation": strike([-18, 14, 0], [6, -4, 0], z)},
-              "antenna_right": {"rotation": strike([-18, -14, 0], [6, 4, 0], z)},
-              "mandible_left": {"rotation": strike([0, 34, 0], [0, -10, 0], z)},
-              "mandible_right": {"rotation": strike([0, -34, 0], [0, 10, 0], z)}}
+    attack = {"head": {"rotation": strike([-22, 0, 0], [14, 0, 0]), "position": strike([0, 1.2, 0.4], [0, 0, -1.6])},
+              "body": {"rotation": strike([-12, 0, 0], [6, 0, 0]), "position": strike([0, 0.6, 0.4], [0, 0, -1.2])},
+              "abdomen": {"rotation": strike([8, 0, 0], [-4, 0, 0])},
+              "tail": {"rotation": strike([16, 0, 0], [-6, 0, 0])}}
     for side, s in SIDES:
-        attack[f"leg_0_{side}"] = {"rotation": strike([0, -s * 12, -s * 38], [0, s * 6, s * 8], z)}
-        attack[f"leg_0_{side}_lower"] = {"rotation": strike([0, 0, -s * 30], [0, 0, s * 12], z)}
-        attack[f"leg_1_{side}"] = {"rotation": strike([0, 0, -s * 14], [0, 0, s * 4], z)}
-        attack[f"leg_3_{side}"] = {"rotation": strike([0, 0, s * 16], [0, -s * 6, 0], z)}   # hind legs brace
-        attack[f"leg_3_{side}_lower"] = {"rotation": strike([0, 0, -s * 12], [0, 0, 0], z)}
+        attack[f"leg_0_{side}"] = {"rotation": strike([0, s * 10, -s * 40], [0, -s * 6, s * 6])}
+        attack[f"leg_3_{side}"] = {"rotation": strike([0, -s * 10, s * 6], [0, 0, 0])}
 
-    # ---- hurt: jolt backwards, legs and antennae twitch
-    hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.07: [-10, 12, 0], 0.17: [4, -6, 0], 0.3: [0, 0, 0]}),
-                     "position": kf({0: [0, 0, 0], 0.07: [0, 0.4, 0.8], 0.3: [0, 0, 0]})},
-            "antenna_left": {"rotation": kf({0: [0, 0, 0], 0.07: [-20, 18, 0], 0.3: [0, 0, 0]})},
-            "antenna_right": {"rotation": kf({0: [0, 0, 0], 0.07: [-20, -18, 0], 0.3: [0, 0, 0]})}}
+    hurt = {"root": {"position": kf({0: [0, 0, 0], 0.07: [0, 0.6, 0.8], 0.3: [0, 0, 0]})},
+            "head": {"rotation": kf({0: [0, 0, 0], 0.07: [-14, 16, 0], 0.17: [4, -8, 0], 0.3: [0, 0, 0]})},
+            "tail": {"rotation": kf({0: [0, 0, 0], 0.07: [10, -20, 0], 0.17: [-4, 8, 0], 0.3: [0, 0, 0]})}}
     for i in range(4):
         for side, s in SIDES:
-            hurt[f"leg_{i}_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.06: [0, 0, -s * (14 - 2 * i)],
-                                                        0.16: [0, 0, s * 4], 0.3: [0, 0, 0]})}
+            hurt[f"leg_{i}_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.06: [0, 0, -s * 20], 0.16: [0, 0, s * 6], 0.3: [0, 0, 0]})}
 
-    # ---- death: convulse, flip onto the back, legs curl over the belly (entity removed at 20 ticks)
-    death = {"root": {"rotation": kf({0: [0, 0, 0], 0.2: [0, 0, -8], 0.42: [0, 0, 120], 0.6: [0, 0, 186],
-                                      0.72: [0, 0, 178], 1.0: [0, 0, 180]}),
-                      "position": kf({0: [0, 0, 0], 0.2: [0, 0.5, 0], 0.42: [0, 4.0, 0], 0.6: [0, 5.4, 0],
-                                      1.0: [0, 5.4, 0]})},
-             "antenna_left": {"rotation": kf({0: [0, 0, 0], 0.3: [-20, 20, 0], 1.0: [14, -10, 0]})},
-             "antenna_right": {"rotation": kf({0: [0, 0, 0], 0.3: [-20, -20, 0], 1.0: [14, 10, 0]})},
-             "mandible_left": {"rotation": kf({0: [0, 0, 0], 0.3: [0, 30, 0], 1.0: [0, 14, 0]})},
-             "mandible_right": {"rotation": kf({0: [0, 0, 0], 0.3: [0, -30, 0], 1.0: [0, -14, 0]})}}
+    # death: frantic vanilla wiggle, then the vanilla death flop onto the side; legs curl in
+    death = _wiggle(0.25, 2.5, steps=8)
+    for name, ch in death.items():  # wiggle for 0.5 s (two fast cycles), then die down
+        rot = {float(t): v for t, v in ch["rotation"].items()}
+        pos = {float(t): v for t, v in ch["position"].items()}
+        ch["rotation"] = kf({**{t: v for t, v in rot.items()}, **{t + 0.25: v for t, v in rot.items()},
+                             0.75: [0, 0, 0], 1.0: [0, 0, 0]})
+        ch["position"] = kf({**{t: v for t, v in pos.items()}, **{t + 0.25: v for t, v in pos.items()},
+                             0.75: [0, 0, 0], 1.0: [0, 0, 0]})
+    death["root"] = {"rotation": kf({0: [0, 0, 0], 0.45: [0, 0, 0], 0.7: [0, 0, 95], 0.8: [0, 0, 88], 1.0: [0, 0, 90]}),
+                     "position": kf({0: [0, 0, 0], 0.45: [0, 0, 0], 0.7: [-1.5, 3, 0], 1.0: [-1.5, 3, 0]})}
     for i in range(4):
         for side, s in SIDES:
-            flail = 18 if (i + (side == "left")) % 2 else -18
-            death[f"leg_{i}_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.1: [0, s * flail * 0.6, -s * 20],
-                                                         0.2: [0, -s * flail * 0.6, s * 6], 0.5: [0, 0, s * 30],
-                                                         0.75: [0, 0, s * 44], 0.85: [0, 0, s * 40],
-                                                         1.0: [0, 0, s * 50]})}
-            death[f"leg_{i}_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.1: [0, 0, -s * 20], 0.2: [0, 0, s * 10],
-                                                               0.5: [0, 0, s * 30], 1.0: [0, 0, s * 40]})}
-    for c in (idle, move, attack, hurt, death):  # design yaw -> geo yaw
-        for chans in c.values():
-            rot = chans.get("rotation")
-            if rot:
-                chans["rotation"] = {t: [v[0], -v[1] if v[1] else 0.0, v[2]] for t, v in rot.items()}
+            flail = 16 if (i + (side == "left")) % 2 else -16
+            death[f"leg_{i}_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.12: [0, s * flail, -s * 18], 0.25: [0, -s * flail, s * 8],
+                                                        0.38: [0, s * flail, -s * 18], 0.6: [0, 0, s * 25], 1.0: [0, 0, s * 35]})}
     return {"idle": clip(ip, idle, loop=True), "move": clip(mp, move, loop=True), "attack": clip(T[3], attack),
             "hurt": clip(0.3, hurt), "death": {**clip(1.0, death), "loop": False}}  # plays once; removed after 20 ticks
 
 
 SPEC = {
     "name": "Soul Endermite", "name_de": "Seelen-Endermite", "faction": "Void",
-    "summary": "Eine verderbte Endermilbe, die Seelen frisst: glänzende schwarz-violette Chitinplatten wie Dachziegel mit glühend karmesinroten Rändern, Seelenpunkte und Augen, vier gegliederte Beinpaare im Wechselschritt und schnappende Mandibeln.",
-    "abilities": ["Schneller Mandibelbiss", "Glühende Seelenpunkte", "Schwärmt um Leerenkreaturen"],
+    "summary": "Eine Endermilbe, die Seelen frisst: der vertraute Vier-Segment-Körper in Violettschwarz, glühend karmesinrote Augen und Seelenpunkte, kurze Beinchen und das typische Endermiten-Zappeln.",
+    "abilities": ["Schneller Biss", "Glühende Seelenpunkte", "Schwärmt um Leerenkreaturen"],
     "sounds": [], "bones": bones, "clips": clips, "scale": 1.0, "bounds": (1.5, 1),
-    "density": 1, "face_density": FACE_DENSITY, "post_geo": _post_geo,
+    "density": 1, "post_geo": _post_geo,
     "materials": [("*", surface_material(_paint))],
-    "min_contrast": (40, "glossy black chitin: the vanilla endermite itself is a near-black body; the crimson rims and glow carry the contrast"),
+    "min_contrast": (40, "violet-black chitin: the vanilla endermite itself is a near-black body (vanilla p5-p95 = 37); the crimson glow carries the accents"),
 }
