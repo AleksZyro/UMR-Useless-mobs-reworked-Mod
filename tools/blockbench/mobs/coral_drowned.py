@@ -42,6 +42,8 @@ import math
 from surface import hexc as _c, texels as _texels
 from umr_mob import Bone, box, clip, cycle, kf, to_geo_hd, wave
 
+from mobs._ease import ease_clip_bones, lag_bones
+
 D = 1                                   # texels per model pixel (vanilla)
 
 # ------------------------------------------------------------------------------------------ model
@@ -260,8 +262,11 @@ def clips() -> dict:
     # draws the trident back with the prongs a little up, weight on the back foot. Thrust: body
     # pitches forward, a big step of the left foot with a bent front knee, the root lunges 3.5 px,
     # the arm drives out straight and the trident comes level (chain about +4). Overshoot, then a slow heavy recovery. Offsets from the rest pose.
-    A = 0.75
-    t1, t2, t3 = 0.26, 0.36, 0.46
+    # Timing (Java): the clip is triggered by the landed melee hit (UmrMobAnimationEvents) and the
+    # action controller blends 2 ticks in, so the anticipation is short: draw back 0.1, thrust 0.2
+    # (game tick 6), hold the extension, then the slow heavy recovery.
+    A = 0.65
+    t1, t2, t3 = 0.1, 0.2, 0.3
 
     def k(a, b, c):
         return {"rotation": kf({0: [0, 0, 0], t1: a, t2: b, t3: c, A: [0, 0, 0]})}
@@ -290,6 +295,11 @@ def clips() -> dict:
         "coral_tube": k([-3, 0, 0], [6, 0, 0], [4, 0, 0]),
     }
     swipe["root"] = {"position": kf({0: [0, 0, 0], t1: [0, 0, 1.2], t2: [0, -1.0, -3.5], t3: [0, -0.9, -3.2], A: [0, 0, 0]})}
+    # the arm comes back first, the trailing cloth a beat later (follow-through), feet re-plant last
+    for name in ("bandana_tail", "collar", "shirt_rag_front", "shirt_rag_back", "kelp", "rope_end", "rag_leg_left", "rag_leg_right"):
+        keys = {float(t): v for t, v in swipe[name]["rotation"].items()}
+        keys[0.42] = [-0.35 * x for x in keys[t3]]
+        swipe[name]["rotation"] = kf(keys)
 
     # ---- surge: raises the trident to the sky and roars to call the sea. Rise (0-0.32), the call
     # held with a tremble (0.32-0.9), a last draw back (0.98), then the trident is slammed forward
@@ -329,6 +339,17 @@ def clips() -> dict:
         "coral_tube": {"rotation": kf({0: [0, 0, 0], 0.32: [6, 0, 0], 1.1: [-8, 0, 0], 1.25: [2, 0, 0], S: [0, 0, 0]})},
         "starfish": {"rotation": kf({0: [0, 0, 0], 0.45: [0, 0, 8], 0.71: [0, 0, -6], 1.1: [0, 0, 4], S: [0, 0, 0]})},
     }
+
+    # Java: the wave is released 22 ticks after the trigger (+2 ticks blend = clip 1.0 s): the call
+    # ends a little earlier, the last draw back is at 0.9 and the slam lands on 1.0.
+    sw_pts = ((0, 0), (0.84, 0.78), (0.98, 0.9), (1.1, 1.0), (1.2, 1.1), (1.25, 1.16), (S, S))
+
+    def sw(t):
+        for (a, wa), (b, wb) in zip(sw_pts, sw_pts[1:]):
+            if a <= t <= b:
+                return round(wa + (wb - wa) * (t - a) / (b - a), 4)
+        return t
+    surge = {b: {ch: {f"{sw(float(t)):.4g}": v for t, v in keys.items()} for ch, keys in tr.items()} for b, tr in surge.items()}
 
     # ---- bend: arms sweep down and out, then push the water forward in a fan (elbows extend)
     bend = {
@@ -388,8 +409,24 @@ def clips() -> dict:
         "coral_fan": {"rotation": kf({0: [0, 0, 0], 0.6: [0, 0, 14], 0.75: [0, 0, 8], Dl: [0, 0, 10]})},
     }
 
+    # Java: the three water bolts leave on the trigger tick, so the push comes quickly (0.22 s,
+    # game tick ~6) after a short gather; the arms then sink back slowly.
+    bw_pts = ((0, 0), (0.25, 0.12), (0.42, 0.22), (0.55, 0.32), (0.8, 0.65))
+
+    def bw(t):
+        for (a, wa), (b, wb) in zip(bw_pts, bw_pts[1:]):
+            if a <= t <= b:
+                return round(wa + (wb - wa) * (t - a) / (b - a), 4)
+        return t
+    bend = {b: {ch: {f"{bw(float(t)):.4g}": v for t, v in keys.items()} for ch, keys in tr.items()} for b, tr in bend.items()}
+
+    # every hand-keyed action eases in and out of its poses (GeckoLib interpolates linearly)
+    # overlapping action: cloth, kelp, rope and corals trail the body by a frame or two
+    loose = ("bandana_tail", "collar", "shirt_rag", "rag_leg", "kelp", "rope_end", "coral_", "starfish")
+    swipe, surge, bend, hurt = (lag_bones(c, loose, 0.05, n) for c, n in ((swipe, A), (surge, S), (bend, 0.65), (hurt, 0.3)))
+    swipe, surge, bend, hurt, death = (ease_clip_bones(c) for c in (swipe, surge, bend, hurt, death))
     return {"idle": clip(P, idle, loop=True), "walk": clip(T, walk, loop=True), "attack": clip(A, swipe),
-            "surge": clip(S, surge), "bend": clip(0.8, bend), "hurt": clip(0.3, hurt),
+            "surge": clip(S, surge), "bend": clip(0.65, bend), "hurt": clip(0.3, hurt),
             "death": clip(Dl, death, loop="hold_on_last_frame")}
 
 

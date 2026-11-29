@@ -35,6 +35,8 @@ from types import SimpleNamespace
 from surface import hexc as _c, texels as _texels
 from umr_mob import Bone, clip, cycle, kf, mirror, to_geo_hd, wave
 
+from mobs._ease import ease_clip_bones, lag_bones, warp_clip_bones
+
 
 def K(kind: str, x: float, y: float, z: float, sx: int, sy: int, sz: int) -> tuple:
     """A cube tagged with the material kind it is painted with."""
@@ -468,8 +470,30 @@ def clips() -> dict:
     for name in ("hair_back_mid", "hair_back_left", "hair_back_right", "hair_left", "hair_right"):
         death[name] = _k({0: [0, 0, 0], 1.05: [0, 0, -40], 1.25: [0, 0, -55], D: [0, 0, -50]})
 
-    return {"idle": clip(L, idle, loop=True), "walk": clip(P, walk, loop=True), "attack": clip(T4, _from_hold(strike, T4)),
-            "pulse": clip(1.0, pulse), "summon": clip(1.5, summon), "brew": clip(1.2, brew), "curse": clip(1.0, curse),
+    # ---------------------------------------------------------------- timing against the Java side
+    # attack: the potion leaves on the trigger tick (performRangedAttack / curseBrew), the action
+    # controller blends 2 ticks in: a short wind-up (0.1) and the release at 0.18 s (tick ~6), then
+    # a longer follow-through and settle.
+    strike = warp_clip_bones(_from_hold(strike, T4), ((0, 0), (T1, 0.1), (T2, 0.18), (T3, 0.28), (T4, 0.6)))
+    # pulse: the scream and its damage are instant, so the crouch is short (0.18) and the fling lands
+    # at 0.3 s (tick 8) while the cackle is still ringing; the long recoil keeps the weight.
+    pulse = warp_clip_bones(pulse, ((0, 0), (A, 0.18), (B, 0.3), (0.7, 0.5), (0.75, 0.56), (1.0, 0.9)))
+    # summon: the spirits appear on the trigger tick: the arms fly up by 0.3 s, the cackle follows.
+    summon = warp_clip_bones(summon, ((0, 0), (U, 0.3), (H, 0.95), (1.3, 1.12), (1.5, 1.4)))
+    # death: the entity is removed 20 ticks after death (2-tick blend), only 0.9 s are ever seen:
+    # the topple lands at 0.68 s and she lies still by 0.8 s.
+    DW = 0.65
+    death = warp_clip_bones(death, ((0, 0), (D, D * DW)))
+    D = round(D * DW, 3)
+    # every hand-keyed action eases in and out of its poses (GeckoLib interpolates linearly)
+    # overlapping action: hat, hair, charms, sleeves, skirt panels, vials and pouch trail the body
+    loose = ("hat_", "hair_", "charm_", "sleeve_", "skirt_", "vial_", "pouch")
+    strike, pulse, summon, brew, curse, hurt = (
+        lag_bones(c, loose, 0.05, n) for c, n in ((strike, 0.6), (pulse, 0.9), (summon, 1.4), (brew, 1.2), (curse, 1.0), (hurt, 0.3)))
+    strike, pulse, summon, brew, curse, hurt, death = (
+        ease_clip_bones(c) for c in (strike, pulse, summon, brew, curse, hurt, death))
+    return {"idle": clip(L, idle, loop=True), "walk": clip(P, walk, loop=True), "attack": clip(0.6, strike),
+            "pulse": clip(0.9, pulse), "summon": clip(1.4, summon), "brew": clip(1.2, brew), "curse": clip(1.0, curse),
             "hurt": clip(0.3, hurt), "death": clip(D, death, loop="hold_on_last_frame")}
 
 

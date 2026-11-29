@@ -164,6 +164,8 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
 
     private void bendWater(LivingEntity target) {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "bend");
+        // the bolts leave now: a short water whoosh (0.5 s, instant attack) instead of silence
+        this.playSound(ModSounds.CORAL_DROWNED_BOLT.get(), 0.7F, 1.15F);
         for (int i = -1; i <= 1; i++) {
             WaterShotProjectile shot = new WaterShotProjectile(this.level(), this, i == 0 ? 3.5F : 2.0F, 50);
             shot.setPos(this.getX(), this.getEyeY() - 0.3D, this.getZ());
