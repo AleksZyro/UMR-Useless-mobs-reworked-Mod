@@ -2,12 +2,12 @@
   "name": "Living Ocelot",
   "name_de": "Lebendiger Ozelot",
   "faction": "Living",
-  "summary": "Kräftige Raubkatze im Minecraft-Stil: offene Kettenrosetten wie das echte Tier, schleicht geduckt an, sprintet im Galopp und springt mit einem Biss an.",
+  "summary": "Ein Ozelot im Vanilla-Stil: gelbbraunes Fell mit einfachen dunklen Flecken, kleine grüne Augen, Ohren oben auf dem Kopf. Schleicht geduckt an, sprintet und springt mit einem Prankenhieb an.",
   "abilities": [
     "Anschleichen (geduckt)",
-    "Galopp-Sprint",
-    "Sprungbiss (Pounce)",
-    "Prankenkratzer"
+    "Sprint",
+    "Sprungangriff (Pounce)",
+    "Prankenhieb"
   ],
   "sounds": [],
   "id": "living_ocelot",

@@ -54,7 +54,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_axolotl", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.LIVING_OCELOT.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_ocelot", 0.8F, 0.5F));
+                context -> new BlockbenchMobRenderer<>(context, "living_ocelot", 1.2F, 0.5F));
         event.registerEntityRenderer(ModEntities.ROOT_SPIRIT.get(), RootSpiritRenderer::new);
         event.registerEntityRenderer(ModEntities.WITCH_HOUND.get(), WitchHoundRenderer::new);
         event.registerEntityRenderer(ModEntities.WITCH_DECOY.get(), WitchDecoyRenderer::new);

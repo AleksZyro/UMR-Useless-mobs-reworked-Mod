@@ -2,7 +2,7 @@
   "name": "Living Axolotl",
   "name_de": "Lebendiger Axolotl",
   "faction": "Living",
-  "summary": "Ein leuzistischer Axolotl mit breitem Lächelkopf, drei gefiederten Kiemenästen pro Seite, Rücken- und Schwanzflosse und gespreizten Zehen: läuft mit S-Schwung, schwimmt mit angelegten Beinen in einer Welle und spuckt einen Blasenstoss.",
+  "summary": "Ein rosa Axolotl im Vanilla-Stil: drei Kiemenfächer, flacher Schwanz mit Flosse. Krabbelt am Boden, schwimmt mit angelegten Beinen in einer Welle und spuckt einen Blasenstoss.",
   "abilities": [
     "Blasenstoss (kleines Wassergeschoss)",
     "Biss",
