@@ -14,13 +14,20 @@ Build (faces -Z, model left = +X):
   ribs, a bone toggle on the belt; a shoulder mantle with an ice clasp; a back cloak panel;
 * arms and legs split at elbow and knee (2x6x2 bone segments, the vanilla 2 px thickness): loose
   upper sleeves and ragged cuffs, thigh rags; bare shins rimed from the feet up.
-Character, as before: the ICE CROWN of five crystals on the hood (front one tallest), a QUIVER of
-ice arrows slung across the back (tips over the left shoulder), an ice crystal cluster on the right
-(bow) shoulder, the hood tail and two cloak tails blown back in the wind, the frost breath puff
-(hidden in the mouth at rest), calm glowing slit eyes, and a slow, precise draw.
-Bow (approved shape, unchanged): grip, two-segment limbs with frozen recurved tips and a two-half
-string, held in the right hand (forearm end). The stave lies along Z through the hand, so with the
-arm raised level (vanilla skeleton aim pose) it stands upright, string towards the archer.
+Character: the ICE CROWN of five crystals on the hood (front one tallest), a QUIVER of ice arrows
+slung across the back (tips over the left shoulder, its mouth frozen under an ice lid), the hood
+tail and two cloak tails blown back in the wind, the frost breath puff (hidden in the mouth at
+rest), calm glowing slit eyes, and a slow, precise draw.
+The frost covers the WHOLE body, in chunky Minecraft-sized groups readable from every side: ice
+crystals on both shoulders over a frost crust on the mantle, a frozen front hem (ice band with
+icicles), ice spurs on both elbows and a frosted draw wrist, frost-rimed knuckles, ice boots and
+shin greaves on the feet, rime climbing up the robe, cloak and cloak tails from their hems, rime on
+the sleeve tops.
+Bow: a custom frost bow (see _bow_bones) - chunky leather grip with an ice gem, 2 px dark wood limbs
+with an ice-crusted back, ice tips with glowing points and recurve nocks, a 1 px string in two
+halves. Held in the right hand (forearm end), its plane just outside the wrist so the string clears
+the arm; the stave lies along Z, so with the arm raised level (vanilla skeleton aim pose) it stands
+upright, string towards the archer.
 Texture: density 1 (vanilla texel size) everywhere, flat vanilla-style tones (2-4 per material). The
 face is the vanilla stray/skeleton face pixel for pixel in the vanilla stray bone tones: dark 2x2
 sockets whose lower pixels glow pale blue (glowmask), a dark 2 px nose, the dark teeth row, a light
@@ -59,9 +66,13 @@ def _spike(name: str, cx: float, cz: float, h: int, tip: int, tilt: tuple[float,
 
 
 def _shoulder() -> list[Bone]:
-    """Three crystals leaning apart on the right (bow) shoulder, on the sleeve top beside the mantle.
-    The left shoulder stays free for the arrows over it."""
+    """Frost on both shoulders: three crystals leaning apart on the right (bow) shoulder, two on the
+    left (the back of the left shoulder stays free for the arrow tips over it)."""
     return [
+        Bone("frost_shoulder_left", "body", (6, 24, 0), rotation=(0, 0, 16), cubes=[
+            K("ice", 5, 24, -1, 2, 3, 2), K("ice", 5.5, 27, -0.5, 1, 1, 1)]),
+        Bone("frost_shoulder_left_front", "body", (5.5, 24, -1.2), rotation=(24, 0, 30), cubes=[
+            K("ice", 5, 24, -1.7, 1, 2, 1)]),
         Bone("frost_shoulder_right", "body", (-6, 24, 0), rotation=(0, 0, -14), cubes=[
             K("ice", -7, 24, -1, 2, 4, 2), K("ice", -6.5, 28, -0.5, 1, 1, 1)]),
         Bone("frost_shoulder_right_back", "body", (-5.5, 24, 1), rotation=(-28, 0, -24), cubes=[
@@ -81,7 +92,9 @@ def _quiver() -> list[Bone]:
     px, py, pz = QUIVER_PIVOT
     return [
         Bone("quiver", "body", QUIVER_PIVOT, rotation=(0, 0, QUIVER_TILT), cubes=[
-            K("quiver", px - 1.5, py - 5.5, pz, 3, 11, 2)]),
+            K("quiver", px - 1.5, py - 5.5, pz, 3, 11, 2),
+            # the quiver mouth frozen over: an ice lid the arrows stick out of
+            K("ice", px - 2, py + 5, pz - 0.5, 4, 1, 3)]),
         Bone("quiver_arrows", "quiver", (px, py + 5.5, pz + 1), cubes=[
             K("arrow", px - 1.5, py + 4.5, pz + 0.5, 1, 4, 1),
             K("arrow", px - 0.5, py + 4.5, pz + 0.5, 1, 6, 1),
@@ -97,6 +110,10 @@ WIND = [
     ("cloak_tail_right", "body", (-2, 12, 2.75), (-4, 3, 2.25), (4, 9, 1), 8),
 ]
 
+# the frozen robe hem (front): a 1 px ice band over the hem and icicles of 2 and 3 px under it
+HEM_ICE = [K("ice", -4.5, 11, -3, 9, 1, 1)] + [
+    K("icicle", x, 11 - h, -3, w, h, 1) for x, w, h in ((-4, 2, 2), (-1.5, 1, 3), (1, 2, 2), (3.25, 1, 3))]
+
 # frost breath: a 2x2x2 puff hidden inside the skull behind the teeth until a clip blows it out
 BREATH = (0, 25.5, -2)
 JAW_PIVOT = (0, 26, 3)       # hinge at the back of the mouth: the 8x2 chin drops open
@@ -110,7 +127,11 @@ def _arm(side: int) -> list[Bone]:
         Bone(f"arm_{s}", "body", (x, 22, 0), cubes=[
             K("bone_upper", x - 1, 18, -1, 2, 6, 2), K("sleeve", x - 2, 17, -2, 4, 7, 4)]),
         Bone(f"forearm_{s}", f"arm_{s}", (x, 18, 0), cubes=[
-            K("bone_lower", x - 1, 12, -1, 2, 6, 2), K("cuff", x - 1.5, 14, -1.5, 3, 4, 3)]),
+            K("bone_lower", x - 1, 12, -1, 2, 6, 2), K("cuff", x - 1.5, 14, -1.5, 3, 4, 3),
+            # a chunky ice spur frozen onto the back of the elbow
+            K("ice", x - 1, 15, 1, 2, 3, 2)]
+            # the draw hand: a frost-crusted wrist (the bow hand stays clear for the string)
+            + ([K("ice", x - 1.5, 13, -1.5, 3, 1, 3)] if side > 0 else [])),
     ]
 
 
@@ -121,7 +142,10 @@ def _leg(side: int) -> list[Bone]:
     return [
         Bone(f"leg_{s}", "root", (x, 12, 0), cubes=[
             K("bone_upper", x - 1, 6, -1, 2, 6, 2), K("legrag", x - 1.9, 5, -2, 4, 7, 4)]),
-        Bone(f"shin_{s}", f"leg_{s}", (x, 6, 0), cubes=[K("shin", x - 1, 0, -1, 2, 6, 2)]),
+        Bone(f"shin_{s}", f"leg_{s}", (x, 6, 0), cubes=[
+            K("shin", x - 1, 0, -1, 2, 6, 2),
+            # frozen feet: a chunky ice boot with the toe pushed forward, an ice greave over the shin
+            K("ice", x - 1.5, 0, -2.5, 3, 2, 4), K("ice", x - 1, 2, -2, 2, 3, 1)]),
     ]
 
 
@@ -131,7 +155,11 @@ def bones() -> list[Bone]:
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 24, 0), cubes=[
             K("ribs", -4, 12, -2, 8, 12, 4), K("robe", -4, 12, -2, 8, 12, 4, inflate=ROBE),
-            K("mantle", -5, 20.5, -3, 10, 4, 6), K("cloak", -4, 12, 2.25, 8, 9, 1)]),
+            K("mantle", -5, 20.5, -3, 10, 4, 6), K("cloak", -4, 12, 2.25, 8, 9, 1),
+            # frost crust settled on both shoulders of the mantle
+            K("ice", 2, 24.5, -2.5, 3, 1, 5), K("ice", -5, 24.5, -2.5, 3, 1, 5),
+            # the frozen front hem: an ice band with chunky icicles hanging from it
+            *HEM_ICE]),
         Bone("head", "body", (0, 24, 0), cubes=[
             # the vanilla 8x8x8 skull, split into the cranium (face rows 0-5) and the jaw (rows 6-7)
             K("skull", -4, 26, -4, 8, 6, 8),
@@ -154,22 +182,7 @@ def bones() -> list[Bone]:
         *[Bone(n, par, piv, rotation=(tilt, 0, 0), cubes=[K("rag", *o, *sz)]) for n, par, piv, o, sz, tilt in WIND],
         *_arm(1), *_arm(-1), *_leg(1), *_leg(-1),
     ]
-    # The approved bow, held in the right hand: grip centre (-5, 11, 0); the stave lies along Z
-    # through the hand, so with the arm raised level it stands upright, string towards the archer.
-    gx, gy = -5.5, 11
-    out += [
-        Bone("bow", "forearm_right", (-5, gy, 0), cubes=[K("bow", gx, gy - 1, -1.5, 1, 2, 3)]),
-        Bone("bow_upper", "bow", (-5, gy, -1.5), rotation=(-8, 0, 0), cubes=[K("bow", gx, gy - 0.5, -5.5, 1, 1, 4)]),
-        Bone("bow_upper_tip", "bow_upper", (-5, gy, -5.5), rotation=(-22, 0, 0), cubes=[
-            K("bow", gx, gy - 0.5, -8.5, 1, 1, 3), K("bow", gx, gy + 0.5, -8.5, 1, 1, 1)]),
-        Bone("bow_lower", "bow", (-5, gy, 1.5), rotation=(8, 0, 0), cubes=[K("bow", gx, gy - 0.5, 1.5, 1, 1, 4)]),
-        Bone("bow_lower_tip", "bow_lower", (-5, gy, 5.5), rotation=(22, 0, 0), cubes=[
-            K("bow", gx, gy - 0.5, 5.5, 1, 1, 3), K("bow", gx, gy + 0.5, 7.5, 1, 1, 1)]),
-        # the string in two halves hinged at the nocks, so the draw can pull it into a V
-        Bone("bow_string", "bow", (-5.1, gy + 2.1, 0)),
-        Bone("bow_string_upper", "bow_string", (-5.1, gy + 2.1, -7.5), cubes=[K("bow", -5.1, gy + 1.6, -7.5, 0, 1, 7.5)]),
-        Bone("bow_string_lower", "bow_string", (-5.1, gy + 2.1, 7.5), cubes=[K("bow", -5.1, gy + 1.6, 0, 0, 1, 7.5)]),
-    ]
+    out += _bow_bones()
     TAGS.clear()
     for b in out:
         for c in b.cubes:
@@ -177,6 +190,54 @@ def bones() -> list[Bone]:
     return [Bone(b.name, b.parent, b.pivot, b.rotation,
                  [(c[0], tuple(int(v) if float(v).is_integer() else v for v in c[1]), c[2]) for c in b.cubes])
             for b in out]
+
+
+# ---------------------------------------------------------------------------------------- the bow
+# The frost bow, held in the right hand (the vanilla skeleton's bow hand, forearm end). A Minecraft
+# bow built from chunky segments: a 3x3x4 leather grip, per side a 2x2 limb and a 2x2 ice-crusted tip
+# bent back towards the string (recurve nub at the end), a glowing ice point, and a 1 px string in
+# two halves hinged at the nocks (the draw pulls it into a V). The stave lies along Z through the
+# hand, string side +Y (towards the elbow): with the arm raised level (vanilla aim) it stands
+# upright in front of the archer, string towards him. The bow plane sits 2 px outside the forearm
+# (x -7) so the string passes beside the wrist instead of through it.
+BOW_X, BOW_Y = -7.0, 11.0          # bow plane, stave centre line height at the grip
+BOW_LIMB, BOW_TIP = -8.0, -18.0    # rest bend of the limbs / the tips (upper side; lower mirrored)
+
+
+def _rot_yz(dy: float, dz: float, deg: float) -> tuple[float, float]:
+    """Geo X rotation of (dy, dz) (positive tips a -Z end down)."""
+    a = _m.radians(deg)
+    return dy * _m.cos(a) + dz * _m.sin(a), -dy * _m.sin(a) + dz * _m.cos(a)
+
+
+def bow_nock() -> tuple[float, float]:
+    """Upper nock (y, z) at rest: the string side of the limb tip's end (lower one mirrored in z)."""
+    ty, tz = _rot_yz(0, -4, BOW_LIMB)                  # tip pivot after the limb bend
+    ny, nz = _rot_yz(1.5, -3, BOW_LIMB + BOW_TIP)      # nub top end, relative to the tip pivot
+    return round((BOW_Y + ty + ny) * 4) / 4, round((tz - 2 + nz) * 4) / 4
+
+
+def _bow_bones() -> list[Bone]:
+    x, gy = BOW_X, BOW_Y
+    ny, nz = bow_nock()
+    bones_ = [Bone("bow", "forearm_right", (-5, gy, 0), cubes=[K("bow_grip", x - 1.5, gy - 1.5, -2, 3, 3, 4)])]
+    for name, sgn in (("upper", -1), ("lower", 1)):
+        z0 = 2 * sgn                                    # grip end
+        z1, z2 = 6 * sgn, 9 * sgn                       # limb end, tip end
+        bones_ += [
+            Bone(f"bow_{name}", "bow", (x, gy, z0), rotation=(BOW_LIMB * -sgn, 0, 0),
+                 cubes=[K("bow_limb", x - 1, gy - 1, min(z0, z1), 2, 2, 4)]),
+            Bone(f"bow_{name}_tip", f"bow_{name}", (x, gy, z1), rotation=(BOW_TIP * -sgn, 0, 0),
+                 cubes=[K("bow_tip", x - 1, gy - 1, min(z1, z2), 2, 2, 3),
+                        K("bow_tip", x - 1, gy + 1, z2 - (1 if sgn > 0 else 0), 2, 1, 1),   # recurve nub / nock
+                        K("bow_crystal", x - 0.5, gy - 0.5, z2 + (0 if sgn > 0 else -1), 1, 1, 1)]),
+        ]
+    bones_ += [
+        Bone("bow_string", "bow", (x, ny, 0)),
+        Bone("bow_string_upper", "bow_string", (x, ny, nz), cubes=[K("bow_string", x - 0.5, ny - 0.5, nz, 1, 1, -nz)]),
+        Bone("bow_string_lower", "bow_string", (x, ny, -nz), cubes=[K("bow_string", x - 0.5, ny - 0.5, 0, 1, 1, -nz)]),
+    ]
+    return bones_
 
 
 # ---------------------------------------------------------------------------------------- clips
@@ -389,9 +450,9 @@ RAG = ["#2b3a3c", "#384a4c", "#465b5c", "#576c6d", "#6b8283"]
 RAG_FROST = ["#6f95a0", "#a9cdd6"]
 RAID_CLOTH = ["#0f2234", "#183552", "#21476c", "#2d5b85", "#3d73a0", "#5590bd"]
 ICE = ["#1d4a73", "#3479b0", "#62bde6", "#aee6f8", "#effcff"]    # deep, shade, cyan core, light, top
-WOOD = ["#4a4352", "#6e6679", "#968fa3"]                         # frost-silvered bow wood
+WOOD = ["#2c3346", "#43506a", "#64748f"]                         # frost-darkened blue-grey bow wood
 LEATHER = ["#1c1a20", "#2e2934", "#4a4152"]
-STRING = "#e6f2f6"
+STRING = "#dff3fa"
 QUIVER = ["#23283a", "#353d52", "#4d5871", "#6c7a96"]            # frost-dulled blue-grey leather
 STITCH = "#8b98b3"
 FLETCH = ["#9fb6c4", "#e6f2f6"]                                  # white goose fletching, shade | lit
@@ -421,6 +482,10 @@ SHIN_FROST = (1, 2, 2, 1)          # rime crust height on the shins, px per colu
 HEM_LONG = (0, 2, 1, 0, 3, 1, 0, 2, 1, 3, 0, 1)
 HEM_SHORT = (0, 1, 0, 0, 1, 0, 1, 0, 0)
 HEM_ROBE = (0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1)
+# frost crust climbing up from the hems, px per column (repeating): robe and cloak / cuffs and thigh rags
+RIME_ROBE = (2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3)
+RIME_CUFF = (1, 0, 1, 1, 0, 2, 1, 0)
+RIME_TAIL = (2, 3, 1, 2, 4, 2, 1, 3, 2)          # the wind tails: frozen stiff from the hem up
 
 
 def _cl(t: int, lo: int = 0, hi: int = 4) -> int:
@@ -437,7 +502,7 @@ class Px:
 
 
 def _cloth(t: Px, raid: bool, *, hem=None, seed: int = 0, base: int | None = None, folds: int = 3,
-           top_band: int = 1):
+           top_band: int = 1, rime=None):
     """Rag cloth in vanilla style: a lit top row, a dark fold line every ``folds`` columns (starting a
     little below the top, staggered), a darker row above the ragged hem whose longest drips are rimed."""
     pal = RAID_CLOTH[1:] if raid else RAG
@@ -452,11 +517,20 @@ def _cloth(t: Px, raid: bool, *, hem=None, seed: int = 0, base: int | None = Non
         tone += 1
     if folds and (t.i + seed) % folds == 0 and t.j >= top_band + ((t.i + seed) // folds + seed) % 3:
         tone -= 1
+    bottom = t.h
     if hem:
         cut = hem[(t.i + seed) % len(hem)]
         bottom = t.h - cut
         if t.j >= bottom:
             return None
+    if rime:                                    # frost crust climbing up from the hem, 1-3 px per column
+        up = rime[(t.i + seed) % len(rime)]
+        if t.j >= bottom - up:
+            top = t.j == bottom - up
+            if raid:
+                return _c(ICE[3] if top else ICE[4])
+            return _c(RAG_FROST[1] if top else RIME[0] if (t.i + t.j) % 3 else RIME[1])
+    if hem:
         if t.j == bottom - 1:
             if cut == max(hem) >= 3:
                 return _c(ICE[3] if raid else RAG_FROST[1])     # the longest drip is rimed
@@ -483,8 +557,8 @@ def _limb_bone(t: Px, kind: str, part: str):
         if t.j >= t.h - 1 - crust:
             return _c(RIME[1] if t.j == t.h - 1 - crust else RIME[0])
     elif kind == "bone_lower" and part == "arm":
-        if t.j == t.h - 1:            # the bony hand: knuckles
-            return _c(BONE[3] if t.i % 2 == 0 else BONE[1])
+        if t.j == t.h - 1:            # the bony hand: frost-rimed knuckles
+            return _c(RIME[1] if t.i % 2 == 0 else RIME[0])
         if t.j == t.h - 2:
             return _c(BONE[2] if t.lit else BONE[1])
     return _c(BONE[_cl(tone)])
@@ -551,7 +625,7 @@ def _robe(t: Px, raid: bool):
             return _c(BONE[4] if c < 1 else pal[0])
     if t.face == "up":
         return _c(pal[2])
-    return _cloth(t, raid, hem=HEM_ROBE, seed=3, top_band=0)
+    return _cloth(t, raid, hem=HEM_ROBE, seed=3, top_band=0, rime=RIME_ROBE)
 
 
 def _mantle(t: Px, raid: bool):
@@ -571,7 +645,8 @@ def _mantle(t: Px, raid: bool):
             return None
         if c < half + 1:
             return _c(pal[4])
-    return _cloth(t, raid, hem=HEM_SHORT, seed=5 if t.face == "south" else 1, top_band=1, folds=3)
+    return _cloth(t, raid, hem=HEM_SHORT, seed=5 if t.face == "south" else 1, top_band=1, folds=3,
+                  rime=RIME_CUFF if t.face == "south" else None)     # frost on the back hem only
 
 
 def _hood(t: Px, raid: bool, kind: str, front: bool = False):
@@ -627,6 +702,19 @@ def _ice(t: Px, glow: bool = False):
     return (_c(ICE[2] if t.lit else ICE[1]), glow and t.lit)
 
 
+def _icicle(t: Px):
+    """A hanging icicle: frozen white root, cyan body, a darker blue drip at the point."""
+    if t.face == "up":
+        return _c(ICE[4])
+    if t.face == "down":
+        return _c(ICE[1])
+    if t.j == 0:
+        return _c(ICE[4] if t.lit else ICE[3])
+    if t.j == t.h - 1:
+        return _c(ICE[2] if t.lit else ICE[1])
+    return _c(ICE[3] if t.lit and t.i == 0 else ICE[2] if t.lit else ICE[1])
+
+
 def _quiver_px(t: Px):
     """Leather tube: light rim, an ice-blue band below it, stitched seam down the back, dark cap."""
     lit = t.face in ("south", "west")
@@ -662,7 +750,8 @@ def _rag_tail(t: Px, raid: bool, name: str):
     seed = {"hood_tail": 4, "cloak_tail_left": 0, "cloak_tail_right": 7}[name]
     if t.face == "up":
         return _c((RAID_CLOTH[1:] if raid else RAG)[3])
-    return _cloth(t, raid, hem=hem, seed=seed, top_band=1, folds=3)
+    return _cloth(t, raid, hem=hem, seed=seed, top_band=1, folds=3,
+                  rime=RIME_TAIL if name != "hood_tail" else None)
 
 
 def _breath_px(t: Px):
@@ -674,25 +763,33 @@ def _breath_px(t: Px):
     return _c(ICE[4] if t.j == 0 else RIME[1] if t.i % 2 else RIME[0])
 
 
-def _bow(t: Px, bone: str, size):
-    if bone.startswith("bow_string"):
+def _bow(t: Px, kind: str):
+    """The frost bow: frost-dark wood whose back (the side away from the string) is crusted with ice,
+    a leather grip with a glowing ice gem, ice tips with a glowing point, a pale string."""
+    if kind == "bow_string":
         return _c(STRING)
-    if bone == "bow":                                        # leather-wrapped grip, raised band
-        if t.face == "down":
+    if kind == "bow_crystal":
+        return (_c(ICE[4]), True)
+    if kind == "bow_tip":
+        return _ice(t, glow=t.face in ("up", "north", "south"))
+    if kind == "bow_grip":                                   # leather wrap in bands, an ice gem outside
+        if t.face in ("north", "south"):
             return _c(LEATHER[0])
-        if t.face == "up":
-            return _c(LEATHER[2])
-        return _c(LEATHER[2] if t.face in ("north", "south") and t.j == 0 else LEATHER[1])
-    az = abs(t.p[2])
-    if bone.endswith("_tip") and (az >= 7 or tuple(size) == (1, 1, 1)):
-        return _ice(Px(t.face, t.i, t.j, t.w, 1, t.p, t.face in ("north", "east", "west"), False))
+        if t.face == "east" and 1 <= t.i <= 2 and t.j == 1:
+            return (_c(ICE[4] if t.i == 1 else ICE[3]), True)
+        if t.face in ("up", "down"):
+            return _c(LEATHER[2] if t.j % 2 == 0 else LEATHER[1])
+        return _c(LEATHER[2] if t.i % 2 == 0 else LEATHER[1])
+    # the limb: wood on the belly (string side, up), ice crust on the back (down)
     if t.face == "up":
-        return _c(WOOD[2])                                   # belly towards the string, lit
-    if t.face in ("down", "north", "south"):
+        return _c(WOOD[2])
+    if t.face == "down":
+        return _c(ICE[3] if t.i % 2 == 0 else RIME[0])
+    if t.face in ("north", "south"):
         return _c(WOOD[0])
-    if bone.endswith("_tip") and az < 6.6:
-        return _c(WOOD[0])                                   # joint between the limb segments
-    return _c(WOOD[1])
+    if t.j == t.h - 1:                                       # the frozen back edge seen from the side
+        return _c(ICE[3] if (t.i + t.lit) % 3 else ICE[2])
+    return _c(WOOD[1] if t.lit else WOOD[0])
 
 
 HEAD_CENTRE = (0, 28, 0)
@@ -730,13 +827,15 @@ def _material(raid: bool):
             elif kind == "mantle":
                 out = _mantle(t, raid)
             elif kind == "cloak":
-                out = _cloth(t, raid, seed=1, top_band=0) if face != "up" else _c((RAID_CLOTH[1:] if raid else RAG)[2])
+                out = _cloth(t, raid, seed=1, top_band=0, rime=RIME_ROBE) if face != "up" else _c((RAID_CLOTH[1:] if raid else RAG)[2])
             elif kind in ("hood", "brim", "peak"):
                 out = _hood(t, raid, kind, front=point[2] - cube["origin"][2] < 0.5)
+            elif kind == "sleeve" and face == "up":         # rime settled on the sleeve tops
+                out = _c((ICE[3] if raid else RAG_FROST[1]) if (i + j) % 2 else (ICE[4] if raid else RIME[0]))
             elif kind == "sleeve":
                 out = _cloth(t, raid, hem=HEM_SHORT, seed=2, top_band=1)
             elif kind == "cuff":
-                out = _cloth(t, raid, hem=HEM_SHORT, seed=6, top_band=1)
+                out = _cloth(t, raid, hem=HEM_SHORT, seed=6, top_band=1, rime=RIME_CUFF)
             elif kind == "legrag":
                 out = _cloth(t, raid, hem=HEM_LONG, seed=3 if point[0] > 0 else 8, top_band=0)
             elif kind == "crown":
@@ -751,8 +850,10 @@ def _material(raid: bool):
                 out = _rag_tail(t, raid, name)
             elif kind == "breath":
                 out = _breath_px(t)
-            elif kind == "bow":
-                out = _bow(t, name, cube["size"])
+            elif kind.startswith("bow_"):
+                out = _bow(t, kind)
+            elif kind == "icicle":
+                out = _icicle(t)
             else:
                 out = None
             colour, glow = out if isinstance(out, tuple) and len(out) == 2 and not isinstance(out[0], int) else (out, False)
