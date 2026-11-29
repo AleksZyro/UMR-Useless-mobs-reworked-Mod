@@ -2,7 +2,7 @@
   "name": "Void Reaper",
   "name_de": "Leerensensenmann",
   "faction": "Void",
-  "summary": "Schwebender Kapuzenschnitter der Leere: ein Vanilla-Skelett mit karmesinrot glühenden Augen in einer dunklen Illager-Robe mit Kapuze, ohne Beine, die Robe unten zerfetzt. Führt eine klobige Sense; spaltet mit beidhändigem Schwung, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
+  "summary": "Schwebender Kapuzenschnitter der Leere: ein Skelettschädel mit karmesinrot glühenden Augen tief in einer spitzen Kapuze, eine Robe aus Mantel, Schärpe und schwingenden Bahnen, die unten in Leerenrauch zerfasert, drei kreisende Seelenlichter. Führt eine Sichelsense; spaltet mit beidhändigem Schwung, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
   "abilities": [
     "Sensenspalter (Cleave)",
     "Leerenriss",
