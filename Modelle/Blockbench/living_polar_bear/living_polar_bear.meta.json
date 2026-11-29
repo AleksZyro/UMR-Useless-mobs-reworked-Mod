@@ -2,11 +2,11 @@
   "name": "Living Polar Bear",
   "name_de": "Lebendiger Eisbär",
   "faction": "Living",
-  "summary": "Ein Minecraft-Eisbär mit etwas zotteligerem Fell und Stummelschwanz. Stürmt im Galopp heran (Sprintangriff) und richtet sich wie der Vanilla-Eisbär zum Prankenhieb auf.",
+  "summary": "Vanilla-Eisbär im echten Körperbau: langer Hals, hohe Hüfte, Schneeschuh-Pfoten. Stürmt im Galopp heran (Sprintangriff) und richtet sich zum Prankenhieb auf.",
   "abilities": [
     "Sprintangriff: Galopp, Aufprall mit 1,5-fachem Schaden und Rückstoss",
     "Aufrichten und Prankenhieb",
-    "Zotteliger Fellsaum"
+    "Zottiges Fell mit Überzug-Schicht"
   ],
   "sounds": [
     "polar_bear/ambient",

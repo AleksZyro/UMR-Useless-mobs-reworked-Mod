@@ -2,9 +2,9 @@
   "name": "Octopus",
   "name_de": "Oktopus",
   "faction": "Living",
-  "summary": "Ein Verwandter des Minecraft-Tintenfischs: kantiger Kopf mit Mantel, zwei Augen und acht kräftige Arme, die sich einrollen. Kriecht über den Grund, schwimmt mit Schirmstössen und tarnt sich in der Farbe des Untergrunds.",
+  "summary": "Gemeiner Krake im Minecraft-Stil: kriecht mit einer Wellenbewegung über die Arme, schwimmt mit Schirmstössen und tarnt sich wie in echt, die Haut nimmt die Farbe des Untergrunds an und Hautwarzen richten sich auf.",
   "abilities": [
-    "Tarnung: Farbe des Untergrunds, flach angelegt",
+    "Echte Tarnung: Farbe des Untergrunds, aufgerichtete Papillen, flach angelegt",
     "Tentakelgriff mit Würgen",
     "Tintenwolke",
     "Hinterhalt aus der Tarnung"
