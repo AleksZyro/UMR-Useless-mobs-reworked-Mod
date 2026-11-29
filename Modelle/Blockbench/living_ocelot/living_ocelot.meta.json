@@ -2,7 +2,7 @@
   "name": "Living Ocelot",
   "name_de": "Lebendiger Ozelot",
   "faction": "Living",
-  "summary": "Ein Ozelot im Vanilla-Stil: gelbbraunes Fell mit einfachen dunklen Flecken, kleine grüne Augen, Ohren oben auf dem Kopf. Schleicht geduckt an, sprintet und springt mit einem Prankenhieb an.",
+  "summary": "Ein scheuer, neugieriger Dschungel-Ozelot im Vanilla-Stil: gelbbraunes Fell mit einfachen dunklen Flecken, wache grüne Augen, aufgestellte Katzenohren und ein langer Schwanz. Setzt sich hin und putzt sich, schleicht geduckt mit angelegten Ohren an, springt mit einem grossen Satz an und teilt schnelle Prankenhiebe aus.",
   "abilities": [
     "Anschleichen (geduckt)",
     "Sprint",
