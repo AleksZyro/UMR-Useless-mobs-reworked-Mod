@@ -52,7 +52,9 @@ def bones() -> list[Bone]:
         Bone("head", "body", (0, 4.5, -4), cubes=[box(-4.5, 3, -8, 9, 3, 4), box(-3.5, 3, -9, 7, 3, 1)]),
         Bone("jaw", "head", (0, 3, -4.5), cubes=[box(-3.5, 2, -9, 7, 1, 5)]),
         Bone("tail", "hips", (0, 4, 7), cubes=[box(-1.5, 3, 7, 3, 2, 5), box(0, 1, 7, 0, 7, 5)]),
-        Bone("tail_2", "tail", (0, 4, 12), cubes=[box(-1, 3.5, 12, 2, 1, 5), box(0, 1, 12, 0, 7, 7)]),
+        # tail tip: the muscle stays on the pixel grid (y 3..5, the same axis as the fin) and ends at
+        # z 16; the fin plane runs on past it and closes symmetrically around the axis at z 19
+        Bone("tail_2", "tail", (0, 4, 12), cubes=[box(-1, 3, 12, 2, 2, 4), box(0, 1, 12, 0, 7, 7)]),
     ]
     left: list[Bone] = []
     for k, (y, rx, ry) in enumerate(GILLS):  # three gill rami per side: stalk + feathered frond plane
@@ -94,16 +96,16 @@ def _fin_top(z: float) -> float:
         return 7.0
     if z < 11:
         return 8.0
-    return 8.0 - (z - 11) * 3.6 / 8
+    return 8.0 - (z - 11) * 3.0 / 8  # tapers to y 5 at the tip: two rows centred on the axis
 
 
 def _fin_bottom(z: float) -> float:
     """Lower edge of the ventral tail fin."""
-    if z < 8:
+    if z < 9:
         return 3.0
     if z < 12:
-        return 3.0 - (z - 8) * 0.25
-    return 2.0 + (z - 12) * 1.8 / 7
+        return 3.0 - (z - 9) / 3
+    return 2.0 + (z - 12) / 7  # a shallow ventral lobe that closes back to the axis (y 3) at the tip
 
 
 def _fin(p, n, axis_y: float):
@@ -277,7 +279,7 @@ def _paint(bone: str, p, n):
         if n[2] != 0:
             return hexc(SHADE)
         # tail muscle with faint myomere folds
-        lo, hi = (3, 5) if bone == "tail" else (3.5, 4.5)
+        lo, hi = 3, 5
         return hexc(MID if (y - lo) / (hi - lo) < 0.5 else SKIN)
     if bone.endswith("_fronds"):
         return _fronds(bone, p, n)
