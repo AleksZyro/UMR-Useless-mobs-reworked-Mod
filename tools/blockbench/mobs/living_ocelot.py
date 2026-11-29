@@ -1,27 +1,24 @@
-"""Living Ocelot (middle-way rework on top of the personality pass, 29.11.2026).
+"""Living Ocelot (Minecrafty pass on top of the middle-way and personality work, 29.11.2026).
 
 Character: a shy, agile, curious jungle cat - a stealthy hunter that turns loyal once trusted.
-Middle way (owner): the vanilla ocelot stays clearly recognisable (vanilla proportions: 4 px wide
-body of 16 px, 5 x 4 head, 10 px fore legs, long thin tail), but the mob is visibly REWORKED and
-stays calm to look at.
+Minecrafty (owner): the face is the vanilla ocelot face, pixel for pixel, and the whole mob uses
+the vanilla texel size, so it sits next to a vanilla ocelot without looking foreign. The rework
+shows in the shapes and the motion, not in fine pixels.
 
 Model (faces -Z, model left = +X):
-* body in three cuboids: a deep chest (4 x 6 x 7) with a 1 px brisket below it, a slimmer waist
-  (3 x 5 x 4, belly tucked up) and the hips (4 x 5 x 5) - a defined chest and hips, same length,
-  same back line as vanilla;
-* shaped cat head: 5 x 4 x 4 skull, a short 3 x 2 x 1 muzzle step in front, rounded cheeks (a
-  6 px wide 2 px band under the eyes) and a small chin;
+* vanilla head: the 5 x 4 x 5 skull and the 3 x 2 x 2 nose cube exactly where vanilla has them;
 * upright cat ears (owner: ears point straight UP): a 2 x 1 base with a 1 px tip above the outer
-  side, inner ear and fur painted on the front; own bones (perk, twitch, flatten);
-* legs split at the elbow / knee (vanilla 2 px thickness, vanilla lengths 10 and 7) with small
+  side; own bones (perk, twitch, flatten);
+* the vanilla 4 px wide body, 16 px long: a 6 px deep chest and a hind body with the belly tucked
+  up by 1 px (same back line and length as vanilla);
+* legs split at the elbow / knee (vanilla 2 px thickness, vanilla lengths 10 and 7) with chunky
   paws that reach 1 px forward;
 * tail in 3 links (8 + 4 + 4 px, the vanilla length).
-Texture: density 2 (2 texels per model pixel), painted deliberately (no noise): a clean tawny
-coat in four tones with light from above, a calm spot pattern placed by hand (simple dark spots
-and a few open rosettes, a pair of dashes along the spine, short stripes on forehead and nape),
-white belly, throat and chin, dark cheek stripes, green eyes with a slit pupil and a highlight,
-pink-brown nose, pink inner ears with cream fur, dark ear backs with the ocelot's white spot,
-a ringed tail with a dark tip, dark paw pads.
+Texture: density 1 (vanilla texel size) everywhere. Head and nose are sampled 1:1 from the vanilla
+1.20.1 ocelot texture (green eyes with the white outer pixel, dark nose pixel, striped forehead).
+Body, legs and tail are painted in the vanilla ocelot palette with flat tones (light back, coat
+flanks, a shade towards the cream belly) and a calm, hand-placed set of single and paired spots,
+cream inner ears with dark backs, a ringed tail with a dark tip and darker paw pads.
 
 Clips: idle (stands, sits down like the vanilla cat, looks round with a curious head tilt, licks
 a fore paw, tail curled around the feet with a tip flick, ear twitches, stands up again), walk
@@ -35,8 +32,8 @@ from __future__ import annotations
 
 import math
 
-from surface import hexc, surface_material
-from umr_mob import Bone, box, clip, death_topple, kf
+from surface import VanillaModel, VanillaPart, hexc, surface_material
+from umr_mob import Bone, box, clip, death_topple, kf, to_geo_hd
 
 TAIL_REST = 51.57                     # vanilla tail1.xRot = 0.9 rad
 TAIL2_REST = 99.0 - TAIL_REST         # vanilla tail2.xRot = 1.7279 rad (absolute), chained to tail
@@ -66,16 +63,12 @@ def bones() -> list[Bone]:
     return [
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 12, -10), cubes=[
-            box(-2, 4, -7, 4, 6, 7),            # chest
-            box(-1.5, 3, -6.5, 3, 1, 4),        # brisket under the chest
-            box(-1.5, 5, 0, 3, 5, 4),           # waist (belly tucked up)
-            box(-2, 5, 4, 4, 5, 5),             # hips
+            box(-2, 4, -7, 4, 6, 7),            # chest (vanilla body depth)
+            box(-2, 5, 0, 4, 5, 9),             # hind body, belly tucked up 1 px
         ]),
         Bone("head", "root", (0, 9, -9), cubes=[
-            box(-2.5, 7, -11, 5, 4, 4),         # skull
-            box(-1.5, 7, -12, 3, 2, 1),         # muzzle step
-            box(-3, 7.5, -10.5, 6, 2, 2),       # rounded cheeks
-            box(-1, 6, -11.5, 2, 1, 2),         # chin
+            box(-2.5, 7, -12, 5, 4, 5),         # vanilla skull
+            box(-1.5, 7, -13, 3, 2, 2),         # vanilla nose cube
         ]),
         # upright cat ears on the back half of the skull: 2 px base, 1 px tip over the outer side
         Bone("ear_left", "head", (1.5, 11, -8.5), cubes=[box(0.5, 11, -9, 2, 1, 1), box(1.5, 12, -9, 1, 1, 1)]),
@@ -88,162 +81,78 @@ def bones() -> list[Bone]:
     ]
 
 
-# ---------------------------------------------------------------- texture (density 2, hand placed)
-COAT_HI, COAT, COAT_LO, COAT_SH = "#f2cb79", "#e0a95a", "#c78d47", "#a46d36"
-SPOT, ROSETTE = "#4a2b17", "#b97b39"            # dark brown spot / darker tan rosette centre
-CREAM, WHITE, CREAM_SH = "#f1ddb0", "#faf1dc", "#d9c08f"
-NOSE, NOSE_DK, MOUTH = "#c77d68", "#8d4c40", "#5b3a2c"
-EAR_IN, EAR_DK = "#dfab92", "#3e2516"
-IRIS, IRIS_LT, PUPIL, GLINT = "#4d8c34", "#7db446", "#15100b", "#fbf8ea"
-PAD = "#4a3028"
-
-# spot stamps, rows from the top: X dark, c rosette centre, . nothing
-DOT = ("XX", "XX")
-DOT_S = ("XX",)
-DASH = ("XXX", ".XX")
-ROS = (".XX.", "Xcc.", "XccX", ".XX.")          # open rosette (gap on the right)
-ROS_L = (".XX.", ".ccX", "XccX", ".XX.")        # open on the left
-# flanks, (tz, ty, stamp) with tz = floor(z * 2), ty = floor(y * 2) of the lowest-left texel
-FLANK_L = [(-13, 16, DOT), (-9, 12, ROS), (-4, 17, DASH), (-3, 11, DOT_S), (1, 15, DOT), (4, 11, DOT_S),
-           (7, 17, DOT_S), (10, 12, ROS_L), (15, 16, DOT)]
-FLANK_R = [(-13, 12, DOT_S), (-11, 16, DOT), (-6, 12, ROS_L), (-1, 16, DASH), (3, 12, DOT), (6, 16, DOT_S),
-           (9, 11, DOT_S), (11, 14, ROS), (16, 12, DOT_S)]
-SPINE = (-12, -7, -2, 3, 8, 13)                 # pairs of dashes along the back (tz)
-# legs: outer face only (tz, ty, stamp)
-LEG_SPOTS = {
-    "leg_front": [(-9, 14, DOT_S), (-10, 6, DOT_S)],
-    "leg_back": [(13, 10, DOT), (12, 7, DOT_S)],
-}
-
-# face (skull front, 10 x 8 texels, row 0 at the top, column 0 at x = -2.5)
-FACE = (
-    "cccdccdccc",
-    "cccccccccc",
-    "cspGccspGc",
-    "dGpgccGpgd",
-    "dw......wd",
-    "cw......wc",
-    "ww......ww",
-    "ww......ww",
-)
-MUZZLE = (                                       # muzzle front, 6 x 4
-    "ccnncc",
-    "wmNNmw",
-    "wwwwww",
-    "wwwwww",
-)
-CODES = {"c": COAT, "h": COAT_HI, "d": SPOT, "w": CREAM, "W": WHITE, "s": GLINT, "p": PUPIL, "g": IRIS,
-         "G": IRIS_LT, "n": NOSE, "N": NOSE_DK, "m": MOUTH}
+def post_geo(geo: dict) -> None:
+    """Vanilla texel density with per-face UVs (the build only builds per-face UVs above density 1,
+    the surface painter needs them)."""
+    hd = to_geo_hd(bones(), "geometry.living_ocelot", 1, bounds=(3, 2), sizes=(64, 128, 256))
+    geo.clear()
+    geo.update(hd)
 
 
-def _t(v: float) -> int:
-    return math.floor(v * 2 + 1e-6)
+# ---------------------------------------------------------------- texture (density 1, vanilla palette)
+# the vanilla ocelot head (skull + nose cube) with its texture, sampled 1:1
+VANILLA_HEAD = VanillaModel("ocelot.png", [
+    VanillaPart("head", (0, 0), (-2.5, -2, -3, 5, 4, 5), pivot=(0, 15, -9)),
+    VanillaPart("nose", (0, 24), (-1.5, -0.001, -4, 3, 2, 2), pivot=(0, 15, -9)),
+], tolerance=0.3)
+
+LIGHT, COAT, COAT_2, SHADE = "#ffdd74", "#f0cb74", "#f1b363", "#db9e55"     # vanilla coat tones
+SPOT, SPOT_MID = "#8e552a", "#b5874b"                                         # vanilla spot tones
+CREAM, CREAM_LT = "#f2d19a", "#f6e3aa"
+PAD = "#7a4a26"
+
+D, M = SPOT, SPOT_MID
+# flank spots (tz, ty) -> colour, tz = floor(z), ty = floor(y); a calm vanilla-like scatter
+FLANK_L = {(-6, 8): D, (-5, 8): M, (-3, 6): D, (-1, 8): D, (0, 8): M, (1, 6): D, (3, 8): D,
+           (4, 6): M, (5, 6): D, (7, 8): D, (8, 7): M}
+FLANK_R = {(-6, 7): D, (-4, 8): D, (-3, 8): M, (-2, 6): D, (0, 7): D, (2, 8): D, (3, 8): M,
+           (4, 6): D, (6, 8): D, (7, 6): M}
+# back (tx, tz): spots along both sides of the spine
+BACK = {(-2, -5): D, (1, -4): D, (-2, -1): M, (1, 0): D, (-2, 2): D, (1, 4): M, (-2, 5): D, (1, 7): D}
+LEG_SPOTS = {"leg_front": {(-4, 7): D, (-5, 3): M}, "leg_back": {(6, 5): D, (7, 2): M}}
 
 
-def _stamp(spots, tz: int, ty: int):
-    for z0, y0, rows in spots:
-        r = y0 + len(rows) - 1 - ty                # row 0 is the top row
-        cidx = tz - z0
-        if 0 <= r < len(rows) and 0 <= cidx < len(rows[r]):
-            ch = rows[r][cidx]
-            if ch == "X":
-                return hexc(SPOT)
-            if ch == "c":
-                return hexc(ROSETTE)
-    return None
-
-
-def _coat_side(y: float, low: float) -> tuple:
-    """Flank tones: light from above, darker towards the belly line ``low``."""
-    if y > 9.5:
-        return hexc(COAT_HI)
-    if y < low + 0.5:
-        return hexc(COAT_LO)
-    return hexc(COAT)
+def _f(v: float) -> int:
+    return math.floor(v + 1e-6)
 
 
 def _body(x, y, z, n):
-    tz, ty = _t(z), _t(y)
-    if n[1] > 0.5:                                  # back: light, paired dashes along the spine
-        tx = _t(x)
-        if tx in (-2, 1) and any(0 <= tz - s < 2 for s in SPINE):
-            return hexc(SPOT)
-        return hexc(COAT_HI)
-    if n[1] < -0.5:                                 # white belly, a shade darker under the hips
-        return hexc(CREAM) if z < 4 else hexc(CREAM_SH)
-    if n[2] < -0.5:                                 # chest front: white throat / bib
-        return hexc(CREAM) if abs(x) < 1.5 and y < 8.5 else _coat_side(y, 4)
-    if n[2] > 0.5:                                  # rump
-        return hexc(COAT_LO) if y < 6 else hexc(COAT)
-    if y < 5:                                       # chest flank below the belly line / brisket
+    tx, ty, tz = _f(x), _f(y), _f(z)
+    if n[1] > 0.5:                                  # back: light coat with calm spots
+        return hexc(BACK.get((tx, tz), LIGHT))
+    if n[1] < -0.5:                                 # cream belly
         return hexc(CREAM)
-    spot = _stamp(FLANK_L if x > 0 else FLANK_R, tz, ty)
+    if n[2] < -0.5:                                 # chest front: cream throat between coat
+        return hexc(CREAM) if abs(x) < 1.01 and ty < 8 else (hexc(LIGHT) if ty == 9 else hexc(COAT))
+    if n[2] > 0.5:                                  # rump
+        return hexc(COAT) if ty >= 8 else hexc(COAT_2)
+    spot = (FLANK_L if x > 0 else FLANK_R).get((tz, ty))
     if spot:
-        return spot
-    return _coat_side(y, 5)
+        return hexc(spot)
+    if ty == 9:
+        return hexc(LIGHT)
+    if ty == 4 or (ty == 5 and z > 0):
+        return hexc(CREAM)                          # cream belly line
+    if ty == 5:
+        return hexc(COAT_2)
+    return hexc(COAT)
 
 
 def _head(x, y, z, n):
-    ax = abs(x)
-    if n[1] < -0.5:
-        return hexc(CREAM)                          # chin / underside
-    # chin box (z -11.5 .. -9.5, y 6 .. 7)
-    if y < 7 and ax < 1.01 and z > -11.6:
-        return hexc(WHITE) if n[2] < -0.5 else hexc(CREAM)
-    # muzzle (z -12 .. -11)
-    if z < -11 + 1e-3 and ax < 1.51 and y < 9.01:
-        if n[2] < -0.5:
-            row, col = 3 - (_t(y) - 14), _t(x + 1.5)
-            return hexc(CODES[MUZZLE[row][col]])
-        if n[1] > 0.5:
-            return hexc(NOSE) if ax < 0.5 and z < -11.5 else hexc(COAT)
-        return hexc(COAT) if y > 8.5 else hexc(CREAM)       # muzzle sides: whisker pads
-    # cheeks (x +-3 band, y 7.5 .. 9.5, z -10.5 .. -8.5)
-    if ax > 2.51:
-        if n[1] > 0.5:
-            return hexc(COAT)
-        ty = _t(y)
-        if ty == 18:
-            return hexc(COAT)
-        if ty == 17:
-            return hexc(SPOT)                       # lower cheek stripe
-        return hexc(CREAM)
-    if n[2] < -0.5 and z < -10.9:                   # skull front: the face
-        row, col = 7 - (_t(y) - 14), min(9, _t(x + 2.5))
-        ch = FACE[row][col]
-        return hexc(CODES[ch]) if ch != "." else hexc(CREAM)
-    if n[1] > 0.5:                                  # top: forehead stripes running back to the nape
-        if _t(x) in (-2, 1) and z < -7.6:
-            return hexc(SPOT)
-        return hexc(COAT_HI)
-    if n[2] > 0.5:                                  # back of the head
-        return hexc(SPOT) if _t(x) in (-2, 1) and y > 8.5 else hexc(COAT)
-    # skull sides
-    ty, tz = _t(y), _t(z)
-    if ty == 19 and tz <= -19:
-        return hexc(SPOT)                           # upper cheek stripe from the outer eye corner
-    if ty == 20 and tz == -16:
-        return hexc(SPOT)
-    if y < 7.5:
-        return hexc(CREAM)
-    return hexc(COAT_HI) if y > 10.5 else hexc(COAT)
+    c = VANILLA_HEAD.sample((x, y, z), n)
+    return c if c is not None else hexc(COAT)
 
 
 def _ear(x, y, z, n):
-    ax = abs(x)
-    tx = _t(ax)                                     # 1 .. 4 from the skull centre outwards
+    inner = abs(x) < 1.5                            # the column next to the skull centre
     tip = y > 12
-    if n[2] < -0.5:                                 # front: pink inner ear with cream fur
+    if n[2] < -0.5:                                 # front: cream inner ear, coat rim
         if tip:
-            return hexc(EAR_DK) if y > 12.5 and tx == 4 else (hexc(EAR_IN) if tx == 3 and y < 12.5 else hexc(COAT_LO))
-        if tx in (2, 3):
-            return hexc(EAR_IN) if y > 11.5 else hexc(CREAM)
-        return hexc(COAT) if tx == 1 else hexc(COAT_LO)
-    if n[2] > 0.5:                                  # back: dark with the white ocelot ear spot
-        return hexc(WHITE) if (not tip and tx in (2, 3)) else hexc(EAR_DK)
-    if n[1] > 0.5:
-        return hexc(EAR_DK) if tip else hexc(COAT_LO)
-    return hexc(EAR_DK) if tip else hexc(COAT_LO)
+            return hexc(SHADE)
+        return hexc(CREAM_LT) if inner else hexc(COAT_2)
+    if n[2] > 0.5 or (n[1] > 0.5 and tip):          # back: dark like the vanilla ear
+        return hexc(SPOT_MID) if tip else hexc(SHADE)
+    return hexc(COAT_2)
 
 
 def _leg(bone, x, y, z, n):
@@ -254,41 +163,34 @@ def _leg(bone, x, y, z, n):
     if n[1] < -0.5:
         return hexc(PAD)                            # paw pads
     if paw:
-        if n[1] > 0.5:
-            return hexc(COAT_HI)
-        if y > 0.4:
-            return hexc(COAT)
-        if n[2] < -0.5 and _t(abs(x)) == 2:         # toe gap on the front of the paw
-            return hexc(COAT_SH)
-        return hexc(CREAM)
+        return hexc(CREAM_LT) if n[1] < 0.5 else hexc(CREAM)
     if outer:
         key = "leg_front" if bone.startswith("leg_front") else "leg_back"
-        spot = _stamp(LEG_SPOTS[key], _t(z), _t(y))
+        spot = LEG_SPOTS[key].get((_f(z), _f(y)))
         if spot:
-            return spot
+            return hexc(spot)
     if inner:
-        if bone.startswith("leg_front") and 5.5 < y < 6.5:
-            return hexc(SPOT)                       # the dark bar inside the fore leg
         return hexc(CREAM)
     if n[2] > 0.5:
-        return hexc(COAT_LO)                        # back of the leg in shadow
+        return hexc(COAT_2)                         # back of the leg in shadow
     if n[1] > 0.5:
-        return hexc(COAT_HI)
+        return hexc(LIGHT)
     return hexc(COAT)
 
 
 def _tail(bone, x, y, z, n):
     k = 9 - y if bone == "tail" else 8 + (1 - y)    # length from the tail root: 0 .. 16
     under = n[2] < -0.5                             # the local -Z face is the underside at rest
-    if k > 15.0:
+    kk = _f(k)
+    if kk >= 15:
         return hexc(SPOT)                           # dark tip
-    if any(a <= k < a + 0.5 for a in (6.0, 9.0, 11.5, 13.5)):
-        return hexc(SPOT) if not under else hexc(COAT_SH)   # rings, open below
-    if bone == "tail" and n[2] > 0.5 and any(a <= k < a + 0.5 for a in (2.0, 4.0)):
-        return hexc(SPOT)                           # two small dots on top of the base
+    if kk in (6, 9, 12):
+        return hexc(SPOT_MID) if under else hexc(SPOT)   # rings
     if under:
-        return hexc(CREAM_SH)
-    return hexc(COAT_HI) if n[2] > 0.5 else hexc(COAT)
+        return hexc(CREAM)
+    if bone == "tail" and n[2] > 0.5 and kk == 3:
+        return hexc(SPOT_MID)
+    return hexc(LIGHT) if n[2] > 0.5 else hexc(COAT)
 
 
 def _paint(bone: str, p, n):
@@ -670,9 +572,10 @@ def clips() -> dict:
 
 SPEC = {
     "name": "Living Ocelot", "name_de": "Lebendiger Ozelot", "faction": "Living",
-    "summary": "Ein scheuer, neugieriger Dschungel-Ozelot im Vanilla-Stil: gelbbraunes Fell mit einfachen dunklen Flecken, wache grüne Augen, aufgestellte Katzenohren und ein langer Schwanz. Setzt sich hin und putzt sich, schleicht geduckt mit angelegten Ohren an, springt mit einem grossen Satz an und teilt schnelle Prankenhiebe aus.",
+    "summary": "Ein scheuer, neugieriger Dschungel-Ozelot im Vanilla-Stil: gelbes Fell mit ruhigen dunklen Flecken, das grünäugige Vanilla-Ozelotgesicht, aufgestellte Katzenohren und ein langer Schwanz. Setzt sich hin und putzt sich, schleicht geduckt mit angelegten Ohren an, springt mit einem grossen Satz an und teilt schnelle Prankenhiebe aus.",
     "abilities": ["Anschleichen (geduckt)", "Sprint", "Sprungangriff (Pounce)", "Prankenhieb"],
     "sounds": [], "triggers": ["pounce"],
-    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 2, "clips_absolute": True,
+    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 1, "post_geo": post_geo,
+    "clips_absolute": True,
     "materials": [("*", surface_material(_paint))],
 }
