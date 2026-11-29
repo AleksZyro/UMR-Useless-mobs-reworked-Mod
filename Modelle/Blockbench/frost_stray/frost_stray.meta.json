@@ -2,7 +2,7 @@
   "name": "Frost Stray",
   "name_de": "Frost-Eiswanderer",
   "faction": "Living",
-  "summary": "Zum Frost-Wiedergänger gewordener Streuner: ein ganzes, bereiftes Skelett mit klappernder Kinnlade, einzelnen Rippenbögen, Elle und Speiche, knöchernen Händen und Füssen, darüber eine offene, gefrorene Kutte mit überhängender Kapuze, schwingenden Mantelbahnen und Eiszapfen an jedem Saum. Eiskristalle wachsen aus Schultern, Gelenken und Wirbelsäule, eine Krone aus Eisstacheln sitzt auf der Kapuze, die Augenhöhlen leuchten blassblau. Spannt den Bogen seitlich stehend bis ans Kinn und bricht im Tod zu einem Knochenhaufen unter dem Mantel zusammen.",
+  "summary": "Ein Vanilla-Streuner mit eisigem Einschlag: das bekannte Skelett im zerlumpten Kapuzenmantel, dazu eine Krone aus fünf Eiskristallen auf der Kapuze, Kristallbüschel auf den Schultern, Eiszapfen an den Mantelfetzen und blassblau leuchtende Augen. Spannt den Bogen in der Vanilla-Zielhaltung und ruft mit erhobenen Armen eine Eissalve herbei.",
   "abilities": [
     "Eisbogen-Schuss mit Verlangsamung",
     "Aufgeladene Eissalve",
