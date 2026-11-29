@@ -32,11 +32,15 @@ from __future__ import annotations
 
 import math as _m
 
-from surface import hexc as _c, texels as _texels
-from umr_mob import Bone, clip, cycle, kf, wave
+from surface import VanillaModel, VanillaPart, hexc as _c, texels as _texels
+from umr_mob import Bone, clip, cycle, kf, to_geo_hd, wave
 
-DEN = 2                 # texels per model pixel
+DEN = 1                 # texels per model pixel (vanilla texel size)
 SLEEVE_INFLATE = 0.25
+WRAP_INFLATE = 0.25
+
+# SkeletonModel.createBodyLayer (skeleton.png 64x32): the vanilla head, used for the face pixels.
+SKELETON = VanillaModel("skeleton.png", [VanillaPart("head", (0, 0), (-4, -8, -4, 8, 8, 8))])
 
 TAGS: dict = {}
 
@@ -133,22 +137,22 @@ def bones() -> list[Bone]:
         # shoulder mantle with a clasp, a crimson sash with a hanging knot
         Bone("robe", "body", (0, 5, 0), cubes=[
             K("robe", -4, 12, -3, 8, 12, 6),
-            K("mantle", -5, 20, -3.75, 10, 4, 7.5),
+            K("mantle", -5, 20, -4, 10, 4, 8),
             K("clasp", -1, 20.5, -4.5, 2, 2, 1),
-            K("sash", -4.5, 12, -3.5, 9, 1.5, 7),
+            K("sash", -4.5, 12, -3.5, 9, 2, 7),
             K("sash_end", 4.25, 8, -1.5, 1, 4, 1)]),
         # the flared skirt hangs from the waist and drifts
         Bone("robe_skirt", "robe", (0, 12, 0), cubes=[K("skirt", -4.5, 5, -3.5, 9, 7, 7)]),
         # separate front panels (parted in the middle) and a back panel that swing on their own
-        Bone("panel_left", "robe_skirt", (2.25, 12, -4), cubes=[K("panel", 0.25, 2.5, -4.25, 4, 9.5, 1)]),
-        Bone("panel_right", "robe_skirt", (-2.25, 12, -4), cubes=[K("panel", -4.25, 2.5, -4.25, 4, 9.5, 1)]),
+        Bone("panel_left", "robe_skirt", (2.25, 12, -4), cubes=[K("panel", 0.25, 2, -4.25, 4, 10, 1)]),
+        Bone("panel_right", "robe_skirt", (-2.25, 12, -4), cubes=[K("panel", -4.25, 2, -4.25, 4, 10, 1)]),
         Bone("panel_back", "robe_skirt", (0, 12, 4), cubes=[K("panel_back", -2.5, 2, 3.25, 5, 10, 1)]),
         # the void smoke the robe trails off into instead of legs (three tapering puffs)
         Bone("void_wisp", "robe_skirt", (0, 5, 0), cubes=[
-            K("smoke", -3, 2, -2, 6, 3, 4), K("smoke", -2, 0, -1.5, 4, 2, 3), K("smoke", -1, -1.5, -1, 2, 1.5, 2)]),
+            K("smoke", -3, 2, -2, 6, 3, 4), K("smoke", -2, 0, -1.5, 4, 2, 3), K("smoke", -1, -2, -1, 2, 2, 2)]),
         # three ragged cloth tatters below the hem
         Bone("tatter_front", "robe_skirt", (0, 5, -3), cubes=[K("tatter", -1, 0.5, -3.4, 2, 5, 1)]),
-        Bone("tatter_back", "robe_skirt", (3, 5, 3), cubes=[K("tatter", 2.5, 0, 2.4, 1.5, 5.5, 1)]),
+        Bone("tatter_back", "robe_skirt", (3, 5, 3), cubes=[K("tatter", 2, 0, 2.4, 2, 5, 1)]),
         Bone("tatter_side", "robe_skirt", (-4, 5, 0), cubes=[K("tatter", -5, 0.5, -1, 1, 5, 2)]),
         # the hood: an open shell round the skull, a brim that overhangs and dips to a point over the
         # face, two cheek flaps and a drape over the shoulders; the skull sits back in its shadow
@@ -156,58 +160,59 @@ def bones() -> list[Bone]:
             K("hood", -4.5, 23.5, -4.5, 9, 9, 9),
             K("brim", -5, 31, -6.5, 10, 2, 2),
             K("brimtip", -3, 30.5, -7.5, 6, 2, 1),
-            K("brimtip", -1, 30, -8.25, 2, 1.5, 1),
             K("cheek", -5, 23, -6.5, 1, 8, 2),
             K("cheek", 4, 23, -6.5, 1, 8, 2),
             K("drape", -4, 21, 4.25, 8, 4, 1)]),
-        # the shaped skull: cranium, brow ridge, cheekbones; its own bone so it can drop out of the
-        # empty hood in the death
-        Bone("skull", "head", (0, 24, 0), cubes=[
-            K("cranium", -3.5, 25.5, -3.5, 7, 6.5, 7),
-            K("brow", -3.5, 29.5, -4.5, 7, 1.5, 1),
-            K("cheekbone", -3.5, 26, -4.25, 2, 1.5, 1),
-            K("cheekbone", 1.5, 26, -4.25, 2, 1.5, 1)]),
-        # hinged jaw: the hinge sits at the back, positive X drops the chin open
-        Bone("jaw", "skull", (0, 26, 1.5), cubes=[K("jaw", -3, 24, -3.5, 6, 2, 5)]),
+        # the vanilla skeleton skull (8x8x8, skeleton.png face pixels), its own bone so it can drop
+        # out of the empty hood in the death; the lowest two face rows (teeth + chin) are the jaw
+        Bone("skull", "head", (0, 24, 0), cubes=[K("skull", -4, 26, -4, 8, 6, 8, part="head")]),
+        # hinged jaw: the vanilla lower face strip, hinge at the back; positive X drops it open
+        Bone("jaw", "skull", (0, 26, 3), cubes=[K("skull", -4, 24, -4, 8, 2, 8, part="head")]),
         # the hood's peak rises from the back of the crown in three tapering steps and leans back
         Bone("hood_peak", "head", (0, 32.5, 2.5), rotation=(PK, 0, 0), cubes=[
-            K("peak", -3, 32.5, -0.5, 6, 2, 5), K("peak", -2, 34.5, 0.5, 4, 2, 3), K("peak", -1, 36.5, 1.25, 2, 1.5, 1.5)]),
+            K("peak", -3, 32.5, -0.5, 6, 2, 5), K("peak", -2, 34.5, 0.5, 4, 2, 3), K("peak", -1, 36.5, 1, 2, 2, 2)]),
         *_arm(1),
         *_arm(-1),
         # the scythe, pivot in the right fist; authored along +Y (snath) with the blade along -Z
         Bone("scythe", "hand_right", (-5, FIST, 0), rotation=REST["scythe"], cubes=[
             K("snath", -6, 2, -1, 2, 34, 2),
             K("grip_hand", -6.5, 11.5, -1.5, 3, 3, 3),
-            K("pommel", -6.5, 0.5, -1.5, 3, 1.5, 3),
-            K("wrap", -6.25, 9.5, -1.25, 2.5, 6.5, 2.5),
-            K("wrap", -6.25, 18.5, -1.25, 2.5, 5, 2.5),
-            K("collar", -6.5, 31, -1.5, 3, 2.5, 3),
-            K("finial", -5.5, 36, -0.5, 1, 1.5, 1)]),
+            K("pommel", -6.5, 0.5, -1.5, 3, 2, 3),
+            K("wrap", -6, 9.5, -1, 2, 6, 2, inflate=WRAP_INFLATE),
+            K("wrap", -6, 18.5, -1, 2, 5, 2, inflate=WRAP_INFLATE),
+            K("collar", -6.5, 31, -1.5, 3, 3, 3),
+            K("finial", -5.5, 36, -0.5, 1, 2, 1)]),
         # crescent blade: thick spine, sweeping down to a hooked point; a spur behind the collar
         Bone("scythe_blade", "scythe", (-5, 34, 0), cubes=[
-            K("blade", -5.5, 31.5, -3, 1, 4, 2),
+            K("blade", -5.5, 32, -3, 1, 4, 2),
             K("blade", -5.5, 32, -7, 1, 4, 4),
-            K("blade", -5.5, 31, -10.5, 1, 4.5, 3.5),
-            K("blade", -5.5, 29.5, -13.5, 1, 4.5, 3),
-            K("blade", -5.5, 27.5, -15.5, 1, 4, 2),
-            K("blade", -5.5, 25.5, -16.5, 1, 3, 1),
-            K("blade", -5.5, 24, -17.5, 1, 2.5, 1),
-            K("spine", -6, 35.5, -9, 2, 1, 6.5),
-            K("spur", -5.5, 32.5, 1.5, 1, 1.5, 2),
-            K("spur", -5.5, 31, 2.5, 1, 1.5, 1)]),
+            K("blade", -5.5, 31, -11, 1, 5, 4),
+            K("blade", -5.5, 29, -14, 1, 5, 3),
+            K("blade", -5.5, 27, -16, 1, 4, 2),
+            K("blade", -5.5, 25, -17, 1, 3, 1),
+            K("blade", -5.5, 23, -18, 1, 3, 1),
+            K("spine", -6, 35, -9, 2, 1, 6),
+            K("spur", -5.5, 32, 1.5, 1, 2, 2)]),
     ]
     # soul wisps: a bright core in a translucent glow shell with a flame tip; every clip moves them
     # round the reaper with position keys (periodic, so loops close without a rotation seam)
     out += [Bone(f"soul_orb_{k}", "root", (0, ORB_Y, 0), cubes=[
-        K("orb_core", -0.75, ORB_Y - 0.75, -0.75, 1.5, 1.5, 1.5),
+        K("orb_core", -1, ORB_Y - 1, -1, 2, 2, 2),
         K("orb_halo", -1.5, ORB_Y - 1.5, -1.5, 3, 3, 3),
-        K("orb_tip", -0.5, ORB_Y + 1.5, -0.5, 1, 1.5, 1)]) for k in range(ORB_N)]
+        K("orb_tip", -0.5, ORB_Y + 1.5, -0.5, 1, 1, 1)]) for k in range(ORB_N)]
     TAGS.clear()
     for b in out:
         for c in b.cubes:
             TAGS[_key(b.name, c[0], c[1], c[2])] = (c[3], c[4])
     return [Bone(b.name, b.parent, b.pivot, b.rotation, [(c[0], c[1], c[2]) if c[2] else (c[0], c[1]) for c in b.cubes])
             for b in out]
+
+
+def post_geo(geo: dict) -> None:
+    """Vanilla texel density with per-face UVs (the painters work per face)."""
+    hd = to_geo_hd(bones(), "geometry.void_reaper", DEN, bounds=(2, 3), sizes=(64, 128, 256))
+    geo.clear()
+    geo.update(hd)
 
 
 # ---------------------------------------------------------------------------------------- clips
@@ -275,7 +280,7 @@ def clips() -> dict:
         "arm_left": {"rotation": cycle(L, 16, lambda ph: [al[0] - 3 * wave(2 * ph % 1.0, 0.3), 0, al[2] - 3 * wave(2 * ph % 1.0)])},
         "forearm_left": {"rotation": cycle(L, 16, lambda ph: [fl[0] - 6 * wave(2 * ph % 1.0, 0.4), 0, 0])},
         "forearm_right": {"rotation": cycle(L, 16, lambda ph: [-2 * wave(2 * ph % 1.0, 0.4), 0, 0])},
-        "jaw": {"rotation": cycle(L, 16, lambda ph: [2 + 2 * wave(2 * ph % 1.0, 0.1), 0, 0])},
+        "jaw": {"rotation": cycle(L, 16, lambda ph: [1 + 1 * wave(2 * ph % 1.0, 0.1), 0, 0])},
         "arm_right": {"rotation": cycle(L, 16, lambda ph: [ar[0] + 1.5 * wave(2 * ph % 1.0, 0.3), ar[1], ar[2] + 1.5 * wave(2 * ph % 1.0)])},
         **drift(L, 2),
         **orbs(L, 1),
@@ -485,7 +490,7 @@ BLADE = ["#160a26", "#2a1448", "#41206e", "#5e36a0", "#a27ae6", "#e6d4ff"]  # ou
 VOID = {"deep": "#0a0612", "base": "#170d2a", "mid": "#2a1650", "glow": "#7a46d0"}
 SPECK = ["#c9a6ff", "#6fe3d6", "#f2eaff"]                      # End-sky specks: lilac, teal, white
 SOUL = ["#8a50e0", "#b48cf0", "#f4ecff"]
-HALO = ["#2a1a52", "#46307e", "#6a4cb0"]                       # glow-only shell, additive
+HALO = ["#7a5cc0", "#a684e8", "#d0bcff"]                       # pale lilac shell (cut-out)
 
 _FACE = {(0, 0, -1): "north", (0, 0, 1): "south", (1, 0, 0): "west", (-1, 0, 0): "east",
          (0, 1, 0): "up", (0, -1, 0): "down"}
@@ -503,13 +508,13 @@ def _speck(i: int, j: int, seed: int, every: int = 13) -> int | None:
     return 1 if r == 0 else (2 if r == 3 else 0)        # teal is the rare one
 
 
-def _fold(face: str, i: int, j: int, h: int, seed: int = 0, start: float = 0.3, period: int = 7) -> str | None:
+def _fold(face: str, i: int, j: int, h: int, seed: int = 0, start: float = 0.3, period: int = 5) -> str | None:
     """Deliberate vertical cloth folds: per fold a lit texel and a two-texel shadow beside it; each
     fold starts at its own height (folds open downwards)."""
     k, ph = divmod(i + seed + _SEED[face], period)
-    if j < int(h * start) + (k * 5 + seed) % 4:
+    if j < int(h * start) + (k * 3 + seed) % 3:
         return None
-    return "lit" if ph == 0 else ("shade" if ph in (1, 2) else None)
+    return "lit" if ph == 0 else ("shade" if ph == 1 else None)
 
 
 def _cloth(face, i, j, w, h, seed=0, start=0.3):
@@ -528,7 +533,7 @@ def _cloth(face, i, j, w, h, seed=0, start=0.3):
 
 def _rag(i: int, seed: int, depth: int) -> int:
     """Ragged hem: how many of the lowest texel rows are torn away in column i (stepped points)."""
-    pattern = (0, 1, 2, 3, 2, 1, 0, 0, 1, 3, 2, 0, 1, 2)
+    pattern = (0, 1, 2, 1, 0, 2, 1, 0, 1, 2, 0, 1)
     return min(depth, pattern[(i + 3 * seed) % len(pattern)])
 
 
@@ -544,7 +549,7 @@ def _void_hem(face, i, j, w, h, seed, fade, depth, glow_line=True):
     if glow_line and j == h - rag - 1:
         return (_c(VOID["glow"]), True)
     sp = _speck(i, j, seed, 9)
-    if sp is not None and j >= h - fade + 2:
+    if sp is not None and j >= h - fade + 1:
         return (_c(SPECK[sp]), True)
     u = (j - (h - fade)) / max(1, fade)
     return _c(CLOTH["shade"] if u < 0.3 else (VOID["mid"] if u < 0.6 else VOID["base"]))
@@ -554,11 +559,11 @@ def _void_hem(face, i, j, w, h, seed, fade, depth, glow_line=True):
 def _robe(face, i, j, w, h, p):
     if face in ("up", "down"):
         return _c(CLOTH["top"] if face == "up" else CLOTH["deep"])
-    if face == "north" and abs(p[0]) < 0.5:
-        return _c(TRIM["base"] if j % 6 else TRIM["lit"])                    # crimson seam
-    if face == "north" and abs(p[0]) < 1.0:
+    if face == "north" and -1 < p[0] < 0:
+        return _c(TRIM["base"] if j % 4 else TRIM["lit"])                    # crimson seam
+    if face == "north" and 0 < p[0] < 1:
         return _c(CLOTH["shade"])
-    if face == "south" and abs(p[0]) < 2 and p[1] > 20:
+    if face == "south" and abs(p[0]) < 2 and p[1] > 21:
         return _c(CLOTH["shade"])                                             # shadow of the drape
     return _cloth(face, i, j, w, h, seed=2, start=0.35)
 
@@ -566,24 +571,20 @@ def _robe(face, i, j, w, h, p):
 def _mantle(face, i, j, w, h, p):
     """Shoulder mantle: light on the shoulders, a crimson trim band at its lower edge."""
     if face == "up":
-        return _c(CLOTH["top"] if (i // 2) % 5 else CLOTH["lit"])
+        return _c(CLOTH["top"] if i % 4 else CLOTH["lit"])
     if face == "down":
         return _c(CLOTH["deep"])
     if j >= h - 1:
-        return _c(TRIM["dark"])
-    if j == h - 2:
-        return _c(TRIM["base"] if (i // 2) % 3 else TRIM["lit"])
+        return _c(TRIM["base"] if i % 3 else TRIM["lit"])
     if j == 0:
         return _c(CLOTH["top"])
-    f = _fold(face, i, j, h, 4, start=0.2, period=6)
+    f = _fold(face, i, j, h, 4, start=0.2)
     return _c(CLOTH[f] if f else CLOTH["lit" if j == 1 else "base"])
 
 
 def _clasp(face, i, j, w, h):
     if face == "north":
-        if (i, j) in ((1, 1), (2, 1), (1, 2), (2, 2)):
-            return (_c(TRIM["hi"] if (i, j) == (1, 1) else TRIM["lit"]), True)  # the glowing gem
-        return _c(IRON[3] if j == 0 else IRON[2])
+        return (_c(TRIM["hi"] if (i, j) == (0, 0) else TRIM["lit"]), True)  # the glowing gem
     return _c(IRON[1] if face != "up" else IRON[2])
 
 
@@ -596,9 +597,9 @@ def _sash(face, i, j, w, h):
 def _sash_end(face, i, j, w, h):
     if face in ("up", "down"):
         return _c(TRIM["dark"])
-    if j >= h - 2:
-        return None if i % 2 else _c(TRIM["base"])                           # tassel
-    if j in (2, 3):
+    if j >= h - 1:
+        return _c(TRIM["dark"])                                               # tassel
+    if j == 1:
         return _c(WRAP[0])                                                    # knot binding
     return _c(WRAP[2] if (i + j) % 4 < 2 else WRAP[1])
 
@@ -608,10 +609,10 @@ def _skirt(face, i, j, w, h, p):
         return _c(CLOTH["shade"])
     if face == "down":
         return _c(VOID["deep"])
-    hem = _void_hem(face, i, j, w, h, _SEED[face], fade=6, depth=2)
+    hem = _void_hem(face, i, j, w, h, _SEED[face], fade=3, depth=1)
     if hem is not False:
         return hem
-    if face == "north" and abs(p[0]) < 0.5:
+    if face == "north" and -1 < p[0] < 0:
         return _c(TRIM["dark"])
     return _cloth(face, i, j, w, h, seed=2, start=0.0)
 
@@ -624,15 +625,15 @@ def _panel(face, i, j, w, h, p, back=False):
     if face == "down":
         return _c(VOID["deep"])
     seed = (7 if p[0] > 0 else 3) + (5 if back else 0)
-    hem = _void_hem(face, i, j, w, h, seed, fade=7, depth=3)
+    hem = _void_hem(face, i, j, w, h, seed, fade=4, depth=2)
     if hem is not False:
         return hem
     if not back and face in ("north", "south") and abs(p[0]) < 1.0:
-        return _c(TRIM["lit"] if j == 0 else TRIM["base"]) if abs(p[0]) < 0.75 else _c(TRIM["dark"])
+        return _c(TRIM["lit"] if j == 0 else TRIM["base"])
     if not back and face in ("west", "east") and abs(p[0]) < 1.0:
         return _c(TRIM["dark"])
-    if back and face == "south" and abs(p[0]) < 1 and 3 <= j <= 8:
-        return (_c(VOID["glow"]), True) if (j - 3) % 5 == 2 and abs(p[0]) < 0.5 else _c(TRIM["dark"])  # a small sigil
+    if back and face == "south" and -1 < p[0] < 0 and 2 <= j <= 4:
+        return (_c(VOID["glow"]), True) if j == 3 else _c(TRIM["dark"])      # a small sigil
     return _cloth(face, i, j, w, h, seed=seed, start=0.0)
 
 
@@ -641,9 +642,9 @@ def _tatter(face, i, j, w, h):
         return _c(CLOTH["shade"])
     if j >= h - 1 - (i % 2):
         return None if j == h - 1 else _c(VOID["mid"])
-    if j == h - 3:
-        return (_c(VOID["glow"]), True) if i % 3 == 0 else _c(VOID["base"])
-    return _c(CLOTH["base"] if j < 3 else (CLOTH["shade"] if j < h - 4 else VOID["mid"]))
+    if j == h - 2:
+        return (_c(VOID["glow"]), True) if i % 2 == 0 else _c(VOID["base"])
+    return _c(CLOTH["base"] if j < 2 else (CLOTH["shade"] if j < h - 3 else VOID["mid"]))
 
 
 def _smoke(face, i, j, w, h, size):
@@ -658,9 +659,9 @@ def _smoke(face, i, j, w, h, size):
     sp = _speck(i, j, _SEED[face] + (5 if small else 0), 8)
     if sp is not None:
         return (_c(SPECK[sp]), True)
-    if j <= 1:
+    if j == 0:
         return _c(VOID["mid"])
-    return _c(VOID["base"] if j < h - 2 else VOID["deep"])
+    return _c(VOID["base"] if j < h - 1 else VOID["deep"])
 
 
 def _sleeve(face, i, j, w, h):
@@ -672,14 +673,12 @@ def _sleeve(face, i, j, w, h):
 def _cuff(face, i, j, w, h):
     """Bell cuff of the sleeve: wide, crimson-trimmed, dark inside."""
     if face == "down":
-        return _c(CLOTH["deep"] if 2 <= i < w - 2 and 2 <= j < h - 2 else CLOTH["shade"])
+        return _c(CLOTH["deep"] if 1 <= i < w - 1 and 1 <= j < h - 1 else CLOTH["shade"])
     if face == "up":
         return _c(CLOTH["lit"])
     if j >= h - 1:
-        return _c(TRIM["dark"])
-    if j == h - 2:
-        return _c(TRIM["base"] if i % 4 else TRIM["lit"])
-    return _cloth(face, i, j, w, h - 2, seed=5, start=0.1)
+        return _c(TRIM["base"] if i % 3 else TRIM["lit"])
+    return _cloth(face, i, j, w, h - 1, seed=5, start=0.1)
 
 
 # ---- hood
@@ -689,10 +688,10 @@ def _hood(face, i, j, w, h, p):
             return None                                                       # the face opening
         return _c(CLOTH["deep"])
     if face == "up":
-        return _c(CLOTH["shade"] if abs(p[0]) < 0.5 else CLOTH["top"])        # seam over the crown
+        return _c(CLOTH["shade"] if -1 < p[0] < 0 else CLOTH["top"])          # seam over the crown
     if face == "down":
         return _c(CLOTH["deep"])
-    if face == "south" and abs(p[0]) < 0.5 and j >= 2:
+    if face == "south" and -1 < p[0] < 0 and j >= 2:
         return _c(CLOTH["shade"])
     return _cloth(face, i, j, w, h, seed=6, start=0.25)
 
@@ -745,71 +744,38 @@ def _peak(face, i, j, w, h):
 
 
 # ---- skull and bones
-def _cranium(face, i, j, w, h, p):
-    """Cranium: a clean Minecraft skull face. Square dark sockets holding crimson eyes, a nose hole,
-    an upper teeth row; the top of the face lies in the shadow of the hood."""
-    x, y = p[0], p[1]
-    if face == "north":
-        if 27 <= y < 29.5 and 0.5 <= abs(x) < 2.5:                           # sockets (under the brow)
-            if 27.5 <= y < 28.5 and 1.0 <= abs(x) < 2.0:
-                inner = (abs(x) < 1.5) == (y >= 28)
-                return (_c(EYE["inner"] if inner else EYE["outer"]), True)
-            return _c(SKULL["deep"])
-        if 26.5 <= y < 27.5 and abs(x) < 0.5:
-            return _c(SKULL["deep"])                                           # nose hole
-        if 26 <= y < 26.5 and abs(x) < 1.0:
-            return _c(SKULL["dark"])
-        if y < 26:
-            return _c(SKULL["dark"] if abs(x) < 2.5 else SKULL["shade"])      # mouth line
-        if y >= 31:
-            return _c(SKULL["shade"])                                          # hood shadow
-        if abs(x) >= 3:
-            return _c(SKULL["shade"])
-        return _c(SKULL["base"] if y < 29.5 else SKULL["lit"])
-    if face == "up":
-        return _c(SKULL["lit"] if abs(x) > 0.5 else SKULL["base"])              # suture
-    if face == "down":
-        return _c(SKULL["dark"])
-    if face == "south":
-        return _c(SKULL["base"] if j < h - 2 else SKULL["shade"])
-    # temples: lighter above, a dark dent behind the cheekbone
-    if 26.5 <= y < 28.5 and p[2] < -1:
-        return _c(SKULL["shade"])
-    return _c(SKULL["lit"] if j == 0 else SKULL["base"])
+def _vanilla(model: VanillaModel, part: str, point, normal):
+    best = model.locate(point, normal, only=[part])
+    if best is None or best[0] > model.tolerance:
+        return None, None, None, None
+    _, p, face, lp = best
+    u, v = p.texel(face, lp)
+    u = min(max(int(u), 0), model.img.size[0] - 1)
+    v = min(max(int(v), 0), model.img.size[1] - 1)
+    c = model.img.getpixel((u, v))
+    return (c if c[3] else None), u, v, face
 
 
-def _brow(face, i, j, w, h, p):
-    if face == "up":
-        return _c(SKULL["shade"])
-    if face == "down":
-        return _c(SKULL["deep"])                                               # shadow over the sockets
-    if face == "north":
-        if abs(p[0]) < 0.5:
-            return _c(SKULL["base"])
-        return _c(SKULL["hi"] if j == 0 else SKULL["lit"])
-    return _c(SKULL["base"])
+def _shade(col, k: float):
+    return (round(col[0] * k), round(col[1] * k), round(col[2] * k), 255)
 
 
-def _cheekbone(face, i, j, w, h):
-    if face == "down":
-        return _c(SKULL["dark"])
-    if face in ("north", "up"):
-        return _c(SKULL["hi"] if j == 0 and face == "north" else SKULL["lit"])
-    return _c(SKULL["base"])
+# skeleton.png head front (u 8..15, v 8..15): the sockets are v 12, u 9-10 and 13-14
+EYE_PIXELS = {(9, 12): "outer", (10, 12): "inner", (13, 12): "inner", (14, 12): "outer"}
 
 
-def _jaw(face, i, j, w, h, p):
-    if face == "north":
-        if j == 0:
-            return _c(SKULL["lit"] if i % 3 else SKULL["shade"]) if 1 <= i < w - 1 else _c(SKULL["shade"])  # teeth
-        if j == 1:
-            return _c(SKULL["lit"])
-        return _c(SKULL["base"] if 1 <= i < w - 1 else SKULL["shade"])
-    if face == "up":
-        return _c(SKULL["dark"])
-    if face == "down":
-        return _c(SKULL["dark"])
-    return _c(SKULL["base"] if j < h - 1 else SKULL["shade"])
+def _skull(face, point, normal):
+    """The vanilla skeleton skull, pixel for pixel, set back in the deep hood: the face is tinted a
+    little darker towards the brow (the hood's shadow), the eye pixels glow crimson, the sides and
+    top sit inside the hood and are dark."""
+    col, u, v, vface = _vanilla(SKELETON, "head", point, normal)
+    if col is None:
+        return None
+    if vface == "north" and (u, v) in EYE_PIXELS:
+        return (_c(EYE[EYE_PIXELS[(u, v)]]), True)
+    if vface == "north":
+        return _shade(col, {8: 0.5, 9: 0.6, 10: 0.7, 11: 0.78}.get(v, 0.85))
+    return _shade(col, 0.5)
 
 
 def _bone(face, i, j, w, h):
@@ -834,7 +800,7 @@ def _grip_hand(face, i, j, w, h):
         return _c(BONE["lit"] if face == "up" and (i + j) % 3 else BONE["shade"])
     if face == "west":                                                        # thumb side
         return _c(BONE["hi"] if j == 1 and 1 <= i <= 3 else (BONE["lit"] if j < 3 else BONE["base"]))
-    return _c((BONE["hi"], BONE["lit"], BONE["shade"], BONE["lit"], BONE["shade"], BONE["base"])[j % 6])
+    return _c((BONE["hi"], BONE["shade"], BONE["base"])[j % 3])                # fingers across the shaft
 
 
 def _hand(face, i, j, w, h):
@@ -843,13 +809,13 @@ def _hand(face, i, j, w, h):
         return _c(BONE["lit"] if i % 2 == 0 else BONE["base"])
     if face == "down":
         return _c(BONE["shade"])
-    if i in (2, 4) and j >= 2 and face in ("north", "south"):
-        return _c(BONE["shade"])                                              # lines between the fingers
+    if i == 1 and j >= 1 and face in ("north", "south"):
+        return _c(BONE["shade"])                                              # line between the fingers
     if j == 0:
         return _c(BONE["hi"])                                                 # knuckles
     if j >= h - 1:
         return _c(BONE["shade"])
-    if face in ("west", "east") and j == 3:
+    if face in ("west", "east") and j == 1:
         return _c(BONE["shade"])                                              # finger joint line
     return _c(BONE["lit"] if j < 3 else BONE["base"])
 
@@ -922,28 +888,26 @@ def _spur(face, i, j, w, h):
 
 # ---- soul wisps
 def _orb_core(face, i, j, w, h):
-    c = (w - 1) / 2
-    return (_c(SOUL[2] if abs(i - c) < 1 and abs(j - c) < 1 else SOUL[1]), True)
+    return (_c(SOUL[2] if face == "up" or j == 0 else SOUL[1]), True)
 
 
 def _orb_halo(face, i, j, w, h):
-    """The translucent outer shell: only in the glowmask (additive), brightest in the face centre,
-    the corners left out so it reads round."""
+    """The outer shell of the wisp: a cut-out lattice of pale lilac glowing texels round an open
+    centre window, so the bright core shows through; corners left out so it reads round. Every
+    texel is either fully transparent or has a real base colour (glowmask matches)."""
     c = (w - 1) / 2
     r = abs(i - c) + abs(j - c)
+    if r < 1:
+        return None                                                           # window onto the core
     if r <= 1:
-        return (GLOW_ONLY, _c(HALO[2]))
-    if r <= 3:
-        return (GLOW_ONLY, _c(HALO[1]))
-    if r <= 4 and min(i, j, w - 1 - i, h - 1 - j) > 0:
-        return (GLOW_ONLY, _c(HALO[0]))
-    return None
+        return (_c(HALO[1]), True)                                            # the glowing ring
+    return None                                                               # corners: round
 
 
 def _orb_tip(face, i, j, w, h):
     if face == "down":
         return None
-    return (GLOW_ONLY, _c(HALO[2] if j >= 1 else HALO[1]))
+    return (_c(HALO[1]), True)
 
 
 def _material(p, cube, name):
@@ -990,14 +954,8 @@ def _material(p, cube, name):
             out = _drape(face, i, j, w, h)
         elif kind == "peak":
             out = _peak(face, i, j, w, h)
-        elif kind == "cranium":
-            out = _cranium(face, i, j, w, h, pt)
-        elif kind == "brow":
-            out = _brow(face, i, j, w, h, pt)
-        elif kind == "cheekbone":
-            out = _cheekbone(face, i, j, w, h)
-        elif kind == "jaw":
-            out = _jaw(face, i, j, w, h, pt)
+        elif kind == "skull":
+            out = _skull(face, point, normal)
         elif kind == "bone":
             out = _bone(face, i, j, w, h)
         elif kind == "wrist":
@@ -1042,6 +1000,6 @@ SPEC = {
     "summary": "Schwebender Kapuzenschnitter der Leere: ein Skelettschädel mit karmesinrot glühenden Augen tief in einer spitzen Kapuze, eine Robe aus Mantel, Schärpe und schwingenden Bahnen, die unten in Leerenrauch zerfasert, drei kreisende Seelenlichter. Führt eine Sichelsense; spaltet mit beidhändigem Schwung, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
-    "density": DEN, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0,
+    "density": DEN, "post_geo": post_geo, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0,
     "bounds": (2, 3), "materials": [("*", _material)],
 }
