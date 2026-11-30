@@ -48,9 +48,9 @@ PAL = {
     },
     # obsidian + magenta void edge / eye, obsidian haft
     "voidbound": {
-        "0": "#08050f", "1": "#170e26", "2": "#26193a", "3": "#3b2858", "4": "#5a4284", "5": "#a58ad8",
+        "0": "#08050f", "1": "#1d1230", "2": "#2e1f48", "3": "#46316c", "4": "#6a509c", "5": "#b59cea", "r": "#5b4690",
         "A": "#4a0a52", "B": "#9a1ea6", "C": "#e040e0", "D": "#ff8cf4", "E": "#ffe4fc",
-        "k": "#08050f", "e": "#1e1432", "f": "#30224c", "j": "#48366e", "q": "#4a0a52", "Q": "#9a1ea6",
+        "k": "#08050f", "e": "#2c1f48", "f": "#3f2e66", "j": "#5c4790", "q": "#4a0a52", "Q": "#9a1ea6",
     },
 }
 
@@ -111,49 +111,71 @@ def handle(kind, top):
     return g
 
 
-def compose(kind, top, head, mirror=False, arm_max_x=8):
+def compose(kind, top, head, mirror=False, arm_max_x=8, axis=15, tone=None):
     g = handle(kind, top)
     head = list(head) + [E()] * (N - len(head))
     assert len(head) == N
     for y, row in enumerate(head):
         assert len(row) == N, (y, row, len(row))
     if mirror:
-        tone = MIRROR[kind]
+        tone = MIRROR[kind] if tone is None else tone
         for y, row in enumerate(head):
             for x, ch in enumerate(row):
-                if ch != "." and x + y < 15 and x <= arm_max_x:   # the left arm only
-                    g[15 - x][15 - y] = tone.get(ch, ch)
+                if ch not in "._" and x + y < axis and x <= arm_max_x:   # the left arm only
+                    g[axis - x][axis - y] = tone.get(ch, ch)
     for y, row in enumerate(head):
         for x, ch in enumerate(row):
-            if ch != ".":
+            if ch == "_":
+                g[y][x] = "."
+            elif ch != ".":
                 g[y][x] = ch
+    if kind == "voidbound":   # lighter obsidian rim on the lit (top / left) outline so the silhouette reads on dark
+        solid = lambda x, y: 0 <= x < N and 0 <= y < N and g[y][x] != "."
+        for y in range(N):
+            for x in range(N):
+                if g[y][x] == "0" and (not solid(x, y - 1) or not solid(x - 1, y))                         and solid(x + 1, y) and solid(x, y + 1):
+                    g[y][x] = "r"
     return ["".join(r) for r in g]
+
+
+def pickaxe(kind, arm, tip, tip_m, hub, tone, lit="1", extra=()):
+    """Vanilla pickaxe arc: top arm mirrored across the haft centre line x + y = 16 (exactly like the vanilla
+    diamond pickaxe), the haft end pokes out above the head; `hub` = (10,4), (11,4), (11,5) motif pixels."""
+    a, b, c = hub
+    head = [
+        E(), E(),
+        R((5, lit * 6)),
+        R((4, lit + tip + arm + lit)),
+        R((5, lit + "0000" + a + b)),
+        R((11, c)),
+    ]
+    head[3] = R((4, lit + tip + arm + lit), (14, "_"))
+    for x, y, ch in extra:
+        row = list(head[y]) if y < len(head) else list(E())
+        while len(head) <= y:
+            head.append(E())
+        row[x] = ch
+        head[y] = "".join(row)
+    mt = {lit: "0", tip: tip_m}
+    mt.update(tone)
+    return compose(kind, 3, head, mirror=True, arm_max_x=11, axis=16, tone=mt)
 
 
 # ============================================================================================== Balance
 BALANCE_AXE = compose("balance", 7, [
     E(),
-    R((3, "00"), (11, "0000")),
-    R((2, "0w50"), (10, "04wx20")),
-    R((1, "0w544"), (6, "00000wwwx0")),
-    R((1, "0w44334320wxxx0")),
-    R((1, "0w433222104wx10")),
-    R((1, "0v332100"), (9, "430000")),
+    R((3, "00"), (11, "000")),
+    R((2, "0w50"), (10, "04430")),
+    R((1, "0w544"), (6, "0000"), (10, "0wwx0")),
+    R((1, "0w4433432"), (10, "0wxx0")),
+    R((1, "0w4332222"), (10, "03210")),
+    R((1, "0v332100"), (9, "43"), (11, "000")),
     R((1, "0v320")),
     R((2, "0v10")),
     R((3, "00")),
 ])
 
-BALANCE_PICKAXE = compose("balance", 7, [
-    E(),
-    R((4, "00000"), (10, "0000")),
-    R((3, "0w5443"), (9, "04wx20")),
-    R((2, "0wv0222"), (9, "0wwwx0")),
-    R((1, "0wv0.000"), (9, "0wxxx0")),
-    R((1, "0v0"), (9, "03wx10")),
-    R((2, "0"), (10, "0000")),
-    R((8, "42")),
-], mirror=True)
+BALANCE_PICKAXE = pickaxe("balance", "54334", "w", "x", ("w", "w", "4"), {"w": "x", "4": "3"})
 
 BALANCE_SHOVEL = compose("balance", 8, [
     E(),
@@ -192,16 +214,7 @@ CELESTIAL_AXE = compose("celestial", 7, [
     R((3, "AA")),
 ])
 
-CELESTIAL_PICKAXE = compose("celestial", 7, [
-    E(),
-    R((4, "00000"), (10, "0000")),
-    R((3, "AD5443"), (9, "04ED20")),
-    R((2, "AEC0222"), (9, "0EEDC0")),
-    R((1, "ADBA.000"), (9, "0DDCB0")),
-    R((1, "ABA"), (9, "03CB10")),
-    R((2, "A"), (10, "0000")),
-    R((8, "42")),
-], mirror=True)
+CELESTIAL_PICKAXE = pickaxe("celestial", "54334", "D", "C", ("3", "E", "5"), {"E": "D", "3": "2"})
 
 CELESTIAL_SHOVEL = compose("celestial", 8, [
     E(),
@@ -238,16 +251,8 @@ LIVING_AXE = compose("living", 7, [
     R((1, "AA")),
 ])
 
-LIVING_PICKAXE = compose("living", 7, [
-    R((13, "hi")),
-    R((4, "00000"), (10, "000g")),
-    R((3, "AD4343"), (9, "04ED20")),
-    R((2, "AEC0121"), (9, "0EDCB0")),
-    R((1, "ADBA.000"), (9, "0DCBA0")),
-    R((1, "ABA"), (9, "032110")),
-    R((2, "A"), (10, "0000")),
-    R((8, "ih")),
-], mirror=True)
+LIVING_PICKAXE = pickaxe("living", "43432", "D", "C", ("C", "D", "E"), {"D": "C", "C": "B"},
+                         extra=((13, 2, "h"), (14, 1, "i"), (12, 1, "g")))
 
 LIVING_SHOVEL = compose("living", 8, [
     E(),
@@ -263,12 +268,14 @@ LIVING_SHOVEL = compose("living", 8, [
 
 LIVING_HOE = compose("living", 5, [
     R((13, "g")),
-    R((2, "AAA00000000"), (12, "ghi")),
-    R((1, "AED434434430"), (14, "g")),
-    R((1, "ADC212212210")),
-    R((1, "ACA0000000ih0")),
-    R((1, "ABA")),
-    R((2, "ABA")),
+    R((2, "AA00000000"), (12, "ghi")),
+    R((1, "ADE434434430"), (14, "g")),
+    R((0, "ADEC212212210")),
+    R((0, "AECA0000000ih0")),
+    R((0, "AEBA")),
+    R((0, "ADEBA")),
+    R((1, "ADEA")),
+    R((2, "ACEA")),
     R((3, "AA")),
 ])
 
@@ -286,16 +293,7 @@ VOIDBOUND_AXE = compose("voidbound", 7, [
     R((2, "0")),
 ])
 
-VOIDBOUND_PICKAXE = compose("voidbound", 7, [
-    E(),
-    R((4, "00000"), (10, "0000")),
-    R((3, "0DC443"), (9, "044320")),
-    R((2, "0DB0222"), (9, "03CC10")),
-    R((1, "0C0..000"), (9, "0CEDB0")),
-    R((0, "0C0"), (9, "02BB10")),
-    R((0, "00"), (10, "0000")),
-    R((8, "42")),
-], mirror=True)
+VOIDBOUND_PICKAXE = pickaxe("voidbound", "54334", "D", "C", ("B", "C", "E"), {"C": "B", "B": "A"}, lit="r")
 
 VOIDBOUND_SHOVEL = compose("voidbound", 8, [
     E(),
@@ -310,13 +308,16 @@ VOIDBOUND_SHOVEL = compose("voidbound", 8, [
 ])
 
 VOIDBOUND_HOE = compose("voidbound", 5, [
-    E(),
-    R((3, "00000000000")),
-    R((2, "C444443332200")),
-    R((1, "0D02222222CE10")),
-    R((1, "0C00000000420")),
-    R((1, "0D0")),
-    R((2, "C")),
+    R((14, "0")),
+    R((1, "000000000000"), (13, "0B0")),
+    R((1, "0544434433CE10")),
+    R((0, "0D432222222C10")),
+    R((0, "0D30000000"), (10, "420")),
+    R((0, "0C320")),
+    R((0, "0C20")),
+    R((0, "0B210")),
+    R((1, "0B0")),
+    R((2, "0")),
 ])
 
 # ============================================================================================== specials
@@ -342,12 +343,12 @@ GLOWBAIT_FISHING_ROD = [
     R((8, "mejk"), (14, "l")),
     R((7, "mejk"), (14, "l")),
     R((6, "mefk"), (14, "l")),
-    R((5, "mefk"), (13, "AA")),
-    R((5, "efk"), (12, "AEDA")),
-    R((4, "eCCB"), (12, "ADCA")),
-    R((3, "eekDCB"), (13, "BA")),
-    R((2, "eek.BB"), (12, "l.l")),
-    R((2, "kk"), (12, "ll")),
+    R((5, "mefk"), (14, "l")),
+    R((5, "efk"), (13, "mlm")),
+    R((4, "eCCB"), (13, "AEA")),
+    R((3, "eekDCB"), (13, "BDB")),
+    R((2, "eek.BB"), (13, "mlm")),
+    R((2, "kk"), (14, "m")),
     E(),
 ]
 
