@@ -269,15 +269,15 @@ def _bal() -> dict[str, list[Cube]]:
         f.art(["LLLHHLLL",
                "GWlWWlWg",
                "GWLLGGWg",
-               "GL....gg",
-               "GL....gg",
-               "GWgg..Wg",
+               "GLWWWWgg",
+               "GLWWWWgg",
+               "GWWWWWWg",
                "GWWWWWwg",
                "LLLHLLLg",
                "gGGGGGGO",
-               "WlW_WWwo",
-               "WWw_lWwo",
-               "ww__wwoo"], lg)
+               "WlWLGWwo",
+               "WWwLgWwo",
+               "wwwggwoo"], lg)
 
     def chest_back(f: Face) -> None:
         bevel(f, W)
@@ -289,12 +289,15 @@ def _bal() -> dict[str, list[Cube]]:
         bevel(f, W)
         f.row(0, G[3]); f.rect(0, 7, 3, 7, G[3]); f.rect(0, 8, 3, 8, G[1])
 
-    def emblem(f: Face) -> None:  # raised yin-yang disc 4 x 4 (+ sides 1 deep)
-        if f.name == "north":  # gold ring, white (order) half left, onyx (chaos) half right
-            f.art(["LHLg",
-                   "Lhkg",
-                   "GWKg",
-                   "gggO"], lg)
+    def emblem(f: Face) -> None:  # raised balance (yin-yang) disc 6 x 6 (+ sides 1 deep)
+        if f.name == "north":  # gold ring; white and onyx halves curl into each other, one dot each
+            # taijitu: white head top-left with an onyx dot, onyx head bottom-right with a white dot
+            f.art(["LhhhKg",
+                   "hhKhKK",
+                   "hhhhKK",
+                   "hhKKKK",
+                   "hhKhKK",
+                   "GhKKKO"], lg)
         else:
             bevel(f, G)
 
@@ -330,7 +333,7 @@ def _bal() -> dict[str, list[Cube]]:
         f.row(-1, G[1]); f.set(f.w - 1, f.h - 1, G[0])
         if f.w >= 4:
             m = f.w // 2
-            f.set(m - 1, 1, W[4]); f.set(m, 1, K[3])
+            f.set(m - 1, 1, G[4]); f.set(m, 1, K[3])  # one onyx stud, not a slit
 
     def spike(r_tip: tuple, r_body: tuple) -> Painter:
         def paint(f: Face) -> None:
@@ -348,8 +351,7 @@ def _bal() -> dict[str, list[Cube]]:
             return
         f.row(0, G[3]); f.row(1, G[1]); f.set(0, 0, G[4])
         mid = f.w // 2
-        f.set(mid - 1, 0, W[4]); f.set(mid, 0, G[4]); f.set(mid + 1, 0, K[4])
-        f.set(mid - 1, 1, W[2]); f.set(mid, 1, G[1]); f.set(mid + 1, 1, K[3])
+        f.set(mid, 0, W[4]); f.set(mid, 1, W[2])
 
     def belt_paint(f: Face) -> None:  # 8 x 4 front/back, 4 x 4 sides
         if f.name in ("up", "down"):
@@ -362,7 +364,7 @@ def _bal() -> dict[str, list[Cube]]:
 
     def buckle(f: Face) -> None:  # 2 x 2 x 1
         if f.name == "north":
-            f.art(["hK", "lk"], lg)
+            f.art(["HL", "LG"], lg)
         else:
             bevel(f, G)
 
@@ -425,7 +427,7 @@ def _bal() -> dict[str, list[Cube]]:
     chest = [
         breastplate("balance_breastplate", faces(mat(W), north=chest_front, south=chest_back, west=chest_side,
                                                  east=chest_side, up=clear, down=clear)),
-        Cube("body", "balance_emblem", (-2, 2, -4, 4, 4, 1), emblem),
+        Cube("body", "balance_emblem", (-3, 1.5, -4, 6, 6, 1), emblem),
         Cube("body", "balance_gorget", (-3, -1.5, -3.5, 6, 2, 7), faces(mat(G), up=ring_only(G), down=clear)),
         *sleeves("balance_sleeve", sleeve),
         Cube("right_arm", "balance_pauldron_order", pauldron_box(), pauldron_order),
@@ -533,9 +535,9 @@ def _cel() -> dict[str, list[Cube]]:
         f.art(["lhllllll",
                "lWGLLGWw",
                "lWWGGWWw",
-               "lW....ww",
-               "lW....ww",
-               "lWw..wWw",
+               "lWWWWWww",
+               "lWWWWWww",
+               "lWwWWwWw",
                "lWWWWWww",
                "LLLHLLLg",
                "WWWGGWwo",
@@ -634,8 +636,8 @@ def _cel() -> dict[str, list[Cube]]:
                                       up=helm_top, down=clear)),
         # stepped wings rising backwards from the temples
         *pair("head", "celestial_wing_low", (-6, -7, -1, 1, 2, 5), feather),
-        *pair("head", "celestial_wing_mid", (-6.5, -9, 0, 1, 2, 5), feather),
-        *pair("head", "celestial_wing_high", (-6.5, -11, 2, 1, 2, 4), feather),
+        *pair("head", "celestial_wing_mid", (-6.5, -9, 0, 1, 3, 5), feather),
+        *pair("head", "celestial_wing_high", (-7, -11, 2, 1, 3, 4), feather),
         Cube("head", "celestial_crest_gem", (-1, -12, -3.5, 2, 3, 2), crystal),
         *pair("head", "celestial_crest_shard", (-3, -11, -3, 1, 2, 1), crystal),
         Cube("head", "celestial_crest_base", (-3.5, -9.5, -4, 7, 1, 2), faces(mat(G), down=clear)),
@@ -650,8 +652,8 @@ def _cel() -> dict[str, list[Cube]]:
         *pair("right_arm", "celestial_pauldron_rim", (-7, -1.5, -3, 1, 2, 6), faces(mat(G))),
         # shoulder wing fins (follow the arm)
         *pair("right_arm", "celestial_wing_inner", (-8, -6.5, 1.5, 4, 3, 1), wing_plate),
-        *pair("right_arm", "celestial_wing_middle", (-10, -8.5, 1.5, 4, 2, 1), wing_plate),
-        *pair("right_arm", "celestial_wing_outer", (-11, -10.5, 1.5, 3, 2, 1), wing_plate),
+        *pair("right_arm", "celestial_wing_middle", (-10, -9.5, 1.75, 4, 4, 1), wing_plate),
+        *pair("right_arm", "celestial_wing_outer", (-11, -11.5, 2, 3, 3, 1), wing_plate),
     ]
     legs = [
         belt("celestial_belt", belt_paint),
@@ -1015,8 +1017,8 @@ def _void() -> dict[str, list[Cube]]:
         *sleeves("void_sleeve", sleeve),
         *pair("right_arm", "void_pauldron", pauldron_box(), pauldron),
         *pair("right_arm", "void_pauldron_ridge", (-6, -4.5, -2.5, 4, 1, 5), faces(obsidian, down=clear)),
-        *pair("right_arm", "void_shoulder_crystal", (-6, -7.5, -1, 2, 3, 2), crystal),
-        *pair("right_arm", "void_shoulder_crystal_small", (-7.5, -6.5, 1, 1, 2, 1), crystal),
+        *pair("right_arm", "void_shoulder_crystal", (-5.5, -7.2, -1, 2, 3, 2), crystal),
+        *pair("right_arm", "void_shoulder_crystal_small", (-5.8, -6.2, 1.2, 1, 2, 1), crystal),
     ]
     legs = [
         belt("void_belt", belt_paint),
