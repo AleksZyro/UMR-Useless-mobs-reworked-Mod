@@ -4,12 +4,11 @@ and item model. Art lives in tools/item_art/scythe_art.py.
 Run from the repo root: python tools/item_art/build_scythes.py
 
 * 32x32 sprite, 1 geo px per texel, extruded per pixel role (edge 1 px, blade 2, spine/collar 3, gems 4).
-* Layout and hand transforms are the in-game verified ones of the earlier Balance/Celestial scythes: grip at
-  sprite texel (3, 28) = item px (3.5, 3.5); the bone pivot sits there so the swing turns around the hand.
+* Grip at sprite texel (3, 28) = item px (3.5, 3.5) as before; the bone pivot sits there so the swing turns around
+  the hand. Hand transforms: HANDS below (re-tuned for the long blade).
 * GUI / ground / item frame are fitted to the sprite bounding box.
 """
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -18,12 +17,19 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scythe_art as A  # noqa: E402
-from build_set_items import HANDHELD_DISPLAY, SCYTHE_HANDS  # noqa: E402
+from build_set_items import HANDHELD_DISPLAY  # noqa: E402
 
 ASSETS = HERE.parents[1] / "src/main/resources/assets/usless_mobs"
 NS = "usless_mobs"
 KINDS = ("living", "voidbound", "sith", "balance", "celestial")
 GRIP = (3.5, 3.5)  # item px of the hand on the snath
+# Hand transforms for the long war-scythe blade (re-tuned 30.11.2026 in the item gallery and in game): third person
+# the snath rises forward-up from the fist and the blade stands beside the head (no clipping through it); first
+# person the whole blade sweeps over the upper right of the screen with the snath running down to the hand.
+HANDS = {
+    "thirdperson": ([0, 70, 60], [0, 3, 0.5], 0.68),
+    "firstperson": ([0, -45, 15], [-4.5, 2.5, 0], 0.34),
+}
 
 
 def r4(v):
@@ -50,15 +56,6 @@ def runs(rows, depth):
             out.append((x, x1, y, ch, depth[y][x]))
             x = x1 + 1
     return out
-
-
-def rot(v, r):
-    x, y, z = v
-    ax, ay, az = (math.radians(a) for a in r)
-    x, y = x * math.cos(az) - y * math.sin(az), x * math.sin(az) + y * math.cos(az)
-    x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
-    y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
-    return x, y, z
 
 
 def build(kind):
@@ -106,15 +103,10 @@ def build(kind):
     span = max(max(xs) - min(xs), max(ys) - min(ys))
     g, gr, fx = 16.0 / span, 0.5 * 24.0 / span, 0.9 * 16.0 / span
     display = {k: dict(v) for k, v in HANDHELD_DISPLAY.items() if k not in ("head", "gui")}
-    grip = (GRIP[0] - 8, GRIP[1] - 8, 0.0)
-    for view, new in (("thirdperson", 0.68), ("firstperson", 0.34)):
-        right = SCYTHE_HANDS[view + "_righthand"]
-        old = right["scale"][0]
-        dd = rot(tuple((old - new) * c for c in grip), right["rotation"])
-        t = [r4(right["translation"][i] + dd[i]) for i in range(3)]
-        display[view + "_righthand"] = {"rotation": right["rotation"], "translation": t, "scale": [new] * 3}
-        left = SCYTHE_HANDS[view + "_lefthand"]
-        display[view + "_lefthand"] = {"rotation": left["rotation"], "translation": list(t), "scale": [new] * 3}
+    for view, (rot_r, trans, sc) in HANDS.items():
+        display[view + "_righthand"] = {"rotation": rot_r, "translation": trans, "scale": [sc] * 3}
+        display[view + "_lefthand"] = {"rotation": [rot_r[0], -rot_r[1], -rot_r[2]], "translation": list(trans),
+                                       "scale": [sc] * 3}
     display["gui"] = {"rotation": [0, 0, 0], "translation": [r4(-(cx - 8) * g), r4(-(cy - 8) * g), 0], "scale": [r4(g)] * 3}
     display["ground"] = {"rotation": [0, 0, 0], "translation": [r4(-(cx - 8) * gr), r4(-(cy - 8) * gr + 2), 0],
                          "scale": [r4(gr)] * 3}
