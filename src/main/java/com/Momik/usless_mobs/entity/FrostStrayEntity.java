@@ -133,7 +133,8 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         this.entityData.set(ICE_VOLLEY_CHARGING, true);
         this.triggerAnim(UmrBlockbenchMob.ACTION, "volley");
         this.iceVolleyCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 150 : 195;
-        serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 0.85F, 0.72F);
+        // the volley sound swells for ~1.1 s into its burst: at pitch 1.2 the burst lands on the release (18 ticks)
+        serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 0.9F, 1.2F);
     }
 
     private void tickIceVolley(ServerLevel serverLevel) {
@@ -195,7 +196,8 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
                 this.getX(), this.getEyeY(), this.getZ(),
                 18, 0.35D, 0.25D, 0.35D, 0.04D);
-        serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        // the arrows leave the string: a heavy, deep bowstring snap (the swell already peaks here)
+        serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_SHOOT.get(), SoundSource.HOSTILE, 1.0F, 0.75F);
     }
 
     @Override
@@ -239,8 +241,21 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     public void performRangedAttack(net.minecraft.world.entity.LivingEntity target, float velocity) {
         super.performRangedAttack(target, velocity);
-        this.playSound(ModSounds.FROST_STRAY_SHOOT.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F); // icy bowstring
-        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+        // icy bowstring, on the release key (1.0 s) of the attack clip started with the draw
+        this.playSound(ModSounds.FROST_STRAY_SHOOT.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F);
+    }
+
+    /**
+     * RangedBowAttackGoal starts drawing here and shoots 20 ticks later: the attack clip starts with the
+     * draw so its release key (1.0 s) meets the arrow and the bowstring sound.
+     */
+    @Override
+    public void startUsingItem(net.minecraft.world.InteractionHand hand) {
+        super.startUsingItem(hand);
+        if (!this.level().isClientSide && this.iceVolleyWarmup <= 0
+                && this.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BowItem) {
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+        }
     }
 
     @Override
