@@ -102,6 +102,12 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         }
     }
 
+    /** The wings never stop: one-shots blend in and back out on the wingbeat controller (no pop). */
+    @Override
+    public boolean umrActionsBlendIntoLoop() {
+        return true;
+    }
+
     @Override
     public String umrAssetId() {
         return "living_bat";

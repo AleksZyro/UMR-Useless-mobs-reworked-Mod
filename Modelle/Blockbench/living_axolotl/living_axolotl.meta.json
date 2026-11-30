@@ -19,6 +19,8 @@
     "hurt",
     "idle",
     "play_dead",
+    "play_dead_end",
+    "play_dead_intro",
     "swim",
     "walk"
   ],

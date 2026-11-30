@@ -37,6 +37,8 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     private static final RawAnimation MOVE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.move");
     private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.attack");
     private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.hurt");
+    /** Blocks per second the move clip's planted claws cover at playback rate 1.0 (soul_endermite.py). */
+    private static final double MOVE_GROUND_SPEED = 79.4D / 16.0D;
     private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.soul_endermite.death"); // 0.85 s clip, held until removal at 20 ticks
     private static final double VOID_RESCUE_Y = -40.0D;
     private static final int VOID_RESCUE_RADIUS = 192;
@@ -357,6 +359,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "controller", 2, state -> {
+            state.getController().setAnimationSpeed(1.0D);
             if (this.isDeadOrDying()) {
                 state.setAnimation(DEATH_ANIM);
             } else if (this.hurtTime > 0) {
@@ -364,7 +367,12 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             } else if (this.swinging) {
                 state.setAnimation(ATTACK_ANIM);
             } else if (state.isMoving()) {
+                // Planted claws: the move clip sweeps them back at 5 px / 0.063 s = 79 px/s = 4.96
+                // blocks/s at rate 1.0; it runs at 43.17 * 0.45^2 = 8.74 b/s (x1.76, Elder 0.40: x1.39).
+                state.getController().setAnimationSpeed(
+                        com.Momik.usless_mobs.entity.UmrGait.rate(this, state.getPartialTick(), MOVE_GROUND_SPEED, 0.6D, 2.2D));
                 state.setAnimation(MOVE_ANIM);
+                return PlayState.CONTINUE;
             } else {
                 state.setAnimation(IDLE_ANIM);
             }

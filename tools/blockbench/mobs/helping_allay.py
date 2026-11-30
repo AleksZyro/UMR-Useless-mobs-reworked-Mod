@@ -19,6 +19,7 @@ keeps its name: HelpingAllayEntity carries the held item in front of the chest
 """
 from __future__ import annotations
 
+import copy
 import math
 
 from surface import hexc, texels
@@ -463,10 +464,17 @@ def clips() -> dict:
                                         (0.5 + 0.03 * k, [tail_rest(b) + 12 + 6 * k, 0, 0], "io"),
                                         (1.0, [tail_rest(b) + 8, 0, 0])])}
 
-    return {"idle": clip(1.6, idle, loop=True), "walk": clip(1.0, fly, loop=True),
-            "attack": clip(R, reveal), "reveal": clip(R, reveal), "shield": clip(S, shield), "heal": clip(H, heal),
-            "bond": clip(B, bond), "teleport": clip(0.5, teleport),
-            "hurt": clip(0.3, hurt), "death": clip(1.0, death, loop="hold_on_last_frame")}
+    out = {"idle": clip(1.6, idle, loop=True), "walk": clip(1.0, fly, loop=True),
+           "attack": clip(R, reveal), "reveal": clip(R, reveal), "shield": clip(S, shield), "heal": clip(H, heal),
+           "bond": clip(B, bond), "teleport": clip(0.5, teleport),
+           "hurt": clip(0.3, hurt), "death": clip(1.0, death, loop="hold_on_last_frame")}
+    # HelpingAllayEntity plays its actions on the flutter controller (umrActionsBlendIntoLoop):
+    # each one ends on the hover loop's first frame, so the wings flow back into the flutter
+    from mobs._ease import settle_into_loop
+    for name in ("attack", "reveal", "shield", "heal", "bond", "teleport", "hurt"):
+        out[name] = copy.deepcopy(out[name])
+        settle_into_loop(out[name], out["idle"])
+    return out
 
 
 SPEC = {

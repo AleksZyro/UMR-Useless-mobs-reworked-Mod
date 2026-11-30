@@ -396,7 +396,11 @@ def clips() -> dict:
                                                        (t0 + 0.14) * ip: [0, 0, 0], ip: [0, 0, 0]})}
 
     # ---- move: quick scuttle, tetrapod gait; segments wiggle like the vanilla endermite
-    mp = 0.2   # SoulEndermite runs at ~0.45 blocks/tick: a fast scuttle (legs replaced by the FK gait below)
+    # SoulEndermite (speed 0.45) runs at 43.17 * 0.45^2 = 8.74 blocks/s (Elder 0.40: 6.9 b/s): a
+    # fast scuttle. Stride 5 px (the longest the front and rear pairs reach) in 0.063 s of stance:
+    # the claws sweep back at 79 px/s = 4.96 b/s at playback rate 1.0; SoulEndermite plays it at
+    # ground speed / 4.96 (1.76, Elder 1.39). Legs are replaced by the FK gait below.
+    mp = 0.14
     move = _gait(mp, sweep=16.0, lift=24.0)
     move.update({
         "body": {"position": cycle(mp, 16, lambda ph: [0, 0.12 * abs(wave(2 * ph, 0.25)), 0]),
@@ -468,7 +472,7 @@ def clips() -> dict:
             rot = chans.get("rotation")
             if rot:
                 chans["rotation"] = {t: [v[0], -v[1] if v[1] else 0.0, v[2]] for t, v in rot.items()}
-    _plant_gait(move, mp)
+    _plant_gait(move, mp, stride=5.0, duty=0.45)
     _plant_claws(attack, T[3], legs=[(i, sd) for i in (1, 2, 3) for sd, _ in SIDES])
     # death: the last pose is reached at 0.85 s, before the entity is removed at 20 ticks, and held
     death = {b: {ch: dict({f"{float(t) * 0.85:.4g}": v for t, v in keys.items()},

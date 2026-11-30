@@ -185,12 +185,13 @@ def _solve_leg(par, pair: str, side: str, target, guess=(0.0, 0.0, 0.0)):
     return v, sum(abs(x) for x in err(v))
 
 
-def walk(period: float = 0.25, steps: int = 16, stride: float = 7.0, duty: float = 0.5, lift: float = 2.6) -> dict:
+def walk(period: float = 0.25, steps: int = 16, stride: float = 9.0, duty: float = 0.5, lift: float = 2.6) -> dict:
     """Alternating tetrapod (L1 R2 L3 R4 against R1 L2 R3 L4) with a small back-to-front
     metachronal lag. Every claw is solved with forward kinematics: in stance it lies on the
     ground (y = 0) and moves straight back at the body's speed, in swing it lifts ~3 px and reaches
-    forward. The stride (7 px per 0.25 s at playback speed 1.0) is ~80 % of the wandering speed of
-    the spider at render scale 0.7; WebCaveSpiderEntity scales the playback with the limb swing."""
+    forward. Stride 9 px in 0.125 s of stance: the claws sweep back at 72 model px/s, at render
+    scale 0.7 that is 50.4 px/s = 3.15 blocks/s at playback rate 1.0. WebCaveSpiderEntity plays
+    it at the measured ground speed / 3.15 (wander 3.19 b/s -> 1.01, chase 4.99 b/s -> 1.58)."""
     bones: dict = {
         "body": {"rotation": kf({i * period / steps: [0, 1.5 * math.sin(2 * math.pi * i / steps), 1.0 * math.sin(4 * math.pi * i / steps)]
                                  for i in range(steps + 1)}),
