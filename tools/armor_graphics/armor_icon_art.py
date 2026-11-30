@@ -1,4 +1,4 @@
-"""Hand-authored 16x16 armor inventory icons (gear quality pass, 30.11.2026).
+"""Hand-authored 16x16 armor inventory icons (gear quality pass 30.11.2026; True Path / Balance redesign 01.12.2026).
 
 Every icon = a hand-drawn base piece (vanilla proportions so it reads as armor at a glance, own plate layout:
 helmet with nose guard and crest ridge, chestplate with centre ridge and belt seam, leggings with belt and knee
@@ -144,305 +144,74 @@ PIPE = keys("rR", "8a5a12", "dcb050")
 ROOT_BARK = keys("rR", "3a2414", "7a522c")
 
 # ---------------------------------------------------------------------------------------------- overlays
+# The four True Path / Balance sets mirror their worn designs (owner-approved concepts, 30.11.2026):
+#   Celestial  "Seraph der sechs Flügel": white plate, gold halo and trims, burning feather tips, fire coal
+#   Living     "Uralter Baumgeist": old-wood bark, leaf canopy and branches, glowing heart and eyes, fly agarics
+#   Void       "Gehörnter Abgrundfürst": obsidian, curled horns, bat-wing fingers, magenta eyes / core / claws
+#   Balance    "Richter der Waage": ivory | onyx split on a gold seam, scales above the helm, blindfold, taijitu
+# Rows not listed are '.', so every overlay is a dict {row: line}.
+HOLY_BODY = body("4e4866", "8d88a6", "b4b2cc", "c6c4da", "e9e8f4", "fafaff", "ffffff")
+SERAPH_FIRE = keys("kmnpq", "8a1e08", "d4480e", "ff8f20", "ffd25e", "fff6c8")
+FEATHER = keys("Ww", "ffffff", "c6c4da")
+OLDWOOD_BODY = body("17110f", "2c221b", "3a2d22", "46382a", "5a4733", "66523b", "8a7353")
+CANOPY = keys("elLG", "2c5a1c", "3f8a2c", "62b03a", "a6d85a")
+HEART = keys("kmnp", "0c4f3c", "169a63", "4fdc95", "c8ffe6")
+AGARIC_ICON = keys("rRs", "b8241c", "e8503a", "f4efe2")
+TEETH_ICON = keys("t", "cfc8dc")
+ONYX_BODY = body("050407", "0d0a11", "1a1520", "28212f", "3a3044", "544766", "6e6080")
+JUDGE = keys("WwXx", "f5f2ec", "c4bcae", "28212f", "544766")
+
 CELESTIAL = {
-    "helmet": [
-        "................",
-        ".......d........",
-        "......dpc.......",
-        "..1....c.....0..",
-        ".1W..........w0.",
-        "1Ww..........ww0",
-        ".0w.dccpnbba.w0.",
-        "..0....mk....0..",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "chestplate": [
-        "................",
-        "................",
-        "................",
-        "..dcb......cba..",
-        "................",
-        "......c..b......",
-        ".......cb.......",
-        ".......pn.......",
-        "......dnmb......",
-        ".......mk.......",
-        ".......ba.......",
-        "................",
-        "....dccbbbaa....",
-        "................",
-        "................",
-        "................",
-    ],
-    "leggings": [
-        "................",
-        "................",
-        "................",
-        "....dccpnbba....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "....cb....ba....",
-        "................",
-        "................",
-        "................",
-        "....cb....ba....",
-        "................",
-        "................",
-        "................",
-    ],
-    "boots": [
-        "................",
-        "................",
-        "................",
-        "................",
-        "....dc....cb....",
-        "................",
-        "................",
-        "....n.....m.....",
-        "................",
-        "................",
-        "................",
-        "..cb........ba..",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
+    "helmet": {1: ".......qp.......", 2: ".......nm.......", 3: ".....dccccb.....", 4: "....d......b....",
+               6: "..W..........w..", 7: "..W.kmnqqnmk.w..", 8: ".Ww...d..c...ww.", 9: ".Ww....dc....ww.",
+               10: ".pn..........np."},
+    "chestplate": {0: "q.q..........q.q", 1: "W.W..........W.W", 2: "W..............W", 3: "W..............w",
+                   4: "w..............w", 5: "w....dccccb....w", 6: "p..............p", 7: "q.....dnnb.....q",
+                   8: "......mqpk......", 9: "......dmkb......", 12: "....dccccccb...."},
+    "leggings": {2: "....dccccccb....", 3: ".......mp.......", 7: "....cb....cb....", 8: "....pk....pk....",
+                 9: "..W..........W..", 10: "..w..........w..", 11: "..p..........p.."},
+    "boots": {2: "..q..........q..", 3: "..W..........W..", 4: "..wdccb..dccbw..", 10: ".WWwwp...pwwWW..",
+              12: ".dccb......dccb."},
 }
-
 LIVING = {
-    "helmet": [
-        "................",
-        "..6.....LL...6..",
-        "..66..l.le..66..",
-        "...6.eele.e.6...",
-        ".....LLLlll.....",
-        "....L.l.lpe.....",
-        ".........mk.....",
-        "................",
-        "................",
-        "....e...........",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "chestplate": [
-        "................",
-        "................",
-        ".eeeee....eeeee.",
-        "..LLl......Lll..",
-        "..l.e......e.l..",
-        "................",
-        ".......L........",
-        "......LpnL......",
-        "......lnme......",
-        ".......mk.......",
-        ".......l........",
-        "......l.e.......",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "leggings": [
-        "................",
-        "................",
-        "....eeeeeee.....",
-        "....LLLpnlle....",
-        "....l.e..e.l....",
-        "................",
-        "....L...........",
-        "....l......l....",
-        "...........e....",
-        "....e...........",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "boots": [
-        "................",
-        "................",
-        "................",
-        "....eee..eee....",
-        "...lLLe..lLle...",
-        "....l......e....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "..Ll........le..",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
+    "helmet": {0: "....eLLGLLe.....", 1: "..eLLlLLGLlLe...", 2: "..elLleLlLlle...", 3: "....eele5lee....",
+               4: "..5..........5..", 7: ".....pn..np.....", 9: ".....e....e....."},
+    "chestplate": {0: "LGL..........LGL", 1: "eLe..........eLe", 2: ".5............5.", 3: "...Rs......sR...",
+                   4: "...rr......rr...", 5: ".....eLLLLe.....", 7: ".......nm.......", 8: "......nppm......",
+                   9: ".......mk.......", 12: "....eLleLLe....."},
+    "leggings": {2: "....eLLlLLLe....", 6: "....Rs....sR....", 7: "....rr....rr....", 11: "..5..........5..",
+                 12: "..5..........5.."},
+    "boots": {4: "...eLLe..eLLe...", 11: "5..............5", 12: "5..............5", 13: ".5.5.5....5.5.5."},
 }
-
 VOID = {
-    "helmet": [
-        "................",
-        "...d........c...",
-        "...cb......ba...",
-        "....b......a....",
-        "................",
-        ".......nm.......",
-        "......mpnk......",
-        "......kmk.......",
-        "....2kmppmk2....",
-        "................",
-        "....k......k....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "chestplate": [
-        "................",
-        "..d.........b...",
-        "..cb.......ba...",
-        "................",
-        "................",
-        "......k..k......",
-        ".......mk.......",
-        ".......nm.......",
-        "......mpnk......",
-        ".......mk.......",
-        ".......k........",
-        "................",
-        "....kmmnmmmk....",
-        "................",
-        "................",
-        "................",
-    ],
-    "leggings": [
-        "................",
-        "................",
-        "................",
-        "....kmmnmmmk....",
-        "................",
-        "................",
-        "....m...........",
-        "....k......m....",
-        "...........k....",
-        "................",
-        "................",
-        "....m......k....",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "boots": [
-        "................",
-        "................",
-        "................",
-        "................",
-        "....mn....nm....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "..mk........km..",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
+    "helmet": {0: "..d..........d..", 1: "..c..........c..", 2: "..cb...pm...bc..", 3: "...cb......bc...",
+               6: "....kn....nk....", 7: "....mpk..kpm....", 9: "....t.t..t.t...."},
+    "chestplate": {0: "p..............p", 1: "c..............c", 2: "cb............bc", 3: "b..............b",
+                   4: "k..............k", 5: "m..............m", 6: ".......kk.......", 7: "......kmnk......",
+                   8: "......mpnm......", 9: ".......kk.......", 11: ".....k....k.....",
+                   12: "....bccddccb...."},
+    "leggings": {2: "....bccccccb....", 3: ".....tmppmt.....", 6: "....n.....n.....", 7: "....k.....k....."},
+    "boots": {4: "...bccb..bccb...", 8: "....k......k....", 10: "p..............p", 11: "m..............m"},
+}
+BALANCE = {
+    "helmet": {0: "..dccccddccccb..", 1: "..c....dc....b..", 2: ".WWw...dc...xXX.",
+               6: "...dccccccccb..."},
+    "chestplate": {2: ".dcccb....dcccb.", 6: ".....bWWWXb.....", 7: ".....WWXWXX.....", 8: ".....WWWWXX.....",
+                   9: ".....WWXXXX.....", 10: ".....WWXWXX.....", 11: ".....dWXXXb.....",
+                   12: "....dccccccb...."},
+    "leggings": {2: "....dccccccb....", 7: "....dc....db...."},
+    "boots": {4: "...dccb..dccb...", 11: ".dcb........dcb."},
 }
 
-BALANCE = {
-    "helmet": [
-        "................",
-        "................",
-        "................",
-        "................",
-        ".....dddddc.....",
-        ".......dc.......",
-        "...cXXXXXXXXb...",
-        "...1455XX3320...",
-        "...1d44XX33c0...",
-        "...1bccddccb0...",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "chestplate": [
-        "................",
-        "................",
-        "..dddd....cccb..",
-        "..Ww.......xX...",
-        "................",
-        ".......111......",
-        "......1XXX1.....",
-        ".....1WXWXX1....",
-        "....1WWXXXXX....",
-        "....1WWWXXXX....",
-        "....1WWWWWXX....",
-        ".....1WWXWX1....",
-        "......1WWW1.....",
-        "....ddc111cbb...",
-        "................",
-        "................",
-    ],
-    "leggings": [
-        "................",
-        "................",
-        "................",
-        "....ddcWXcbb....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "....W......X....",
-        "................",
-        "................",
-        "................",
-        "....wW....Xx....",
-        "................",
-        "................",
-        "................",
-    ],
-    "boots": [
-        "................",
-        "................",
-        "................",
-        "................",
-        "....dc....cb....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "..dc........cb..",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-}
+
+def overlay_rows(rows: dict[int, str]) -> list[str]:
+    out = []
+    for y in range(16):
+        line = rows.get(y, "." * 16)
+        assert len(line) == 16, (y, line)
+        out.append(line)
+    return out
+
 
 CRYSTAL_HELMET = [
     "................",
@@ -518,7 +287,10 @@ REACTOR = [
 ]
 
 
-def paint(base: list[str], palette: dict[str, Colour], overlay: list[str] | None = None) -> Image.Image:
+def paint(base: list[str], palette: dict[str, Colour], overlay: list[str] | None = None,
+          right: dict[str, Colour] | None = None, seam: bool = False) -> Image.Image:
+    """Base tone map + palette + overlay. ``right``: palette for the tone digits of the right half (x >= 8) of
+    the icon (Balance: ivory | onyx). ``seam``: the two centre columns of the base piece become a gold seam."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for y in range(16):
         assert len(base[y]) == 16, (y, base[y])
@@ -526,28 +298,32 @@ def paint(base: list[str], palette: dict[str, Colour], overlay: list[str] | None
             assert len(overlay[y]) == 16, (y, overlay[y])
         for x in range(16):
             key = base[y][x]
+            pal = right if right is not None and x >= 8 and key.isdigit() else palette
             if overlay is not None and overlay[y][x] != ".":
-                key = overlay[y][x]
+                key, pal = overlay[y][x], palette
+            elif seam and key not in (".", "_") and x in (7, 8):
+                key, pal = ("d" if x == 7 else "b"), palette
             if key in (".", "_"):
                 continue
-            img.putpixel((x, y), palette[key] + (255,))
+            img.putpixel((x, y), pal[key] + (255,))
     return img
 
 
 SETS = {
-    "true_celestial": ({**IVORY_BODY, **GOLD_TRIM, **SKY, **WINGS}, CELESTIAL),
-    "true_living": ({**BARK_BODY, **MOSS, **EMERALD}, LIVING),
-    "true_void": ({**OBSIDIAN_BODY, **VOID_GLOW, **VOID_HORN}, VOID),
-    "armor_of_balance": ({**IVORY_PLATE, **YINYANG, **GOLD_TRIM}, BALANCE),
+    "true_celestial": ({**HOLY_BODY, **GOLD_TRIM, **SERAPH_FIRE, **FEATHER}, CELESTIAL, None),
+    "true_living": ({**OLDWOOD_BODY, **CANOPY, **HEART, **AGARIC_ICON}, LIVING, None),
+    "true_void": ({**OBSIDIAN_BODY, **VOID_GLOW, **VOID_HORN, **TEETH_ICON}, VOID, None),
+    "armor_of_balance": ({**IVORY_PLATE, **GOLD_TRIM, **JUDGE}, BALANCE, ONYX_BODY),
 }
 
 
 def icons() -> dict[str, Image.Image]:
     """name -> 16x16 icon (names without directory, the caller maps them to resource paths)."""
     out: dict[str, Image.Image] = {}
-    for name, (pal, overlays) in SETS.items():
+    for name, (pal, overlays, right) in SETS.items():
         for piece, base in BASE.items():
-            out[f"{name}_{piece}"] = paint(base, pal, overlays[piece])
+            out[f"{name}_{piece}"] = paint(base, pal, overlay_rows(overlays[piece]), right=right,
+                                           seam=right is not None)
     out["living_crystal_helmet"] = paint(HELMET, {**BARK_BODY, **MOSS, **EMERALD}, CRYSTAL_HELMET)
     out["void_crystal_helmet"] = paint(
         HELMET, {**OBSIDIAN_BODY, **keys("kmnp", "4e2286", "8a44d0", "c07cf8", "f4d0ff"),

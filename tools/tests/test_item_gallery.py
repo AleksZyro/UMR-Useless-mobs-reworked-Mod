@@ -44,7 +44,7 @@ def test_item_gallery_lists_all_item_models(tmp_path: Path) -> None:
     # worn true-path armor cubes are read from WornTruePathArmorModel.java
     assert by_id["true_void_chestplate"]["armor"]["model"] == "worn"
     worn = data["worn_models"]["create:VOID:CHESTPLATE"]
-    assert worn["tex"] == [128, 64] and len(worn["children"]) > 5
+    assert worn["tex"] == [256, 128] and len(worn["children"]) > 5
 
 
 def test_item_gallery_page_exposes_hooks() -> None:

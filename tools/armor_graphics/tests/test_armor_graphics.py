@@ -577,7 +577,7 @@ def worn_method_geometry(source: str, method_name: str) -> dict[str, tuple]:
             offset = (0.0, 0.0, 0.0)
             rotation = (0.0, 0.0, 0.0)
         else:
-            pose_match = re.fullmatch(r"PartPose\.(rotation|offsetAndRotation)\s*\((.*)\)", child_arguments[2], re.DOTALL)
+            pose_match = re.fullmatch(r"PartPose\.(offset|rotation|offsetAndRotation)\s*\((.*)\)", child_arguments[2], re.DOTALL)
             if not pose_match:
                 raise AssertionError(f"{part} has unsupported pose {pose!r}")
             pose_values = tuple(
@@ -585,7 +585,10 @@ def worn_method_geometry(source: str, method_name: str) -> dict[str, tuple]:
                 for value in split_java_arguments(pose_match.group(2))
             )
             pose_type = pose_match.group(1)
-            if pose_type == "rotation" and len(pose_values) == 3:
+            if pose_type == "offset" and len(pose_values) == 3:
+                offset = pose_values
+                rotation = (0.0, 0.0, 0.0)
+            elif pose_type == "rotation" and len(pose_values) == 3:
                 offset = (0.0, 0.0, 0.0)
                 rotation = pose_values
             elif pose_type == "offsetAndRotation" and len(pose_values) == 6:
@@ -1251,11 +1254,11 @@ class WornArmorContract(unittest.TestCase):
         for layer in (1, 2)
     ) + ("true_void_chestplate_layer_1",)
 
-    def test_worn_textures_are_png_128_by_64(self):
+    def test_worn_textures_are_png_256_by_128(self):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
-                self.assertEqual((128, 64), png_dimensions(path), f"{path} must match the 128x64 worn model atlas")
+                self.assertEqual((256, 128), png_dimensions(path), f"{path} must match the 256x128 worn model atlas")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:
@@ -1293,9 +1296,13 @@ class WornArmorContract(unittest.TestCase):
                 committed.load()
                 self.assertEqual(expected.convert("RGBA").tobytes(), committed.convert("RGBA").tobytes())
 
-    def test_worn_java_cuboids_fit_the_declared_128_by_64_atlas(self):
+    def test_worn_java_cuboids_fit_the_declared_256_by_128_atlas(self):
+        # 01.12.2026: the redesigned sets (seraph wings, tree canopy, bat wings, scales) need a 256 x 128 atlas.
         path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        cuboids = worn_model_cuboids(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
+        sizes = set(re.findall(r"LayerDefinition\.create\(mesh, (\d+), (\d+)\)", source))
+        self.assertEqual({("256", "128")}, sizes, "every worn model must declare the same 256 x 128 atlas")
+        cuboids = worn_model_cuboids(source)
         self.assertGreaterEqual(len(cuboids), 100, "worn model parsing must be non-vacuous")
         names = {part for part, _, _, _ in cuboids}
         self.assertTrue({"void_helm", "balance_breastplate", "crown_band", "living_sabaton_left"} <= names)
@@ -1306,8 +1313,8 @@ class WornArmorContract(unittest.TestCase):
                 self.assertTrue(all(float(dimension).is_integer() for dimension in dimensions), f"{part} whole-texel faces")
                 self.assertGreaterEqual(u, 0.0, f"{part} texture U")
                 self.assertGreaterEqual(v, 0.0, f"{part} texture V")
-                self.assertLessEqual(u + 2.0 * (width + depth), 128.0, f"{part} cuboid UV width exceeds the atlas")
-                self.assertLessEqual(v + depth + height, 64.0, f"{part} cuboid UV height exceeds the atlas")
+                self.assertLessEqual(u + 2.0 * (width + depth), 256.0, f"{part} cuboid UV width exceeds the atlas")
+                self.assertLessEqual(v + depth + height, 128.0, f"{part} cuboid UV height exceeds the atlas")
 
     def test_generated_worn_model_and_atlases_are_current_and_consistent(self):
         """Java cubes and painted atlas areas come from one spec (build_true_path_worn.py)."""

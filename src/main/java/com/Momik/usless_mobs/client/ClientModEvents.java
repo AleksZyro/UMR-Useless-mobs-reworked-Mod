@@ -3,16 +3,22 @@ package com.Momik.usless_mobs.client;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.mysith.client.CorruptedSilverfishRenderer;
 
 @Mod.EventBusSubscriber(
@@ -66,6 +72,33 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "rooted_husk", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+    }
+
+    /**
+     * Emissive pass of the worn True Path / Balance armour (see {@link WornArmorGlowLayer}) on every renderer that
+     * draws humanoid armour: both player skins, armour stands and humanoid mobs (zombies, skeletons, piglins ...).
+     */
+    @SubscribeEvent
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void addArmorGlowLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            if (event.getPlayerSkin(skin) instanceof LivingEntityRenderer renderer
+                    && renderer.getModel() instanceof HumanoidModel) {
+                renderer.addLayer(new WornArmorGlowLayer(renderer));
+            }
+        }
+        for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES.getValues()) {
+            // endermen use a humanoid model but never draw armour
+            if (event.getEntityRenderer(type) instanceof LivingEntityRenderer renderer
+                    && renderer.getModel() instanceof HumanoidModel && type != EntityType.ENDERMAN) {
+                renderer.addLayer(new WornArmorGlowLayer(renderer));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> WornArmorGlowLayer.clearCache());
     }
 
     @SubscribeEvent
