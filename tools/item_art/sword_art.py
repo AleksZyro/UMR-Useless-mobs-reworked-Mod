@@ -1,32 +1,30 @@
 """UMR swords, 32x32 texels (legendary weapons, 2x vanilla density), vanilla diagonal layout.
 
-Owner feedback 30.11.2026: the seven swords shared one template (straight blade + cross guard + round pommel) and
-read as recoloured clones. Every set now has its OWN silhouette (chosen from three thumbnail variants each, see
-the docstrings):
+Owner-approved Ice-and-Fire-shaped concepts (30.11.2026, RESEARCH_v2.md section 10), finished by a hand pixel pass:
+every sword below is a HAND-AUTHORED pixel grid (one char per texel, '.' = transparent) plus a depth grid.
 
-  balance_slime_core_sword    symmetrical gold longsword, blade split ivory / onyx, yin-yang DISC guard
-  celestial_slime_core_sword  slender crystal rapier, four-point star guard with wing quillons, knuckle bow
-  void_slime_core_sword       jagged obsidian blade (saw teeth on the edge), hooked beak tip, magenta edge
-  netherite_slime_core_sword  heavy broad netherite cleaver with a slanted chisel end and a green slime-core fuller
-  schleimkern_schwert         leaf-shaped translucent slime blade with an inner core and bubbles, gold guard
-  true_void_sword             big curved void greatsword (falchion curve, burning magenta edge), horned guard
-  true_celestial_sword        ornate winged holy sword: broad crystal blade, gold edges, swept feather wings, star
+Pixel rules applied to every grid (checked by tools/tests/test_sword_art.py):
+* 1 px silhouette outline in the darkest tone of the touching material (never black), no double outlines,
+  clean 1:1 / 2:1 diagonals, no orphan pixels, <= 16 colours, opaque or transparent only.
+* 4-5 tone hue-shifted ramps; light from the upper left: specular streak inside the lit blade edge, fuller /
+  core line down the blade, shadow tone along the lower-right edge.
+* Grip on the vanilla grip line (lattice k = x + y - 31 in -2..2), so the vanilla handheld transforms fit.
 
-Shared conventions (so the tiers still read side by side and the vanilla handheld grip fits):
-* Diagonal lattice: a = x - y runs along the sword (pommel bottom-left -> tip top-right), k = x + y - 31 across
-  it (k < 0 = upper-left = lit side). Bands of constant k are clean 1:1 diagonals.
-* The grip always sits on the vanilla grip line (a ~ -25 .. -14) so build_swords.py can keep the vanilla
-  item/handheld transforms.
-* Silhouette outline in the darkest tone, rim light on the upper-left, shadow on the lower-right, one specular
-  streak along the lit edge of every blade. Hue-shifted ramps, <= 16 colours per sword.
+Palette chars per sword: each material is a string of chars ordered outline, dark, mid, light, highlight.
 
-Every pixel carries a depth (px of extrusion at 32 px density): blade 2, grip 2, guard / pommel 4, gems 5.
+Depth grid (px of extrusion at 32 density, i.e. 2 = 1 vanilla pixel):
+  2 blade and grip (vanilla thickness), 3 deco plates (leaves, splinters, wings, tassel),
+  4 guard and pommel (2x), 5 gems (stand out of the guard).
+Layered plates with visible side faces follow the studied reference packs (thin blade, thicker hilt, raised gems).
 """
 from __future__ import annotations
 
-import math
-
 N = 32
+
+
+class Sprite:
+    def __init__(self):
+        self.px = {}  # (x, y) -> (rgb, depth)
 
 
 def hx(s):
@@ -34,476 +32,572 @@ def hx(s):
     return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def ramp(*cols):
-    """outline, dark, mid, light, highlight"""
-    return [hx(c) for c in cols]
-
-
-# ------------------------------------------------------------------ materials (hue-shifted ramps)
-GOLD = ramp("#5a3a04", "#c2810e", "#e9b115", "#fdf55f", "#fff7a8")
-GOLD_DEEP = ramp("#3f2a04", "#8a5a06", "#c2810e", "#e9b115", "#fdf55f")
-ONYX = ramp("#0c0a10", "#1c1a22", "#2a2732", "#423e4c", "#5f5a6b")
-IVORY = ramp("#6e6a5c", "#b9b5a4", "#dedbcd", "#f6f4ea", "#ffffff")
-NETH = ramp("#1d1719", "#31292a", "#443a3b", "#5a575a", "#7d787d")
-OBSID = ramp("#07040c", "#140b22", "#22143a", "#382458", "#5a3e88")
-VOID = ramp("#3a0a46", "#8a1e96", "#c42cc8", "#f05ce4", "#ffc4f8")
-SLIME = ramp("#123a18", "#2e7a2c", "#4fae3e", "#86d860", "#d0ffb4")
-SLIME_CORE = ramp("#123a18", "#46b832", "#7ee052", "#b8ff8c", "#f0ffe0")
-SKY = ramp("#173f78", "#2f78c0", "#4ea4e6", "#8fd6ff", "#e8fbff")
-LEATHER = ramp("#1e1208", "#3a2412", "#5a3a1e", "#7a5430", "#9a7044")
-VOID_GUARD = ramp("#07040c", "#22143a", "#382458", "#5a3e88", "#f05ce4")
-WING = ramp("#8a5a06", "#c4c0b0", "#e6e3d6", "#fbfaf3", "#ffffff")
-WHITE = (255, 255, 255)
-
-
-# ------------------------------------------------------------------ sprite
-class Sprite:
-    def __init__(self):
-        self.px = {}  # (x, y) -> (rgb, depth)
-
-    def set(self, x, y, rgb, d):
-        if 0 <= x < N and 0 <= y < N:
-            self.px[(x, y)] = (rgb, d)
-
-    def grid(self, ox, oy, rows, pal, d):
-        for j, row in enumerate(rows):
-            for i, ch in enumerate(row):
-                if ch != ".":
-                    self.set(ox + i, oy + j, pal[ch], d)
-
-
-def ak(x, y):
-    return x - y, x + y - 31
-
-
-def xy(a, k):
-    return (a + k + 31) // 2, (k - a + 31) // 2
-
-
-def region(pred):
-    return {(x, y) for y in range(N) for x in range(N) if pred(*ak(x, y))}
-
-
-NB4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
-
-
-def border(reg):
-    return {p for p in reg if any((p[0] + dx, p[1] + dy) not in reg for dx, dy in NB4)}
-
-
-def shade_region(sp, reg, mat, d, outline=True):
-    """Silhouette outline (darkest), rim light upper-left, shadow lower-right, mid inside."""
-    edge = border(reg)
-    inner = reg - edge if outline else reg
-    for p in edge if outline else ():
-        sp.set(*p, mat[0], d)
-    for (x, y) in inner:
-        lit = (x - 1, y) not in inner or (x, y - 1) not in inner
-        dark = (x + 1, y) not in inner or (x, y + 1) not in inner
-        if lit and not dark:
-            c = mat[4] if ((x - 1, y) not in inner and (x, y - 1) not in inner) else mat[3]
-        elif dark and not lit:
-            c = mat[1]
-        else:
-            c = mat[2]
-        sp.set(x, y, c, d)
-
-
-def clean(reg, keep=None):
-    """Drop spur pixels (fewer than 2 orthogonal neighbours) so outlines stay smooth."""
-    reg = set(reg)
-    for _ in range(3):
-        drop = {p for p in reg if sum((p[0] + dx, p[1] + dy) in reg for dx, dy in NB4) < 2
-                and not (keep and p in keep)}
-        if not drop:
-            break
-        reg -= drop
-    return reg
-
-
-# ------------------------------------------------------------------ blades
-def blade_region(a0, tip, wl, wr, centre=lambda a: 0.0):
-    """Pixels of a blade along the lattice: from a0 to tip, k (relative to centre(a)) between -wl(a) and wr(a)."""
-    return {(x, y) for (x, y) in region(lambda a, k: a0 <= a <= tip)
-            if -wl(ak(x, y)[0]) <= ak(x, y)[1] - centre(ak(x, y)[0]) <= wr(ak(x, y)[0])}
-
-
-def paint_blade(sp, reg, tones, d=2, centre=lambda a: 0.0, core_to=None, rim_lit=None):
-    """Shade a blade region. tones: outline, edge (specular streak inside the lit edge), light, core (fuller line
-    on the axis), mid, shadow (inside the lower-right edge), rim (lower-right outline, default outline).
-    rim_lit: lighter outline colour for the lit (upper-left) silhouette edge."""
-    edge = border(reg)
-    inner = reg - edge
-    inner_edge = border(inner)
-    for (x, y) in edge:
-        a, k = ak(x, y)
-        lit_side = k - centre(a) < 0
-        c = (rim_lit or tones["outline"]) if lit_side else tones.get("rim", tones["outline"])
-        sp.set(x, y, c, d)
-    for (x, y) in inner:
-        a, k = ak(x, y)
-        kr = k - centre(a)
-        if (x, y) in inner_edge and kr < 0:
-            c = tones["edge"]
-        elif abs(kr) < 0.75 and (core_to is None or a <= core_to):
-            c = tones["core"]
-        elif (x, y) in inner_edge and kr > 0:
-            c = tones["shadow"]
-        elif kr < 0:
-            c = tones["light"]
-        else:
-            c = tones["mid"]
-        sp.set(x, y, c, d)
-
-
-def taper(w, tip, length):
-    """Constant half width w that narrows 1:1 over the last `length` lattice steps to the tip."""
-    return lambda a: min(w, (tip - a) * w / length)
-
-
-# ------------------------------------------------------------------ hilt parts
-def grip(sp, wrap, a_lo=-25, a_hi=-12, d=2, seam=None):
-    """5-px-wide shaft (|k| <= 2) with outline and 2-tone wrap bands across it."""
-    reg = region(lambda a, k: a_lo <= a <= a_hi and abs(k) <= 2)
-    for (x, y) in reg:
-        a, k = ak(x, y)
-        if abs(k) == 2:
-            c = wrap[0]
-        else:
-            ph = (a - a_lo) % 4
-            if ph == 3:
-                c = seam or wrap[1]
-            elif k < 0 or (k == 0 and ph == 0):
-                c = wrap[3]
-            else:
-                c = wrap[2]
-        sp.set(x, y, c, d)
-
-
-def crossguard(sp, mat, ga=-11, half=2, span=13, sweep=0.0, d=4, finial=0):
-    """Bar across the blade centred on a = ga; sweep bends the ends towards the tip (+) or the grip (-)."""
-    def centre(k):
-        return ga + round(sweep * (k / span) ** 2) * 2
-
-    def inside(a, k):
-        if abs(k) > span:
-            return False
-        h = half + (finial if abs(k) >= span - 1 else 0)
-        if abs(k) == span:
-            h -= 1
-        return abs(a - centre(k)) <= h
-    shade_region(sp, region(inside), mat, d)
-
-
-def disc(cx, cy, r):
-    return {(x, y) for y in range(N) for x in range(N) if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r}
-
-
-def star_shape(cx, cy, long_c, long_s, thin=1.7, core=2.2):
-    """Four-point star around (cx, cy): two long points across the blade (long_c), two along it (long_s)."""
-    out = set()
-    for y in range(N):
-        for x in range(N):
-            dx, dy = x + 0.5 - cx, y + 0.5 - cy
-            s_, c_ = (dx - dy) / math.sqrt(2), (dx + dy) / math.sqrt(2)
-            if (abs(c_) / long_c + abs(s_) / thin <= 1 or abs(s_) / long_s + abs(c_) / thin <= 1
-                    or math.hypot(dx, dy) <= core):
-                out.add((x, y))
+def palette(materials):
+    """materials: [(chars outline..hi, [hex, ...]), ...] -> {char: rgb}"""
+    out = {}
+    for chars, cols in materials:
+        for ch, col in zip(chars, cols):
+            out[ch] = hx(col)
     return out
 
 
-def pommel(sp, mat, pa=-27, r=2.6, d=4):
-    cx, cy = xy(pa, 0)
-    reg = {(x, y) for y in range(N) for x in range(N) if math.hypot(x - cx, y - cy) <= r}
-    shade_region(sp, reg, mat, d)
-    return cx, cy
+def sprite(name):
+    pal = palette(PALETTES[name])
+    sp = Sprite()
+    for y, (row, drow) in enumerate(zip(GRIDS[name], DEPTHS[name])):
+        for x, (ch, d) in enumerate(zip(row, drow)):
+            if ch != ".":
+                sp.px[(x, y)] = (pal[ch], int(d))
+    return sp
 
 
-def stroke(p0, p1, p2, w0, w1, steps=48):
-    """Pixels of a tapering quadratic Bezier stroke (half width w0 at p0 -> w1 at p2)."""
-    pts = []
-    for i in range(steps + 1):
-        t = i / steps
-        bx = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
-        by = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
-        pts.append((bx, by, w0 + (w1 - w0) * t))
-    return {(x, y) for y in range(N) for x in range(N)
-            if any(math.hypot(x + 0.5 - bx, y + 0.5 - by) <= w for bx, by, w in pts)}
+PALETTES = {}
+GRIDS = {}
+DEPTHS = {}
+CONCEPTS = {}
 
-
-def mirror(reg):
-    """Mirror across the sword axis (x + y = 31): upper-left side -> lower-right side."""
-    return {(31 - y, 31 - x) for x, y in reg}
-
-
-def fan(sp, strokes, mat, d, seam, both=True):
-    """Several strokes shaded as one silhouette, with seam lines where one stroke lies on the next (feathers);
-    drawn on the upper-left side and (both=True) mirrored to the lower-right side."""
-    regs = [clean(stroke(*st)) for st in strokes]
-    for side in ((0, 1) if both else (0,)):
-        rs = regs if side == 0 else [mirror(r) for r in regs]
-        body = set().union(*rs)
-        shade_region(sp, body, mat, d)
-        for i in range(1, len(rs)):
-            for (x, y) in rs[i] - rs[i - 1]:
-                if any((x + dx, y + dy) in rs[i - 1] for dx, dy in NB4) and sp.px[(x, y)][0] != mat[0]:
-                    sp.set(x, y, seam, d)
-
-
-# ------------------------------------------------------------------ motif grids (hand drawn)
-YINYANG9 = [   # 9x9 yin-yang disc for the balance guard (gold rim)
-    "...ooo...",
-    ".oowwwoo.",
-    ".owwwwkwo",
-    "owwkwwkko",
-    "owwwwkkko",
-    "owwwkkkko",
-    ".owkkwkko",
-    ".ookkkko.",
-    "...ooo...",
+# ---------------------------------------------------------------- schleimkern_schwert: B Ranken-Dao
+# steel dao blade, bronze claw guard with slime-core gem, leaf thorns on the back, leather grip
+CONCEPTS["schleimkern_schwert"] = "B Ranken-Dao"
+PALETTES["schleimkern_schwert"] = [
+    ("abcde", ["#1e2638", "#4b5876", "#6c7b9b", "#a3b0cc", "#e4ecf8"]),  # steel
+    ("fghij", ["#2c1a08", "#86541c", "#b07a30", "#d6a456", "#f4d494"]),  # bronze
+    ("klmn", ["#173a12", "#3f8a2e", "#7ac446", "#c0ea86"]),  # leaf / slime
+    ("pq", ["#502f19", "#6e4426"]),  # leather
 ]
-STAR = [   # 7x7 four-point star
-    "...o...",
-    "...h...",
-    "..ohl..",
-    "ohhwhlo",
-    "..lhs..",
-    "...s...",
-    "...o...",
+GRIDS["schleimkern_schwert"] = [
+    "................................",
+    "............................a...",
+    ".......................kk..aea..",
+    "......................knk.aeda..",
+    ".....................knmlaedda..",
+    ".....................kmlaeddca..",
+    ".....................klaeddcba..",
+    ".....................kaedbccba..",
+    ".................kk..aedbccba...",
+    "................knk.aedbccba....",
+    "...............knmlaedbcbaa.....",
+    "...............kmlaedbcba.......",
+    "...............klaedbcba........",
+    "...........f...kaedbcba.........",
+    "..........ff...aedbcaa..........",
+    ".........fjf..aedbca............",
+    "........fjif.aedbca.............",
+    ".......fjif.aedbca..............",
+    "......fihf.aedbca...............",
+    ".......fihffdbca................",
+    "........finmfca.ffff............",
+    "........ffmlff.fghf.............",
+    ".......fqpfhggfghf..............",
+    "......fqqpffggghf...............",
+    ".....fpqqf..ffgf................",
+    "....fqpqf.....f.................",
+    "..fffqpf........................",
+    ".fjihff.........................",
+    "finmgf..........................",
+    "fhmlgf..........................",
+    "fgggf...........................",
+    ".fff............................",
 ]
-EYE = [   # 6x5 void eye
-    ".oooo.",
-    "ogGGgo",
-    "oGwwGo",
-    "ogGGgo",
-    ".oooo.",
+DEPTHS["schleimkern_schwert"] = [
+    "00000000000000000000000000000000",
+    "00000000000000000000000000002000",
+    "00000000000000000000000330022200",
+    "00000000000000000000003330222200",
+    "00000000000000000000033332222200",
+    "00000000000000000000033322222200",
+    "00000000000000000000033222222200",
+    "00000000000000000000032222222200",
+    "00000000000000000330022222222000",
+    "00000000000000003330222222220000",
+    "00000000000000033332222222200000",
+    "00000000000000033322222220000000",
+    "00000000000000033222222200000000",
+    "00000000000400032222222000000000",
+    "00000000004400022222220000000000",
+    "00000000044400222222000000000000",
+    "00000000444402222220000000000000",
+    "00000004444022222200000000000000",
+    "00000044440222222000000000000000",
+    "00000004444222220000000000000000",
+    "00000000445522202444000000000000",
+    "00000000245542024440000000000000",
+    "00000002224444244400000000000000",
+    "00000022222444444000000000000000",
+    "00000222220044440000000000000000",
+    "00002222200000400000000000000000",
+    "00422222000000000000000000000000",
+    "04442220000000000000000000000000",
+    "44554200000000000000000000000000",
+    "44554400000000000000000000000000",
+    "44444000000000000000000000000000",
+    "04440000000000000000000000000000",
 ]
-ORB = [   # 5x5 slime-core orb
-    ".ooo.",
-    "ohlmo",
-    "olmmo",
-    "ommdo",
-    ".ooo.",
+
+# ---------------------------------------------------------------- netherite_slime_core_sword: A Klauen-Langschwert
+# long netherite blade with a green slime-core fuller, bronze claw guard, netherite pommel with core gem
+CONCEPTS["netherite_slime_core_sword"] = "A Klauen-Langschwert"
+PALETTES["netherite_slime_core_sword"] = [
+    ("abcde", ["#2b1c22", "#3d3236", "#554a4d", "#776e72", "#aaa2a5"]),  # netherite
+    ("fghij", ["#2c1a08", "#86541c", "#b07a30", "#d6a456", "#f4d494"]),  # bronze
+    ("lmn", ["#2e7a2c", "#4fae3e", "#9ee870"]),  # slime core
+    ("pq", ["#3a2412", "#5a3a1e"]),  # leather
 ]
-BUBBLE = [   # 3x3 slime bubble: light ring, white glint
-    ".l.",
-    "lhl",
-    ".l.",
+GRIDS["netherite_slime_core_sword"] = [
+    "............................aaaa",
+    "...........................aedba",
+    "..........................aeddba",
+    ".........................aeddcba",
+    "........................aedlmcba",
+    ".......................aedlmcba.",
+    "......................aedlmcba..",
+    ".....................aedlmcba...",
+    "....................aedlmcba....",
+    "...................aedlmcba.....",
+    "..................aedlmcba......",
+    ".................aedlmcba.......",
+    "................aedlmcba........",
+    "..........f....aedlmcba.........",
+    ".........ff...aedlmcba..........",
+    "........fjf..aedlmcba...........",
+    ".......fjif.aedlmcba............",
+    "......fjif.aedlmcba.............",
+    ".....fihf.aedlmcba..............",
+    "......fihffdlmcba...............",
+    ".......finmfmcba................",
+    "........fmlffba.ffff............",
+    ".......fqfhggf.fhif.............",
+    "......fqqpfgggfhif..............",
+    ".....fpqqf.fggghf...............",
+    "....fqpqf...ffgf................",
+    "..aaaqpf......f.................",
+    ".aedcaf.........................",
+    "aenmba..........................",
+    "admlba..........................",
+    "acbba...........................",
+    ".aaa............................",
+]
+DEPTHS["netherite_slime_core_sword"] = [
+    "00000000000000000000000000002222",
+    "00000000000000000000000000022222",
+    "00000000000000000000000000222222",
+    "00000000000000000000000002222222",
+    "00000000000000000000000022222222",
+    "00000000000000000000000222222220",
+    "00000000000000000000002222222200",
+    "00000000000000000000022222222000",
+    "00000000000000000000222222220000",
+    "00000000000000000002222222200000",
+    "00000000000000000022222222000000",
+    "00000000000000000222222220000000",
+    "00000000000000002222222200000000",
+    "00000000004000022222222000000000",
+    "00000000044000222222220000000000",
+    "00000000444002222222200000000000",
+    "00000004444022222222000000000000",
+    "00000044440222222220000000000000",
+    "00000444402222222200000000000000",
+    "00000044442222222000000000000000",
+    "00000004455222220000000000000000",
+    "00000000455422204444000000000000",
+    "00000002244442044440000000000000",
+    "00000022224444444400000000000000",
+    "00000222220444444000000000000000",
+    "00002222200044440000000000000000",
+    "00422222000000400000000000000000",
+    "04442220000000000000000000000000",
+    "44554200000000000000000000000000",
+    "44554400000000000000000000000000",
+    "44444000000000000000000000000000",
+    "04440000000000000000000000000000",
+]
+
+# ---------------------------------------------------------------- void_slime_core_sword: A Splitter-Khopesh
+# obsidian sickle with a burning magenta edge, magenta crystal splinters on the back, eye pommel
+CONCEPTS["void_slime_core_sword"] = "A Splitter-Khopesh"
+PALETTES["void_slime_core_sword"] = [
+    ("abcde", ["#1a0f2a", "#2e1f48", "#44306a", "#5e4890", "#8a70c0"]),  # obsidian
+    ("fghij", ["#3a0a46", "#8a1e96", "#d03cdc", "#f07cf6", "#ffd8ff"]),  # void magenta
+]
+GRIDS["void_slime_core_sword"] = [
+    "................................",
+    "..............fffffff...........",
+    ".............fhhihhhf...........",
+    ".............faaadcbhf..........",
+    ".................adchf..........",
+    "................fadcbif.........",
+    "...............fjaecbhf.........",
+    "..............fihadcbhf.........",
+    "..............fffadcbhf.........",
+    "...............fadccbif.........",
+    "..............fjadcbhf..........",
+    ".............fiadccbhf..........",
+    ".............ffaecbbhf..........",
+    "............ffadcbbif...........",
+    "...........fjadccbhf............",
+    "..........fiadccbhf.............",
+    "..........faeccbhf..............",
+    "...........aecbhf...............",
+    "...........adcba................",
+    "..........adcba.................",
+    ".........adcba..................",
+    "........ahica...................",
+    ".......adgha....................",
+    "......adcga.....................",
+    ".....agcca......................",
+    "....adgca.......................",
+    "..aaacga........................",
+    ".aedcca.........................",
+    "adihba..........................",
+    "achgba..........................",
+    "abbba...........................",
+    ".aaa............................",
+]
+DEPTHS["void_slime_core_sword"] = [
+    "00000000000000000000000000000000",
+    "00000000000000222222200000000000",
+    "00000000000002222222200000000000",
+    "00000000000002222222220000000000",
+    "00000000000000000222220000000000",
+    "00000000000000003222222000000000",
+    "00000000000000033222222000000000",
+    "00000000000000333222222000000000",
+    "00000000000000333222222000000000",
+    "00000000000000032222222000000000",
+    "00000000000000332222220000000000",
+    "00000000000003322222220000000000",
+    "00000000000003322222220000000000",
+    "00000000000033222222200000000000",
+    "00000000000332222222000000000000",
+    "00000000003322222220000000000000",
+    "00000000003222222200000000000000",
+    "00000000000222222000000000000000",
+    "00000000000222220000000000000000",
+    "00000000002222200000000000000000",
+    "00000000022222000000000000000000",
+    "00000000233220000000000000000000",
+    "00000002223200000000000000000000",
+    "00000022222000000000000000000000",
+    "00000222220000000000000000000000",
+    "00002222200000000000000000000000",
+    "00422222000000000000000000000000",
+    "04442220000000000000000000000000",
+    "44554200000000000000000000000000",
+    "44554400000000000000000000000000",
+    "44444000000000000000000000000000",
+    "04440000000000000000000000000000",
+]
+
+# ---------------------------------------------------------------- balance_slime_core_sword: A Klauen-Jian
+# ivory jian with an onyx fuller (white/onyx), gold claw guard with a yin-yang inlay, red tassel
+CONCEPTS["balance_slime_core_sword"] = "A Klauen-Jian"
+PALETTES["balance_slime_core_sword"] = [
+    ("abcde", ["#4a3f30", "#b5ab92", "#d8d0b8", "#f0eadb", "#fffdf6"]),  # ivory
+    ("fghij", ["#4a2c06", "#c2840e", "#e8b218", "#fde35a", "#fff8c0"]),  # gold
+    ("kl", ["#221b30", "#3a3248"]),  # onyx
+    ("pqr", ["#3a0610", "#a2212b", "#c63f3b"]),  # red tassel
+]
+GRIDS["balance_slime_core_sword"] = [
+    ".............................aaa",
+    "............................aeba",
+    "...........................aedba",
+    ".........................aaeddba",
+    "........................aeddccba",
+    ".......................aeddccba.",
+    "......................aeddccba..",
+    ".....................aedldcba...",
+    "....................aedldcba....",
+    "...................aedldcba.....",
+    "..................aedldcba......",
+    ".................aedldcba.......",
+    "................aedldcba........",
+    "..........f....aedldcba.........",
+    ".........ff...aedldcba..........",
+    "........fjf..aedldcba...........",
+    ".......fjif.aedldcba............",
+    "......fjif.aedldcba.............",
+    ".....fihf.aedldcba..............",
+    "......fihffdldcba...............",
+    ".......fielfdcba................",
+    "........fdkffba.ffff............",
+    ".......fkfhggf.fhif.............",
+    "......fhlkfgggfhif..............",
+    ".....fklhf.fggghf...............",
+    "....fhklf...ffgf................",
+    "..fffkhf......f.................",
+    ".fjihff.........................",
+    "fihhgf..........................",
+    "fhhggf..........................",
+    "prqpf...........................",
+    "ppp.............................",
+]
+DEPTHS["balance_slime_core_sword"] = [
+    "00000000000000000000000000000222",
+    "00000000000000000000000000002222",
+    "00000000000000000000000000022222",
+    "00000000000000000000000002222222",
+    "00000000000000000000000022222222",
+    "00000000000000000000000222222220",
+    "00000000000000000000002222222200",
+    "00000000000000000000022222222000",
+    "00000000000000000000222222220000",
+    "00000000000000000002222222200000",
+    "00000000000000000022222222000000",
+    "00000000000000000222222220000000",
+    "00000000000000002222222200000000",
+    "00000000004000022222222000000000",
+    "00000000044000222222220000000000",
+    "00000000444002222222200000000000",
+    "00000004444022222222000000000000",
+    "00000044440222222220000000000000",
+    "00000444402222222200000000000000",
+    "00000044442222222000000000000000",
+    "00000004455222220000000000000000",
+    "00000000455422204444000000000000",
+    "00000002244442044440000000000000",
+    "00000022224444444400000000000000",
+    "00000222220444444000000000000000",
+    "00002222200044440000000000000000",
+    "00422222000000400000000000000000",
+    "04442220000000000000000000000000",
+    "44444200000000000000000000000000",
+    "44444400000000000000000000000000",
+    "44444000000000000000000000000000",
+    "44400000000000000000000000000000",
+]
+
+# ---------------------------------------------------------------- celestial_slime_core_sword: B Fluegel-Ritterschwert
+# silver-crystal blade with a sky fuller, white-gold feather wings swept forward, star pommel
+CONCEPTS["celestial_slime_core_sword"] = "B Fluegel-Ritterschwert"
+PALETTES["celestial_slime_core_sword"] = [
+    ("abcde", ["#232e4a", "#8ea2c4", "#bccde4", "#e2ecf9", "#ffffff"]),  # silver crystal
+    ("fghi", ["#4c3c18", "#bca86a", "#e0d09a", "#f6eccc"]),  # white gold
+    ("klm", ["#0e2a56", "#2f78c0", "#68b4ee"]),  # sky
+]
+GRIDS["celestial_slime_core_sword"] = [
+    ".............................aaa",
+    "............................aeba",
+    "...........................aedba",
+    ".........................aaeddba",
+    "........................aeddccba",
+    ".......................aeddccba.",
+    "......................aedlmcba..",
+    ".....................aedlmcba...",
+    "....................aedlmcba....",
+    "...................aedlmcba.....",
+    "..................aedlmcba......",
+    "............fff..aedlmcba.......",
+    "........ffffehf.aedlmcba........",
+    "....ffffihgehf.aedlmcba.........",
+    "...fihgihgehf.aedlmcba..........",
+    "..fihgihgehf.aedlmcba...........",
+    "...fgihgehf.aedlmcba............",
+    "....fhgehf.aedlmcba.ff..........",
+    ".....fehf.aedlmcba.fgf..........",
+    "......fhffedlmcba.fgif..........",
+    ".......fhmllmcba.fgif...........",
+    "........fllfcba.fgigf...........",
+    ".......klfggfa.fgiggf...........",
+    "......kllmfgfffgigghf...........",
+    ".....kmllk.ffggigghf............",
+    "..f.klmlk....figghgf............",
+    ".fifllmk......fghggf............",
+    "fiehflk........fgghf............",
+    ".fhfkk..........fhf.............",
+    "..f..............f..............",
+    "................................",
+    "................................",
+]
+DEPTHS["celestial_slime_core_sword"] = [
+    "00000000000000000000000000000222",
+    "00000000000000000000000000002222",
+    "00000000000000000000000000022222",
+    "00000000000000000000000002222222",
+    "00000000000000000000000022222222",
+    "00000000000000000000000222222220",
+    "00000000000000000000002222222200",
+    "00000000000000000000022222222000",
+    "00000000000000000000222222220000",
+    "00000000000000000002222222200000",
+    "00000000000000000022222222000000",
+    "00000000000033300222222220000000",
+    "00000000333333302222222200000000",
+    "00003333333333022222222000000000",
+    "00033333333330222222220000000000",
+    "00333333333302222222200000000000",
+    "00033333333022222222000000000000",
+    "00003333330222222220330000000000",
+    "00000333302222222203330000000000",
+    "00000033442222222033330000000000",
+    "00000004455222220333300000000000",
+    "00000000455422203333300000000000",
+    "00000002244442033333300000000000",
+    "00000022224443333333300000000000",
+    "00000222220433333333000000000000",
+    "00402222200003333333000000000000",
+    "04422222000000333333000000000000",
+    "44422220000000033333000000000000",
+    "04442200000000003330000000000000",
+    "00400000000000000300000000000000",
+    "00000000000000000000000000000000",
+    "00000000000000000000000000000000",
+]
+
+# ---------------------------------------------------------------- true_void_sword: A Splitter-Zweihaender
+# broad obsidian greatsword, magenta edge and splinters, void-iron claw guard with void eye
+CONCEPTS["true_void_sword"] = "A Splitter-Zweihaender"
+PALETTES["true_void_sword"] = [
+    ("abcde", ["#1a0f2a", "#2e1f48", "#44306a", "#5e4890", "#8a70c0"]),  # obsidian
+    ("fghij", ["#3a0a46", "#8a1e96", "#d03cdc", "#f07cf6", "#ffd8ff"]),  # void magenta
+    ("lmno", ["#33303e", "#4d4a5c", "#76738a", "#a9a6bc"]),  # void iron
+]
+GRIDS["true_void_sword"] = [
+    "...........................aaaff",
+    "..........................aeddhf",
+    "......................ff.aedgchf",
+    ".....................fjiaedgcbhf",
+    ".....................fhaedgccbhf",
+    ".....................faedgccbhf.",
+    "..................ff.aedgccbhf..",
+    ".................fjiaedgccbhf...",
+    ".................fhaedgccbhf....",
+    ".................faedgccbhf.....",
+    "..............ff.aedgccbhf......",
+    "..........a..fjiaedgccbhf.......",
+    ".........aa..fhaedgccbhf........",
+    "........aoa..faedgccbhf.........",
+    ".......aona..aedgccbhf..........",
+    "......aona..aedgccbhf...........",
+    ".....aonma.aedgccbhf............",
+    "....aonma.aedgccbhf.............",
+    "...anmma.aedgccbhf..............",
+    "....anmlaedgccbhf...............",
+    ".....anmmagccbhf................",
+    "......aihmacbhf..aaaa...........",
+    ".......ahglahf.aanna............",
+    "......adamlla.amnna.............",
+    ".....agccalmlamnna..............",
+    "....adgca.almmnna...............",
+    "..aaacga...almna................",
+    ".aoonma.....ana.................",
+    "anhgla.......a..................",
+    "amggla..........................",
+    "allla...........................",
+    "aaa.............................",
+]
+DEPTHS["true_void_sword"] = [
+    "00000000000000000000000000022222",
+    "00000000000000000000000000222222",
+    "00000000000000000000003302222222",
+    "00000000000000000000033322222222",
+    "00000000000000000000033222222222",
+    "00000000000000000000032222222220",
+    "00000000000000000033022222222200",
+    "00000000000000000333222222222000",
+    "00000000000000000332222222220000",
+    "00000000000000000322222222200000",
+    "00000000000000330222222222000000",
+    "00000000004003332222222220000000",
+    "00000000044003322222222200000000",
+    "00000000444003222222222000000000",
+    "00000004444002222222220000000000",
+    "00000044440022222222200000000000",
+    "00000444440222222222000000000000",
+    "00004444402222222220000000000000",
+    "00044444022222222200000000000000",
+    "00004444422222222000000000000000",
+    "00000444442222220000000000000000",
+    "00000045544222200444400000000000",
+    "00000002554422044444000000000000",
+    "00000022244440444440000000000000",
+    "00000222224444444400000000000000",
+    "00002222204444444000000000000000",
+    "00422222000444440000000000000000",
+    "04222220000044400000000000000000",
+    "44552200000004000000000000000000",
+    "44552400000000000000000000000000",
+    "44444000000000000000000000000000",
+    "44400000000000000000000000000000",
+]
+
+# ---------------------------------------------------------------- true_celestial_sword: A Kristall-Claymore
+# broad crystal claymore with sky core and crystal splinters, white-gold arms with quatrefoil knobs
+CONCEPTS["true_celestial_sword"] = "A Kristall-Claymore"
+PALETTES["true_celestial_sword"] = [
+    ("abcde", ["#1f2c4c", "#8ea2c4", "#bccde4", "#e2ecf9", "#ffffff"]),  # crystal
+    ("fghij", ["#3a2c10", "#9c8650", "#bca86a", "#e0d09a", "#f6eccc"]),  # white gold
+    ("klm", ["#0e2a56", "#3784c8", "#a6dcfe"]),  # sky
+]
+GRIDS["true_celestial_sword"] = [
+    "...........................aaaaa",
+    "..........................aeddba",
+    "......................aa.aeddcba",
+    ".....................aemaeddmcba",
+    ".....................alaeddmlcba",
+    ".....................aaeddmlcba.",
+    "..................aa.aeddmlcba..",
+    ".................aemaeddmlcba...",
+    "...........f.....alaeddmlcba....",
+    "..........fjf....aaeddmlcba.....",
+    "..........ff..aa.aeddmlcba......",
+    "..........f..aemaeddmlcba.......",
+    ".........ff..alaeddmlcba........",
+    "........fjf..aaeddmlcba.........",
+    ".......fjif..aeddmlcba..........",
+    "......fjif..aeddmlcba...........",
+    ".....fjihf.aeddmlcba............",
+    "....fjihf.aeddmlcba.............",
+    "...fihhf.aeddmlcba..............",
+    "....fihgfeddmlcba.....f.........",
+    ".....fihhfdmlcba.....fif........",
+    "......fmlhflcba..ffffff.........",
+    ".......flkgfba.ffhif............",
+    "......fifhggf.fghif.............",
+    ".....fhihfhgffghif..............",
+    "....fiihf.fhgghif...............",
+    "..fffihf...fhgif................",
+    ".fjihff.....fhf.................",
+    "fimlgf.......f..................",
+    "fhlkgf..........................",
+    "fgggf...........................",
+    ".fff............................",
+]
+DEPTHS["true_celestial_sword"] = [
+    "00000000000000000000000000022222",
+    "00000000000000000000000000222222",
+    "00000000000000000000003302222222",
+    "00000000000000000000033322222222",
+    "00000000000000000000033222222222",
+    "00000000000000000000032222222220",
+    "00000000000000000033022222222200",
+    "00000000000000000333222222222000",
+    "00000000000400000332222222220000",
+    "00000000004440000322222222200000",
+    "00000000004400330222222222000000",
+    "00000000004003332222222220000000",
+    "00000000044003322222222200000000",
+    "00000000444003222222222000000000",
+    "00000004444002222222220000000000",
+    "00000044440022222222200000000000",
+    "00000444440222222222000000000000",
+    "00004444402222222220000000000000",
+    "00044444022222222200000000000000",
+    "00004444422222222000004000000000",
+    "00000444442222220000044400000000",
+    "00000045544222200444444000000000",
+    "00000002554422044444000000000000",
+    "00000022244440444440000000000000",
+    "00000222224444444400000000000000",
+    "00002222204444444000000000000000",
+    "00422222000444440000000000000000",
+    "04222220000044400000000000000000",
+    "44552200000004000000000000000000",
+    "44552400000000000000000000000000",
+    "44444000000000000000000000000000",
+    "04440000000000000000000000000000",
 ]
 
 
-def put_motif(sp, rows, pal, a, d=5, k=0):
-    """Centre a motif grid on the lattice position (a, k)."""
-    cx, cy = xy(a, k)
-    h, w = len(rows), len(rows[0])
-    sp.grid(cx - w // 2, cy - h // 2, rows, pal, d)
-
-
-def orb_pal(m):
-    return {"o": m[0], "d": m[1], "m": m[2], "l": m[3], "h": m[4]}
-
-
-STAR_PAL = {"o": GOLD[0], "h": GOLD[4], "l": GOLD[3], "s": GOLD[2], "w": WHITE}
-
-
-# ------------------------------------------------------------------ the swords
-def balance_slime_core_sword():
-    """Symmetrical gold longsword. Variants tried: (a) cross guard + disc, (b) pure disc guard, (c) disc with short
-    quillons -> (c): the disc alone reads as a shield boss, the short quillons keep it a sword. Long slim blade split
-    down the gold fuller: ivory on the lit half, onyx on the shadow half; long two-hand grip, gold pommel."""
-    sp = Sprite()
-    tip = 30
-    w = taper(4, tip, 6)
-    paint_blade(sp, blade_region(-12, tip, w, w),
-                dict(outline=GOLD[0], edge=GOLD[4], light=IVORY[3], core=GOLD[2], mid=ONYX[3], shadow=ONYX[2],
-                     rim=GOLD[1]), rim_lit=GOLD_DEEP[1], core_to=tip - 3)
-    crossguard(sp, GOLD, ga=-11, half=2, span=11, finial=1)
-    cx, cy = xy(-11, 0)
-    shade_region(sp, disc(cx + 0.5, cy + 0.5, 5.0), GOLD, 4)
-    put_motif(sp, YINYANG9, {"o": GOLD[0], "w": IVORY[3], "k": ONYX[1]}, -11)
-    grip(sp, ONYX, a_lo=-25, a_hi=-16, seam=GOLD[2])
-    pommel(sp, GOLD, pa=-27, r=2.4)
-    return sp
-
-
-def celestial_slime_core_sword():
-    """Slender crystal rapier. Variants: (a) needle + cup hilt, (b) needle + star guard, (c) needle + star guard +
-    knuckle bow -> (c): the bow and the long star points give the rapier silhouette at 1x. Thin sky-crystal blade
-    with a white-gold spine line, gold four-point star guard whose side points flare like wings, ivory grip."""
-    sp = Sprite()
-    tip = 31
-    w = taper(2.5, tip, 4)
-    paint_blade(sp, blade_region(-10, tip, w, w),
-                dict(outline=SKY[0], edge=SKY[4], light=SKY[3], core=GOLD[3], mid=SKY[2], shadow=SKY[1]),
-                core_to=tip - 3)
-    # knuckle bow: from the lower-right star point down around the grip to the pommel
-    bow = clean(stroke(xy(-12, 8), xy(-22, 9), xy(-27, 3), 1.0, 0.9))
-    shade_region(sp, bow, GOLD, 3)
-    # star guard: long side points (wings) across the blade, short points along it
-    ga = -11
-    gx, gy = xy(ga, 0)
-    shade_region(sp, clean(star_shape(gx + 0.5, gy + 0.5, 10.5, 4.6, thin=2.9, core=1.9)), GOLD, 4)
-    put_motif(sp, [".l.", "lwl", ".l."], {"l": SKY[3], "w": WHITE}, ga, d=5)
-    grip(sp, IVORY, a_lo=-24, a_hi=-14, seam=GOLD[2])
-    pommel(sp, GOLD, pa=-26, r=2.3)
-    put_motif(sp, [".s.", "shs", ".s."], {"s": GOLD[3], "h": WHITE}, -26, d=5)
-    return sp
-
-
-def void_slime_core_sword():
-    """Jagged obsidian blade. Variants: (a) serrated both edges, (b) saw teeth on the edge + hooked beak tip,
-    (c) flame-wave blade -> (b): one clean spine and one toothed edge read as 'jagged' without noise, the beak tip
-    makes the silhouette unique. Magenta void edge along the teeth, obsidian face, swept-up spiked guard, void eye."""
-    sp = Sprite()
-    tip = 29
-
-    def wl(a):
-        return 4.0
-
-    def wr(a):
-        if a < 17:
-            return 4.0 + ((a + 12) % 6) * 0.6   # saw teeth leaning towards the tip
-        return 4.0 - (a - 17) * 0.85            # edge rises into the beak
-
-    reg = blade_region(-12, 27, wl, wr)
-    # hooked beak: the spine runs on and curls down over the edge side at the very tip
-    reg |= region(lambda a, k: 24 <= a <= 30 and -4 + (a - 25) * 1.3 <= k <= -1 + (a - 25) * 1.3)
-    reg = clean(reg)
-    paint_blade(sp, reg, dict(outline=VOID[1], rim=VOID[3], edge=OBSID[4], light=OBSID[3], core=VOID[2],
-                              mid=OBSID[2], shadow=VOID[2]), core_to=18, rim_lit=OBSID[0])
-    crossguard(sp, VOID_GUARD, ga=-11, half=2, span=11, sweep=3, finial=1)
-    grip(sp, OBSID, a_lo=-24, a_hi=-14, seam=VOID[2])
-    # spiked pommel: a small diamond instead of a ball
-    reg = region(lambda a, k: abs(a + 26) * 0.7 + abs(k) * 0.6 <= 2.6)
-    shade_region(sp, reg, VOID_GUARD, 4)
-    put_motif(sp, EYE, {"o": OBSID[0], "g": VOID[1], "G": VOID[3], "w": VOID[4]}, -11)
-    return sp
-
-
-def netherite_slime_core_sword():
-    """Heavy netherite cleaver. Variants: (a) broad straight blade, (b) cleaver with a slanted chisel end,
-    (c) machete with a curved belly -> (b): unmistakable silhouette, very broad, short. A glowing slime-core fuller
-    runs up the middle and ends in the core gem at the guard; short blocky guard, heavy square pommel."""
-    sp = Sprite()
-
-    def end(k):   # chisel end: the spine corner (k < 0) reaches further than the edge corner
-        return 22 - (k + 8) * 0.45
-
-    reg = region(lambda a, k: -12 <= a and -8 <= k <= 8 and a <= end(k))
-    paint_blade(sp, reg, dict(outline=NETH[0], edge=NETH[4], light=NETH[3], core=SLIME_CORE[3], mid=NETH[2],
-                              shadow=NETH[1]), core_to=17)
-    # fuller glow: a second, darker green line next to the core so the slime core reads as a channel
-    for (x, y) in region(lambda a, k: -8 <= a <= 16 and k == 1):
-        sp.set(x, y, SLIME_CORE[1], 2)
-    crossguard(sp, NETH, ga=-12, half=2, span=11)
-    grip(sp, NETH, a_lo=-24, a_hi=-15, seam=SLIME_CORE[1])
-    reg = region(lambda a, k: -29 <= a <= -25 and abs(k) <= 4)
-    shade_region(sp, reg, NETH, 4)
-    put_motif(sp, ORB, orb_pal(SLIME_CORE), -12)
-    return sp
-
-
-def schleimkern_schwert():
-    """Translucent slime blade. Variants: (a) straight slime blade, (b) leaf blade, (c) drip blade with drops ->
-    (b): the leaf belly reads soft / gelatinous, (c) was noisy at 1x. Light translucent rim, darker inner core like
-    the slime's inner cube, bubbles; simple gold cross guard with round finials, leather grip, gold pommel."""
-    sp = Sprite()
-    tip = 30
-
-    def w(a):   # leaf: narrow at the guard, widest at a ~ 6, long taper
-        if a < 6:
-            return 4.0 + (a + 11) * 3.5 / 17
-        return 7.5 * ((tip - a) / (tip - 6)) ** 0.85
-    reg = clean(blade_region(-11, tip, w, w))
-    paint_blade(sp, reg, dict(outline=SLIME[0], edge=SLIME[4], light=SLIME[3], core=SLIME[1], mid=SLIME[3],
-                              shadow=SLIME[2]), core_to=tip - 4)
-    # inner core: a darker leaf inset (the slime's core seen through the gel)
-    core = blade_region(-6, tip - 7, lambda a: w(a) - 3.4, lambda a: w(a) - 3.4)
-    for (x, y) in core:
-        a, k = ak(x, y)
-        sp.set(x, y, SLIME[1] if k >= 1 else SLIME[2], 2)
-    for (ba, bk) in ((0, -3), (8, 2), (15, -2)):   # bubbles rising through the gel
-        put_motif(sp, BUBBLE, {"l": SLIME[3], "h": SLIME[4]}, ba, d=2, k=bk)
-    crossguard(sp, GOLD, ga=-11, half=2, span=11, sweep=1, finial=1)
-    grip(sp, LEATHER, a_lo=-24, a_hi=-13)
-    pommel(sp, GOLD, pa=-26, r=2.3)
-    put_motif(sp, ORB, orb_pal(SLIME), -11)
-    return sp
-
-
-HORN = (((6.5, 16.5), (1.5, 12), (8, 7.5), 2.4, 0.9),)
-
-
-def true_void_sword():
-    """True path: big curved void greatsword. Variants: (a) straight broad, (b) falchion curve towards the spine,
-    (c) S-curve -> (b): one clear curve reads at 1x and is unlike every other blade. Broad obsidian blade whose belly
-    bulges to the lower right with a burning magenta edge; horned guard, big void eye."""
-    sp = Sprite()
-    tip = 30
-
-    def centre(a):   # blade axis bows towards the lower right (k > 0) and comes back at the tip
-        t = (a + 11) / (tip + 11)
-        return 4.2 * math.sin(math.pi * t) - 1.2 * t
-
-    def wl(a):
-        return min(4.0, (tip - a) * 0.6)
-
-    def wr(a):
-        return min(5.5 + 1.5 * math.sin(math.pi * (a + 11) / (tip + 11)), (tip - a) * 0.9)
-    reg = clean(blade_region(-11, tip, wl, wr, centre))
-    fan(sp, HORN, VOID_GUARD, 4, VOID_GUARD[1])
-    paint_blade(sp, reg, dict(outline=OBSID[0], rim=VOID[3], edge=OBSID[4], light=OBSID[3], core=VOID[2],
-                              mid=OBSID[2], shadow=VOID[2]), centre=centre, core_to=tip - 4)
-    # second glow line inside the magenta edge
-    edge = border(reg)
-    for (x, y) in reg - edge:
-        a, k = ak(x, y)
-        if any((x + dx, y + dy) in edge for dx, dy in ((1, 0), (0, 1))) and k - centre(a) > 0:
-            sp.set(x, y, VOID[4] if a % 4 == 0 else VOID[2], 2)
-    crossguard(sp, VOID_GUARD, ga=-11, half=2, span=9)
-    grip(sp, OBSID, a_lo=-24, a_hi=-15, seam=VOID[3])
-    pommel(sp, OBSID, pa=-26, r=2.7)
-    put_motif(sp, [".oooooo.", "oggGGggo", "ogGwwGgo", "oggGGggo", ".oooooo."],
-              {"o": OBSID[0], "g": VOID[1], "G": VOID[3], "w": VOID[4]}, -11)
-    return sp
-
-
-# swept wing of the true celestial sword: three feathers fanning from the guard end up along the blade
-WING_FEATHERS = (
-    ((8, 18), (8, 11), (12, 6), 2.6, 1.1),
-    ((7, 18), (4.5, 12), (5.5, 6.5), 2.6, 1.1),
-    ((6.5, 19), (2, 16), (1.5, 11), 2.4, 1.0),
-)
-
-
-def true_celestial_sword():
-    """True path: ornate winged holy sword. Variants: (a) wings straight out, (b) wings swept up along the blade,
-    (c) halo ring guard -> (b): swept wings frame the blade instead of reading as hands, (c) muddled at 1x. Broad
-    sky-crystal blade with gold edges and a gold fuller, diamond ricasso plate, white feather wings, star."""
-    sp = Sprite()
-    tip = 30
-    fan(sp, WING_FEATHERS, WING, 3, WING[1])
-    w = taper(6, tip, 7)
-    paint_blade(sp, blade_region(-12, tip, w, w),
-                dict(outline=GOLD_DEEP[1], edge=WHITE, light=SKY[4], core=GOLD[3], mid=SKY[3], shadow=SKY[2],
-                     rim=GOLD_DEEP[0]), core_to=tip - 4)
-    # ricasso plate: gold diamond over the blade base
-    shade_region(sp, region(lambda a, k: abs(a + 6) * 0.8 + abs(k) <= 3.3), GOLD, 3)
-    crossguard(sp, GOLD, ga=-11, half=2, span=9, finial=1)
-    grip(sp, WING, a_lo=-24, a_hi=-14, seam=GOLD[2])
-    reg = region(lambda a, k: abs(a + 26) + abs(k) * 0.9 <= 3.0)   # diamond pommel
-    shade_region(sp, reg, GOLD, 4)
-    put_motif(sp, STAR, STAR_PAL, -11)
-    put_motif(sp, ["s"], {"s": WHITE}, -6, d=4)
-    return sp
-
-
-SWORDS = {
-    "schleimkern_schwert": schleimkern_schwert,
-    "netherite_slime_core_sword": netherite_slime_core_sword,
-    "void_slime_core_sword": void_slime_core_sword,
-    "balance_slime_core_sword": balance_slime_core_sword,
-    "celestial_slime_core_sword": celestial_slime_core_sword,
-    "true_void_sword": true_void_sword,
-    "true_celestial_sword": true_celestial_sword,
-}
+SWORDS = {name: (lambda n=name: sprite(n)) for name in GRIDS}
+# true path swords are drawn 1.2x in the hand (build_swords.py scales the geometry about the grip)
+HAND_SCALE = {"true_void_sword": 1.2, "true_celestial_sword": 1.2}
