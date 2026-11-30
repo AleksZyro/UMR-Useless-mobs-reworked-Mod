@@ -540,12 +540,15 @@ async function scene(itemId, view, opts) {
     sc.add(floorMesh(8, 0x6d8a4f, -0.001));
     setLights(lightsFor(cam.matrixWorldInverse));
   } else if (view.startsWith("armor")) {
-    const ids = opts.items || [itemId];
-    sc.add(await steve({}));
-    for (const id of ids) { const a = ITEMS[id] && await armorOn(ITEMS[id], {}); if (a) sc.add(a); }
+    // opts.poses: bone -> [x, y, z] radians (e.g. a walk-cycle frame); opts.dist/camY/lookY: close-ups
+    const ids = opts.items || [itemId], poses = opts.poses || {};
+    sc.add(await steve(poses));
+    for (const id of ids) { const a = ITEMS[id] && await armorOn(ITEMS[id], poses); if (a) sc.add(a); }
     const yaw = { armor_front: 0, armor_back: 180, armor_side: 90 }[view] ?? 0;
+    const dist = opts.dist || 4.4;
     cam = new THREE.PerspectiveCamera(30, opts.aspect, 0.05, 50);
-    cam.position.set(Math.sin((yaw + (opts.yaw || 0)) * DEG) * 4.4, 1.05, Math.cos((yaw + (opts.yaw || 0)) * DEG) * 4.4); cam.lookAt(0, 1.0, 0);
+    cam.position.set(Math.sin((yaw + (opts.yaw || 0)) * DEG) * dist, opts.camY ?? 1.05, Math.cos((yaw + (opts.yaw || 0)) * DEG) * dist);
+    cam.lookAt(0, opts.lookY ?? 1.0, 0);
     sc.add(floorMesh(6, 0x6d8a4f));
     setLights(lightsFor(cam.matrixWorldInverse));
   }

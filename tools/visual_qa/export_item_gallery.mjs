@@ -131,6 +131,28 @@ async function main() {
       for (const yaw of [-30, 150]) save(`head/${i.id}__head_${yaw < 0 ? "front" : "back"}.png`,
         await page.eval(`gallery.render({ item: ${JSON.stringify(i.id)}, view: 'head', yaw: ${yaw}, w: 520, h: 520 })`));
   }
+  if (PRESET === "armorqa") { // one sheet per worn armor set: front, back, side, walk frame, close-up
+    const groups = new Map();
+    for (const i of items.filter(i => i.armor && !i.crown)) groups.set(i.group.join("+"), i.group.filter(id => !ONLY || ONLY.includes(id)));
+    const walk = { right_leg: [0.5, 0, 0], left_leg: [-0.5, 0, 0], right_arm: [-0.5, 0, 0.05], left_arm: [0.5, 0, -0.05], head: [0.05, -0.3, 0] };
+    const shots = [["front", { view: "armor_front", dist: 5.4 }], ["back", { view: "armor_back", dist: 5.4 }],
+      ["side", { view: "armor_side", dist: 5.4 }], ["walk", { view: "armor_front", yaw: -55, dist: 5.4, poses: walk }],
+      ["close-up", { view: "armor_front", yaw: -28, dist: 3.0, camY: 1.45, lookY: 1.22 }]];
+    for (const [, g] of groups) {
+      const name = g[0].replace(/_(helmet|chestplate|leggings|boots|brustpanzer)$/, "");
+      save(`armorqa/${name}.png`, await page.eval(`(async () => {
+        const shots = ${JSON.stringify(shots)}, cw = 300, ch = 400, th = 28;
+        const c = document.createElement("canvas"); c.width = cw * shots.length; c.height = ch + th + 22;
+        const g = c.getContext("2d"); g.fillStyle = "#2b2f33"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
+        g.fillStyle = "#fff"; g.font = "bold 16px Consolas, monospace"; g.fillText(${JSON.stringify(g.join(" + "))}, 8, 20);
+        for (let i = 0; i < shots.length; i++) {
+          const url = await gallery.render(Object.assign({ item: ${JSON.stringify(g[0])}, items: ${JSON.stringify(g)}, w: cw, h: ch }, shots[i][1]));
+          const img = new Image(); img.src = url; await img.decode(); g.drawImage(img, i * cw, th);
+          g.fillStyle = "#e8e8e8"; g.font = "12px Consolas, monospace"; g.fillText(shots[i][0], i * cw + 6, th + ch + 16);
+        }
+        return c.toDataURL("image/png"); })()`));
+    }
+  }
   if (PRESET === "audit" || PRESET === "items") {
     for (const i of items) for (const v of VIEWS) {
       const dims = v === "gui" ? `w: ${GUI}, h: ${GUI}` : `w: ${W}, h: ${H}`;

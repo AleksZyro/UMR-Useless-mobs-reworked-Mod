@@ -122,16 +122,16 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(64, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_horn_base_right",
-                CubeListBuilder.create().texOffs(102, 36).addBox(-7F, -7.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(38, 42).addBox(-7F, -7.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_horn_base_left",
-                CubeListBuilder.create().texOffs(92, 36).addBox(5F, -7.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(28, 42).addBox(5F, -7.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_horn_mid_right",
-                CubeListBuilder.create().texOffs(120, 36).addBox(-8F, -10.5F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(48, 42).addBox(-8F, -10.5F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_horn_mid_left",
-                CubeListBuilder.create().texOffs(112, 36).addBox(6F, -10.5F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(74, 41).addBox(6F, -10.5F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_horn_tip_right",
                 CubeListBuilder.create().texOffs(122, 27).addBox(-8F, -13.5F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
@@ -142,6 +142,9 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("head").addOrReplaceChild("void_crest",
                 CubeListBuilder.create().texOffs(120, 10).addBox(-1F, -12F, -2F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_crest_front",
+                CubeListBuilder.create().texOffs(92, 32).addBox(-0.5F, -11F, -4.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_crest_ridge",
                 CubeListBuilder.create().texOffs(0, 32).addBox(-1.5F, -9.5F, -5F, 3F, 1F, 9F, new CubeDeformation(0F)),
                 PartPose.ZERO);
@@ -151,20 +154,26 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("body").addOrReplaceChild("void_breastplate",
                 CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_core_setting",
+                CubeListBuilder.create().texOffs(18, 42).addBox(-2F, 2F, -4F, 4F, 4F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_core_crystal",
                 CubeListBuilder.create().texOffs(122, 31).addBox(-1F, -1F, -0.5F, 2F, 2F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 4F, -3.5F, 0F, 0F, 0.7853982F));
+                PartPose.offsetAndRotation(0F, 4F, -4.2F, 0F, 0F, 0.7853982F));
         root.getChild("body").addOrReplaceChild("void_spine",
                 CubeListBuilder.create().texOffs(120, 0).addBox(-1F, 0F, 3F, 2F, 9F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_spine_crystal_0",
-                CubeListBuilder.create().texOffs(76, 41).addBox(-0.5F, 1F, 4F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(116, 44).addBox(-0.5F, 1F, 4F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_spine_crystal_1",
-                CubeListBuilder.create().texOffs(80, 41).addBox(-0.5F, 4F, 4F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(74, 46).addBox(-0.5F, 4F, 4F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_spine_crystal_2",
-                CubeListBuilder.create().texOffs(84, 41).addBox(-0.5F, 7F, 4F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(78, 46).addBox(-0.5F, 7F, 4F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_gorget",
+                CubeListBuilder.create().texOffs(56, 32).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("void_sleeve_right",
                 CubeListBuilder.create().texOffs(80, 16).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1F)),
@@ -179,22 +188,34 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 16).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("void_pauldron_ridge_right",
-                CubeListBuilder.create().texOffs(74, 32).addBox(-6F, -4.5F, -2.5F, 4F, 1F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(0, 42).addBox(-6F, -4.5F, -2.5F, 4F, 1F, 5F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("void_pauldron_ridge_left",
-                CubeListBuilder.create().texOffs(56, 32).addBox(2F, -4.5F, -2.5F, 4F, 1F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(56, 41).addBox(2F, -4.5F, -2.5F, 4F, 1F, 5F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron_lame_right",
+                CubeListBuilder.create().texOffs(102, 36).addBox(-7F, -0.6F, -3.4F, 3F, 1F, 7F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("void_pauldron_lame_left",
+                CubeListBuilder.create().texOffs(82, 36).addBox(4F, -0.6F, -3.4F, 3F, 1F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("void_shoulder_crystal_right",
-                CubeListBuilder.create().texOffs(64, 38).addBox(-5.5F, -7.2F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(90, 44).addBox(-5.5F, -7.2F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("void_shoulder_crystal_left",
-                CubeListBuilder.create().texOffs(56, 38).addBox(3.5F, -7.2F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(82, 44).addBox(3.5F, -7.2F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("void_shoulder_crystal_small_right",
-                CubeListBuilder.create().texOffs(72, 41).addBox(-5.8F, -6.2F, 1.2F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(112, 44).addBox(-5.8F, -6.2F, 1.2F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("void_shoulder_crystal_small_left",
-                CubeListBuilder.create().texOffs(92, 32).addBox(4.8F, -6.2F, 1.2F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(108, 44).addBox(4.8F, -6.2F, 1.2F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("void_shoulder_crystal_front_right",
+                CubeListBuilder.create().texOffs(122, 43).addBox(-6.2F, -5.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("void_shoulder_crystal_front_left",
+                CubeListBuilder.create().texOffs(122, 40).addBox(5.2F, -5.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -203,7 +224,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 9).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_belt_gem",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1F, 9F, -3.2F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 0).addBox(-1.5F, 8.8F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_greave_right",
                 CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
@@ -211,17 +232,23 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("left_leg").addOrReplaceChild("void_greave_left",
                 CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
                 PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_fauld_right",
+                CubeListBuilder.create().texOffs(74, 16).addBox(-2.2F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_fauld_left",
+                CubeListBuilder.create().texOffs(64, 16).addBox(-1.8F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_knee_right",
-                CubeListBuilder.create().texOffs(74, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(94, 17).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_knee_left",
-                CubeListBuilder.create().texOffs(64, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(84, 16).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_knee_crystal_right",
-                CubeListBuilder.create().texOffs(124, 3).addBox(-0.5F, 0.5F, -4.6F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 4).addBox(-0.5F, 3.4F, -4.6F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_knee_crystal_left",
-                CubeListBuilder.create().texOffs(120, 3).addBox(-0.5F, 0.5F, -4.6F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 4).addBox(-0.5F, 3.4F, -4.6F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_tasset_right",
                 CubeListBuilder.create().texOffs(108, 0).addBox(-3.6F, -0.5F, -2.5F, 1F, 4F, 5F, new CubeDeformation(0F)),
@@ -239,22 +266,28 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(24, 32).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_toe_right",
-                CubeListBuilder.create().texOffs(82, 38).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(98, 44).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_toe_left",
-                CubeListBuilder.create().texOffs(72, 38).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(82, 32).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_toe_spike_right",
-                CubeListBuilder.create().texOffs(88, 41).addBox(-1F, 11F, -5.5F, 2F, 1F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(18, 47).addBox(-1F, 11F, -5.5F, 2F, 1F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_toe_spike_left",
-                CubeListBuilder.create().texOffs(122, 34).addBox(-1F, 11F, -5.5F, 2F, 1F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(120, 46).addBox(-1F, 11F, -5.5F, 2F, 1F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_ankle_crystal_right",
                 CubeListBuilder.create().texOffs(122, 19).addBox(-4.5F, 6F, -0.5F, 1F, 2F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_ankle_crystal_left",
                 CubeListBuilder.create().texOffs(122, 15).addBox(3.5F, 6F, -0.5F, 1F, 2F, 2F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_heel_spike_right",
+                CubeListBuilder.create().texOffs(122, 37).addBox(-0.5F, 9.6F, 3.2F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_heel_spike_left",
+                CubeListBuilder.create().texOffs(122, 34).addBox(-0.5F, 9.6F, 3.2F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -263,35 +296,50 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(64, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_wing_low_right",
-                CubeListBuilder.create().texOffs(110, 36).addBox(-6F, -7F, -1F, 1F, 2F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(70, 40).addBox(-6F, -7F, -1F, 1F, 2F, 5F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_wing_low_left",
-                CubeListBuilder.create().texOffs(98, 36).addBox(5F, -7F, -1F, 1F, 2F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(58, 40).addBox(5F, -7F, -1F, 1F, 2F, 5F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_wing_mid_right",
-                CubeListBuilder.create().texOffs(72, 32).addBox(-6.5F, -9F, 0F, 1F, 3F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(98, 36).addBox(-6.5F, -9F, 0F, 1F, 3F, 5F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_wing_mid_left",
-                CubeListBuilder.create().texOffs(60, 32).addBox(5.5F, -9F, 0F, 1F, 3F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(86, 36).addBox(5.5F, -9F, 0F, 1F, 3F, 5F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_wing_high_right",
-                CubeListBuilder.create().texOffs(42, 40).addBox(-7F, -11F, 2F, 1F, 3F, 4F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(42, 41).addBox(-7F, -11.5F, 1.5F, 1F, 3F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_wing_high_left",
-                CubeListBuilder.create().texOffs(32, 40).addBox(6F, -11F, 2F, 1F, 3F, 4F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(32, 41).addBox(6F, -11.5F, 1.5F, 1F, 3F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_crest_gem",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1F, -12F, -3.5F, 2F, 3F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 43).addBox(-1F, -12F, -3.5F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_crest_shard_right",
-                CubeListBuilder.create().texOffs(124, 13).addBox(-3F, -11F, -3F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(122, 28).addBox(-3F, -11F, -3F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_crest_shard_left",
-                CubeListBuilder.create().texOffs(120, 13).addBox(2F, -11F, -3F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(122, 25).addBox(2F, -11F, -3F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_crest_base",
-                CubeListBuilder.create().texOffs(102, 43).addBox(-3.5F, -9.5F, -4F, 7F, 1F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(0, 48).addBox(-3.5F, -9.5F, -4F, 7F, 1F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_halo_ray_0",
+                CubeListBuilder.create().texOffs(120, 0).addBox(-0.5F, -6F, 0F, 1F, 6F, 1F, new CubeDeformation(0F)),
+                PartPose.offsetAndRotation(0F, -7F, 4.4F, 0F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("celestial_halo_ray_1_right",
+                CubeListBuilder.create().texOffs(124, 6).addBox(-0.5F, -5F, 0F, 1F, 5F, 1F, new CubeDeformation(0F)),
+                PartPose.offsetAndRotation(0F, -7F, 4.4F, 0F, 0F, 0.5585054F));
+        root.getChild("head").addOrReplaceChild("celestial_halo_ray_1_left",
+                CubeListBuilder.create().texOffs(124, 0).addBox(-0.5F, -5F, 0F, 1F, 5F, 1F, new CubeDeformation(0F)),
+                PartPose.offsetAndRotation(0F, -7F, 4.4F, 0F, 0F, -0.5585054F));
+        root.getChild("head").addOrReplaceChild("celestial_halo_ray_2_right",
+                CubeListBuilder.create().texOffs(122, 12).addBox(-0.5F, -4F, 0F, 1F, 4F, 1F, new CubeDeformation(0F)),
+                PartPose.offsetAndRotation(0F, -7F, 4.4F, 0F, 0F, 1.0821041F));
+        root.getChild("head").addOrReplaceChild("celestial_halo_ray_2_left",
+                CubeListBuilder.create().texOffs(120, 7).addBox(-0.5F, -4F, 0F, 1F, 4F, 1F, new CubeDeformation(0F)),
+                PartPose.offsetAndRotation(0F, -7F, 4.4F, 0F, 0F, -1.0821041F));
     }
 
     private static void addCelestialChestDetails(PartDefinition root) {
@@ -299,10 +347,13 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("celestial_sun_gem",
-                CubeListBuilder.create().texOffs(10, 42).addBox(-2F, 2F, -4F, 4F, 4F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(82, 44).addBox(-2F, 2F, -4F, 4F, 4F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_gorget",
+                CubeListBuilder.create().texOffs(32, 32).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("celestial_back_sun",
-                CubeListBuilder.create().texOffs(84, 36).addBox(-3F, 1F, 3F, 6F, 6F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(110, 36).addBox(-3F, 1F, 3F, 6F, 6F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("celestial_sleeve_right",
                 CubeListBuilder.create().texOffs(80, 16).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1F)),
@@ -317,28 +368,34 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 16).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_rim_right",
-                CubeListBuilder.create().texOffs(46, 32).addBox(-7F, -1.5F, -3F, 1F, 2F, 6F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(72, 32).addBox(-7F, -1.5F, -3F, 1F, 2F, 6F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("celestial_pauldron_rim_left",
-                CubeListBuilder.create().texOffs(32, 32).addBox(6F, -1.5F, -3F, 1F, 2F, 6F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(58, 32).addBox(6F, -1.5F, -3F, 1F, 2F, 6F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_gem_right",
+                CubeListBuilder.create().texOffs(122, 21).addBox(-7.4F, -2.6F, -1F, 1F, 2F, 2F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("celestial_pauldron_gem_left",
+                CubeListBuilder.create().texOffs(122, 17).addBox(6.4F, -2.6F, -1F, 1F, 2F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("celestial_wing_inner_right",
-                CubeListBuilder.create().texOffs(92, 43).addBox(-8F, -6.5F, 1.5F, 4F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(62, 47).addBox(-8F, -6.5F, 1.5F, 4F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("celestial_wing_inner_left",
-                CubeListBuilder.create().texOffs(84, 32).addBox(4F, -6.5F, 1.5F, 4F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(86, 32).addBox(4F, -6.5F, 1.5F, 4F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("celestial_wing_middle_right",
-                CubeListBuilder.create().texOffs(82, 43).addBox(-10F, -9.5F, 1.75F, 4F, 4F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(52, 47).addBox(-10F, -9.5F, 1.75F, 4F, 4F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("celestial_wing_middle_left",
-                CubeListBuilder.create().texOffs(20, 42).addBox(6F, -9.5F, 1.75F, 4F, 4F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(92, 44).addBox(6F, -9.5F, 1.75F, 4F, 4F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("celestial_wing_outer_right",
-                CubeListBuilder.create().texOffs(120, 9).addBox(-11F, -11.5F, 2F, 3F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(72, 47).addBox(-11F, -11.5F, 2F, 3F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("celestial_wing_outer_left",
-                CubeListBuilder.create().texOffs(120, 5).addBox(8F, -11.5F, 2F, 3F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(102, 44).addBox(8F, -11.5F, 2F, 3F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -347,7 +404,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 9).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("celestial_buckle",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1F, 9F, -3.2F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 0).addBox(-1.5F, 8.8F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_greave_right",
                 CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
@@ -355,11 +412,17 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("left_leg").addOrReplaceChild("celestial_greave_left",
                 CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
                 PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("celestial_fauld_right",
+                CubeListBuilder.create().texOffs(74, 16).addBox(-2.2F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_fauld_left",
+                CubeListBuilder.create().texOffs(64, 16).addBox(-1.8F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_knee_right",
-                CubeListBuilder.create().texOffs(74, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(94, 17).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_knee_left",
-                CubeListBuilder.create().texOffs(64, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(84, 16).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_tasset_right",
                 CubeListBuilder.create().texOffs(108, 0).addBox(-3.6F, -0.5F, -2.5F, 1F, 4F, 5F, new CubeDeformation(0F)),
@@ -377,22 +440,22 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(0, 32).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_toe_right",
-                CubeListBuilder.create().texOffs(62, 46).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(28, 48).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_toe_left",
-                CubeListBuilder.create().texOffs(52, 46).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(18, 48).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_ankle_wing_right",
-                CubeListBuilder.create().texOffs(62, 40).addBox(-4F, 6.5F, -0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(10, 42).addBox(-4F, 6.5F, -0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_ankle_wing_left",
-                CubeListBuilder.create().texOffs(52, 40).addBox(3F, 6.5F, -0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(0, 42).addBox(3F, 6.5F, -0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_ankle_wing_tip_right",
-                CubeListBuilder.create().texOffs(0, 42).addBox(-4.5F, 5F, 0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(110, 43).addBox(-4.5F, 5F, 0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_ankle_wing_tip_left",
-                CubeListBuilder.create().texOffs(72, 40).addBox(3.5F, 5F, 0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(20, 42).addBox(3.5F, 5F, 0.5F, 1F, 2F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -404,34 +467,43 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(42, 32).addBox(-4F, -11F, -3F, 8F, 2F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_leaf_tuft_right",
-                CubeListBuilder.create().texOffs(72, 39).addBox(-5F, -10.5F, -5F, 3F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(98, 43).addBox(-5F, -10.5F, -5F, 3F, 2F, 3F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_leaf_tuft_left",
-                CubeListBuilder.create().texOffs(108, 36).addBox(2F, -10.5F, -5F, 3F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(28, 42).addBox(2F, -10.5F, -5F, 3F, 2F, 3F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_brow_crystal",
+                CubeListBuilder.create().texOffs(120, 8).addBox(-1F, -8.2F, -5.8F, 2F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_base_right",
-                CubeListBuilder.create().texOffs(124, 8).addBox(-5.5F, -11F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(122, 24).addBox(-5.5F, -11F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_base_left",
-                CubeListBuilder.create().texOffs(120, 8).addBox(4.5F, -11F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(122, 20).addBox(4.5F, -11F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_out_right",
-                CubeListBuilder.create().texOffs(120, 38).addBox(-7.5F, -12F, 0F, 3F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 44).addBox(-7.5F, -12F, 0F, 3F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_out_left",
-                CubeListBuilder.create().texOffs(120, 36).addBox(4.5F, -12F, 0F, 3F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 42).addBox(4.5F, -12F, 0F, 3F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_up_right",
-                CubeListBuilder.create().texOffs(124, 12).addBox(-7.5F, -15F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(88, 32).addBox(-7.5F, -15F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_up_left",
-                CubeListBuilder.create().texOffs(120, 12).addBox(6.5F, -15F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(122, 28).addBox(6.5F, -15F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_fork_right",
-                CubeListBuilder.create().texOffs(122, 22).addBox(-5.5F, -14F, 0F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 39).addBox(-5.5F, -14F, 0F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_fork_left",
-                CubeListBuilder.create().texOffs(122, 19).addBox(4.5F, -14F, 0F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 39).addBox(4.5F, -14F, 0F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_antler_tine_right",
+                CubeListBuilder.create().texOffs(14, 48).addBox(-9.5F, -14F, 0F, 2F, 1F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_antler_tine_left",
+                CubeListBuilder.create().texOffs(8, 48).addBox(7.5F, -14F, 0F, 2F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("living_antler_leaf_right",
                 CubeListBuilder.create().texOffs(120, 4).addBox(-8.5F, -17F, -0.5F, 2F, 2F, 2F, new CubeDeformation(0F)),
@@ -446,16 +518,19 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("living_knot",
-                CubeListBuilder.create().texOffs(62, 41).addBox(-2F, 2F, -4F, 4F, 4F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(74, 45).addBox(-2F, 2F, -4F, 4F, 4F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("living_heartwood",
-                CubeListBuilder.create().texOffs(122, 16).addBox(-1F, 3F, -4.5F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 36).addBox(-1F, 3F, -4.5F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("living_moss_collar",
+                CubeListBuilder.create().texOffs(72, 36).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("living_back_log",
                 CubeListBuilder.create().texOffs(32, 32).addBox(-2F, 0F, 3F, 4F, 9F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("living_back_leaves",
-                CubeListBuilder.create().texOffs(108, 41).addBox(-3F, -1.5F, 3F, 6F, 2F, 2F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(72, 32).addBox(-3F, -1.5F, 3F, 6F, 2F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("living_sleeve_right",
                 CubeListBuilder.create().texOffs(80, 16).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1F)),
@@ -469,17 +544,29 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("left_arm").addOrReplaceChild("living_stump_left",
                 CubeListBuilder.create().texOffs(96, 16).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("living_shoulder_moss_right",
+                CubeListBuilder.create().texOffs(42, 41).addBox(-6.5F, -4.5F, -3F, 5F, 1F, 6F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder_moss_left",
+                CubeListBuilder.create().texOffs(98, 36).addBox(1.5F, -4.5F, -3F, 5F, 1F, 6F, new CubeDeformation(0F)),
+                PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("living_shoulder_leaves_right",
-                CubeListBuilder.create().texOffs(90, 36).addBox(-6.5F, -5.5F, -2.5F, 4F, 2F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(14, 42).addBox(-7F, -5.5F, -2.5F, 3F, 2F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("living_shoulder_leaves_left",
-                CubeListBuilder.create().texOffs(72, 32).addBox(2.5F, -5.5F, -2.5F, 4F, 2F, 5F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(0, 42).addBox(4F, -5.5F, -2.5F, 3F, 2F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("living_mushroom_stem",
-                CubeListBuilder.create().texOffs(122, 25).addBox(3F, -6.5F, 0F, 1F, 2F, 1F, new CubeDeformation(0F)),
+        root.getChild("right_arm").addOrReplaceChild("living_shoulder_crystal_right",
+                CubeListBuilder.create().texOffs(68, 41).addBox(-4.5F, -6.5F, -2F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("living_mushroom_cap",
-                CubeListBuilder.create().texOffs(0, 42).addBox(2F, -7.5F, -1F, 3F, 1F, 3F, new CubeDeformation(0F)),
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder_crystal_left",
+                CubeListBuilder.create().texOffs(64, 41).addBox(3.5F, -6.5F, -2F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("living_shoulder_sprout_right",
+                CubeListBuilder.create().texOffs(122, 32).addBox(-6F, -7.5F, 1F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder_sprout_left",
+                CubeListBuilder.create().texOffs(92, 32).addBox(5F, -7.5F, 1F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -488,7 +575,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 9).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("living_belt_seed",
-                CubeListBuilder.create().texOffs(120, 10).addBox(-1F, 9F, -3.2F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 12).addBox(-1F, 9F, -3.2F, 2F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_greave_right",
                 CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
@@ -497,10 +584,10 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_knee_right",
-                CubeListBuilder.create().texOffs(74, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(94, 17).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_knee_left",
-                CubeListBuilder.create().texOffs(64, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(84, 16).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_hip_bark_right",
                 CubeListBuilder.create().texOffs(108, 0).addBox(-3.6F, -0.5F, -2.5F, 1F, 4F, 5F, new CubeDeformation(0F)),
@@ -509,10 +596,16 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 0).addBox(2.6F, -0.5F, -2.5F, 1F, 4F, 5F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_hip_leaf_right",
-                CubeListBuilder.create().texOffs(120, 5).addBox(-4.1F, -1.5F, -1.5F, 1F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 6).addBox(-4.1F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_hip_leaf_left",
-                CubeListBuilder.create().texOffs(120, 0).addBox(3.1F, -1.5F, -1.5F, 1F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 0).addBox(3.1F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_fauld_leaf_right",
+                CubeListBuilder.create().texOffs(74, 16).addBox(-2.2F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_fauld_leaf_left",
+                CubeListBuilder.create().texOffs(64, 16).addBox(-1.8F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
     }
 
@@ -524,22 +617,28 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(0, 32).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_root_toe_right",
-                CubeListBuilder.create().texOffs(22, 42).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(28, 47).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_root_toe_left",
-                CubeListBuilder.create().texOffs(12, 42).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(84, 45).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_root_heel_right",
-                CubeListBuilder.create().texOffs(84, 43).addBox(-1.5F, 11F, 2.8F, 3F, 1F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(0, 48).addBox(-1.5F, 11F, 2.8F, 3F, 1F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_root_heel_left",
-                CubeListBuilder.create().texOffs(32, 42).addBox(-1.5F, 11F, 2.8F, 3F, 1F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(120, 46).addBox(-1.5F, 11F, 2.8F, 3F, 1F, 1F, new CubeDeformation(0.2F)),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_root_tendril_right",
+                CubeListBuilder.create().texOffs(122, 16).addBox(-3.4F, 9.5F, -2.5F, 1F, 2F, 2F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_root_tendril_left",
+                CubeListBuilder.create().texOffs(120, 12).addBox(2.4F, 9.5F, -2.5F, 1F, 2F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_ankle_leaf_right",
-                CubeListBuilder.create().texOffs(52, 41).addBox(-4.5F, 5.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(64, 45).addBox(-4.5F, 5.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_ankle_leaf_left",
-                CubeListBuilder.create().texOffs(42, 41).addBox(2.5F, 5.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(110, 43).addBox(2.5F, 5.5F, -1.5F, 2F, 2F, 3F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -547,26 +646,23 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("head").addOrReplaceChild("balance_helm",
                 CubeListBuilder.create().texOffs(64, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1F)),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_circlet",
-                CubeListBuilder.create().texOffs(0, 32).addBox(-5.5F, -9.5F, -5.5F, 11F, 2F, 11F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_crest_ridge",
+                CubeListBuilder.create().texOffs(96, 27).addBox(-1F, -10.5F, -4.6F, 2F, 2F, 9F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_crest_front",
-                CubeListBuilder.create().texOffs(120, 5).addBox(-1F, -13.5F, -5.5F, 2F, 4F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_crest_fin",
+                CubeListBuilder.create().texOffs(110, 38).addBox(-0.5F, -12.5F, -3.5F, 1F, 2F, 6F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_crest_corner_right",
-                CubeListBuilder.create().texOffs(96, 47).addBox(-4.5F, -11.5F, -5.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_crest_jewel",
+                CubeListBuilder.create().texOffs(120, 13).addBox(-1F, -9.6F, -5.8F, 2F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_crest_corner_left",
-                CubeListBuilder.create().texOffs(124, 46).addBox(3.5F, -11.5F, -5.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_brow",
+                CubeListBuilder.create().texOffs(32, 50).addBox(-4F, -6.4F, -5.6F, 8F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_crest_side_right",
-                CubeListBuilder.create().texOffs(122, 27).addBox(-5.5F, -12.5F, -1F, 1F, 3F, 2F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_temple_right",
+                CubeListBuilder.create().texOffs(40, 42).addBox(-5.8F, -6.5F, -2F, 1F, 4F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_crest_side_left",
-                CubeListBuilder.create().texOffs(120, 10).addBox(4.5F, -12.5F, -1F, 1F, 3F, 2F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_crest_back",
-                CubeListBuilder.create().texOffs(86, 32).addBox(-1F, -12.5F, 4.5F, 2F, 3F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_temple_left",
+                CubeListBuilder.create().texOffs(118, 27).addBox(4.8F, -6.5F, -2F, 1F, 4F, 4F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -575,10 +671,10 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("balance_emblem",
-                CubeListBuilder.create().texOffs(28, 45).addBox(-3F, 1.5F, -4F, 6F, 6F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(18, 50).addBox(-3F, 1.5F, -4F, 6F, 6F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("balance_gorget",
-                CubeListBuilder.create().texOffs(102, 37).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(84, 38).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("balance_sleeve_right",
                 CubeListBuilder.create().texOffs(80, 16).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1F)),
@@ -587,22 +683,31 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(64, 16).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("balance_pauldron_order",
-                CubeListBuilder.create().texOffs(44, 32).addBox(-6.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(26, 32).addBox(-6.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("balance_pauldron_order_cap",
-                CubeListBuilder.create().texOffs(102, 46).addBox(-6F, -4.5F, -3F, 5F, 1F, 6F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(98, 47).addBox(-6F, -4.5F, -3F, 5F, 1F, 6F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("balance_pauldron_order_lame",
-                CubeListBuilder.create().texOffs(44, 42).addBox(-7F, -0.5F, -3.5F, 2F, 2F, 7F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(20, 42).addBox(-7F, -0.6F, -3.4F, 3F, 1F, 7F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron_order_lame_low",
+                CubeListBuilder.create().texOffs(0, 50).addBox(-6.6F, 0.4F, -3.1F, 3F, 1F, 6F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("balance_pauldron_chaos",
-                CubeListBuilder.create().texOffs(96, 27).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(0, 32).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_pauldron_chaos_lame",
+                CubeListBuilder.create().texOffs(0, 42).addBox(4F, -0.6F, -3.4F, 3F, 1F, 7F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_pauldron_chaos_lame_low",
+                CubeListBuilder.create().texOffs(50, 49).addBox(3.6F, 0.4F, -3.1F, 3F, 1F, 6F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("balance_pauldron_chaos_spike",
                 CubeListBuilder.create().texOffs(120, 0).addBox(3F, -6.5F, -1F, 2F, 3F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("balance_pauldron_chaos_tip",
-                CubeListBuilder.create().texOffs(124, 49).addBox(3.5F, -8.5F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 35).addBox(3.5F, -8.5F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -611,7 +716,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 9).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("balance_buckle",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1F, 9F, -3.2F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 0).addBox(-1.5F, 8.8F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_greave_right",
                 CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
@@ -619,11 +724,17 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         root.getChild("left_leg").addOrReplaceChild("balance_greave_left",
                 CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
                 PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_fauld_right",
+                CubeListBuilder.create().texOffs(74, 16).addBox(-2.2F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_fauld_left",
+                CubeListBuilder.create().texOffs(64, 16).addBox(-1.8F, -0.8F, -3.1F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_knee_right",
-                CubeListBuilder.create().texOffs(74, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(94, 17).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("balance_knee_left",
-                CubeListBuilder.create().texOffs(64, 16).addBox(-2F, 1.5F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(84, 16).addBox(-2F, 4.6F, -3.3F, 4F, 3F, 1F, new CubeDeformation(0.1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_tasset_right",
                 CubeListBuilder.create().texOffs(108, 0).addBox(-3.6F, -0.5F, -2.5F, 1F, 4F, 5F, new CubeDeformation(0F)),
@@ -635,22 +746,28 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
 
     private static void addBalanceBootDetails(PartDefinition root) {
         root.getChild("right_leg").addOrReplaceChild("balance_sabaton_right",
-                CubeListBuilder.create().texOffs(86, 37).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
+                CubeListBuilder.create().texOffs(68, 32).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("balance_sabaton_left",
-                CubeListBuilder.create().texOffs(70, 32).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
+                CubeListBuilder.create().texOffs(52, 32).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_toe_right",
-                CubeListBuilder.create().texOffs(76, 42).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(84, 35).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("balance_toe_left",
-                CubeListBuilder.create().texOffs(66, 42).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(84, 32).addBox(-2F, 10F, -4.3F, 4F, 2F, 1F, new CubeDeformation(0.2F)),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_boot_cuff_right",
-                CubeListBuilder.create().texOffs(62, 47).addBox(-3.5F, 4.5F, -3.5F, 7F, 1F, 7F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(74, 47).addBox(-3F, 5.6F, -3F, 6F, 1F, 6F, new CubeDeformation(0.5F)),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("balance_boot_cuff_left",
-                CubeListBuilder.create().texOffs(0, 45).addBox(-3.5F, 4.5F, -3.5F, 7F, 1F, 7F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(50, 42).addBox(-3F, 5.6F, -3F, 6F, 1F, 6F, new CubeDeformation(0.5F)),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_spur_right",
+                CubeListBuilder.create().texOffs(74, 42).addBox(-0.5F, 10.4F, 3.1F, 1F, 1F, 2F, new CubeDeformation(0F)),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_spur_left",
+                CubeListBuilder.create().texOffs(118, 35).addBox(-0.5F, 10.4F, 3.1F, 1F, 1F, 2F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 
@@ -659,31 +776,31 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(96, 16).addBox(-4F, -10F, -4F, 8F, 3F, 8F, new CubeDeformation(0.3F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_front",
-                CubeListBuilder.create().texOffs(122, 32).addBox(-1F, -13.2F, -4.3F, 2F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 5).addBox(-1F, -13.2F, -4.3F, 2F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_front_tip",
-                CubeListBuilder.create().texOffs(74, 45).addBox(-0.5F, -14.2F, -4.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 44).addBox(-0.5F, -14.2F, -4.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_corner_right",
-                CubeListBuilder.create().texOffs(94, 50).addBox(-4.3F, -12.2F, -4.3F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 41).addBox(-4.3F, -12.2F, -4.3F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_corner_left",
-                CubeListBuilder.create().texOffs(90, 50).addBox(3.3F, -12.2F, -4.3F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 38).addBox(3.3F, -12.2F, -4.3F, 1F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_side_right",
-                CubeListBuilder.create().texOffs(62, 42).addBox(-4.3F, -12.7F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(124, 9).addBox(-4.3F, -12.7F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_side_left",
-                CubeListBuilder.create().texOffs(92, 32).addBox(3.3F, -12.7F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 9).addBox(3.3F, -12.7F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_back",
-                CubeListBuilder.create().texOffs(90, 47).addBox(-1F, -12.2F, 3.3F, 2F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(120, 46).addBox(-1F, -12.2F, 3.3F, 2F, 2F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_back_corner_right",
-                CubeListBuilder.create().texOffs(70, 45).addBox(-4.3F, -11.2F, 3.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(80, 44).addBox(-4.3F, -11.2F, 3.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_back_corner_left",
-                CubeListBuilder.create().texOffs(66, 45).addBox(3.3F, -11.2F, 3.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(80, 42).addBox(3.3F, -11.2F, 3.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
                 PartPose.ZERO);
     }
 }
