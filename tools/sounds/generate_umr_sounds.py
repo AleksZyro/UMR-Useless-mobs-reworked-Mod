@@ -18,7 +18,8 @@ Every event has several variants (seeded), so repeated sounds do not repeat exac
 Every file is finished the same way (umr_sfx.finish): DC removed, inaudible tail trimmed, faded at both
 ends, and gained to the loudness target of its kind (ambient / hurt / death / ability) under a peak ceiling.
 
-Usage: python tools/sounds/generate_umr_sounds.py   (writes sounds/entity/<mob>/<event>_<n>.ogg)
+Usage: python tools/sounds/generate_umr_sounds.py [event_key ...]
+       (writes sounds/entity/<mob>/<event>_<n>.ogg; with keys, only those events are regenerated)
 """
 from __future__ import annotations
 
@@ -226,6 +227,13 @@ def bear_death(v):  # a long, sinking groan and a last breath
 
 
 def bear_charge(v):  # the roar before a charge, then heavy paws
+    if v == 1:  # short version: the roar bursts out at once (peak at most 0.15 s, about 0.6 s long)
+        dur = 0.5
+        f0 = curve([(0, 150 * jitter(v)), (0.15, 175), (1, 105)], dur)
+        roar = voice(f0, [(curve([(0, 800), (0.25, 900), (1, 550)], dur), 380, 1.0), (1700, 650, 0.6), (2800, 900, 0.2)],
+                     530 + v, breath=0.6, fry=0.35, rough=0.7, jitter=0.1) * env(dur, 0.015, 0.3)
+        roar = roar * curve([(0, 0.8), (0.2, 1.0), (1, 0.35)], dur)
+        return reverb(roar, 0.12, 0.2, 531 + v, 3000)
     dur = 1.0
     f0 = curve([(0, 110 * jitter(v)), (0.2, 170), (0.7, 150), (1, 100)], 0.85)
     roar = voice(f0, [(curve([(0, 500), (0.3, 900), (1, 600)], 0.85), 380, 1.0), (1700, 650, 0.6), (2800, 900, 0.2)],
@@ -266,12 +274,12 @@ def giant_squid_hurt(v):  # a burst of water and a deep, wet groan
 
 
 def giant_squid_death(v):  # the last groan sinks away, a cloud of bubbles rises
-    dur = 2.0
-    groan = wet_groan(dur, 64, 32, 620 + v, 240) * env(dur, 0.05, 1.2)
+    dur = 1.1
+    groan = wet_groan(dur, 64, 32, 620 + v, 240) * env(dur, 0.05, 0.6)
     g = rng(621 + v)
-    rise = bubbles(dur, list(np.sort(g.uniform(0.3, 1.8, 22))), 621 + v, 200, 700) * 0.6
-    rush = deep_water(dur, 624 + v, 90) * curve([(0, 0), (0.5, 0.7), (1, 0)], dur) * 0.5
-    return reverb(underwater(groan + rise + rush, 622 + v), 1.0, 0.45, 623 + v, 800)
+    rise = bubbles(dur, list(np.sort(g.uniform(0.15, 0.85, 16))), 621 + v, 200, 700) * 0.6
+    rush = deep_water(dur, 624 + v, 90) * curve([(0, 0.3), (0.4, 0.8), (1, 0)], dur) * 0.8
+    return reverb(underwater(groan + rise + rush, 622 + v), 0.45, 0.42, 623 + v, 800)
 
 
 def giant_squid_ink(v):  # the mantle contracts and a cloud of ink jets out
@@ -409,11 +417,11 @@ def husk_death(v):  # the groan dries out, roots snap, the husk crumbles to sand
     return reverb(groan + snaps * 0.8 + crumble * 0.4, 0.45, 0.18, 923 + v, 2500)
 
 
-def husk_chop(v):  # heavy swing: whoosh, then the bite into wood
-    dur = 0.7
-    swing = whoosh(0.4, 930 + v, 500, 1500, 0.8)
-    bite = thud(0.25, 931 + v, 240, 16) + wood_crack(0.25, 932 + v, 0.0, 0.8) * 0.7
-    return reverb(place(dur, swing, 0.0, 0.7) + place(dur, bite, 0.36, 1.1), 0.35, 0.18, 933 + v, 2500)
+def husk_chop(v):  # a short swing; the bite into wood lands at ~0.34 s (~0.4 s at Java pitch 0.85)
+    dur = 0.55
+    swing = whoosh(0.33, 930 + v, 500, 1500, 0.85)
+    bite = thud(0.22, 931 + v, 240, 16) + wood_crack(0.22, 932 + v, 0.0, 0.8) * 0.7
+    return reverb(place(dur, swing, 0.0, 0.6) + place(dur, bite, 0.33, 1.2), 0.25, 0.18, 933 + v, 2500)
 
 
 # ---------------------------------------------------------------- frost stray (bones and ice)
@@ -654,12 +662,12 @@ def reaper_hurt(v):  # its robes snap and a hollow, breathy gasp
     return reverb(place(dur, cloth, 0.0, 0.8) + gasp, 0.45, 0.35, 1512 + v, 2500)
 
 
-def reaper_death(v):  # a long whispered exhale unravels into the void
-    dur = 1.8
-    exhale = whisper(dur, 1520 + v, ((800, 1300), (600, 1000), (400, 800)), 1.6, 2000) * env(dur, 0.05, 1.1) * 0.7
-    rush = void_air(dur, 1521 + v, 60, 350) * curve([(0, 0), (0.6, 1), (1, 0)], dur)
-    robes = swish(dur, 1523 + v, 1600, 0.3) * curve([(0, 1), (1, 0)], dur) * 0.35
-    return reverb(exhale + rush * 0.6 + robes, 1.0, 0.45, 1522 + v, 2500)
+def reaper_death(v):  # a whispered exhale unravels into the void
+    dur = 0.95
+    exhale = whisper(dur, 1520 + v, ((800, 1300), (600, 1000), (400, 800)), 2.4, 2000) * env(dur, 0.03, 0.6) * 0.7
+    rush = void_air(dur, 1521 + v, 60, 350) * curve([(0, 0), (0.35, 1), (1, 0)], dur)
+    robes = swish(dur, 1523 + v, 1600, 0.2) * curve([(0, 1), (1, 0)], dur) * 0.35
+    return reverb(exhale + rush * 0.6 + robes, 0.45, 0.4, 1522 + v, 2500)
 
 
 def reaper_cleave(v):  # a heavy scythe swing cutting the air, the robes following
@@ -679,13 +687,13 @@ def reaper_rift(v):  # space tears open: a ripping crackle over a deep, hollow r
     return reverb(rip * 0.4 + tear * 0.6 + deep * 0.7, 0.9, 0.45, 1541 + v, 3000)
 
 
-def reaper_mark(v):  # a death mark: a slow, close whisper over a heavy, muffled heartbeat
-    dur = 2.0
-    words = whisper(dur, 1550 + v, ((500, 900), (700, 1200), (400, 800)), 1.2, 1800) * env(dur, 0.3, 0.8) * 0.6
+def reaper_mark(v):  # a death mark: a heavy, muffled heartbeat strikes at once, then a close whisper fades
+    dur = 1.3
     beats = sum(place(dur, thud(0.3, 1551 + v + k, 90, 12, 0.1), at, g) for k, (at, g) in
-                enumerate(((0.15, 1.0), (0.42, 0.8), (1.15, 0.9), (1.42, 0.7))))
-    pull = void_air(dur, 1553 + v, 50, 200) * curve([(0, 0), (0.5, 0.7), (1, 0)], dur) * 0.5
-    return reverb(words + beats * 1.2 + pull, 1.0, 0.45, 1554 + v, 3000)
+                enumerate(((0.02, 1.0), (0.26, 0.7))))
+    words = whisper(dur, 1550 + v, ((500, 900), (700, 1200), (400, 800)), 1.6, 1800) * curve([(0, 0.3), (0.15, 1), (1, 0)], dur) * 0.45
+    pull = void_air(dur, 1553 + v, 50, 200) * curve([(0, 0.6), (0.2, 0.5), (1, 0)], dur) * 0.4
+    return reverb(beats * 1.4 + words + pull, 0.6, 0.4, 1554 + v, 3000)
 
 
 def reaper_snare(v):  # shadows creep in with a hiss, then snap shut
@@ -734,13 +742,13 @@ def warden_hurt(v):  # bark cracks and a deep grunt
     return reverb(crack + grunt, 0.6, 0.32, 1612 + v, 1800)
 
 
-def warden_death(v):  # the great trunk splits, groans and falls
-    dur = 2.5
-    split = bark_creak(dur, 1620 + v, curve([(0, 15), (0.4, 70), (0.5, 0)], dur)) * curve([(0, 0.3), (0.45, 1), (0.5, 0)], dur)
-    cracks = sum(wood_crack(dur, 1624 + v + k, at, 1.4) for k, at in enumerate((0.9, 1.05, 1.2)))
-    fall = place(dur, thud(1.0, 1621 + v, 120, 3.5, 0.4), 1.3, 1.4)
-    groan = bellow(dur, curve([(0, 65), (1, 30)], dur), 1622 + v, 260) * env(dur, 0.1, 1.5) * 0.7
-    return reverb(split + cracks + fall + groan, 1.0, 0.4, 1623 + v, 1600)
+def warden_death(v):  # the trunk splits at once, crashes down and groans out
+    dur = 0.95
+    split = bark_creak(dur, 1620 + v, curve([(0, 40), (0.15, 80), (0.2, 0)], dur)) * curve([(0, 0.6), (0.15, 1), (0.2, 0)], dur)
+    cracks = sum(wood_crack(dur, 1624 + v + k, at, 1.4) for k, at in enumerate((0.04, 0.12, 0.2)))
+    fall = place(dur, thud(0.6, 1621 + v, 120, 5, 0.4), 0.24, 1.4)
+    groan = bellow(dur, curve([(0, 65), (1, 30)], dur), 1622 + v, 260) * env(dur, 0.05, 0.6) * 0.7
+    return reverb(split + cracks + fall + groan, 0.4, 0.38, 1623 + v, 1600)
 
 
 def warden_stomp(v):  # a root wave: a heavy footfall and the earth cracking
@@ -755,6 +763,8 @@ def warden_roar(v):  # a deep bellow with the whole body creaking
     dur = 1.6
     f0 = curve([(0, 60), (0.25, 85 * jitter(v)), (0.8, 75), (1, 50)], dur)
     roar = bellow(dur, f0, 1640 + v, curve([(0, 350), (0.3, 650), (1, 400)], dur)) * env(dur, 0.08, 0.6)
+    if v == 1:  # played at pitch ~0.62: the bellow swells to its peak at ~0.4 s in the file (~0.65 s heard)
+        roar = roar * curve([(0, 0.35), (0.25, 1.0), (0.5, 0.55), (1, 0.3)], dur)
     wood = bark_creak(dur, 1641 + v, 45) * env(dur, 0.2, 0.5) * 0.4
     return reverb(roar + wood, 0.9, 0.38, 1642 + v, 2000)
 
@@ -894,12 +904,12 @@ def king_block(v):  # attacks sink into dense royal gel
     return thud(dur, 1880 + v, 200 * jitter(v), 14, 0.3) + gel_squelch(dur, 1881 + v, 700, 300) * 0.5
 
 
-def king_death(v):  # the king collapses in a great wet splash, the crown clatters down
-    dur = 2.2
-    collapse = gel_squelch(1.4, 1890 + v, 600, 120)
-    spill = splash(1.0, 1892 + v, 2.0) * 0.5
-    crown = rattle(dur, 1893 + v, 5, 0.75, 0.35, 1700, 260) * 0.6
-    return reverb(place(dur, collapse, 0.0, 1.2) + place(dur, spill, 0.05) + crown, 1.0, 0.42, 1891 + v, 2500)
+def king_death(v):  # the king collapses in a wet splash, the crown clatters down
+    dur = 0.85
+    collapse = gel_squelch(0.7, 1890 + v, 600, 120)
+    spill = splash(0.55, 1892 + v, 2.0) * 0.5
+    crown = rattle(dur, 1893 + v, 5, 0.38, 0.25, 1700, 260) * 0.6
+    return reverb(place(dur, collapse, 0.0, 1.2) + place(dur, spill, 0.03) + crown, 0.3, 0.38, 1891 + v, 2500)
 
 
 def celestial_chime(v):  # a swirl of star dust: a rising airy shimmer of fizz
@@ -1012,11 +1022,12 @@ def king_squish(v):  # the heavy body settles with a thick squelch
                   0.45, 0.28, 3012 + v, 2200)
 
 
-def king_jump(v):  # the gel gathers and stretches upward
-    dur = 0.6
-    stretch = suck(0.45, 3020 + v, 180, 650 * jitter(v))
-    peel = gel_squelch(0.2, 3021 + v, 900, 500, 0.5) * 0.4
-    return reverb(place(dur, stretch, 0.0) + place(dur, peel, 0.38), 0.45, 0.28, 3022 + v, 2200)
+def king_jump(v):  # a short whoosh as the gel stretches up and peels off (~0.45 s heard at pitch 0.8)
+    dur = 0.3
+    air = whoosh(dur, 3023 + v, 250, 900 * jitter(v), 0.55)
+    stretch = suck(0.26, 3020 + v, 180, 650 * jitter(v))
+    peel = gel_squelch(0.12, 3021 + v, 900, 500, 0.5) * 0.4
+    return reverb(air * 0.8 + place(dur, stretch, 0.0, 0.7) + place(dur, peel, 0.17), 0.12, 0.2, 3022 + v, 2200)
 
 
 def king_attack(v):  # a heavy slap of royal gel
@@ -1125,10 +1136,10 @@ def celestial_hurt(v):
 
 
 def celestial_death(v):
-    dur = 1.3
+    dur = 0.8
     fade = moving_band(dur, curve([(0, 5000), (1, 1500)], dur), 1600, 3310 + v) * curve([(0, 0), (0.2, 1), (1, 0)], dur)
     return reverb(gel_squelch(dur, 3311 + v, 700, 150) * 0.8 + fade * 0.3 + sparkle(dur, 3313 + v, 700, 5500) * 0.5,
-                  0.7, 0.42, 3312 + v, 6000)
+                  0.3, 0.4, 3312 + v, 6000)
 
 
 def celestial_squish(v):
@@ -1136,8 +1147,8 @@ def celestial_squish(v):
 
 
 def celestial_jump(v):
-    dur = 0.3
-    return reverb(suck(dur, 3330 + v, 300, 1000 * jitter(v)) + sparkle(dur, 3332 + v, 900, 6000) * 0.4, 0.3, 0.28, 3331 + v, 6000)
+    dur = 0.33
+    return reverb(suck(dur, 3330 + v, 300, 1000 * jitter(v)) + sparkle(dur, 3332 + v, 900, 6000) * 0.4, 0.14, 0.25, 3331 + v, 6000)
 
 
 def celestial_attack(v):
@@ -1170,11 +1181,11 @@ def octopus_hurt(v):  # a squeezed, startled body: sucker pops and a pressure gr
     return reverb(underwater(groan + pops * 0.9, 3502 + v), 0.35, 0.28, 3503 + v, 1000)
 
 
-def octopus_death(v):  # the arms go slack, the last bubbles rise
-    dur = 1.1
-    sigh = wet_groan(dur, 100 * jitter(v), 45, 3510 + v, 300) * env(dur, 0.03, 0.7)
-    pops = bubbles(dur, list(np.linspace(0.3, 0.95, 7) + 0.01 * v), 3511 + v, 300, 900) * 0.6
-    return reverb(underwater(sigh + pops, 3512 + v), 0.6, 0.32, 3513 + v, 900)
+def octopus_death(v):  # the arms go slack, the last bubbles rise (variant 1 a little shorter)
+    dur = 1.0 if v == 1 else 1.1
+    sigh = wet_groan(dur, 100 * jitter(v), 45, 3510 + v, 300) * env(dur, 0.03, 0.6 if v == 1 else 0.7)
+    pops = bubbles(dur, list(np.linspace(0.3, 0.95, 7) * dur / 1.1 + 0.01 * v), 3511 + v, 300, 900) * 0.6
+    return reverb(underwater(sigh + pops, 3512 + v), 0.4 if v == 1 else 0.6, 0.32, 3513 + v, 900)
 
 
 def octopus_squirt(v):  # a short jet from the siphon
@@ -1354,9 +1365,15 @@ def render(recipe, v: int, target: float) -> tuple[np.ndarray, float]:
     return x, drive
 
 
-def main() -> int:
+def main(only: list[str] | None = None) -> int:
+    """Regenerate every event, or only the event keys given on the command line (e.g. void_reaper_mark)."""
     data = json.loads(SOUNDS_JSON.read_text(encoding="utf-8"))
+    unknown = set(only or ()) - set(RECIPES)
+    if unknown:
+        raise SystemExit(f"unknown sound keys: {sorted(unknown)}")
     for key, (category, recipe, variants) in RECIPES.items():
+        if only and key not in only:
+            continue
         mob, event = folder_and_event(key)
         kind = loudness_kind(event)
         target = LOUDNESS_TARGETS[kind]
@@ -1379,4 +1396,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:] or None))

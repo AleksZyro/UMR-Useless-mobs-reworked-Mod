@@ -265,6 +265,7 @@
    "attack",
    "death",
    "grab",
+   "hunt",
    "hurt",
    "idle",
    "ink",
@@ -594,6 +595,7 @@
    "death",
    "hurt",
    "idle",
+   "play_dead",
    "swim",
    "walk"
   ],
@@ -1203,7 +1205,8 @@
   "clips": [
    "death",
    "idle",
-   "jump"
+   "jump",
+   "land"
   ],
   "base": "idle",
   "walk": "jump",
@@ -1303,7 +1306,8 @@
   "clips": [
    "death",
    "idle",
-   "jump"
+   "jump",
+   "land"
   ],
   "base": "idle",
   "walk": "jump",
