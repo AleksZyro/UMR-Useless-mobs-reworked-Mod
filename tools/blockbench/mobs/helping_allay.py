@@ -22,7 +22,8 @@ from __future__ import annotations
 import math
 
 from surface import hexc, texels
-from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, to_geo_hd, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
+from mobs._slime import track as _track
 
 # blue-cyan spirit, dark -> light
 BODY = ["#173f7a", "#1f5fa6", "#2b86cc", "#3fb0e4", "#6fd6f2", "#b6f2ff"]
@@ -280,7 +281,15 @@ def _material(painter, cube, name):
 
 
 # ---------------------------------------------------------------------------------------- clips
+def _eased(points: list, step: float = 0.025) -> dict:
+    """Eased key poses (t, value, ease) -> dense linear keys (see mobs/_slime.track)."""
+    return kf(_track(points, step))
+
+
 def clips() -> dict:
+    """Full poses (clips_absolute). Timing matches HelpingAllayEntity: reveal 18 ticks, shield 28, heal 26,
+    bond 24/18, teleport 10; each ability sound starts on the trigger tick, so every clip puts its
+    accent on the sound's peak (reveal ~0.1 s, shield ~0.22 s, heal ~0.25 s, bond ~0.3 s, return ~0.08 s)."""
     tail_rest = lambda b: TAIL_REST[b]
 
     def flutter(period: float, amp: float, arms_forward: float = -18) -> dict:
@@ -292,63 +301,172 @@ def clips() -> dict:
                 0, s * (FORE_REST[1] - amp * wave(ph)), -s * 6 * wave(2 * ph, 0.25)])}
             out[f"wing_{side}_low"] = {"rotation": cycle(period, 12, lambda ph, s=s: [
                 0, s * (HIND_REST[1] - amp * 0.85 * wave(ph, 0.25)), s * (HIND_REST[2] - 5 * wave(2 * ph, 0.5))])}
+        # hover bob over four beats; the body tips a little against the bob and the head lags it,
+        # the wisp tail and the arms trail further behind (overlapping action)
         out["root"] = {"position": cycle(period * 4, 8, lambda ph: [0, 0.8 * wave(ph), 0])}
+        out["body"] = {"rotation": cycle(period * 4, 8, lambda ph: [-2 * wave(ph, -0.15), 0, 0])}
         for k, b in enumerate(("tail", "tail_mid", "tail_tip")):
             out[b] = {"rotation": cycle(period * 4, 8, lambda ph, b=b, k=k: [
-                tail_rest(b) + (6 + 4 * k) * wave(ph, 0.12 * k), 0, (4 + 3 * k) * wave(ph, 0.25 + 0.12 * k)])}
-        out["head"] = {"rotation": cycle(period * 8, 8, lambda ph: [3 * wave(ph, 0.3), 8 * wave(ph), 3 * wave(ph, 0.6)])}
+                tail_rest(b) + (6 + 4 * k) * wave(ph, -0.12 * (k + 1)), 0, (4 + 3 * k) * wave(ph, 0.25 - 0.12 * k)])}
+        out["head"] = {"rotation": cycle(period * 8, 8, lambda ph: [3 * wave(ph, 0.3) + 1.5 * wave(2 * ph, -0.2), 8 * wave(ph), 3 * wave(ph, 0.6)])}
         # arms rest a little forward, cradling what the allay carries in front of its chest
-        out["arm_left"] = {"rotation": cycle(period * 4, 8, lambda ph: [arms_forward + 5 * wave(ph), 0, ARM_REST_Z])}
-        out["arm_right"] = {"rotation": cycle(period * 4, 8, lambda ph: [arms_forward + 5 * wave(ph, 0.1), 0, -ARM_REST_Z])}
-        out["arm_left_lower"] = {"rotation": cycle(period * 4, 8, lambda ph: [-12 + 4 * wave(ph, 0.2), 0, 0])}
-        out["arm_right_lower"] = {"rotation": cycle(period * 4, 8, lambda ph: [-12 + 4 * wave(ph, 0.3), 0, 0])}
+        out["arm_left"] = {"rotation": cycle(period * 4, 8, lambda ph: [arms_forward + 5 * wave(ph, -0.1), 0, ARM_REST_Z])}
+        out["arm_right"] = {"rotation": cycle(period * 4, 8, lambda ph: [arms_forward + 5 * wave(ph, -0.15), 0, -ARM_REST_Z])}
+        out["arm_left_lower"] = {"rotation": cycle(period * 4, 8, lambda ph: [-12 + 4 * wave(ph, -0.2), 0, 0])}
+        out["arm_right_lower"] = {"rotation": cycle(period * 4, 8, lambda ph: [-12 + 4 * wave(ph, -0.25), 0, 0])}
         return out
 
     idle = flutter(0.4, 24)
     fly = flutter(0.25, 32, arms_forward=10)
-    fly["body"] = {"rotation": cycle(1.0, 4, lambda ph: [14, 0, 0])}
+    fly["body"] = {"rotation": cycle(1.0, 8, lambda ph: [14 - 2 * wave(ph, -0.15), 0, 0])}
     fly["tail"]["rotation"] = cycle(1.0, 8, lambda ph: [tail_rest("tail") + 14 + 5 * wave(ph), 0, 4 * wave(ph, 0.25)])
-    fly["tail_mid"]["rotation"] = cycle(1.0, 8, lambda ph: [tail_rest("tail_mid") + 10 + 8 * wave(ph, 0.15), 0, 6 * wave(ph, 0.4)])
-    fly["tail_tip"]["rotation"] = cycle(1.0, 8, lambda ph: [tail_rest("tail_tip") + 10 + 12 * wave(ph, 0.3), 0, 8 * wave(ph, 0.55)])
+    fly["tail_mid"]["rotation"] = cycle(1.0, 8, lambda ph: [tail_rest("tail_mid") + 10 + 8 * wave(ph, -0.15), 0, 6 * wave(ph, 0.1)])
+    fly["tail_tip"]["rotation"] = cycle(1.0, 8, lambda ph: [tail_rest("tail_tip") + 10 + 12 * wave(ph, -0.3), 0, 8 * wave(ph, -0.05)])
 
     rest_l, rest_r = [0, 0, ARM_REST_Z], [0, 0, -ARM_REST_Z]
+    fore = lambda s: [0, s * FORE_REST[1], 0]
+    hind = lambda s: [0, s * HIND_REST[1], s * HIND_REST[2]]
+    zero = [0, 0, 0]
 
-    # arms up in a wide V beside the head (straight up they would cross in front of the face)
-    def arms_up(t):
-        return {"arm_left": {"rotation": kf({0: rest_l, t * 0.3: [-150, 0, 40], t * 0.8: [-150, 0, 45], t: rest_l})},
-                "arm_right": {"rotation": kf({0: rest_r, t * 0.3: [-150, 0, -40], t * 0.8: [-150, 0, -45], t: rest_r})},
-                "arm_left_lower": {"rotation": kf({0: [0, 0, 0], t * 0.3: [0, 0, 10], t * 0.8: [0, 0, 10], t: [0, 0, 0]})},
-                "arm_right_lower": {"rotation": kf({0: [0, 0, 0], t * 0.3: [0, 0, -10], t * 0.8: [0, 0, -10], t: [0, 0, 0]})}}
+    def sym(name: str, pts_left: list) -> dict:
+        """Left track as given, right track mirrored (Y and Z negated)."""
+        right = [(p[0], [p[1][0], -p[1][1], -p[1][2]], *p[2:]) for p in pts_left]
+        return {f"{name}_left": {"rotation": _eased(pts_left)}, f"{name.replace('_left', '')}_right": {"rotation": _eased(right)}}
 
-    def wings_open(t, extra=10):
-        out = {}
-        for side, s in (("left", 1), ("right", -1)):
-            fy, hy = s * FORE_REST[1], s * HIND_REST[1]
-            out[f"wing_{side}"] = {"rotation": kf({0: [0, fy, 0], t * 0.3: [0, fy - s * extra, -s * 8],
-                                                   t * 0.8: [0, fy - s * extra, -s * 8], t: [0, fy, 0]})}
-            out[f"wing_{side}_low"] = {"rotation": kf({0: [0, hy, s * HIND_REST[2]], t * 0.3: [0, hy - s * extra, s * (HIND_REST[2] + 6)],
-                                                       t * 0.8: [0, hy - s * extra, s * (HIND_REST[2] + 6)], t: [0, hy, s * HIND_REST[2]]})}
+    def arms(pts: list, lower: list) -> dict:
+        out = sym("arm", pts)
+        out.update({"arm_left_lower": {"rotation": _eased(lower)},
+                    "arm_right_lower": {"rotation": _eased([(p[0], [p[1][0], -p[1][1], -p[1][2]], *p[2:]) for p in lower])}})
         return out
 
-    reveal = {**arms_up(1.0), **wings_open(1.0, 25)}
-    reveal["head"] = {"rotation": kf({0: [0, 0, 0], 0.3: [0, -40, 0], 0.6: [0, 40, 0], 1.0: [0, 0, 0]})}
-    shield = {"arm_left": {"rotation": kf({0: rest_l, 0.25: [-90, 0, -70], 0.8: [-90, 0, -75], 1.0: rest_l})},
-              "arm_right": {"rotation": kf({0: rest_r, 0.25: [-90, 0, 70], 0.8: [-90, 0, 75], 1.0: rest_r})},
-              # both wing pairs sweep forward round the allay like a cloak
-              "wing_left": {"rotation": kf({0: list(FORE_REST), 0.25: [0, -80, 0], 0.8: [0, -85, 0], 1.0: list(FORE_REST)})},
-              "wing_right": {"rotation": kf({0: [0, 25, 0], 0.25: [0, 80, 0], 0.8: [0, 85, 0], 1.0: [0, 25, 0]})},
-              "wing_left_low": {"rotation": kf({0: list(HIND_REST), 0.25: [0, -88, -4], 0.8: [0, -92, -4], 1.0: list(HIND_REST)})},
-              "wing_right_low": {"rotation": kf({0: [0, 38, 6], 0.25: [0, 88, 4], 0.8: [0, 92, 4], 1.0: [0, 38, 6]})}}
-    heal = {**arms_up(1.2), **wings_open(1.2, 15)}
-    heal["root"] = {"position": kf({0: [0, 0, 0], 0.4: [0, 2, 0], 0.9: [0, 2, 0], 1.2: [0, 0, 0]})}
-    heal["head"] = {"rotation": kf({0: [0, 0, 0], 0.4: [-25, 0, 0], 0.9: [-25, 0, 0], 1.2: [0, 0, 0]})}
-    bond = {"body": {"rotation": kf({0: [0, 0, 0], 0.5: [0, 360, 0], 0.8: [0, 360, 0]})},
-            "root": {"position": kf({0: [0, 0, 0], 0.4: [0, 1.5, 0], 0.8: [0, 0, 0]})}}
-    teleport = {"root": {"scale": kf({0: [1, 1, 1], 0.2: [0.3, 1.6, 0.3], 0.35: [0.05, 2, 0.05], 0.5: [1, 1, 1]})}}
+    def shimmer(pts: list, t0: float, t1: float, amp: float, period: float = 0.12) -> list:
+        """Add a fast wing tremble (Y) between two held keys so a held wing never freezes."""
+        base = {p[0]: p for p in pts}
+        hold = base[t0][1]
+        n = int((t1 - t0) / period)
+        extra = [(round(t0 + (i + 0.5) * period, 4), [hold[0], hold[1] + amp * (1 if i % 2 == 0 else -1), hold[2]], "io")
+                 for i in range(n)]
+        return sorted(pts + extra, key=lambda p: p[0])
+
+    # Reveal (0.9 s): gather (crouch, arms in) -> fling both arms up into a wide V with the wings
+    # flared on the sound's sparkle -> scan left, scan right -> settle.
+    R = 0.9
+    reveal = arms([(0, rest_l), (0.1, [-20, 0, -4], "out"), (0.23, [-155, 0, 44], "io"), (0.28, [-148, 0, 40]),
+                   (0.66, [-150, 0, 44]), (R, rest_l, "io")],
+                  [(0, zero), (0.1, [-30, 0, 0], "out"), (0.22, [0, 0, 14], "out"), (0.3, [-6, 0, 8]), (0.66, [0, 0, 10]), (R, zero)])
+    for side, s in (("left", 1), ("right", -1)):
+        reveal[f"wing_{side}"] = {"rotation": _eased([(0, fore(s)), (0.1, [0, s * -10, 0], "out"),
+                                                      (0.24, [0, s * -72, -s * 16], "out"), (0.3, [0, s * -64, -s * 12]),
+                                                      (0.66, [0, s * -68, -s * 14]), (R, fore(s))])}
+        reveal[f"wing_{side}_low"] = {"rotation": _eased([(0, hind(s)), (0.12, [0, s * -24, s * -4], "out"),
+                                                          (0.27, [0, s * -80, s * 6], "out"), (0.33, [0, s * -72, s * 4]),
+                                                          (0.66, [0, s * -76, s * 6]), (R, hind(s))])}
+    reveal["head"] = {"rotation": _eased([(0, zero), (0.1, [10, 0, 0], "out"), (0.22, [-8, 0, 0], "out"),
+                                          (0.38, [-6, -38, 4]), (0.46, [-6, -36, 4]), (0.6, [-6, 38, -4]),
+                                          (0.68, [-6, 36, -4]), (R, zero)])}
+    reveal["root"] = {"position": _eased([(0, zero), (0.1, [0, -0.8, 0], "out"), (0.24, [0, 1.2, 0], "out"),
+                                          (0.4, [0, 0.8, 0]), (R, zero)])}
+
+    # Shield (1.4 s): pull the wings back and the arms in (anticipation) -> both wing pairs snap
+    # forward round the allay like a cloak on the sound's peak (~0.22 s) with a small overshoot ->
+    # hold with a fast tremble -> release.
+    S = 1.4
+    shield = arms([(0, rest_l), (0.1, [10, 0, -4], "out"), (0.22, [-95, 0, -72], "io"), (0.3, [-88, 0, -70]),
+                   (1.05, [-90, 0, -74]), (S, rest_l, "io")],
+                  [(0, zero), (0.1, [-20, 0, 0], "out"), (0.22, [-10, 0, 0]), (1.05, [-10, 0, 0]), (S, zero)])
+    for side, s in (("left", 1), ("right", -1)):
+        shield[f"wing_{side}"] = {"rotation": _eased(shimmer(
+            [(0, fore(s)), (0.1, [0, s * -8, 0], "out"), (0.21, [0, s * -88, 0], "in"), (0.28, [0, s * -80, 0], "out"),
+             (1.05, [0, s * -80, 0]), (S, fore(s), "io")], 0.28, 1.05, s * -4))}
+        shield[f"wing_{side}_low"] = {"rotation": _eased(shimmer(
+            [(0, hind(s)), (0.12, [0, s * -20, s * -6], "out"), (0.24, [0, s * -94, s * -4], "in"),
+             (0.31, [0, s * -88, s * -4], "out"), (1.05, [0, s * -88, s * -4]), (S, hind(s), "io")], 0.31, 1.05, s * 3))}
+    shield["head"] = {"rotation": _eased([(0, zero), (0.1, [-6, 0, 0], "out"), (0.22, [8, 0, 0], "out"),
+                                          (1.05, [6, 0, 0]), (S, zero)])}
+    shield["root"] = {"position": _eased([(0, zero), (0.1, [0, 0.5, 0.5], "out"), (0.22, [0, -0.4, -0.6], "out"),
+                                          (1.05, [0, -0.2, -0.4]), (S, zero)])}
+
+    # Heal (1.3 s): a small dip, then it rises with the arms raised and the wings opened, face turned
+    # up, a gentle sway while the light flows, and it sinks back.
+    H = 1.3
+    heal = arms([(0, rest_l), (0.1, [-15, 0, -6], "out"), (0.3, [-150, 0, 40], "io"), (0.36, [-146, 0, 38]),
+                 (0.62, [-152, 0, 46]), (0.95, [-148, 0, 40]), (H, rest_l, "io")],
+                [(0, zero), (0.1, [-20, 0, 0], "out"), (0.3, [0, 0, 10], "out"), (0.95, [0, 0, 10]), (H, zero)])
+    for side, s in (("left", 1), ("right", -1)):
+        heal[f"wing_{side}"] = {"rotation": _eased(shimmer([(0, fore(s)), (0.32, [0, s * -40, -s * 8], "out"),
+                                                            (0.95, [0, s * -40, -s * 8]), (H, fore(s))], 0.32, 0.95, s * 6, 0.16))}
+        heal[f"wing_{side}_low"] = {"rotation": _eased(shimmer([(0, hind(s)), (0.36, [0, s * -54, s * 0], "out"),
+                                                                (0.95, [0, s * -54, s * 0]), (H, hind(s))], 0.36, 0.95, s * -5, 0.16))}
+    heal["root"] = {"position": _eased([(0, zero), (0.1, [0, -0.6, 0], "out"), (0.38, [0, 2.2, 0], "out"),
+                                        (0.65, [0, 1.8, 0]), (0.95, [0, 2.1, 0]), (H, zero, "io")])}
+    heal["head"] = {"rotation": _eased([(0, zero), (0.1, [8, 0, 0], "out"), (0.4, [-25, 0, 0], "out"),
+                                        (0.6, [-24, 0, 5]), (0.8, [-24, 0, -5]), (0.95, [-25, 0, 0]), (H, zero)])}
+
+    # Bond (0.9 s): a joyful pirouette - squat and wind up, spin once (ease in-out, a little
+    # overshoot), arms flung out by the spin, a hop up in the middle, settle.
+    B = 0.9
+    bond = {"body": {"rotation": _eased([(0, zero), (0.12, [6, -18, 0], "out"), (0.55, [0, 372, 0], "io"),
+                                         (0.66, [0, 356, 0], "io"), (0.76, [0, 361, 0]), (B, [0, 360, 0], "out")])},
+            "root": {"position": _eased([(0, zero), (0.12, [0, -0.8, 0], "out"), (0.36, [0, 1.8, 0], "out"),
+                                         (0.6, [0, 0.2, 0], "in"), (0.68, [0, -0.3, 0], "out"), (B, zero)])},
+            "head": {"rotation": _eased([(0, zero), (0.12, [10, 0, 0], "out"), (0.36, [-14, 0, 0], "out"),
+                                         (0.62, [4, 0, 0]), (B, zero)])}}
+    bond.update(arms([(0, rest_l), (0.12, [10, 0, -2], "out"), (0.3, [-20, 0, -70], "out"), (0.52, [-15, 0, -65]),
+                      (0.68, [0, 0, -20], "io"), (B, rest_l, "out")],
+                     [(0, zero), (0.12, [-25, 0, 0], "out"), (0.3, [0, 0, 0]), (0.6, [-5, 0, 0]), (B, zero)]))
+    for side, s in (("left", 1), ("right", -1)):
+        # the wings fold back during the spin (drag) and flick open as it stops
+        bond[f"wing_{side}"] = {"rotation": _eased([(0, fore(s)), (0.15, [0, s * -10, 0], "out"),
+                                                    (0.5, [0, s * -6, 0]), (0.62, [0, s * -45, 0], "out"), (B, fore(s))])}
+        bond[f"wing_{side}_low"] = {"rotation": _eased([(0, hind(s)), (0.17, [0, s * -18, s * -6], "out"),
+                                                        (0.52, [0, s * -16, s * -6]), (0.65, [0, s * -56, s * -2], "out"), (B, hind(s))])}
+
+    # Teleport (0.5 s, played where it arrives, return chime peak ~0.08 s): it pops into being - a
+    # squashed flash, stretched rebound, damped wobble.
+    teleport = {"root": {"scale": _eased([(0, [1, 1, 1]), (0.06, [1.35, 0.7, 1.35], "out"), (0.15, [0.78, 1.28, 0.78], "io"),
+                                          (0.25, [1.1, 0.92, 1.1]), (0.35, [0.97, 1.03, 0.97]), (0.5, [1, 1, 1], "out")])}}
+    for side, s in (("left", 1), ("right", -1)):
+        teleport[f"wing_{side}"] = {"rotation": _eased([(0, fore(s)), (0.08, [0, s * -60, -s * 10], "out"),
+                                                        (0.2, [0, s * -15, 0]), (0.32, [0, s * -32, 0]), (0.5, fore(s))])}
+        teleport[f"wing_{side}_low"] = {"rotation": _eased([(0, hind(s)), (0.1, [0, s * -70, s * -2], "out"),
+                                                            (0.22, [0, s * -28, s * -6]), (0.34, [0, s * -44, s * -6]), (0.5, hind(s))])}
+
+    # Hurt (0.3 s): the head and body jolt back, arms flinch up, wings flick, settle.
+    hurt = {"body": {"rotation": _eased([(0, zero), (0.06, [-12, 10, 4], "out"), (0.16, [4, -5, -2]), (0.3, zero, "out")])},
+            "head": {"rotation": _eased([(0, zero), (0.08, [-16, -6, 0], "out"), (0.18, [5, 2, 0]), (0.3, zero, "out")])}}
+    hurt.update(arms([(0, rest_l), (0.07, [-50, 0, -30], "out"), (0.18, [-8, 0, -12]), (0.3, rest_l, "out")],
+                     [(0, zero), (0.07, [-35, 0, 0], "out"), (0.3, zero, "io")]))
+    for side, s in (("left", 1), ("right", -1)):
+        hurt[f"wing_{side}"] = {"rotation": _eased([(0, fore(s)), (0.07, [0, s * -55, -s * 12], "out"),
+                                                    (0.18, [0, s * -18, 0]), (0.3, fore(s), "out")])}
+        hurt[f"wing_{side}_low"] = {"rotation": _eased([(0, hind(s)), (0.09, [0, s * -64, s * 4], "out"),
+                                                        (0.2, [0, s * -30, s * -6]), (0.3, hind(s), "out")])}
+
+    # Death (1.0 s, 20 ticks): a jolt, the wings stop and droop, the spirit sinks, then tips over
+    # onto its side with a small bounce and lies still (wings folded flat).
+    death = {"root": {"rotation": _eased([(0, zero), (0.1, [-8, 0, 0], "out"), (0.45, [8, 0, 8], "io"),
+                                          (0.78, [0, 0, 88], "in"), (0.86, [0, 0, 82], "out"), (1.0, [0, 0, 86], "io")]),
+                      "position": _eased([(0, zero), (0.1, [0, 0.6, 0], "out"), (0.45, [0, -2.5, 0], "io"),
+                                          (0.78, [-8, 2.9, 0], "in"), (0.86, [-8, 3.7, 0], "out"), (1.0, [-8, 3.0, 0], "io")])},
+             "head": {"rotation": _eased([(0, zero), (0.1, [-20, 0, 0], "out"), (0.45, [18, 0, 0], "io"),
+                                          (0.8, [10, 0, -8], "in"), (1.0, [12, 0, -6])])}}
+    death.update(arms([(0, rest_l), (0.1, [-60, 0, -25], "out"), (0.45, [8, 0, -6], "io"), (0.82, [-20, 0, -14], "in"),
+                       (1.0, [-12, 0, -12])],
+                      [(0, zero), (0.1, [-30, 0, 0], "out"), (0.45, [-4, 0, 0]), (1.0, [-8, 0, 0])]))
+    for side, s in (("left", 1), ("right", -1)):
+        death[f"wing_{side}"] = {"rotation": _eased([(0, fore(s)), (0.1, [0, s * -60, -s * 10], "out"),
+                                                     (0.45, [-18, s * -12, s * 4], "io"), (1.0, [-10, s * -6, 0])])}
+        death[f"wing_{side}_low"] = {"rotation": _eased([(0, hind(s)), (0.12, [0, s * -70, s * 2], "out"),
+                                                         (0.47, [-20, s * -16, s * -4], "io"), (1.0, [-12, s * -10, s * -4])])}
+    for k, b in enumerate(("tail", "tail_mid", "tail_tip")):
+        death[b] = {"rotation": _eased([(0, [tail_rest(b), 0, 0]), (0.12 + 0.03 * k, [tail_rest(b) - 15, 0, 0], "out"),
+                                        (0.5 + 0.03 * k, [tail_rest(b) + 12 + 6 * k, 0, 0], "io"),
+                                        (1.0, [tail_rest(b) + 8, 0, 0])])}
+
     return {"idle": clip(1.6, idle, loop=True), "walk": clip(1.0, fly, loop=True),
-            "attack": clip(1.0, reveal), "reveal": clip(1.0, reveal), "shield": clip(1.0, shield), "heal": clip(1.2, heal),
-            "bond": clip(0.8, bond), "teleport": clip(0.5, teleport),
-            "hurt": hurt_flinch("body", 12), "death": death_topple("root", lift=3, roll=90, length=1.0)}
+            "attack": clip(R, reveal), "reveal": clip(R, reveal), "shield": clip(S, shield), "heal": clip(H, heal),
+            "bond": clip(B, bond), "teleport": clip(0.5, teleport),
+            "hurt": clip(0.3, hurt), "death": clip(1.0, death, loop="hold_on_last_frame")}
 
 
 SPEC = {

@@ -101,7 +101,11 @@ def build(mob_id: str, install: bool) -> bool:
         gate_args += ["--min-contrast", str(spec["min_contrast"][0])]
     ok = asset_gate.main(gate_args) == 0
     if install and ok and spec.get("locked"):
-        print(f"  locked: {spec['locked']} -> not installed")
+        if spec.get("install_animation_when_locked"):  # approved art stays; the clips are authored for it
+            shutil.copyfile(folder / f"{mob_id}.animation.json", ASSETS / "animations" / f"{mob_id}.animation.json")
+            print(f"  locked: {spec['locked']} -> only {mob_id}.animation.json installed")
+        else:
+            print(f"  locked: {spec['locked']} -> not installed")
         install = False
     if install and ok:
         for sub, name in (("geo", f"{mob_id}.geo.json"), ("animations", f"{mob_id}.animation.json"),

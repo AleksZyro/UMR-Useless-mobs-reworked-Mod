@@ -137,7 +137,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private boolean finalShieldTriggeredOnce = false;
     private java.util.UUID[] finalShieldGoldenIds = new java.util.UUID[0];
 
-    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.king_slime.idle");
+    // touchdown: the one-shot landing squash and wobble, then the idle loop (tools/blockbench/mobs/_slime.py)
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.land").thenLoop("animation.king_slime.idle");
     private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.king_slime.jump");
     private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -2215,7 +2216,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+        controllers.add(new AnimationController<>(this, "main", 2, state -> { // short blend: squash/stretch must hit on contact
             state.setAnimation(this.isDeadOrDying()
                     ? DEATH_ANIM
                     : this.onGround() ? IDLE_ANIM : JUMP_ANIM);
