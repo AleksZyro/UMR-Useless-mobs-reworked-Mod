@@ -78,36 +78,80 @@ def bones() -> list[Bone]:
         ]),
         # cream chest bib: a rigid 45 degree chamfer flush across the chest's front-bottom corner (part of
         # the chest outline, never moves on its own). Sitting, it faces straight forward: a lit cream chest
-        Bone("chest_bib", "body", (0, 4, -5), rotation=(-45, 0, 0), cubes=[box(-2, 4, -8, 4, 1, 3, inflate=-0.05)]),
+        Bone("chest_bib", "body", (0, 4, -5), rotation=(-45, 0, 0), cubes=[box(-2, 4, -8, 4, 2, 3, inflate=-0.05)]),
         # the vanilla head, carried 1 px higher than vanilla (alert, head up)
         Bone("head", "root", (0, 10, -9), cubes=[
             box(-2.5, 8, -12, 5, 4, 5),         # vanilla skull
             box(-1.5, 8, -13, 3, 2, 2),         # vanilla nose cube (the muzzle)
-            box(-1.5, 6, -9, 3, 2, 2, inflate=-0.05),   # throat / neck under the back of the skull
+            box(-1.5, 6.5, -9, 3, 2, 2, inflate=-0.05),   # throat / neck, 0.5 px up into the skull
             box(2.5, 8, -10, 1, 2, 2),          # cheek fur, sides only (behind the face plane)
             box(-3.5, 8, -10, 1, 2, 2),
         ]),
         # triangular cat ears on the top corners of the skull: 3 px base (1 px over the side, framing
         # the face with the cheek ruff), 2 px middle, 1 px centred tip
         *[Bone(f"ear_{side}", "head", (s * 2, 12, -8.5), cubes=[
-            box(s * 2 - 1.5, 12, -9, 3, 1, 1), box(s * 2 - 1, 13, -9, 2, 1, 1), box(s * 2 - 0.5, 14, -9, 1, 1, 1)])
+            box(s * 2 - 1.5, 12, -9, 3, 1, 1), box(s * 2 - 1, 13, -9, 2, 1, 1), box(s * 2 - 0.5, 14, -9, 1, 1, 1),
+            # root: 1 px of the ear sunk into the skull (and down the skull corner under the 1 px
+            # overhang), so a tilted or flicked ear never lifts off and its overhang never floats
+            box(s * 2 - 1.5, 11, -9, 3, 1, 1, inflate=-0.05)])
           for side, s in (("left", 1), ("right", -1))],
         *_leg_pair("left", 1),
         *_leg_pair("right", -1),
         # tail 8 + 4 + 2 + 2 px (the vanilla length), the two short tip links curl
         Bone("tail", "root", (0, 9, 8), rotation=tuple(REST["tail"]), cubes=[box(-0.5, 1, 8, 1, 8, 1)]),
-        Bone("tail_2", "tail", (0, 1, 8), rotation=tuple(REST["tail_2"]), cubes=[box(-0.5, -3, 8, 1, 4, 1)]),
-        Bone("tail_3", "tail_2", (0, -3, 8), rotation=tuple(REST["tail_3"]), cubes=[box(-0.5, -5, 8, 1, 2, 1)]),
-        Bone("tail_4", "tail_3", (0, -5, 8), rotation=tuple(REST["tail_4"]), cubes=[box(-0.5, -7, 8, 1, 2, 1)]),
+        # joints pivot on the centre line of the 1 px tail; a joint plug fills the bend at any curl
+        Bone("tail_2", "tail", (0, 1, 8.5), rotation=tuple(REST["tail_2"]),
+             cubes=[box(-0.5, -3, 8, 1, 4, 1), box(-0.5, 0.5, 8, 1, 1, 1, inflate=-0.05)]),
+        Bone("tail_3", "tail_2", (0, -3, 8.5), rotation=tuple(REST["tail_3"]),
+             cubes=[box(-0.5, -5, 8, 1, 2, 1), box(-0.5, -3.5, 8, 1, 1, 1, inflate=-0.05)]),
+        Bone("tail_4", "tail_3", (0, -5, 8.5), rotation=tuple(REST["tail_4"]),
+             cubes=[box(-0.5, -7, 8, 1, 2, 1), box(-0.5, -5.5, 8, 1, 1, 1, inflate=-0.05)]),
     ]
 
 
 def post_geo(geo: dict) -> None:
     """Vanilla texel density with per-face UVs (the build only builds per-face UVs above density 1,
-    the surface painter needs them)."""
+    the surface painter needs them). Every face rect then gets a 1 px border (filled with its own
+    edge colours in ``details``), so no neighbouring texel can bleed in as a thin line at an edge."""
     hd = to_geo_hd(bones(), "geometry.living_ocelot", 1, bounds=(3, 2), sizes=(64, 128, 256))
+    rects = [(f["uv_size"][0], f["uv_size"][1], f) for b in hd["minecraft:geometry"][0]["bones"]
+             for c in b.get("cubes", []) for f in c["uv"].values()]
+    rects.sort(key=lambda r: (-r[1], -r[0]))
+    for size in (64, 128, 256):
+        x = y = row = 0
+        pos, ok = [], True
+        for w, h, f in rects:
+            if x + w + 2 > size:
+                x, y, row = 0, y + row, 0
+            if y + h + 2 > size:
+                ok = False
+                break
+            pos.append((f, x + 1, y + 1))
+            x, row = x + w + 2, max(row, h + 2)
+        if ok:
+            break
+    for f, u, v in pos:
+        f["uv"] = [u, v]
+    desc = hd["minecraft:geometry"][0]["description"]
+    desc["texture_width"] = desc["texture_height"] = size
     geo.clear()
     geo.update(hd)
+
+
+def details(painter, geo: dict) -> None:
+    """Dilate every face rect by 1 px into its padding (same colours at the edges: no UV bleeding)."""
+    img = painter.img
+    for b in geo["minecraft:geometry"][0]["bones"]:
+        for c in b.get("cubes", []):
+            for f in c["uv"].values():
+                (u, v), (w, h) = f["uv"], f["uv_size"]
+                u, v, w, h = int(u), int(v), int(abs(w)), int(abs(h))
+                for xx in range(-1, w + 1):
+                    for yy in range(-1, h + 1):
+                        if 0 <= xx < w and 0 <= yy < h:
+                            continue
+                        sx, sy = min(max(xx, 0), w - 1), min(max(yy, 0), h - 1)
+                        img.putpixel((u + xx, v + yy), img.getpixel((u + sx, v + sy)))
 
 
 # ---------------------------------------------------------------- texture (density 1, vanilla palette)
@@ -220,6 +264,8 @@ def _cheek(x, y, z, n):
 def _ear(x, y, z, n):
     dx = abs(x) - 2                                 # across the ear: -1.5 (inner edge) .. 1.5 (outer edge)
     row = _f(y) - 12                                # 0 base, 1 middle, 2 tip
+    if row < 0:                                     # root on the skull corner: coat like the ear rim
+        return hexc(DARK) if n[2] > 0.5 else hexc(COAT_2)
     if row >= 2:                                    # the tip: coat in front, dark tuft on top and back
         return hexc(SHADE) if n[2] < -0.5 or abs(n[0]) > 0.5 else hexc(DARK)
     if n[2] < -0.5:                                 # front: pink inner ear inside a coat rim
@@ -399,8 +445,9 @@ SIT = pose(
     leg_front_left=([0, 0, 0], [0, 0.1, 0]), leg_front_right=([0, 0, 0], [0, 0.1, 0]),
     leg_front_left_lower=([0, 0, 0],), leg_front_right_lower=([0, 0, 0],),
     # haunches angled forward beside the rump, shank upright, hind paws flat under the knees
-    leg_back_left=([-60, 0, 0], [0, -2, -3]), leg_back_right=([-60, 0, 0], [0, -2, -3]),
-    leg_back_left_lower=([60, 0, 0],), leg_back_right_lower=([60, 0, 0],),
+    # thighs lie forward along the sitting rump (hip at the rump's side), shanks upright, paws flat
+    leg_back_left=([-90, 0, 0], [0, -3.5, -3.5]), leg_back_right=([-90, 0, 0], [0, -3.5, -3.5]),
+    leg_back_left_lower=([90, 0, 0],), leg_back_right_lower=([90, 0, 0],),
     tail=([92, 70, 0], [0, -8, -2]), tail_2=([0, 0, -50],), tail_3=([0, 0, -55],),   # wrapped round the paws
     ear_left=([6, 0, 0],), ear_right=([6, 0, 0],),
 )
@@ -730,5 +777,5 @@ SPEC = {
     "sounds": [], "triggers": ["pounce"],
     "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 1, "post_geo": post_geo,
     "clips_absolute": True,
-    "materials": [("*", surface_material(_paint))],
+    "materials": [("*", surface_material(_paint))], "details": details,
 }
