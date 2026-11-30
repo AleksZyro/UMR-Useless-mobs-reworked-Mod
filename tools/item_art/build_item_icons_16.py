@@ -12,14 +12,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import icons_slime, icons_drops, icons_crystals, icons_misc, icons_v2
+import icons_slime, icons_drops, icons_crystals, icons_misc, icons_v2, icons_v3
 from px import stats
 
 ROOT = Path(__file__).resolve().parents[2].as_posix()
 ROOTS = ["src/main/resources", "src/main/mobs/endermite/resources"]
 
 ALL = {}
-for m in (icons_slime, icons_drops, icons_crystals, icons_misc, icons_v2):
+for m in (icons_slime, icons_drops, icons_crystals, icons_misc, icons_v2, icons_v3):  # later modules win
     for k, v in m.ICONS.items():
         ALL[k] = v
 
@@ -43,7 +43,7 @@ def texture_for(item):
 
 
 written = []
-SKIP = {"balance_catalyst"}  # repainted by the Balance-set agent in this pass
+SKIP: set[str] = set()  # balance_catalyst is authored in icons_v3 (gear quality pass)
 for name, img in sorted(ALL.items()):
     if name in SKIP:
         continue

@@ -101,47 +101,49 @@ def overlay(face, art, legend):
 FIELD_ONLY = lambda: SHAPE - RIM - INNER  # noqa: E731
 
 
-# ------------------------------------------------------------------ Living: root border, tree crest, crystal boss
-LIVING_TREE = [
-    "..............",
-    "..............",
-    "..............",
-    ".....oLLo.....",
-    "....oLHHLlo...",
-    "...oLHLLLllo..",
-    "..oLHLLlLllo..",
-    "..oLLLlllllo..",
-    "..olLlloolllo.",
-    "...ollo..oloo.",
-    "....oo.tT.oo..",
-    "......tTTt....",
-    "......tTTt....",
-    "......tTTt....",
-    "......tTTt....",
-    "......tTTt....",
-    ".....tTTTTt...",
-    "....tT.tt.Tt..",
-    "...tT..tt..Tt.",
-    "..............",
-    "..............",
-    "..............",
+# ------------------------------------------------------------------ Living: oak planks, root rim, living leaf
+# Left half of the leaf (x 0..6); the right half is mirrored with a darker ramp (light from the top left).
+LEAF_LEFT = [
+    ".......",
+    ".......",
+    "......o",
+    ".....oL",
+    ".....oH",
+    "....oLr",
+    "....oHr",
+    "...oHLr",
+    "...ovLr",
+    "...oLvr",
+    "...oLLr",
+    "...ovLr",
+    "...oLvr",
+    "....oLr",
+    "....oLr",
+    ".....or",
+    "......r",
+    "......r",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
 ]
+MIRROR = {"L": "l", "H": "L", "l": "d", "r": "q", "v": "w", "o": "o", ".": "."}
+LIVING_LEAF = [row + "".join(MIRROR[c] for c in reversed(row)) for row in LEAF_LEFT]
 
 
 def living():
     f = Face()
-    base(f, lambda x, y: "F" if (x * 3 + (y // 3)) % 5 == 0 else ("d" if (x * 3 + (y // 4)) % 7 == 3 else "f"))
+    # vertical oak planks: dark seam every 4th column, short light grain dashes
+    base(f, lambda x, y: "d" if x % 4 == 3 else ("F" if (y * 2 + x * 5) % 7 == 0 else "f"))
     # twisted root rim: light/dark twist instead of a straight band
     for (x, y) in RIM:
         tw = (x + y) % 3
         f.set(x, y, "A" if tw == 0 or (tw == 2 and rim_light(x, y)) else "a", 1)
-    overlay(f, LIVING_TREE, {"o": ("e", 1), "L": ("L", 1), "l": ("l", 1), "H": ("H", 1), "T": ("T", 1), "t": ("t", 1)})
-    # living crystal boss where crown and trunk meet
-    overlay(f, [""] * 8 + ["......SS......", ".....sSCc.....", ".....CCcc.....", "......cc......"],
+    overlay(f, LIVING_LEAF, {c: (c, 1) for c in "oLHlrqvwd"})
+    # living emerald boss where the stem meets the leaf
+    overlay(f, [""] * 15 + ["......SC......", ".....sSCc.....", ".....CCcc.....", "......cc......"],
             {"S": ("S", 2), "s": ("s", 2), "C": ("C", 2), "c": ("c", 2)})
     rivets(f, "g")
-    for (x, y) in ((1, 1), (W - 2, 1), (0, 14), (W - 1, 8)):
-        f.set(x, y, "M", 1)
     return f
 
 
@@ -178,70 +180,75 @@ def voidbound():
     return f
 
 
-# ------------------------------------------------------------------ Balance: slate field, sun rays, yin-yang boss
-BAL_YY = [
-    "..............", "..............", "..............", "..............", "..............", "..............",
-    ".....rRRRr....",
-    "....rYYYZZr...",
-    "...rYYYZZZZr..",
-    "...RYYZYZZZr..",
-    "...RYYYYZZZr..",
-    "...rYYYYZZZr..",
-    "...rYYYZYZZr..",
-    "....rYYZZZr...",
-    ".....rrrrr....",
+# ------------------------------------------------------------------ Balance: ivory | onyx per pale, yin-yang boss
+TAIJI = [
+    "..YZZZ..",
+    ".YYZZZZ.",
+    "YYYZYZZZ",
+    "YYYZZZZZ",
+    "YYYYYZZZ",
+    "YYYZYYZZ",
+    ".YYYYYZ.",
+    "..YYYZ..",
 ]
 
 
 def balance():
     f = Face()
-    base(f, lambda x, y: "D" if (x + 2 * y) % 7 == 0 else "d")
-    # gold sun rays around the boss: long on the axes and diagonals, short in between
-    cx, cy = 7.0, 10.5
-    for k in range(16):
-        a = k * math.pi / 8
-        ln = 7.0 if k % 2 == 0 else 5.4
-        rr = 4.4
-        while rr <= ln:
-            x, y = int(cx + rr * math.cos(a)), int(cy + rr * math.sin(a))
-            if (x, y) in FIELD_ONLY():
-                f.set(x, y, "L" if k % 2 == 0 else "l", 1)
-            rr += 0.5
-    overlay(f, BAL_YY, {"r": ("l", 1), "R": ("L", 1), "Y": ("Y", 2), "Z": ("Z", 2)})
-    # the yin-yang S-curve eyes
-    f.set(5, 12, "Z", 2)
-    f.set(9, 9, "Y", 2)
+    # heraldic "per pale": ivory left half, onyx right half, faint diagonal texture in both
+    base(f, lambda x, y: ("f" if (x + 2 * y) % 7 == 0 else "F") if x < 7 else ("D" if (x + 2 * y) % 7 == 0 else "d"))
+    cx, cy = 7.0, 10.0
+    for (x, y) in FIELD_ONLY():
+        d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+        if 4.0 <= d < 5.0:
+            lit = -((x + 0.5 - cx) + (y + 0.5 - cy)) / d
+            f.set(x, y, "H" if lit > 0.6 else ("L" if lit > -0.2 else "l"), 1)
+        elif 5.0 <= d < 5.9:
+            f.set(x, y, "u", 1)
+    for ty, row in enumerate(TAIJI):
+        for tx, ch in enumerate(row):
+            if ch != ".":
+                f.set(3 + tx, 6 + ty, ch, 2)
+    # gold pale line above and below the ring joins rim and boss
+    for y in list(range(1, 5)) + list(range(16, 20)):
+        f.set(6, y, "L", 1)
+        f.set(7, y, "l", 1)
     rivets(f, "i")
     return f
 
 
-# ------------------------------------------------------------------ Celestial: sky field, winged star boss
+# ------------------------------------------------------------------ Celestial: sky field, gold star, sky crystal
 CEL_STAR = [
-    "..............", "..............", "..............",
-    "......HL......",
-    "......HL......",
-    "..V...HL...V..",
-    "..wV..HL..VW..",
-    "..wwV.HL.VWW..",
-    "...wwwHLWWW...",
-    "..HLLLHXLLll..",
-    "...llLCXllll..",
-    "...WW.lL.WW...",
-    "....W.lL.W....",
-    "......ll......",
-    "......l.......",
+    "..............",
+    "......Hl......",
+    "......Hl......",
+    "......Hl......",
+    ".....aHla.....",
+    ".....aHla.....",
+    ".....aHla.....",
+    "....aHHlla....",
+    "..HHHHHCclll..",
+    "..LLLLLccddd..",
+    "....aLLdda....",
+    ".....aLda.....",
+    ".....aLda.....",
+    "......Ld......",
+    "......Ld......",
+    "......Ld......",
+    "......Ld......",
+    ".......d......",
 ]
 
 
 def celestial():
     f = Face()
-    base(f, lambda x, y: "F" if y < 7 else ("f" if y < 15 else "d"))
-    for (x, y) in ((3, 3), (10, 3), (2, 16), (11, 16), (4, 18), (9, 18)):
+    # sky: light at the top, deeper towards the point; two rows of dither at each step
+    base(f, lambda x, y: "F" if y < 6 or (y < 8 and (x + y) % 2) else
+         ("f" if y < 13 or (y < 15 and (x + y) % 2) else "d"))
+    for (x, y) in ((3, 3), (10, 4), (2, 12), (11, 13), (4, 17), (9, 16)):
         f.set(x, y, "S", 0)
-    overlay(f, CEL_STAR, {"H": ("H", 1), "L": ("L", 1), "l": ("l", 1), "w": ("w", 1), "W": ("W", 1), "V": ("V", 1),
-                          "X": ("C", 2), "C": ("c", 2)})
-    for (x, y) in ((6, 8), (7, 8), (5, 9), (8, 9), (5, 10), (8, 10), (6, 11), (7, 11)):
-        f.lv[(x, y)] = 2  # star centre stands out as the boss
+    overlay(f, CEL_STAR, {"H": ("H", 1), "L": ("L", 1), "l": ("l", 1), "a": ("a", 1), "d": ("D", 1),
+                          "C": ("C", 2), "c": ("c", 2)})
     rivets(f, "i")
     return f
 
@@ -279,19 +286,19 @@ def _h(s):
 
 
 PALETTES = {
-    "living": {"f": "#3a2716", "F": "#4a321c", "d": "#2e1f12", "u": "#22170c", "A": "#8a6236", "a": "#4a321c",
-               "e": "#1c4a1e", "l": "#2e7a2c", "L": "#4ea83c", "H": "#94d860", "T": "#9a7040", "t": "#6a4a28",
-               "c": "#0e5a32", "C": "#1e9a56", "s": "#5ed890", "S": "#d2ffe2", "g": "#4ed68a", "M": "#6ea436",
-               "h": "#2a1c10", "w": "#68482a", "i": "#6ea436"},
+    "living": {"f": "#5a3c22", "F": "#76502e", "d": "#3a2614", "u": "#2a1a0c", "A": "#8a6236", "a": "#4a321c",
+               "o": "#1c3a12", "L": "#5ec83c", "H": "#b0f070", "l": "#3e9a2c", "r": "#d4f49a", "q": "#8cc84a",
+               "v": "#9adc5a", "w": "#2e7a24",
+               "c": "#0e5a32", "C": "#1e9a56", "s": "#5ed890", "S": "#d2ffe2", "g": "#4ed68a", "i": "#6ea436"},
     "voidbound": {"f": "#1d1230", "F": "#2c1c46", "d": "#140b22", "u": "#0b0612", "A": "#5a3a8a", "a": "#2c1a48",
                   "e": "#0b0612", "E": "#c42cb8", "L": "#ff7cee", "H": "#fff0fe", "h": "#ffc4f6", "i": "#ff7cee",
                   "w": "#2c1c46"},
-    "balance": {"F": "#f6f4ea", "f": "#dcd8ca", "d": "#24212c", "D": "#363240", "u": "#8a6210", "A": "#fde45a",
-                "a": "#c0860e", "L": "#f6d23c", "l": "#d49a14", "H": "#fffbb0", "Y": "#fbfaf3", "Z": "#18161d",
-                "i": "#fffbb0", "w": "#dcd8ca"},
-    "celestial": {"F": "#62c0f4", "f": "#3d93dc", "d": "#2f78c0", "u": "#b07a10", "A": "#fde45a", "a": "#c0860e",
-                  "S": "#effcff", "w": "#ffffff", "W": "#e3dfcc", "V": "#a6b8cc", "L": "#f6d23c", "l": "#d49a14",
-                  "H": "#fffbb0", "c": "#62c0f4", "C": "#effcff", "i": "#fffbb0"},
+    "balance": {"F": "#ece8da", "f": "#d4cfbe", "d": "#24212c", "D": "#302c3a", "u": "#8a5a06", "A": "#fdf55f",
+                "a": "#c2810e", "L": "#e9b115", "l": "#c2810e", "H": "#fff7a8", "Y": "#fbfaf3", "Z": "#18161d",
+                "i": "#fff7a8", "w": "#dcd8ca"},
+    "celestial": {"F": "#7ccdf6", "f": "#4aa6e4", "d": "#2f7cc4", "u": "#8a5a06", "A": "#fdf55f", "a": "#c2810e",
+                  "S": "#ffffff", "L": "#e9b115", "l": "#c2810e", "D": "#8a5a06",
+                  "H": "#fff7a8", "c": "#2f8ad8", "C": "#e8fcff", "i": "#fff7a8", "w": "#f8f6ee", "W": "#c9c2a8"},
 }
 PALETTES = {k: {c: _h(v) for c, v in p.items()} for k, p in PALETTES.items()}
 HANDLE = {"living": ("#68482a", "#4a321c"), "voidbound": ("#2c1c46", "#1d1230"),
