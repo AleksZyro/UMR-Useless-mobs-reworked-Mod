@@ -1424,20 +1424,6 @@ class TripoWornArmorContract(unittest.TestCase):
         "addLivingChestDetails": ("body", 8),
     }
 
-    def test_all_sixteen_tripo_design_sources_are_hash_locked(self):
-        manifest_path = REPO_ROOT / "Modelle/Exports/armor_graphics_tripo/tripo-source-baseline.json"
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        expected = {f"{family}/{slot}" for family in SETS for slot in SLOTS}
-        self.assertEqual(expected, set(manifest["sources"]))
-        source_root = manifest_path.parent / "models"
-        for identity, entry in manifest["sources"].items():
-            with self.subTest(source=identity):
-                path = source_root / entry["path"]
-                self.assertTrue(path.is_file(), f"missing immutable Tripo source {path}")
-                payload = path.read_bytes()
-                self.assertEqual(entry["bytes"], len(payload), f"size drift for {identity}")
-                self.assertEqual(entry["sha256"], hashlib.sha256(payload).hexdigest(), f"hash drift for {identity}")
-
     def test_every_path_slot_has_nontrivial_bone_owned_detail_geometry(self):
         source_path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
         source = source_path.read_text(encoding="utf-8")

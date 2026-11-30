@@ -9,12 +9,10 @@ UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu ei
 
 > **Status:** 1.0.0-alpha.2 – spielbarer Entwicklungsstand. Automatische Builds und Regressionstests sind vorhanden; visuelle Modell-, Animations- und Balancing-QA bleibt vor stabilen Releases erforderlich.
 
-![Corrupted Silverfish im Spiel](Modelle/Exports/corrupted_silverfish_v5/review/Corrupted%20Silverfish%20v5%20Cohesive%20Rig%20In%20Game.png)
-
 ## Höhepunkte
 
 - mehrere Slime-Varianten und der mehrphasige King-Slime-Boss
-- Corrupted Silverfish mit exaktem 4K-Tripo-Mesh, GeckoLib-Rig und eigenen Bewegungen
+- Corrupted Silverfish als GeckoLib-Cuboid-Modell mit eigenen Bewegungen, Angriffen und Todesanimation
 - Living Boss und Witch Boss mit Spezialangriffen, Beschwörungen und Schwierigkeitsprofilen
 - eigene Varianten von Allay, Squid, Glow Squid, Oktopus, Eisbär, Axolotl, Ozelot, Fledermaus und Husk
 - Frost Stray, Coral Drowned und Web Cave Spider mit eigenen Modellen, Sounds und Effekten
@@ -25,13 +23,11 @@ Die Mod registriert eigene Entitäten; Vanilla-Renderer werden für diese Varian
 
 ## Modell- und Renderpipeline
 
-Die komplexen Kreaturen werden nicht zu groben Würfelmodellen vereinfacht:
+Alle Mobs sind Blockbench-Cuboid-Modelle (GeckoLib) oder Java-Modelle im Minecraft-Stil:
 
-**Tripo-Export → verlustfreies Blockbench-Rig → binäres Laufzeit-Mesh → GeckoLib-Bones → eigener Mesh-Renderer**
+**Mob-Modul in `tools/blockbench/mobs/` → `build_mob.py` (Geometrie, Animationen, Textur, Gate) → GeckoLib-Renderer**
 
-Die aktive Corrupted-Silverfish-Ressource enthält 101'723 Dreiecke, acht Bones und eine 4096×4096-Textur. Weitere Tripo-Modelle verwenden dieselbe Exact-Mesh-Pipeline. Positionsbasierte Bewegungsfelder halten ungewichtete Oberflächen an ihren Nähten geschlossen.
-
-![Living Boss: Tripo und Spiel](Modelle/Exports/tripo_ingame_comparison/living_boss_tripo_vs_ingame.png)
+Die frühere Tripo-/Exact-Mesh-Pipeline wurde vollständig entfernt (November 2026); ihre Dateien liegen nur noch in der Git-Historie.
 
 ## Voraussetzungen
 
