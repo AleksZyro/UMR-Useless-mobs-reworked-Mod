@@ -44,6 +44,8 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
     private int webCastAnimationTicks;
     private int observedWebCastSequence;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    /** Blocks per second the walk's planted claws cover at playback rate 1.0 (web_cave_spider_anim.walk). */
+    private static final double WALK_GROUND_SPEED = 72.0D * 0.7D / 16.0D;
 
     public WebCaveSpiderEntity(EntityType<? extends CaveSpider> entityType, Level level) {
         super(entityType, level);
@@ -217,10 +219,11 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "movement", 3, state -> {
             if (this.isDeadOrDying()) return PlayState.STOP;
-            // The walk's stride matches the wandering speed (limb swing ~0.65): scale the playback
-            // with the limb swing so the planted claws do not slide when it chases.
+            // Planted claws: the walk sweeps them back at 9 px / 0.125 s = 72 model px/s, at render
+            // scale 0.7 3.15 blocks/s at rate 1.0. Play it at the measured ground speed (wander
+            // 0.34 * 0.8 -> 3.19 b/s = x1.01, chase 0.34 -> 4.99 b/s = x1.58).
             state.getController().setAnimationSpeed(state.isMoving()
-                    ? Math.max(0.6D, Math.min(1.8D, state.getLimbSwingAmount() / 0.65D)) : 1.0D);
+                    ? com.Momik.usless_mobs.entity.UmrGait.rate(this, state.getPartialTick(), WALK_GROUND_SPEED, 0.6D, 2.2D) : 1.0D);
             return state.setAndContinue(state.isMoving() ? WALK_ANIM : IDLE_ANIM);
         }));
         controllers.add(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()

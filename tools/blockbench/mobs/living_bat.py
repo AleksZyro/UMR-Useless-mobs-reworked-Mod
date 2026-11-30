@@ -20,6 +20,7 @@ Hitbox 0.90 x 0.65.
 """
 from __future__ import annotations
 
+import copy
 import math
 
 from surface import hexc, surface_material
@@ -473,9 +474,16 @@ def clips() -> dict:
                                                            (1.0, [0, -s * 30, -s * 4])])}
         death[f"leg_{side}"] = {"rotation": _eased([(0, [0, 0, 0]), (0.1, [20, 0, 0], "out"), (0.7, [-10, 0, 0]),
                                                     (1.0, [-20, 0, 0], "out")])}
-    return {"idle": clip(idle_len, hover, loop=True), "walk": clip(fly_p, fly, loop=True),
-            "roost": clip(roost_p, roost, loop=True), "attack": clip(0.5, bite), "hurt": hurt,
-            "death": clip(1.0, death, loop="hold_on_last_frame")}
+    out = {"idle": clip(idle_len, hover, loop=True), "walk": clip(fly_p, fly, loop=True),
+           "roost": clip(roost_p, roost, loop=True), "attack": clip(0.5, bite), "hurt": hurt,
+           "death": clip(1.0, death, loop="hold_on_last_frame")}
+    # LivingBatEntity plays bite and hurt on the wingbeat controller (umrActionsBlendIntoLoop): both
+    # end on the flight loop's first frame, so the wings flow back into the beat without a pop
+    from mobs._ease import settle_into_loop
+    for name in ("attack", "hurt"):
+        out[name] = copy.deepcopy(out[name])
+        settle_into_loop(out[name], out["walk"])
+    return out
 
 
 SPEC = {

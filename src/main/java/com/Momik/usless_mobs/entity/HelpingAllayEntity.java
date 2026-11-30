@@ -213,6 +213,12 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
         return true; // insect wings you can see through, like the vanilla allay's
     }
 
+    /** The wings never stop: one-shots blend in and back out on the wingbeat controller (no pop). */
+    @Override
+    public boolean umrActionsBlendIntoLoop() {
+        return true;
+    }
+
     @Override
     public String umrAssetId() {
         return "helping_allay";

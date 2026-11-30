@@ -101,6 +101,39 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return Math.max(0.6D, Math.min(1.6D, limbSwingAmount / reference));
     }
 
+    /**
+     * Ground speed in blocks per second that the planted feet of a locomotion clip sweep back at
+     * playback rate 1.0 (stance stride / stance time * render scale / 16). When positive, the clip
+     * plays at the entity's measured horizontal speed / this value (see {@link UmrGait}), clamped to
+     * {@link #umrLocomotionRateLimits}; 0 = the limb-swing rule of {@link #umrLocomotionSpeed}.
+     */
+    default double umrClipGroundSpeed(String clip) {
+        return 0.0D;
+    }
+
+    /** {min, max} playback rate of a ground-speed-matched locomotion clip. */
+    default double[] umrLocomotionRateLimits(String clip) {
+        return new double[] {0.5D, 2.0D};
+    }
+
+    /**
+     * Animation for a locomotion clip; default: the clip looped. Override for clips with an intro,
+     * e.g. {@code thenPlay(intro).thenLoop(clip)}.
+     */
+    default RawAnimation umrLocomotionAnimation(String clip) {
+        return umrClip(clip, true);
+    }
+
+    /**
+     * True: one-shot actions (attack, hurt, abilities) play on the locomotion controller (named
+     * {@link #ACTION}) instead of a second controller, so GeckoLib blends into the action AND back
+     * into the loop afterwards. With two controllers the loop takes the bones back in one frame when
+     * an action ends (a wing pop on fliers whose loops never pause).
+     */
+    default boolean umrActionsBlendIntoLoop() {
+        return false;
+    }
+
     private RawAnimation umrClip(String clip, boolean loop) {
         String name = "animation." + umrAssetId() + "." + clip;
         return loop ? RawAnimation.begin().thenLoop(name) : RawAnimation.begin().thenPlay(name);
@@ -110,15 +143,29 @@ public interface UmrBlockbenchMob extends GeoEntity {
     default void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         java.util.Map<String, RawAnimation> loops = new java.util.HashMap<>();
         RawAnimation death = RawAnimation.begin().thenPlayAndHold("animation." + umrAssetId() + ".death");
-        controllers.add(new AnimationController<>(this, "movement", 3, state -> {
+        boolean merged = umrActionsBlendIntoLoop();
+        double[] locomotionRate = {1.0D};
+        java.util.List<AnimationController<UmrBlockbenchMob>> self = new java.util.ArrayList<>(1);
+        AnimationController<UmrBlockbenchMob> movement = new AnimationController<>(this, merged ? ACTION : "movement", 3, state -> {
             if (state.getAnimatable() instanceof net.minecraft.world.entity.LivingEntity living && living.isDeadOrDying()) {
-                return PlayState.STOP;
+                return merged ? state.setAndContinue(death) : PlayState.STOP;
             }
             String clip = umrLocomotionClip(umrIsMoving(state.isMoving()));
-            state.getController().setAnimationSpeed(umrLocomotionSpeed(clip, state.getLimbSwingAmount()));
-            return state.setAndContinue(loops.computeIfAbsent(clip, name -> umrClip(name, true)));
-        }));
-        AnimationController<UmrBlockbenchMob> action = new AnimationController<>(this, ACTION, 2, state ->
+            double ground = umrClipGroundSpeed(clip);
+            double rate;
+            if (ground > 0.0D && state.getAnimatable() instanceof net.minecraft.world.entity.Entity entity) {
+                double[] limits = umrLocomotionRateLimits(clip);
+                rate = UmrGait.rate(entity, state.getPartialTick(), ground, limits[0], limits[1]);
+            } else {
+                rate = umrLocomotionSpeed(clip, state.getLimbSwingAmount());
+            }
+            locomotionRate[0] = rate;
+            return state.setAndContinue(loops.computeIfAbsent(clip, this::umrLocomotionAnimation));
+        });
+        self.add(movement);
+        // triggered one-shots (merged mode) always play at their authored rate
+        movement.setAnimationSpeedHandler(animatable -> self.get(0).isPlayingTriggeredAnimation() ? 1.0D : locomotionRate[0]);
+        AnimationController<UmrBlockbenchMob> action = merged ? movement : new AnimationController<>(this, ACTION, 2, state ->
                 state.getAnimatable() instanceof net.minecraft.world.entity.LivingEntity living && living.isDeadOrDying()
                         ? state.setAndContinue(death) : PlayState.STOP);
         action.triggerableAnim("attack", umrClip("attack", false))
@@ -127,6 +174,9 @@ public interface UmrBlockbenchMob extends GeoEntity {
         for (String ability : umrAbilityClips()) {
             action.triggerableAnim(ability, umrClip(ability, false));
         }
-        controllers.add(action);
+        controllers.add(movement);
+        if (!merged) {
+            controllers.add(action);
+        }
     }
 }

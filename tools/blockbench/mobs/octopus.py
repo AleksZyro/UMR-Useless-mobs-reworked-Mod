@@ -376,24 +376,27 @@ def clips() -> dict:
         u = (ph % 1.0 - fill) % 1.0
         return math.exp(-5 * u)
 
-    swim = {"root": {"rotation": cycle(sp, 24, lambda ph: [0, 180, 0])},
-            "body": {"position": cycle(sp, 24, lambda ph: [0, 4.0, 0.8 * jet(ph)]),
-                     "rotation": cycle(sp, 24, lambda ph: [4 - 3 * pulse(ph), 0, 0])},
-            "mantle": {"rotation": cycle(sp, 24, lambda ph: [7, 0, 0]),  # the sac streams straight out ahead
+    # No 180 degree turn on root (polish 30.11.2026): the walk <-> swim blend (3 ticks) used to spin
+    # the whole animal. It now swims head first and streamlined: the mantle lies flat and streams
+    # back over the trailing arms, the jet surges it forward (-Z), the head leads a little raised.
+    swim = {"body": {"position": cycle(sp, 24, lambda ph: [0, 4.0, -0.8 * jet(ph)]),
+                     "rotation": cycle(sp, 24, lambda ph: [-(4 - 3 * pulse(ph)), 0, 0])},
+            "mantle": {"rotation": cycle(sp, 24, lambda ph: [7, 0, 0]),  # the sac streams straight out behind
                        "scale": cycle(sp, 24, lambda ph: [0.86 + 0.24 * pulse(ph), 0.88 + 0.22 * pulse(ph), 1.0 + 0.06 * pulse(ph)])},
             "siphon": {"rotation": cycle(sp, 24, lambda ph: [0, 0, 32 - 22 * pulse(ph)])},
             "web": {"scale": cycle(sp, 24, lambda ph: [0.5 + 0.15 * pulse(ph), 1, 0.5 + 0.15 * pulse(ph)])}}  # folded with the arms
     trail = (0, 4, 8, 18, 36)  # trailing arms lie straight: the rest curl is undone
     swave = (0, 5, 7, 9, 12)
     for i in range(ARMS):
-        rest = ((arm_yaw(i) + 180) % 360) - 180
+        rest = arm_yaw(i) % 360           # 0..360, 180 = straight back (+Z)
         cone = 7 if i % 2 else -7  # alternate arms above and below: a trailing cone, not a flat fan
         o = i / ARMS
 
         def sseg(ph, k, rest=rest, cone=cone, o=o):
             if k == 0:
+                # the arms sweep round to trail behind the body: yaw = 180 + (rest - 180) * spread
                 spread = 0.14 + 0.16 * pulse(ph)
-                return [cone * (0.6 + pulse(ph)), -rest * (1 - spread), 0]
+                return [cone * (0.6 + pulse(ph)), (180 - rest) * (1 - spread), 0]
             return [trail[k] + swave[k] * (0.4 + pulse(ph)) * wave(ph, o), -REST_SWAY[i] * SWAY_SHARE[SUFFIXES[k]] * 0.7, 0]
 
         _travel(swim, i, sp, 24, sseg, lag=0.1)

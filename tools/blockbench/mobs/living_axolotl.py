@@ -399,9 +399,75 @@ def clips() -> dict:
     for leg, s, back in (("front_left", 1, -1), ("front_right", -1, -1), ("back_left", 1, 1), ("back_right", -1, 1)):
         play_dead[f"leg_{leg}"] = {"rotation": loop_track(PD, lambda t, s=s, b=back: [0, s * 18 * b, s * 10])}
         play_dead[f"leg_{leg}_lower"] = {"rotation": loop_track(PD, lambda t, s=s: [0, 0, s * 12])}
+    intro, get_up = _play_dead_transitions(play_dead)
     return {"idle": clip(4.8, idle, loop=True), "walk": clip(period, walk, loop=True), "swim": clip(sp, swim, loop=True),
             "attack": clip(0.5, bite), "bubble": clip(0.7, bubble), "hurt": hurt, "death": death,
-            "play_dead": clip(PD, play_dead, loop=True)}
+            "play_dead": clip(PD, play_dead, loop=True),
+            "play_dead_intro": clip(PD_IN, intro), "play_dead_end": clip(PD_OUT, get_up)}
+
+
+PD_IN, PD_OUT = 0.55, 0.6
+
+
+def _play_dead_transitions(play_dead: dict) -> tuple[dict, dict]:
+    """Flop-over intro (LivingAxolotlEntity plays it, then loops play_dead) and the get-up when
+    play-dead ends; the intro ends exactly on play_dead's first frame, the get-up starts there and
+    ends in the neutral pose the loops start from (GeckoLib blends from there into idle/swim).
+
+    Intro (0.55 s): a small lean the other way (anticipation), it tips over (accelerating), lands
+    on its side past the rest angle with a little bounce of the body, the legs flail once and go
+    limp, the gills fold flat, the tail curls last. Get-up (0.6 s): a gill twitch, a push with the
+    legs, it rolls back upright (slight overshoot), the gills flare open again and settle."""
+    from mobs._marine_motion import env, track, venv
+
+    def first(keys: dict) -> list[float]:
+        return list(keys[min(keys, key=float)])
+
+    pd0 = {b: {ch: first(k) for ch, k in chans.items()} for b, chans in play_dead.items()}
+    roll_in = venv([(0, [0, 0, 0]), (0.1, [0, 0, 7], "out"), (0.32, [0, 0, -94], "in"), (0.42, [0, 0, -80], "out"),
+                    (PD_IN, pd0["root"]["rotation"])])
+    lift_in = venv([(0, [0, 0, 0]), (0.1, [0, 0.2, 0], "out"), (0.32, [0, 1.8, 0], "in"), (0.42, [0, 1.2, 0], "out"),
+                    (PD_IN, pd0["root"]["position"])])
+    roll_out = venv([(0, pd0["root"]["rotation"]), (0.12, [0, 0, -88], "out"), (0.38, [0, 0, 6], "io"),
+                     (0.48, [0, 0, -2]), (PD_OUT, [0, 0, 0])])
+    lift_out = venv([(0, pd0["root"]["position"]), (0.12, [0, 1.6, 0], "out"), (0.38, [0, 0.2, 0], "io"),
+                     (0.46, [0, -0.15, 0]), (PD_OUT, [0, 0, 0])])
+    # share of the way into the limp pose per body part: (intro envelope, get-up envelope)
+    legs_in = env([(0, 0), (0.18, -0.15, "out"), (0.32, 1.25, "io"), (0.42, 0.9), (PD_IN, 1)])
+    legs_out = env([(0, 1), (0.1, 1.1, "out"), (0.3, -0.35, "io"), (0.44, 0.1), (PD_OUT, 0)])
+    gills_in = env([(0, 0), (0.12, -0.2, "out"), (0.38, 1.1, "io"), (PD_IN, 1)])
+    gills_out = env([(0, 1), (0.06, 0.85, "out"), (0.14, 1), (0.42, -0.4, "io"), (0.52, 0.1), (PD_OUT, 0)])
+    tail_in = env([(0, 0), (0.22, 0.1), (0.44, 1.15, "io"), (PD_IN, 1)])
+    tail_out = env([(0, 1), (0.2, 0.9), (0.44, -0.25, "io"), (PD_OUT, 0)])
+    head_in = env([(0, 0), (0.1, -0.3, "out"), (0.36, 1.1, "io"), (PD_IN, 1)])
+    head_out = env([(0, 1), (0.16, 1.1), (0.4, -0.2, "io"), (PD_OUT, 0)])
+
+    def group(bone: str):
+        if bone.startswith("leg_"):
+            return legs_in, legs_out
+        if bone.startswith("gill_"):
+            return gills_in, gills_out
+        if bone.startswith("tail"):
+            return tail_in, tail_out
+        return head_in, head_out
+
+    intro, get_up = {}, {}
+    for bone, chans in pd0.items():
+        for ch, v in chans.items():
+            n = [1.0, 1.0, 1.0] if ch == "scale" else [0.0, 0.0, 0.0]
+            if bone == "root":
+                fi, fo = (roll_in, roll_out) if ch == "rotation" else (lift_in, lift_out)
+            else:
+                ei, eo = group(bone)
+                fi = lambda t, v=v, n=n, e=ei: [a + (b - a) * e(t) for a, b in zip(n, v)]
+                fo = lambda t, v=v, n=n, e=eo: [a + (b - a) * e(t) for a, b in zip(n, v)]
+            ki, ko = track(PD_IN, fi, 0.025), track(PD_OUT, fo, 0.025)
+            ki[max(ki, key=float)] = list(v)        # exact seam with play_dead's first frame
+            ko[min(ko, key=float)] = list(v)
+            ko[max(ko, key=float)] = n
+            intro.setdefault(bone, {})[ch] = ki
+            get_up.setdefault(bone, {})[ch] = ko
+    return intro, get_up
 
 
 # vanilla texel density everywhere; the face (eyes with a highlight, smile), the gill filaments and

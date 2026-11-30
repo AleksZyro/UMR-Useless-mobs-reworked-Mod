@@ -101,3 +101,53 @@ def lag_bones(bones: dict, prefixes: tuple, lag: float, end: float) -> dict:
             new[ch] = {f"{t:.4g}": moved[t] for t in sorted(moved)}
         out[b] = new
     return out
+
+
+def _vec(v) -> list[float]:
+    return list(v["vector"] if isinstance(v, dict) else v)
+
+
+def _at(keys: dict, t: float) -> list[float]:
+    ks = sorted((float(k), _vec(v)) for k, v in keys.items())
+    if t <= ks[0][0]:
+        return ks[0][1]
+    for (t0, a), (t1, b) in zip(ks, ks[1:]):
+        if t <= t1:
+            f = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
+            return [x + (y - x) * f for x, y in zip(a, b)]
+    return ks[-1][1]
+
+
+def settle_into_loop(action: dict, loop: dict, window: float = 0.12, lead: float = 0.06, step: float = 0.02) -> None:
+    """Make a one-shot start and end exactly on the first frame of ``loop`` (toolkit clips, in place).
+
+    Used with ``umrActionsBlendIntoLoop`` (actions on the locomotion controller): after the action
+    GeckoLib restarts the loop at frame 0 and blends there from the action's last pose, so an action
+    that ends on that frame flows straight into the loop. Channels the loop animates and the action
+    does not are held at the loop's first frame (otherwise they would snap to the rest pose while
+    the action plays). Every other loop channel eases (smoothstep) out of the loop's first frame
+    over the first ``lead`` seconds and back into it over the last ``window`` seconds, so the clip
+    also still returns to its first pose (audit_clip_timing)."""
+    length = float(action["animation_length"])
+    t0 = max(0.0, length - window)
+    t1 = min(lead, t0)
+    for bone, chans in loop["bones"].items():
+        for ch, keys in chans.items():
+            if not isinstance(keys, dict) or not keys:
+                continue
+            target = _at(keys, 0.0)
+            own = action["bones"].get(bone, {}).get(ch)
+            if not isinstance(own, dict) or not own:
+                action["bones"].setdefault(bone, {})[ch] = {"0": target, f"{length:.4g}": target}
+                continue
+            out = {k: _vec(v) for k, v in own.items() if t1 + 1e-6 < float(k) < t0 - 1e-6}
+            for a_, b_, into in ((0.0, t1, False), (t0, length, True)):
+                n = max(1, round((b_ - a_) / step))
+                for i in range(n + 1):
+                    t = a_ + (b_ - a_) * i / n
+                    u = (t - a_) / (b_ - a_) if b_ > a_ else 1.0
+                    w = u * u * (3 - 2 * u)
+                    w = w if into else 1 - w
+                    a = _at(own, t)
+                    out[f"{t:.4g}"] = [round(x + (y - x) * w, 3) for x, y in zip(a, target)]
+            action["bones"][bone][ch] = dict(sorted(out.items(), key=lambda kv: float(kv[0])))

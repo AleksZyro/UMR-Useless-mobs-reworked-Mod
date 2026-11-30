@@ -82,6 +82,26 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
         return this.isSprinting() ? "run" : "walk";
     }
 
+    /**
+     * Planted paws: walk 12.5 px stride / 0.33 s stance = 37.9 px/s, run (gallop) 13 px / 0.065 s =
+     * 200 px/s at render scale 1.0. Ground speed = 43.17 * speed^2 b/s: wander 0.27 -> 3.15 b/s (walk
+     * x1.33), melee chase 0.27 * 1.25 -> 4.92 b/s (walk x2.08), charge 0.27 * 1.3 (sprinting) * 2.1
+     * -> 23.4 b/s (run x1.87).
+     */
+    @Override
+    public double umrClipGroundSpeed(String clip) {
+        return switch (clip) {
+            case "walk" -> 37.9D / 16.0D;
+            case "run" -> 200.6D / 16.0D;
+            default -> 0.0D;
+        };
+    }
+
+    @Override
+    public double[] umrLocomotionRateLimits(String clip) {
+        return "run".equals(clip) ? new double[] {0.6D, 2.0D} : new double[] {0.5D, 2.2D};
+    }
+
     /** Gallop at the target and slam into it once; ends on impact, on timeout or when the target is lost. */
     private final class ChargeGoal extends Goal {
         private int ticks;

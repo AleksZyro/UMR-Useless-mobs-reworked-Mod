@@ -526,10 +526,13 @@ def clips() -> dict:
             "tail": {"rotation": kf({0: [0, 0, 0], 3.2: [0, 0, 0], 3.3: [0, 12, 0], 3.42: [0, -9, 0], 3.56: [0, 4, 0], 3.7: [0, 0, 0], 8.0: [0, 0, 0]})}}
     _plant(idle, times=[i * ip / 16 for i in range(17)])
 
-    # ---- walk (0.8 s at umrLocomotionSpeed 1.0): the bear's lateral four-beat walk (hind left,
-    # fore left, hind right, fore right), 62 % stance, plantigrade heel-to-toe roll; the heavy trunk
-    # rolls onto the supporting side, the hips waddle against it, the low head swings with the steps
-    wp, duty, stride = 0.8, 0.62, 11.0
+    # ---- walk (0.55 s at playback rate 1.0): the bear's lateral four-beat walk (hind left,
+    # fore left, hind right, fore right), 60 % stance, plantigrade heel-to-toe roll; the heavy trunk
+    # rolls onto the supporting side, the hips waddle against it, the low head swings with the steps.
+    # Stride 12.5 px in 0.33 s of stance: the planted soles sweep back at 37.9 px/s = 2.37 blocks/s.
+    # LivingPolarBearEntity plays it at ground speed / 2.37 (wander 3.15 b/s -> 1.33, melee chase
+    # 4.92 b/s -> 2.08), so the soles stay planted at every speed.
+    wp, duty, stride = 0.55, 0.6, 12.5
     phases = {"leg_back_left": 0.0, "leg_front_left": 0.25, "leg_back_right": 0.5, "leg_front_right": 0.75}
     lift = {"leg_front_left": 2.6, "leg_front_right": 2.6, "leg_back_left": 2.2, "leg_back_right": 2.2}
     walk = {"body": {"rotation": cycle(wp, 24, lambda ph: [0.8 * wave(2 * ph, 0.2), 1.5 * wave(ph, 0.1), 2.4 * wave(ph, 0.125)]),
@@ -545,14 +548,15 @@ def clips() -> dict:
     _vault(walk, wp, gait, phases, duty)
     _plant(walk, times=[i * wp / 24 for i in range(25)], targets=gait)
 
-    # ---- run (0.45 s at speed 1.0): rotary gallop for the charge (hind left, hind right, fore left,
-    # fore right), 30 % stance, a flight phase after the fore pair; the spine bunches and stretches,
-    # the head is low and driving
-    rp, rduty, rstride = 0.45, 0.3, 10.0
+    # ---- run (0.4 s at playback rate 1.0): rotary gallop for the charge (hind left, hind right, fore
+    # left, fore right), 20 % stance per paw (a sprinting gallop), two flight phases; the spine bunches
+    # and stretches, the head is low and driving. Stride 16 px in 0.08 s of stance: 200 px/s =
+    # 12.5 blocks/s at rate 1.0; the sprinting charge (~23.4 b/s) plays it at the entity's clamp.
+    rp, rduty, rstride = 0.36, 0.18, 13.0
     rph = {"leg_back_left": 0.0, "leg_back_right": 0.12, "leg_front_left": 0.42, "leg_front_right": 0.54}
-    rlift = {k: (3.6 if "front" in k else 3.0) for k in rph}
+    rlift = {k: (4.2 if "front" in k else 3.6) for k in rph}
     run = {"body": {"rotation": cycle(rp, 24, lambda ph: [5 * wave(ph, 0.3), 0, 1.2 * wave(ph, 0.1)]),
-                    "position": cycle(rp, 24, lambda ph: [0, -1.7 + 1.4 * max(0.0, wave(ph, 0.05)), 0])},
+                    "position": cycle(rp, 24, lambda ph: [0, -2.6 + 1.0 * max(0.0, wave(2 * ph, -0.47)), 0])},  # rises in both flight phases
            "hips": {"rotation": cycle(rp, 24, lambda ph: [-7 * wave(ph, 0.3), 0, 0])},
            "neck": {"rotation": cycle(rp, 24, lambda ph: [-8 + 5 * wave(ph, 0.55), 0, 0])},
            "head": {"rotation": cycle(rp, 24, lambda ph: [6 - 3 * wave(ph, 0.65), 0, 0])},
