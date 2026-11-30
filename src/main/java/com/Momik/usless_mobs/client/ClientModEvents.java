@@ -95,6 +95,20 @@ public final class ClientModEvents {
                     double relativeAngle = Mth.wrapDegrees(targetYaw - livingEntity.getYRot()) / 360.0D;
                     return (float) (relativeAngle < 0.0D ? relativeAngle + 1.0D : relativeAngle);
                 }));
+        // Glowbait fishing rod: vanilla "cast" property, so the glowbait_fishing_rod_cast model shows while fishing.
+        event.enqueueWork(() -> ItemProperties.register(ModItems.GLOWBAIT_FISHING_ROD.get(),
+                ResourceLocation.withDefaultNamespace("cast"), (stack, level, entity, seed) -> {
+                    if (!(entity instanceof net.minecraft.world.entity.player.Player player)
+                            || player.fishing == null) {
+                        return 0.0F;
+                    }
+                    boolean main = entity.getMainHandItem() == stack;
+                    boolean off = entity.getOffhandItem() == stack;
+                    if (entity.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem) {
+                        off = false;
+                    }
+                    return (main || off) ? 1.0F : 0.0F;
+                }));
         // UMR shields (living, voidbound, balance, celestial): same "blocking" property as the vanilla shield, so the
         // *_blocking item model override raises the shield while blocking.
         event.enqueueWork(() -> {

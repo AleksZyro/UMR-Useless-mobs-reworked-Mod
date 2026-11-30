@@ -219,13 +219,19 @@ def build_model(item_id: str, family: str, form: str) -> dict:
         angle = -22.5 if index < (len(form_spec["peaks"]) + 1) / 2 else 22.5
         if index == (len(form_spec["peaks"]) + 1) // 2:
             angle = 22.5 if family in {"void", "balance"} else -22.5
+        # royal crowns: upright stepped spires read as a crown at 16 px (fanned spires turned into noise);
+        # only the two outer spires lean in (closed-crown outline)
+        peak_rotation = ("z", angle)
+        if form == "royal":
+            outer = index in (1, len(form_spec["peaks"]))
+            peak_rotation = (("z", -22.5 if index == 1 else 22.5) if outer else None)
         elements.append(
             _cube(
                 f"peak_{index:02d}",
                 (x - peak_width / 2, ring_top - 0.25, 1.25),
                 (x + peak_width / 2, top, 2.75),
                 (1, 9, 7, 15),
-                rotation=("z", angle),
+                rotation=peak_rotation,
             )
         )
         elements.append(
@@ -234,7 +240,7 @@ def build_model(item_id: str, family: str, form: str) -> dict:
                 (x - peak_width * 0.27, top - 0.12, 1.4),
                 (x + peak_width * 0.27, top + 0.62, 2.6),
                 (9, 1, 13, 5),
-                rotation=("z", angle),
+                rotation=peak_rotation,
             )
         )
 
@@ -361,40 +367,59 @@ def build_model(item_id: str, family: str, form: str) -> dict:
 
 
 def build_texture(family: str, form: str) -> Image.Image:
+    """64x64 material swatches. Every element face maps one whole 24x24 (or 16x16) swatch onto a small face, so the
+    swatches are built from bands that survive any squash: horizontal bevel bands for the ring (lit top edge,
+    body, seam), vertical bevel bands for the peaks (lit left, body, shadow right), a faceted gem filling its
+    whole swatch, and a bevelled accent plate. No thin stripes (they turned into noise on 1-2 px faces)."""
     palette = FAMILY_SPECS[family]["palette"]
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-
-    draw.rectangle((4, 4, 27, 27), fill=palette["shadow"])
-    draw.rectangle((5, 5, 26, 26), fill=palette["base"])
-    draw.rectangle((6, 6, 25, 13), fill=palette["edge"])
-    draw.rectangle((6, 14, 25, 25), fill=palette["mid"])
-    for offset in (9, 17, 23):
-        draw.line((offset, 7, offset, 25), fill=palette["seam"], width=1)
-    for y in range(15, 25, 4):
-        draw.line((6, y, 25, y), fill=palette["base"], width=1)
-    draw.rectangle((21, 20, 24, 23), fill=palette["accent"])
-
-    draw.rectangle((36, 4, 51, 19), fill=palette["seam"])
-    draw.polygon(((44, 5), (50, 11), (44, 18), (37, 11)), fill=palette["gem"])
-    draw.line((44, 6, 44, 16), fill=palette["edge"], width=1)
-    core = palette["core"]
-    for point in ((43, 10), (44, 9), (44, 10), (45, 10), (44, 11)):
-        draw.point(point, fill=core)
-
-    draw.rectangle((4, 36, 27, 59), fill=palette["shadow"])
-    draw.rectangle((5, 37, 26, 58), fill=palette["base"])
-    step = 4 if form == "combat" else 3
-    for x in range(6, 26, step):
-        draw.rectangle((x, 38, min(25, x + 1), 56), fill=palette["mid"])
-    draw.line((5, 37, 26, 37), fill=palette["edge"], width=2)
-    draw.line((5, 57, 26, 57), fill=palette["seam"], width=2)
-
-    draw.rectangle((36, 36, 59, 59), fill=palette["seam"])
-    draw.rectangle((37, 37, 58, 58), fill=palette["gem"])
-    for index in range(38, 58, 4 if form == "combat" else 3):
-        draw.line((index, 38, index, 57), fill=palette["edge"], width=1)
-    draw.line((37, 57, 58, 57), fill=palette["shadow"], width=2)
+    # ring band, uv (1, 1, 7, 7) -> px 4..27
+    draw.rectangle((4, 4, 27, 27), fill=palette["base"])
+    draw.rectangle((4, 4, 27, 8), fill=palette["edge"])
+    draw.rectangle((4, 9, 27, 11), fill=palette["mid"])
+    draw.rectangle((4, 22, 27, 24), fill=palette["shadow"])
+    draw.rectangle((4, 25, 27, 27), fill=palette["seam"])
+    stud = 3 if form == "royal" else 2
+    for centre in ((9, 16), (22, 16)) if form == "combat" else ((8, 16), (16, 16), (24, 16)):
+        cx, cy = centre
+        draw.rectangle((cx - stud // 2 - 1, cy - stud // 2 - 1, cx + stud // 2 + 1, cy + stud // 2 + 1),
+                       fill=palette["seam"])
+        draw.rectangle((cx - stud // 2, cy - stud // 2, cx + stud // 2, cy + stud // 2), fill=palette["gem"])
+        draw.point((cx - stud // 2, cy - stud // 2), fill=palette["core"])
+    # peaks, uv (1, 9, 7, 15) -> px 4..27 x 36..59: vertical bevel, bright tip band
+    draw.rectangle((4, 36, 27, 59), fill=palette["mid"])
+    draw.rectangle((4, 36, 11, 59), fill=palette["edge"])
+    draw.rectangle((20, 36, 27, 59), fill=palette["base"])
+    draw.rectangle((24, 36, 27, 59), fill=palette["shadow"])
+    draw.rectangle((4, 36, 27, 39), fill=palette["edge"])
+    draw.rectangle((4, 56, 27, 59), fill=palette["seam"])
+    # gem / finial / jewel, uv (9, 1, 13, 5) -> px 36..51: facets fill the whole swatch
+    draw.rectangle((36, 4, 51, 19), fill=palette["gem"])
+    draw.polygon(((36, 4), (51, 4), (36, 19)), fill=palette["accent"] if family == "balance" else palette["gem"])
+    draw.polygon(((36, 4), (46, 4), (36, 14)), fill=palette["core"])
+    draw.polygon(((51, 9), (51, 19), (41, 19)), fill=palette["seam"])
+    draw.rectangle((42, 9, 45, 12), fill=palette["core"])
+    if family == "balance":
+        # balance gem: a clean ivory/onyx yin-yang in a gold bezel instead of a multicolour facet swatch
+        ivory, onyx = (251, 250, 243, 255), (24, 22, 29, 255)
+        draw.rectangle((36, 4, 51, 19), fill=palette["edge"])
+        draw.rectangle((37, 5, 50, 18), fill=ivory)
+        draw.rectangle((44, 5, 50, 18), fill=onyx)
+        draw.rectangle((40, 5, 46, 11), fill=onyx)
+        draw.rectangle((41, 12, 47, 18), fill=ivory)
+        draw.rectangle((42, 7, 44, 9), fill=ivory)
+        draw.rectangle((43, 14, 45, 16), fill=onyx)
+        draw.rectangle((36, 19, 51, 19), fill=palette["shadow"])
+        draw.rectangle((51, 4, 51, 19), fill=palette["shadow"])
+    # ornaments / trims / mounts, uv (9, 9, 15, 15) -> px 36..59: accent plate with a lit rim
+    draw.rectangle((36, 36, 59, 59), fill=palette["accent"])
+    draw.rectangle((36, 36, 59, 40), fill=palette["edge"])
+    draw.rectangle((36, 36, 40, 59), fill=palette["edge"])
+    draw.rectangle((36, 55, 59, 59), fill=palette["shadow"])
+    draw.rectangle((55, 41, 59, 59), fill=palette["shadow"])
+    draw.rectangle((44, 44, 51, 51), fill=palette["gem"])
+    draw.rectangle((44, 44, 46, 46), fill=palette["core"])
     return image
 
 

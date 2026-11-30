@@ -239,15 +239,10 @@ def talisman_item(item, kind, pal):
 
 
 def main():
-    for item in ("living_axe", "living_pickaxe", "living_shovel", "living_hoe"):
-        tool(item, getattr(S, item)(), S.LIVING)
-    for item in ("voidbound_axe", "voidbound_pickaxe", "voidbound_shovel", "voidbound_hoe"):
-        tool(item, getattr(S, item)(), S.VOIDB)
+    # Living / Voidbound tools and the True Living Axe moved to tools/item_art/build_tools.py
+    # (hand-drawn grids in tool_grids.py, gear quality pass)
     # swords moved to tools/item_art/build_swords.py (32x32 art in sword_art.py)
-    handheld_2d("true_living_axe", S.true_living_axe(), S.LIVING)
-    talisman_item("living_talisman", "living", S.LIVING_TALISMAN_PAL)
-    talisman_item("void_talisman", "void", S.VOID_TALISMAN_PAL)
-    talisman_item("celestial_talisman", "celestial", S.CELESTIAL_TALISMAN_PAL)
+    # talismans moved to tools/item_art/build_talismans.py (art in talisman_art.py, gear quality pass)
     print("set items written to", ASSETS)
 
 

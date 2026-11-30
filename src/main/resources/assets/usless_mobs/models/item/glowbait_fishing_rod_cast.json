@@ -1,0 +1,6 @@
+{
+ "parent": "usless_mobs:item/glowbait_fishing_rod",
+ "textures": {
+  "layer0": "usless_mobs:item/glowbait_fishing_rod_cast"
+ }
+}
