@@ -1,0 +1,7 @@
+{
+  "type": "usless_mobs:leviathan_grave",
+  "biomes": "#usless_mobs:has_structure/leviathan_grave",
+  "spawn_overrides": {},
+  "step": "underground_structures",
+  "terrain_adaptation": "none"
+}

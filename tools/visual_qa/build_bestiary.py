@@ -66,6 +66,7 @@ MOBS = {
     "living_squid": ("living_squid", "LivingSquidEntity", "idle"),
     "living_glow_squid": ("living_glow_squid", "LivingGlowSquidEntity", "idle"),
     "giant_squid": ("giant_squid", "GiantSquidEntity", "idle"),
+    "giant_glow_squid": ("giant_glow_squid", "GiantGlowSquidEntity", "idle"),
     "octopus": ("octopus", "OctopusEntity", "idle"),
     "living_bat": ("living_bat", "LivingBatEntity", "idle"),
     "living_ocelot": ("living_ocelot", "LivingOcelotEntity", "idle"),
@@ -181,7 +182,8 @@ def main() -> None:
                      "texture": copy(ASSETS / "textures/entity" / f"{entity_id}.png", f"{entity_id}.png"),
                      "glow": None, "crown": None, "sounds": [], "vanilla_sounds": "entity.slime.*",
                      "variant_texture": copy(ASSETS / "textures/entity/goldener_schleim.png", "goldener_schleim.png") if entity_id == "blauer_schleim" else None})
-    sound_folder = {"ender_schleim": "ender_slime", "king_schleim": "king_slime", "living_polar_bear": "polar_bear"}  # bestiary id -> sounds/entity/<folder>
+    sound_folder = {"ender_schleim": "ender_slime", "king_schleim": "king_slime", "living_polar_bear": "polar_bear",
+                    "giant_glow_squid": "giant_squid"}  # re-pitched giant squid files (sounds.json)  # bestiary id -> sounds/entity/<folder>
     for mob in mobs:
         folder = ASSETS / "sounds/entity" / sound_folder.get(mob["id"], mob["id"])
         # every own sound event of the mob (first variant), so Andrin can listen to all of them here

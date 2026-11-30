@@ -87,6 +87,7 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "OCTOPUS": JAVA / "entity/OctopusEntity.java",
         "WITCH_BOSS": JAVA / "entity/WitchBossEntity.java",
         "GIANT_SQUID": JAVA / "entity/GiantSquidEntity.java",
+        "GIANT_GLOW_SQUID": JAVA / "entity/GiantGlowSquidEntity.java",
         "LIVING_BAT": JAVA / "entity/LivingBatEntity.java",
         "ROOTED_HUSK": JAVA / "entity/RootedHuskEntity.java",
     }

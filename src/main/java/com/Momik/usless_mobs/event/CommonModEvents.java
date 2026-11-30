@@ -7,6 +7,7 @@ import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.EnderSlimeEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
+import com.Momik.usless_mobs.entity.GiantGlowSquidEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
@@ -50,6 +51,7 @@ public final class CommonModEvents {
         event.put(ModEntities.HELPING_ALLAY.get(), HelpingAllayEntity.createAttributes().build());
         event.put(ModEntities.LIVING_SQUID.get(), LivingSquidEntity.createAttributes().build());
         event.put(ModEntities.GIANT_SQUID.get(), GiantSquidEntity.createAttributes().build());
+        event.put(ModEntities.GIANT_GLOW_SQUID.get(), GiantGlowSquidEntity.createAttributes().build());
         event.put(ModEntities.LIVING_GLOW_SQUID.get(), LivingGlowSquidEntity.createAttributes().build());
         event.put(ModEntities.LIVING_POLAR_BEAR.get(), LivingPolarBearEntity.createAttributes().build());
         event.put(ModEntities.LIVING_AXOLOTL.get(), LivingAxolotlEntity.createAttributes().build());
@@ -102,6 +104,11 @@ public final class CommonModEvents {
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 CoralDrownedEntity::checkCoralDrownedSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.GIANT_GLOW_SQUID.get(),
+                SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.OCEAN_FLOOR,
+                GiantGlowSquidEntity::checkGiantGlowSquidSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
     }
 }

@@ -81,6 +81,16 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> GIANT_SQUID_CURRENT = register("giant_squid_current");
     public static final RegistryObject<SoundEvent> GIANT_SQUID_DASH = register("giant_squid_dash");
     public static final RegistryObject<SoundEvent> GIANT_SQUID_TELEGRAPH = register("giant_squid_telegraph");
+    // Riesen-Leuchtkalmar: the giant squid family re-pitched in sounds.json, plus a glow flash
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_AMBIENT = register("giant_glow_squid_ambient");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_HURT = register("giant_glow_squid_hurt");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_DEATH = register("giant_glow_squid_death");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_FLASH = register("giant_glow_squid_flash");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_SQUIRT = register("giant_glow_squid_squirt");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_GRAB = register("giant_glow_squid_grab");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_CURRENT = register("giant_glow_squid_current");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_DASH = register("giant_glow_squid_dash");
+    public static final RegistryObject<SoundEvent> GIANT_GLOW_SQUID_TELEGRAPH = register("giant_glow_squid_telegraph");
     public static final RegistryObject<SoundEvent> LIVING_SQUID_AMBIENT = register("living_squid_ambient");
     public static final RegistryObject<SoundEvent> LIVING_SQUID_HURT = register("living_squid_hurt");
     public static final RegistryObject<SoundEvent> LIVING_SQUID_DEATH = register("living_squid_death");

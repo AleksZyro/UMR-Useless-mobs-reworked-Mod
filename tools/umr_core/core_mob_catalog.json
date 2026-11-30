@@ -139,6 +139,17 @@
     ]
   },
   {
+    "id": "giant_glow_squid",
+    "source_set": "main",
+    "track": "boss_candidate",
+    "base_role": "boss_candidate",
+    "base_drops": [
+      "giant_glow_squid_trophy",
+      "giant_ink_heart",
+      "glow_flare"
+    ]
+  },
+  {
     "id": "living_glow_squid",
     "source_set": "main",
     "track": "water",

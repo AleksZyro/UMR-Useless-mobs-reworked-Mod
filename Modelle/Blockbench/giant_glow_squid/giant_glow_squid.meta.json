@@ -1,0 +1,30 @@
+{
+  "name": "Giant Glow Squid",
+  "name_de": "Riesen-Leuchtkalmar",
+  "faction": "Living",
+  "summary": "Leuchtender Riesenkalmar der Tiefsee und der grossen Unterwasserhöhlen: dunkel blaugrün mit türkisen Leuchtpunkten und Lockleuchten an den Armspitzen. Blendet Beute mit einem Lichtblitz, packt mit den Fangtentakeln und rammt aus der Dunkelheit.",
+  "abilities": [
+    "Lichtblitz: leuchtende Tinte, Leuchten, kurze Blindheit und Dunkelheit (Ankündigung)",
+    "Fangschuss: Fangtentakel schnellen vor und packen",
+    "Strömungssog und Rammstoss",
+    "Pulsierende Photophoren und Lockleuchten an den Armspitzen"
+  ],
+  "sounds": [],
+  "id": "giant_glow_squid",
+  "scale": 1.6,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hunt",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": [
+    "grab",
+    "ink"
+  ]
+}

@@ -23,9 +23,34 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         // Only mobs whose build produced a glowmask get the emissive layer.
         ResourceLocation glowmask = ResourceLocation.tryBuild("usless_mobs", "textures/entity/" + id + "_glowmask.png");
         if (context.getResourceManager().getResource(glowmask).isPresent()) {
-            this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
+            this.addRenderLayer(new PulsingGlowLayer<>(this));
         }
         this.addRenderLayer(new HeldItemLayer<>(this));
+    }
+
+    /** GeckoLib's emissive glowmask layer with the mob's {@link UmrBlockbenchMob#umrGlowAlpha} (default 1). */
+    private static final class PulsingGlowLayer<T extends Mob & UmrBlockbenchMob> extends AutoGlowingGeoLayer<T> {
+        PulsingGlowLayer(GeoEntityRenderer<T> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(com.mojang.blaze3d.vertex.PoseStack poseStack, T animatable, software.bernie.geckolib.cache.object.BakedGeoModel bakedModel,
+                           RenderType renderType, MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer,
+                           float partialTick, int packedLight, int packedOverlay) {
+            float alpha = Math.max(0.0F, Math.min(1.0F, animatable.umrGlowAlpha(partialTick)));
+            if (alpha >= 1.0F) {
+                super.render(poseStack, animatable, bakedModel, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+                return;
+            }
+            if (alpha <= 0.0F) {
+                return;
+            }
+            RenderType emissive = getRenderType(animatable);
+            getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, emissive,
+                    bufferSource.getBuffer(emissive), partialTick, net.minecraft.client.renderer.LightTexture.FULL_SKY,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1, alpha);
+        }
     }
 
     /**

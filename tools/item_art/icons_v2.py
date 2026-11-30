@@ -234,6 +234,27 @@ icon("giant_squid_trophy", [
 ], {}, {"o": "0e3e44", "S": "2fa6a0", "s": "6fd8c8", "W": "ffffff", "E": "0e1e22",
         "g": "8a5a06", "Y": "fff7a8", "y": "e9b115", "G": "c2810e"})
 
+# giant glow squid trophy: the same plinth, a dark teal squid with cyan photophores and glowing arm-tip lures
+icon("giant_glow_squid_trophy", [
+    ".......oo.......",
+    "......osSo......",
+    ".....osSpSo.....",
+    ".....oSSSso.....",
+    "....opSSSpSo....",
+    "....oWESSWEo....",
+    "....oSpSSpSo....",
+    "...oSoSoSoSo....",
+    "...S.S.S.S.S....",
+    "..L..L.L.L..L...",
+    "..gggggggggggg..",
+    "...gYyyyyyyyg...",
+    "....gyyyyyyg....",
+    "....gyyGGyyg....",
+    "...gggggggggg...",
+    "..gGGGGGGGGGGg..",
+], {}, {"o": "03121c", "S": "0f3a4c", "s": "1d5e6e", "p": "4ff5e6", "L": "c6fff7", "W": "dffffb", "E": "02080e",
+        "g": "8a5a06", "Y": "fff7a8", "y": "e9b115", "G": "c2810e"})
+
 # ice arrow: vanilla arrow layout, ice head, frosted fletching
 g = blank()
 for p in [(9, 5), (8, 6), (7, 7), (6, 8), (5, 9), (4, 10), (3, 11)]:

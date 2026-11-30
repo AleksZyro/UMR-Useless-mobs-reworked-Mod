@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:archaeology",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:bone", "weight": 4 },
+        { "type": "minecraft:item", "name": "minecraft:glow_ink_sac", "weight": 3 },
+        { "type": "minecraft:item", "name": "minecraft:prismarine_crystals", "weight": 2 },
+        { "type": "minecraft:item", "name": "minecraft:nautilus_shell", "weight": 2 },
+        { "type": "minecraft:item", "name": "usless_mobs:glow_flare", "weight": 2 },
+        { "type": "minecraft:item", "name": "minecraft:diamond", "weight": 1 },
+        { "type": "minecraft:item", "name": "minecraft:skull_pottery_sherd", "weight": 1 },
+        { "type": "minecraft:item", "name": "minecraft:heart_of_the_sea", "weight": 1 }
+      ]
+    }
+  ]
+}

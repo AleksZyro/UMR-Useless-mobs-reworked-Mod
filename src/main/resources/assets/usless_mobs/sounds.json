@@ -2028,6 +2028,132 @@
       }
     ]
   },
+  "giant_glow_squid_ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/ambient_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/ambient_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/hurt_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/hurt_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_death": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/death_1",
+        "pitch": 1.06
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/death_2",
+        "pitch": 1.06
+      }
+    ]
+  },
+  "giant_glow_squid_flash": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_flash",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_glow_squid/flash_1",
+        "pitch": 0.62
+      },
+      {
+        "name": "usless_mobs:entity/living_glow_squid/flash_2",
+        "pitch": 0.58
+      }
+    ]
+  },
+  "giant_glow_squid_squirt": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_squirt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/ink_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/ink_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_grab": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_grab",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/grab_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/grab_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_current": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_current",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/current_1",
+        "pitch": 1.08
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/current_2",
+        "pitch": 1.08
+      }
+    ]
+  },
+  "giant_glow_squid_dash": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_dash",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/dash_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/dash_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_telegraph": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_telegraph",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/telegraph_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/telegraph_2",
+        "pitch": 1.12
+      }
+    ]
+  },
   "rooted_husk_swing": {
     "category": "hostile",
     "subtitle": "subtitles.usless_mobs.rooted_husk_swing",
