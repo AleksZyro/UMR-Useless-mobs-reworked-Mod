@@ -1,4 +1,4 @@
-"""Build the Balance / Celestial swords and the balance catalyst icon from the pixel sprites in sprites.py.
+"""Build the balance catalyst icon (the Balance / Celestial swords moved to build_swords.py) from the pixel sprites in sprites.py.
 
 Swords are voxel extrusions of a vanilla-layout sprite (1 texel = 1/16 block) with the vanilla handheld transforms.
 Tools, shields and scythes of these sets moved to tools/item_art/build_tools.py, build_shields.py and
@@ -131,8 +131,6 @@ def build_catalyst():
 
 
 if __name__ == "__main__":
-    for item, rows in S.SWORDS.items():
-        n = build_handheld(item, rows, S.SWORD_PAL[item], set('TGHSLUYZ'), tex_scale=2)
-        print(f"{item}: {n} elements")
+    # the Balance / Celestial swords moved to tools/item_art/build_swords.py (32x32 art in sword_art.py)
     build_catalyst()
     print("balance_catalyst: 32x32 icon")
