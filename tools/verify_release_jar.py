@@ -40,6 +40,13 @@ SILVERFISH_SOUND_VARIANTS = {
 SILVERFISH_PARTICLES = ("shard", "spark", "rune", "pulse")
 # Development-only client drivers may ship (they are inert in production); test-only code may not.
 FORBIDDEN_MARKERS = ("SilverfishClientQa", "GameTests.class")
+# The Tripo exact meshes and their 4K textures were removed (30.11.2026); none may ship again.
+FORBIDDEN_PREFIXES = (
+    "assets/usless_mobs/meshes/",
+    "assets/usless_mobs/textures/entity/corrupted_silverfish.png",
+    "assets/usless_mobs/geo/corrupted_silverfish.geo.json",
+    "assets/usless_mobs/animations/corrupted_silverfish.animation.json",
+)
 
 
 def required_entries() -> set[str]:
@@ -53,10 +60,6 @@ def required_entries() -> set[str]:
         "assets/usless_mobs/lang/en_us.json",
         "assets/usless_mobs/lang/de_de.json",
         "assets/usless_mobs/sounds.json",
-        "assets/usless_mobs/geo/corrupted_silverfish.geo.json",
-        "assets/usless_mobs/animations/corrupted_silverfish.animation.json",
-        "assets/usless_mobs/meshes/entity/corrupted_silverfish.mesh",
-        "assets/usless_mobs/textures/entity/corrupted_silverfish.png",
         "assets/usless_mobs/geo/silverfish_v06.geo.json",
         "assets/usless_mobs/geo/silverfish_v07.geo.json",
         "assets/usless_mobs/animations/silverfish_v06.animation.json",
@@ -104,6 +107,9 @@ def verify(jar_path: Path, expected_version: str) -> None:
             raise ValueError("Release JAR is missing required entries:\n" + "\n".join(missing))
         if any(marker in name for marker in FORBIDDEN_MARKERS for name in names):
             raise ValueError("Development-only Silverfish QA or GameTests leaked into release JAR")
+        legacy = sorted(name for name in names if name.startswith(FORBIDDEN_PREFIXES))
+        if legacy:
+            raise ValueError("Removed Tripo mesh assets leaked into release JAR:\n" + "\n".join(legacy))
 
         metadata = archive.read("META-INF/mods.toml").decode("utf-8")
         version_line = f'version = "{expected_version}"'

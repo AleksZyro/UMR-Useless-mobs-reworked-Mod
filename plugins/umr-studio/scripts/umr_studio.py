@@ -252,10 +252,9 @@ def importlib_spec(name: str) -> bool:
 def runtime_snapshot(root: Path) -> dict[str, Any]:
     resource_root = root / "src" / "main" / "mobs" / "endermite" / "resources" / "assets" / "usless_mobs"
     paths = {
-        "geometry": resource_root / "geo" / "corrupted_silverfish.geo.json",
-        "mesh": resource_root / "meshes" / "entity" / "corrupted_silverfish.mesh",
-        "animation": resource_root / "animations" / "corrupted_silverfish.animation.json",
-        "texture": resource_root / "textures" / "entity" / "corrupted_silverfish.png",
+        "geometry": resource_root / "geo" / "silverfish_v07.geo.json",
+        "animation": resource_root / "animations" / "silverfish_v08.animation.json",
+        "texture": resource_root / "textures" / "entity" / "silverfish_v06.png",
     }
     return {
         "resource_root": display_path(resource_root, root),

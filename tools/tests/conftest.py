@@ -24,7 +24,6 @@ REASONS = {
     "test_pose_snapshot": "pose snapshots of the removed weighted rig (Phase 5)",
     "test_background_visual_qa": "Gecko pilot review scenes removed (Phase 5); other scenes stay tested",
     "test_native_pose_bounds": "capture evidence of the old native ocelot pilot (archived 27.11.2026)",
-    "test_umr_project_truth": "custom3d mesh reports removed with the Tripo meshes (Phase 5)",
     "test_gecko_": "Gecko pilot capture sessions of 03.09.2026 (evidence archived 27.11.2026)",
     "test_husk_": "rooted husk Gecko pilot captures of 03.09.2026 (archived); the husk is a Blockbench mob now",
     "test_ocelot_": "ocelot Gecko pilot captures of 03.09.2026 (archived); the ocelot is a Blockbench mob now",

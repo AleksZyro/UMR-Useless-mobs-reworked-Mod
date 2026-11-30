@@ -67,6 +67,17 @@ def test_missing_v06_runtime_asset_fails(tmp_path):
         verify_release_jar.verify(jar, "1.0.0")
 
 
+@pytest.mark.parametrize("legacy", [
+    "assets/usless_mobs/meshes/entity/corrupted_silverfish.mesh",
+    "assets/usless_mobs/textures/entity/corrupted_silverfish.png",
+])
+def test_removed_tripo_mesh_cannot_ship_again(tmp_path, legacy):
+    jar = tmp_path / "legacy-mesh.jar"
+    _write_jar(jar, verify_release_jar.required_entries() | {legacy})
+    with pytest.raises(ValueError, match="Removed Tripo mesh"):
+        verify_release_jar.verify(jar, "1.0.0")
+
+
 def test_development_driver_cannot_leak_into_jar(tmp_path):
     jar = tmp_path / "qa-leak.jar"
     _write_jar(jar, verify_release_jar.required_entries() | {"net/mysith/client/SilverfishClientQa.class"})
