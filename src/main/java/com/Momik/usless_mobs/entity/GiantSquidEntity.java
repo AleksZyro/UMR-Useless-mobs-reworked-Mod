@@ -37,7 +37,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
+public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     /** "Leuchtender Riesenkalmar": a bioluminescent variant (texture "_glow" with glowing photophores). */
     private static final EntityDataAccessor<Boolean> GLOWING_VARIANT =
@@ -46,7 +46,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     private static final String GLOWING_KEY = "GlowingVariant";
     private static final String RUIN_ENCOUNTER_KEY = "RuinEncounterKey";
     private static final String RUIN_ORIGIN_KEY = "RuinOrigin";
-    private final ServerBossEvent bossEvent = new ServerBossEvent(
+    protected final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.translatable("entity.usless_mobs.giant_squid"),
             BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.NOTCHED_10);
@@ -65,7 +65,31 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     public GiantSquidEntity(EntityType<? extends Squid> type, Level level) {
         super(type, level);
         this.xpReward = 120;
-        this.setPersistenceRequired();
+        if (persistentByDefault()) {
+            this.setPersistenceRequired();
+        }
+    }
+
+    /** Persistent from the start (ruin boss, spawn egg); natural variants decide in finalizeSpawn. */
+    protected boolean persistentByDefault() {
+        return true;
+    }
+
+    // attack sounds: the glow squid overrides them with its own (pitched) event family
+    protected net.minecraft.sounds.SoundEvent grabSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_GRAB.get();
+    }
+
+    protected net.minecraft.sounds.SoundEvent telegraphSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_TELEGRAPH.get();
+    }
+
+    protected net.minecraft.sounds.SoundEvent currentSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_CURRENT.get();
+    }
+
+    protected net.minecraft.sounds.SoundEvent dashSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DASH.get();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -98,7 +122,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             telegraphTicks--;
             if (telegraphTicks == 4 && pendingAttack == Attack.GRAB) {
                 // the tentacles shoot out at 1.1-1.3 s of the "grab" clip: the lash sounds with them
-                serverLevel.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_GRAB.get(),
+                serverLevel.playSound(null, blockPosition(), grabSound(),
                         SoundSource.HOSTILE, 1.7F, 0.7F);
             }
             if (telegraphTicks == 0) {
@@ -150,7 +174,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         if (pendingAttack != Attack.CURRENT) {
             // ink, grab and dash sound only at their action moment: a low wet gurgle warns at telegraph start
             // (the current pull has its own long swell from the first telegraph tick)
-            level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_TELEGRAPH.get(),
+            level.playSound(null, blockPosition(), telegraphSound(),
                     SoundSource.HOSTILE, 1.8F, 1.0F);
         }
     }
@@ -179,7 +203,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         return phase() == Phase.DESPERATION ? 34 : 52;
     }
 
-    private void telegraphInk(ServerLevel level) {
+    protected void telegraphInk(ServerLevel level) {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
         level.sendParticles(ParticleTypes.BUBBLE, getX(), getY(0.55D), getZ(),
                 70, 2.4D, 1.2D, 2.4D, 0.04D);
@@ -196,7 +220,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     private void telegraphCurrent(ServerLevel level) {
         level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(),
                 90, 5.0D, 2.0D, 5.0D, 0.05D);
-        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_CURRENT.get(),
+        level.playSound(null, blockPosition(), currentSound(),
                 SoundSource.HOSTILE, 2.0F, 0.55F);
     }
 
@@ -211,7 +235,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         // the dash whoosh plays in dashAt, with the jet at 1.3 s of the "attack" clip
     }
 
-    private void releaseInk(ServerLevel level) {
+    protected void releaseInk(ServerLevel level) {
         level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_INK.get(),
                 SoundSource.HOSTILE, 2.0F, 0.6F);
         AABB area = getBoundingBox().inflate(9.0D, 5.0D, 9.0D);
@@ -256,7 +280,7 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         dashTicks = 12; // the ram only hurts if the body actually reaches the player
         dashHit = false;
         // pitch 0.55: about 1.8 s, the 12 tick ram plus the glide of the "attack" clip
-        level().playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DASH.get(),
+        level().playSound(null, blockPosition(), dashSound(),
                 SoundSource.HOSTILE, 2.2F, 0.55F);
     }
 
@@ -488,6 +512,11 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.max(0, looting);
         if (!recentlyHit) return;
+        dropBossLoot(safeLooting);
+    }
+
+    /** The boss drops (player kill only; looting already clamped to 0 or more). */
+    protected void dropBossLoot(int safeLooting) {
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GIANT_INK_HEART.get()));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GIANT_SQUID_TROPHY.get()));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.PRESSURIZED_INK_SAC.get(),

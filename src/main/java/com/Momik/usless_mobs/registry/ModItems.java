@@ -183,6 +183,9 @@ public final class ModItems {
     public static final RegistryObject<Item> GIANT_SQUID_TROPHY = ITEMS.register("giant_squid_trophy",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
+    public static final RegistryObject<Item> GIANT_GLOW_SQUID_TROPHY = ITEMS.register("giant_glow_squid_trophy",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> LIVING_CRYSTAL = ITEMS.register("living_crystal",
             () -> new LivingCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
@@ -579,6 +582,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> GIANT_SQUID_SPAWN_EGG = ITEMS.register("giant_squid_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GIANT_SQUID, 0x07162E, 0xA13CFF, new Item.Properties().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> GIANT_GLOW_SQUID_SPAWN_EGG = ITEMS.register("giant_glow_squid_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GIANT_GLOW_SQUID, 0x05202E, 0x3DF2E2, new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> LIVING_GLOW_SQUID_SPAWN_EGG = ITEMS.register("living_glow_squid_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_GLOW_SQUID, 0x071C38, 0x38F4FF, new Item.Properties().rarity(Rarity.RARE)));

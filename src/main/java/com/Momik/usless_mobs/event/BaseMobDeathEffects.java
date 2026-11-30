@@ -6,6 +6,7 @@ import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.EnderSlimeEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
+import com.Momik.usless_mobs.entity.GiantGlowSquidEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
@@ -62,6 +63,8 @@ public final class BaseMobDeathEffects {
             emit(level, entity, net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), net.mysith.registry.ModParticles.VOID_WISP.get());
         } else if (entity instanceof VoidReaperEntity) {
             emit(level, entity, net.mysith.registry.ModParticles.VOID_WISP.get(), net.mysith.registry.ModParticles.CRIMSON_MOTE.get());
+        } else if (entity instanceof GiantGlowSquidEntity) {
+            emit(level, entity, ParticleTypes.GLOW_SQUID_INK, ParticleTypes.GLOW);
         } else if (entity instanceof GiantSquidEntity) {
             emit(level, entity, ParticleTypes.SQUID_INK, ParticleTypes.BUBBLE_COLUMN_UP);
         } else if (entity instanceof LivingBossEntity) {

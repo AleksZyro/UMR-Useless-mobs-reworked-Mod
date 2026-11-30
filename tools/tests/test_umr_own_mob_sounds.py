@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src/main/java/com/Momik/usless_mobs"
 MOB_FILES = [
     "entity/BlueSlimeEntity.java", "entity/CelestialSlimeEntity.java", "entity/CoralDrownedEntity.java",
-    "entity/EnderSlimeEntity.java", "entity/FrostStrayEntity.java", "entity/GiantSquidEntity.java",
+    "entity/EnderSlimeEntity.java", "entity/FrostStrayEntity.java", "entity/GiantSquidEntity.java", "entity/GiantGlowSquidEntity.java",
     "entity/HelpingAllayEntity.java", "entity/KingSlimeEntity.java", "entity/LivingAxolotlEntity.java",
     "entity/LivingBatEntity.java", "entity/LivingBossEntity.java", "entity/LivingGlowSquidEntity.java",
     "entity/LivingOcelotEntity.java", "entity/LivingPolarBearEntity.java", "entity/LivingSquidEntity.java",
@@ -26,6 +26,7 @@ VOICE = {
     "entity/CelestialSlimeEntity.java": ("getHurtSound", "getDeathSound", "getSquishSound", "getJumpSound", "attackSound"),
     "entity/HelpingAllayEntity.java": ("getAmbientSound", "getHurtSound", "getDeathSound"),
     "entity/OctopusEntity.java": ("getAmbientSound", "getHurtSound", "getDeathSound", "getSquirtSound"),
+    "entity/GiantGlowSquidEntity.java": ("getAmbientSound", "getHurtSound", "getDeathSound", "getSquirtSound"),
 }
 
 

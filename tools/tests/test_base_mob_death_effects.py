@@ -24,7 +24,7 @@ def test_every_exact_mesh_family_has_a_distinct_effect_route():
         "BlueSlimeEntity", "KingSlimeEntity", "EnderSlimeEntity",
         "CelestialSlimeEntity", "CorruptedSilverfishEntity",
         "LivingBossEntity", "FrostStrayEntity", "WebCaveSpiderEntity",
-        "GiantSquidEntity",
+        "GiantSquidEntity", "GiantGlowSquidEntity",
         "CoralDrownedEntity", "OctopusEntity", "WitchBossEntity",
         "HelpingAllayEntity", "LivingSquidEntity", "LivingGlowSquidEntity",
         "LivingPolarBearEntity", "LivingAxolotlEntity", "LivingOcelotEntity",

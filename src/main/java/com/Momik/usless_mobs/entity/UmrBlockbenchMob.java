@@ -82,6 +82,14 @@ public interface UmrBlockbenchMob extends GeoEntity {
     }
 
     /**
+     * Opacity of the emissive glowmask layer (client side), 0..1; mobs pulse their photophores with it.
+     * Default 1 = the glowmask always at full strength.
+     */
+    default float umrGlowAlpha(float partialTick) {
+        return 1.0F;
+    }
+
+    /**
      * Looping clip for the movement controller. Default: {@code walk} while moving, else {@code idle}.
      * Mobs with gaits override this (e.g. {@code sneak} while crouching, {@code run} while sprinting).
      */

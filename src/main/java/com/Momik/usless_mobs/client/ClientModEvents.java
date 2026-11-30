@@ -47,6 +47,8 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "living_squid", 0.7F, 0.8F));
         event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_squid", 1.6F, 2.6F));
+        event.registerEntityRenderer(ModEntities.GIANT_GLOW_SQUID.get(),
+                context -> new BlockbenchMobRenderer<>(context, "giant_glow_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 0.55F, 0.6F));
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(),

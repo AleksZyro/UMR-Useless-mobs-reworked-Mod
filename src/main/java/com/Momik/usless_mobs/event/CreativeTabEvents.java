@@ -146,6 +146,7 @@ public final class CreativeTabEvents {
             event.accept(ModItems.WITCH_BOSS_SPAWN_EGG);
             event.accept(ModItems.HELPING_ALLAY_SPAWN_EGG);
             event.accept(ModItems.LIVING_SQUID_SPAWN_EGG);
+            event.accept(ModItems.GIANT_GLOW_SQUID_SPAWN_EGG);
             event.accept(ModItems.LIVING_GLOW_SQUID_SPAWN_EGG);
             event.accept(ModItems.LIVING_POLAR_BEAR_SPAWN_EGG);
             event.accept(ModItems.LIVING_AXOLOTL_SPAWN_EGG);

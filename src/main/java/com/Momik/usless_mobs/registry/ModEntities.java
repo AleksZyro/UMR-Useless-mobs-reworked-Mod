@@ -6,6 +6,7 @@ import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.EnderSlimeEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
+import com.Momik.usless_mobs.entity.GiantGlowSquidEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
@@ -139,6 +140,14 @@ public final class ModEntities {
                     .clientTrackingRange(16)
                     .updateInterval(1)
                     .build(Usless_mobs.MODID + ":giant_squid"));
+
+    /** Riesen-Leuchtkalmar: bioluminescent giant squid of the deep oceans and the big underwater cave (UMR core). */
+    public static final RegistryObject<EntityType<GiantGlowSquidEntity>> GIANT_GLOW_SQUID = ENTITY_TYPES.register("giant_glow_squid",
+            () -> EntityType.Builder.of(GiantGlowSquidEntity::new, MobCategory.MONSTER)
+                    .sized(5.80F, 3.20F)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build(Usless_mobs.MODID + ":giant_glow_squid"));
 
     public static final RegistryObject<EntityType<LivingGlowSquidEntity>> LIVING_GLOW_SQUID = ENTITY_TYPES.register("living_glow_squid",
             () -> EntityType.Builder.of(LivingGlowSquidEntity::new, MobCategory.WATER_CREATURE)

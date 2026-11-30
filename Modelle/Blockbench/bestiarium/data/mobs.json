@@ -322,6 +322,83 @@
   "vanilla_sounds": null
  },
  {
+  "id": "giant_glow_squid",
+  "asset": "giant_glow_squid",
+  "name": "Giant Glow Squid",
+  "name_de": "Riesen-Leuchtkalmar",
+  "faction": "Living",
+  "summary": "Leuchtender Riesenkalmar der Tiefsee und der grossen Unterwasserhöhlen: dunkel blaugrün mit türkisen Leuchtpunkten und Lockleuchten an den Armspitzen. Blendet Beute mit einem Lichtblitz, packt mit den Fangtentakeln und rammt aus der Dunkelheit.",
+  "abilities": [
+   "Lichtblitz: leuchtende Tinte, Leuchten, kurze Blindheit und Dunkelheit (Ankündigung)",
+   "Fangschuss: Fangtentakel schnellen vor und packen",
+   "Strömungssog und Rammstoss",
+   "Pulsierende Photophoren und Lockleuchten an den Armspitzen"
+  ],
+  "triggers": [
+   "grab",
+   "ink"
+  ],
+  "clips": [
+   "attack",
+   "death",
+   "grab",
+   "hunt",
+   "hurt",
+   "idle",
+   "ink",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.6,
+  "hp": 300.0,
+  "hitbox": [
+   5.8,
+   3.2
+  ],
+  "geo": "assets/giant_glow_squid.geo.json",
+  "anim": "assets/giant_glow_squid.animation.json",
+  "texture": "assets/giant_glow_squid.png",
+  "glow": "assets/giant_glow_squid_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/giant_glow_squid_ambient_1.ogg"
+   },
+   {
+    "label": "current",
+    "file": "assets/giant_glow_squid_current_1.ogg"
+   },
+   {
+    "label": "dash",
+    "file": "assets/giant_glow_squid_dash_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/giant_glow_squid_death_1.ogg"
+   },
+   {
+    "label": "grab",
+    "file": "assets/giant_glow_squid_grab_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/giant_glow_squid_hurt_1.ogg"
+   },
+   {
+    "label": "ink",
+    "file": "assets/giant_glow_squid_ink_1.ogg"
+   },
+   {
+    "label": "telegraph",
+    "file": "assets/giant_glow_squid_telegraph_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
   "id": "octopus",
   "asset": "octopus",
   "name": "Octopus",

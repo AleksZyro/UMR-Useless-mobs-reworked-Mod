@@ -109,6 +109,11 @@ minecraft {
                 property 'umr.qa.bbstage', project.findProperty('umrQaBbStage') ?: 'open'
                 property 'umr.qa.bbcasesfile', project.findProperty('umrQaBbCasesFile') ?: 'umr-bbqa-cases.txt'
             }
+            // Worldgen QA (WorldgenStructureQa): fresh world per seed, locate + screenshot ocean structures.
+            if (project.hasProperty('umrQaWorldgen')) {
+                property 'umr.qa.worldgen', project.property('umrQaWorldgen')
+                property 'umr.qa.worldgenCount', project.findProperty('umrQaWorldgenCount') ?: '2'
+            }
             // UI QA (UmrUiQa): Repath pack availability and the three creative tabs.
             if (project.hasProperty('umrQaUi')) {
                 property 'umr.qa.ui', project.property('umrQaUi')
