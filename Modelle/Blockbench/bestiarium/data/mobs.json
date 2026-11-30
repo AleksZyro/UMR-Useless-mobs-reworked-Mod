@@ -313,6 +313,10 @@
    {
     "label": "ink",
     "file": "assets/giant_squid_ink_1.ogg"
+   },
+   {
+    "label": "telegraph",
+    "file": "assets/giant_squid_telegraph_1.ogg"
    }
   ],
   "vanilla_sounds": null
@@ -687,6 +691,10 @@
    {
     "label": "hurt",
     "file": "assets/rooted_husk_hurt_1.ogg"
+   },
+   {
+    "label": "swing",
+    "file": "assets/rooted_husk_swing_1.ogg"
    }
   ],
   "vanilla_sounds": "entity.husk.*"
@@ -963,6 +971,10 @@
    {
     "label": "dodge",
     "file": "assets/witch_boss_dodge_1.ogg"
+   },
+   {
+    "label": "drink",
+    "file": "assets/witch_boss_drink_1.ogg"
    },
    {
     "label": "hurt",

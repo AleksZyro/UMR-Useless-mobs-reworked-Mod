@@ -2015,5 +2015,41 @@
         "name": "usless_mobs:entity/living_glow_squid/flash_2"
       }
     ]
+  },
+  "giant_squid_telegraph": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_telegraph",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/telegraph_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/telegraph_2"
+      }
+    ]
+  },
+  "rooted_husk_swing": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.rooted_husk_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/rooted_husk/swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/rooted_husk/swing_2"
+      }
+    ]
+  },
+  "witch_boss_drink": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_drink",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/drink_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/drink_2"
+      }
+    ]
   }
 }

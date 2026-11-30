@@ -36,10 +36,11 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     private static final int AXE_DURATION = 12;
     private static final int AXE_CONTACT_REMAINING = 4;
     /**
-     * The chop sound has a 0.37 s wind-up before its crack (0.43 s at pitch 0.85): started with the
-     * swing (tick 0) it cracks on the hit (tick 8, clip 0.30 s after the 2-tick blend).
+     * The swing whoosh starts with the swing (tick 0) and plays on a miss too; its air peaks at about
+     * 0.29 s at pitch 0.95, just before contact. The chop is a short crack (peak within 0.02 s) that only plays in
+     * applyAxeHit, at contact (tick 8, clip 0.30 s after the 2-tick blend), when the hit really lands.
      */
-    private static final int AXE_SOUND_REMAINING = AXE_DURATION;
+    private static final int AXE_SWING_SOUND_REMAINING = AXE_DURATION;
     private static final EntityDataAccessor<Integer> AXE_TICKS =
             SynchedEntityData.defineId(RootedHuskEntity.class, EntityDataSerializers.INT);
     private UUID axeTargetId;
@@ -107,7 +108,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
             this.axeTargetId = null;
             return;
         }
-        if (remaining == AXE_SOUND_REMAINING) playChopSound(target);
+        if (remaining == AXE_SWING_SOUND_REMAINING) playSwingSound();
         if (remaining == AXE_CONTACT_REMAINING && canAxeContact(target)) applyAxeHit(target);
         this.entityData.set(AXE_TICKS, remaining - 1);
         if (remaining == 1) this.axeTargetId = null;
@@ -124,6 +125,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         if (!hurt || !(target instanceof LivingEntity living)) {
             return hurt;
         }
+        playChopSound(target);
 
         living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 180, 1), this);
         living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 0), this);
@@ -137,6 +139,10 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
                     10, 0.3D, 0.3D, 0.3D, 0.01D);
         }
         return true;
+    }
+
+    private void playSwingSound() {
+        this.level().playSound(null, this.blockPosition(), ModSounds.ROOTED_HUSK_SWING.get(), SoundSource.HOSTILE, 0.8F, 0.95F);
     }
 
     private void playChopSound(Entity target) {

@@ -316,6 +316,15 @@ def giant_squid_dash(v):  # water parts as the body rams forward
     return reverb(underwater(rush + churn, 661 + v), 0.5, 0.28, 662 + v, 1000)
 
 
+def giant_squid_telegraph(v):  # a warning: the beast draws water in, a low wet gurgle swelling up
+    dur = 0.55
+    swell = curve([(0, 0.15), (0.7, 1.0), (1, 0)], dur)
+    body = deep_water(dur, 670 + v, 95) * swell
+    draw = moving_band(dur, curve([(0, 110), (0.7, 260), (1, 150)], dur), 160, 672 + v) * swell * 0.7
+    throat = lowpass(gurgle(dur, 671 + v, 8, 120, 300, 0.5), 600) * swell * 0.45
+    return reverb(underwater(body + draw + throat, 673 + v), 0.25, 0.25, 674 + v, 800)
+
+
 def squid_ambient(v):  # a soft wet swish of the mantle, a bubble or two
     dur = 0.9
     swim = whoosh(dur, 700 + v, 200, 600, 0.35)
@@ -417,11 +426,17 @@ def husk_death(v):  # the groan dries out, roots snap, the husk crumbles to sand
     return reverb(groan + snaps * 0.8 + crumble * 0.4, 0.45, 0.18, 923 + v, 2500)
 
 
-def husk_chop(v):  # a short swing; the bite into wood lands at ~0.34 s (~0.4 s at Java pitch 0.85)
-    dur = 0.55
-    swing = whoosh(0.33, 930 + v, 500, 1500, 0.85)
-    bite = thud(0.22, 931 + v, 240, 16) + wood_crack(0.22, 932 + v, 0.0, 0.8) * 0.7
-    return reverb(place(dur, swing, 0.0, 0.6) + place(dur, bite, 0.33, 1.2), 0.25, 0.18, 933 + v, 2500)
+def husk_swing(v):  # the axe swings through the air (played at swing start, also on a miss)
+    dur = 0.4
+    swing = whoosh(dur, 935 + v, 450 * jitter(v), 1400, 0.72)
+    cloth = swish(dur, 936 + v, 2200, 0.65) * 0.25
+    return reverb(swing + cloth + sand(dur, 937 + v, 400) * 0.05, 0.2, 0.15, 938 + v, 2500)
+
+
+def husk_chop(v):  # the axe bites into wood and bone: a short crack at contact (only on a real hit)
+    dur = 0.3
+    bite = thud(dur, 931 + v, 240, 16) + wood_crack(dur, 932 + v, 0.0, 0.8) * 0.7
+    return reverb(bite, 0.2, 0.15, 933 + v, 2500)
 
 
 # ---------------------------------------------------------------- frost stray (bones and ice)
@@ -801,6 +816,25 @@ def witch_cast(v):  # a bubbling brew and a hissed incantation
     words = whisper(dur, 1711 + v, ((700, 1800), (400, 2300), (750, 1200), (300, 2000)), 4.5, 3200) * env(dur, 0.1, 0.3)
     fizz = sparkle(dur, 1712 + v, 600, 5000) * 0.25
     return reverb(brew + words * 0.5 + fizz, 0.4, 0.28, 1713 + v)
+
+
+def gulp(seed, size=1.0):
+    """One wet swallow in a throat: a low, short squelch closing with a soft knock (no tone)."""
+    dur = 0.13 * size
+    throat = lowpass(squelch(dur, seed, 520 / size, 160 / size, 0.6, 0.2), 1600)
+    knock = thud(dur, seed + 1, 150 / size, 24, 0.1) * 0.5
+    return throat + knock
+
+
+def witch_drink(v):  # she gulps the brew down: three wet swallows, the flask glugging and bubbling
+    dur = 0.7
+    g = rng(1745 + v)
+    swallows = sum(place(dur, gulp(1740 + 10 * v + k, jitter(v + k, 0.1)), at, gain)
+                   for k, (at, gain) in enumerate(((0.01, 1.0), (0.2 + 0.02 * v, 0.85), (0.4, 0.75))))
+    glug = lowpass(gurgle(dur, 1746 + v, 12, 250, 700), 1400) * curve([(0, 0.2), (0.5, 0.6), (1, 0)], dur) * 0.35
+    pops = bubbles(dur, list(np.sort(g.uniform(0.08, 0.6, 7))), 1747 + v, 450, 1100) * 0.3
+    sigh = place(dur, breath(0.16, 1748 + v, 800, 600), 0.52, 0.18)
+    return reverb(swallows + glug + pops + sigh, 0.12, 0.15, 1749 + v, 4000)
 
 
 def witch_hurt(v):  # a short, rough 'ugh'
@@ -1257,7 +1291,7 @@ RECIPES = {
     "giant_squid_ambient": ("hostile", giant_squid_ambient, 2), "giant_squid_hurt": ("hostile", giant_squid_hurt, 2),
     "giant_squid_death": ("hostile", giant_squid_death, 1), "giant_squid_ink": ("hostile", giant_squid_ink, 1),
     "giant_squid_grab": ("hostile", giant_squid_grab, 2), "giant_squid_current": ("hostile", giant_squid_current, 1),
-    "giant_squid_dash": ("hostile", giant_squid_dash, 1),
+    "giant_squid_dash": ("hostile", giant_squid_dash, 1), "giant_squid_telegraph": ("hostile", giant_squid_telegraph, 2),
     "living_squid_ambient": ("neutral", squid_ambient, 2), "living_squid_hurt": ("neutral", squid_hurt, 2),
     "living_squid_death": ("neutral", squid_death, 1), "living_squid_squirt": ("neutral", squid_squirt, 1),
     "living_glow_squid_ambient": ("neutral", glow_squid_ambient, 2),
@@ -1265,6 +1299,7 @@ RECIPES = {
     "living_axolotl_death": ("neutral", axolotl_death, 1), "living_axolotl_bubble": ("neutral", axolotl_bubble, 2),
     "rooted_husk_ambient": ("hostile", husk_ambient, 3), "rooted_husk_hurt": ("hostile", husk_hurt, 2),
     "rooted_husk_death": ("hostile", husk_death, 1), "rooted_husk_chop": ("hostile", husk_chop, 2),
+    "rooted_husk_swing": ("hostile", husk_swing, 2),
     "frost_stray_ambient": ("hostile", stray_ambient, 3), "frost_stray_hurt": ("hostile", stray_hurt, 2),
     "frost_stray_death": ("hostile", stray_death, 1), "frost_stray_shoot": ("hostile", stray_shoot, 2),
     "frost_stray_volley": ("hostile", stray_volley, 1),
@@ -1318,7 +1353,7 @@ RECIPES = {
     "octopus_hurt": ("hostile", octopus_hurt, 2), "octopus_death": ("hostile", octopus_death, 2),
     "octopus_squirt": ("hostile", octopus_squirt, 2),
     "witch_boss_throw": ("hostile", witch_throw, 2), "witch_boss_brew_break": ("hostile", witch_brew_break, 2),
-    "witch_boss_dodge": ("hostile", witch_dodge, 2),
+    "witch_boss_dodge": ("hostile", witch_dodge, 2), "witch_boss_drink": ("hostile", witch_drink, 2),
     "water_shot_splash": ("hostile", water_shot_splash, 3),
     "living_axolotl_heal": ("neutral", axolotl_heal, 2),
     "living_glow_squid_feed": ("neutral", glow_squid_feed, 2), "living_glow_squid_flash": ("neutral", glow_squid_flash, 2),

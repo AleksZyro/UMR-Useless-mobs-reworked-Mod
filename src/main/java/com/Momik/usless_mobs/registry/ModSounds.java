@@ -80,6 +80,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> GIANT_SQUID_GRAB = register("giant_squid_grab");
     public static final RegistryObject<SoundEvent> GIANT_SQUID_CURRENT = register("giant_squid_current");
     public static final RegistryObject<SoundEvent> GIANT_SQUID_DASH = register("giant_squid_dash");
+    public static final RegistryObject<SoundEvent> GIANT_SQUID_TELEGRAPH = register("giant_squid_telegraph");
     public static final RegistryObject<SoundEvent> LIVING_SQUID_AMBIENT = register("living_squid_ambient");
     public static final RegistryObject<SoundEvent> LIVING_SQUID_HURT = register("living_squid_hurt");
     public static final RegistryObject<SoundEvent> LIVING_SQUID_DEATH = register("living_squid_death");
@@ -90,6 +91,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_DEATH = register("living_axolotl_death");
     public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_BUBBLE = register("living_axolotl_bubble");
     public static final RegistryObject<SoundEvent> ROOTED_HUSK_CHOP = register("rooted_husk_chop");
+    public static final RegistryObject<SoundEvent> ROOTED_HUSK_SWING = register("rooted_husk_swing");
     public static final RegistryObject<SoundEvent> FROST_STRAY_SHOOT = register("frost_stray_shoot");
     public static final RegistryObject<SoundEvent> CORAL_DROWNED_BOLT = register("coral_drowned_bolt");
     public static final RegistryObject<SoundEvent> HELPING_ALLAY_AMBIENT = register("helping_allay_ambient");
@@ -145,6 +147,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WITCH_BOSS_THROW = register("witch_boss_throw");
     public static final RegistryObject<SoundEvent> WITCH_BOSS_BREW_BREAK = register("witch_boss_brew_break");
     public static final RegistryObject<SoundEvent> WITCH_BOSS_DODGE = register("witch_boss_dodge");
+    public static final RegistryObject<SoundEvent> WITCH_BOSS_DRINK = register("witch_boss_drink");
     public static final RegistryObject<SoundEvent> WATER_SHOT_SPLASH = register("water_shot_splash");
     public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_HEAL = register("living_axolotl_heal");
     public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FEED = register("living_glow_squid_feed");
