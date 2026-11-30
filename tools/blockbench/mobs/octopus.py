@@ -412,47 +412,132 @@ def clips() -> dict:
     for i in range(ARMS):
         _travel(camo, i, 4.0, 8, lambda ph, k, o=i / ARMS: [flat[k] + (3 * wave(ph, o) if k == 4 else 0), 0, 0])
 
-    # Grab: the front arm pair shoots out, then a curl wave wraps it round the prey from base to tip.
+    # ---- actions, timed to OctopusEntity: "grab" starts a 22 tick (1.1 s) warm-up, then the pull
+    # fires "squeeze"; a bite fires "attack" (bite + ink squirt in one, the ink sound bursts at once);
+    # "ink" bursts with its sound at the trigger; death lasts the vanilla 20 ticks.
+    from mobs._marine_motion import damped, env, track, venv
+
     front = sorted(range(ARMS), key=lambda i: -front_factor(i))
-    grab: dict = {"body": {"rotation": kf({0: [0, 0, 0], 0.25: [-10, 0, 0], 0.5: [6, 0, 0], 0.8: [0, 0, 0]}),
-                           "position": kf({0: [0, 0, 0], 0.25: [0, 0, 1], 0.5: [0, 0, -2], 0.8: [0, 0, 0]})}}
-    for i in front[:4]:
-        strong = i in front[:2]
-        reach = [-35 if strong else -20, 6, 8, 14, 38]
-        wrap = [10, 28, 38, 46, 52]  # then they slam down and wrap round the prey in front
-        for k, suffix in enumerate(SUFFIXES):
-            d = 0.04 * k  # the wrap travels out along the arm
-            grab[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.22 + d * 0.5: [reach[k], 0, 0],
-                                                         0.45 + d: [wrap[k], 0, 0], 0.8: [0, 0, 0]})}
-    squeeze = {"mantle": {"scale": kf({0: [1, 1, 1], 0.3: [0.9, 1.1, 0.9], 0.9: [0.92, 1.08, 0.92], 1.2: [1, 1, 1]})}}
-    for i in range(ARMS):
-        for k, (suffix, a) in enumerate((("_mid", -30), ("_end", -45), ("_tip", -45), ("_curl", -35))):
-            d = 0.05 * k
-            squeeze[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.25 + d: [a, 0, 0], 0.9: [a - 5, 0, 0], 1.2: [0, 0, 0]})}
-    ink = {"mantle": {"scale": kf({0: [1, 1, 1], 0.2: [1.15, 1.12, 1.1], 0.35: [0.82, 0.85, 0.9], 0.7: [1, 1, 1]}),
-                      "rotation": kf({0: [0, 0, 0], 0.2: [10, 0, 0], 0.7: [0, 0, 0]})},
-           "siphon": {"rotation": kf({0: [0, 0, 0], 0.2: [0, 0, 35], 0.5: [0, 0, 30], 0.7: [0, 0, 0]})}}
-    for i in range(ARMS):
-        for k, suffix in enumerate(SUFFIXES):
-            d = 0.035 * k  # the arms flick, the snap travelling to the tips
-            ink[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.18 + d: [(-20, -6, -8, -12, -16)[k], 0, 0],
-                                                        0.38 + d: [(22, 6, 8, 12, 18)[k], 0, 0], 0.7: [0, 0, 0]})}
+    strong, support = front[:2], front[2:4]
+
+    def arm_track(out, length, fn):
+        for i in range(ARMS):
+            for k, suffix in enumerate(SUFFIXES):
+                v = fn(i, k)
+                if v is not None:
+                    out.setdefault(f"arm_{i}{suffix}", {})["rotation"] = track(length, v)
+
+    # Grab (1.4 s): rear up and coil the front pair (anticipation) -> shoot it out flat towards the
+    # prey (0.36 s) -> hold the reach while the tips quest -> the pull at 1.1 s plays "squeeze";
+    # without a pull the arms draw back in.
+    GL = 1.4
+    COIL = (-30, -20, -25, -30, -20)
+    REACH = (-14, 2, 4, 16, 40)
+
+    def grab_arm(i, k):
+        if i not in strong and i not in support:
+            return None
+        f = 1.0 if i in strong else 0.6
+        d = 0.02 * k + (0 if i in strong else 0.05)
+        coil = [COIL[k] * f, 0, 0]
+        reach = [REACH[k] * (f if k == 0 else 1), 0, 0]
+        base = venv([(0, [0, 0, 0]), (0.22 + d, coil), (0.38 + d, reach, "out"), (1.15, reach), (GL, [0, 0, 0])])
+        quest = env([(0, 0), (0.45, 0), (0.6, 1), (1.1, 1), (1.25, 0), (GL, 0)])
+        return lambda t: [base(t)[0] + quest(t) * (0, 0, 3, 6, 9)[k] * math.sin(2 * math.pi * (2.5 * t - 0.15 * k)),
+                          quest(t) * (0, 1, 2, 3, 4)[k] * math.sin(2 * math.pi * (1.5 * t - 0.2 * k + i * 0.3)), 0]
+
+    grab: dict = {}
+    arm_track(grab, GL, grab_arm)
+    grab["body"] = {"rotation": track(GL, venv([(0, [0, 0, 0]), (0.22, [-8, 0, 0]), (0.36, [4, 0, 0], "snap"), (1.15, [2, 0, 0]), (GL, [0, 0, 0])])),
+                    "position": track(GL, venv([(0, [0, 0, 0]), (0.22, [0, 0.4, 1]), (0.36, [0, 0, -1.5], "snap"), (1.15, [0, 0, -1.2]), (GL, [0, 0, 0])]))}
+    grab["mantle"] = {"scale": track(GL, venv([(0, [1, 1, 1]), (0.22, [1.06, 1.06, 1.04]), (0.36, [0.96, 0.97, 0.98], "snap"), (1.15, [1, 1, 1]), (GL, [1, 1, 1])])),
+                      "rotation": track(GL, venv([(0, [0, 0, 0]), (0.25, [-6, 0, 0]), (0.42, [5, 0, 0], "snap"), (0.8, [0, 0, 0]), (GL, [0, 0, 0])]))}
+
+    # Squeeze (1.2 s, the pull): the front arms slam round the prey from base to tip, the others curl
+    # up around the body, the mantle pumps twice while it squeezes, then it lets go.
+    SL = 1.2
+    WRAP = (20, 30, 38, 46, 52)
+    CURL = (0, -30, -45, -45, -35)
+
+    def squeeze_arm(i, k):
+        d = 0.03 * k
+        if i in strong or i in support:
+            w = [WRAP[k] * (1 if i in strong else 0.8), 0, 0]
+            return venv([(0, [0, 0, 0]), (0.1 + d, w, "snap"), (0.9, [w[0] + 4, 0, 0]), (SL, [0, 0, 0])])
+        c = [CURL[k], 0, 0]
+        return venv([(0, [0, 0, 0]), (0.2 + d, c), (0.9, [c[0] - 5, 0, 0]), (SL, [0, 0, 0])])
+
+    squeeze: dict = {}
+    arm_track(squeeze, SL, squeeze_arm)
+    squeeze["mantle"] = {"scale": track(SL, venv([(0, [1, 1, 1]), (0.12, [0.9, 1.1, 0.9], "snap"), (0.42, [0.95, 1.05, 0.95]),
+                                                  (0.65, [0.9, 1.1, 0.9]), (0.9, [0.93, 1.07, 0.93]), (SL, [1, 1, 1])]))}
+    squeeze["body"] = {"position": track(SL, venv([(0, [0, 0, 0]), (0.12, [0, 0, -1], "snap"), (0.6, [0, 0, -1.5]), (SL, [0, 0, 0])])),
+                       "rotation": track(SL, venv([(0, [0, 0, 0]), (0.12, [5, 0, 0], "snap"), (0.9, [3, 0, 0]), (SL, [0, 0, 0])]))}
+
+    # Attack (0.9 s, bite + ink): lunge and slam the front arms down on the prey, the mantle jets
+    # the ink at 0.16 s, the body recoils back and the arms flick, then it settles.
+    AL = 0.9
+
+    def attack_arm(i, k):
+        d = 0.015 * k
+        flick = [(-10, -4, -6, -8, -12)[k], 0, 0]
+        if i in strong or i in support:
+            slam = [(14, 26, 34, 40, 46)[k] * (1 if i in strong else 0.75), 0, 0]
+            return venv([(0, [0, 0, 0]), (0.09 + d, slam, "out"), (0.18 + d, slam), (0.34 + d, flick), (0.6, [flick[0] * 0.3, 0, 0]), (AL, [0, 0, 0])])
+        return venv([(0, [0, 0, 0]), (0.12 + d, [4, 0, 0]), (0.3 + d, flick, "snap"), (0.6, [flick[0] * 0.3, 0, 0]), (AL, [0, 0, 0])])
+
+    attack: dict = {}
+    arm_track(attack, AL, attack_arm)
+    attack["body"] = {"position": track(AL, venv([(0, [0, 0, 0]), (0.08, [0, -0.3, -2.5], "snap"), (0.18, [0, 0, -2]), (0.32, [0, 0.4, 1.5], "out"),
+                                                  (0.6, [0, 0.1, 0.4]), (AL, [0, 0, 0])])),
+                      "rotation": track(AL, venv([(0, [0, 0, 0]), (0.08, [8, 0, 0], "snap"), (0.3, [-4, 0, 0]), (0.6, [1, 0, 0]), (AL, [0, 0, 0])]))}
+    attack["mantle"] = {"scale": track(AL, venv([(0, [1, 1, 1]), (0.08, [1.08, 1.08, 1.05]), (0.16, [0.82, 0.85, 0.9], "snap"),
+                                                 (0.45, [1.02, 1.02, 1.01]), (AL, [1, 1, 1])])),
+                        "rotation": track(AL, venv([(0, [0, 0, 0]), (0.1, [8, 0, 0]), (0.3, [-5, 0, 0]), (0.6, [1, 0, 0]), (AL, [0, 0, 0])]))}
+    attack["siphon"] = {"rotation": track(AL, venv([(0, [0, 0, 0]), (0.12, [0, 0, 35], "snap"), (0.45, [0, 0, 28]), (AL, [0, 0, 0])]))}
+
+    # Ink (0.7 s): the sound bursts at the trigger, so the mantle fills for one tick and jets at
+    # 0.12 s; the arms flick up then whip down, the snap travelling to the tips.
+    IL = 0.7
+
+    def ink_arm(i, k):
+        d = 0.02 * k
+        up = [(-14, -6, -8, -12, -16)[k], 0, 0]
+        down = [(18, 6, 8, 12, 18)[k], 0, 0]
+        return lambda t, i=i, k=k: [venv([(0, [0, 0, 0]), (0.07 + d, up, "out"), (0.2 + d, down, "snap"), (IL, [0, 0, 0])])(t)[0]
+                                    + (2 + 2 * k) * damped(t - 0.2 - d, 2.2, 6.0) * fade(t), 0, 0]
+
+    fade = env([(0, 1), (0.5, 1), (IL, 0)])
+    ink: dict = {}
+    arm_track(ink, IL, ink_arm)
+    ink["mantle"] = {"scale": track(IL, venv([(0, [1, 1, 1]), (0.05, [1.12, 1.1, 1.08]), (0.12, [0.82, 0.85, 0.9], "snap"),
+                                              (0.45, [0.98, 0.98, 0.99]), (IL, [1, 1, 1])])),
+                     "rotation": track(IL, venv([(0, [0, 0, 0]), (0.05, [8, 0, 0]), (0.14, [-4, 0, 0], "snap"), (0.45, [1, 0, 0]), (IL, [0, 0, 0])]))}
+    ink["siphon"] = {"rotation": track(IL, venv([(0, [0, 0, 0]), (0.06, [0, 0, 35], "snap"), (0.4, [0, 0, 30]), (IL, [0, 0, 0])]))}
+    ink["body"] = {"position": track(IL, venv([(0, [0, 0, 0]), (0.14, [0, 0.6, 0.5], "snap"), (0.45, [0, 0.2, 0.2]), (IL, [0, 0, 0])]))}
+
     hurt = hurt_flinch("body", 10)
     for i in range(ARMS):
         for k, suffix in enumerate(SUFFIXES[1:], 1):
-            hurt["bones"][f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.08 + 0.02 * k: [-6 * k, 0, 0], 0.3: [0, 0, 0]})}
-    death = {"body": {"scale": kf({0: [1, 1, 1], 0.6: [1.1, 0.8, 1.1], 1.2: [1.2, 0.6, 1.2]}),
-                      "position": kf({0: [0, 0, 0], 1.2: [0, -0.5, 0]})},
-             "mantle": {"rotation": kf({0: [0, 0, 0], 1.2: [-25, 0, 0]}),
-                        "scale": kf({0: [1, 1, 1], 1.2: [1.1, 0.75, 1.05]})}}
+            hurt["bones"][f"arm_{i}{suffix}"] = {"rotation": track(0.3, venv([(0, [0, 0, 0]), (0.06 + 0.02 * k, [-6 * k, 0, 0], "snap"),
+                                                                              (0.18 + 0.02 * k, [1.5 * k, 0, 0]), (0.3, [0, 0, 0])]))}
+
+    # Death (1.0 s = 20 ticks): a last spasm curls every arm, then it collapses: the body flattens,
+    # the mantle sags back and the arms fall flat from base to tip, the curled tips unrolling.
+    DL = 1.0
+    death = {"body": {"scale": track(DL, venv([(0, [1, 1, 1]), (0.1, [0.95, 1.08, 0.95], "snap"), (0.6, [1.12, 0.75, 1.12]), (DL, [1.2, 0.6, 1.2])])),
+                      "position": track(DL, venv([(0, [0, 0, 0]), (0.1, [0, 0.3, 0], "snap"), (DL, [0, -0.5, 0])]))},
+             "mantle": {"rotation": track(DL, venv([(0, [0, 0, 0]), (0.1, [6, 0, 0], "snap"), (0.85, [-25, 0, 0]), (DL, [-25, 0, 0])])),
+                        "scale": track(DL, venv([(0, [1, 1, 1]), (0.1, [0.92, 0.95, 0.95], "snap"), (DL, [1.1, 0.75, 1.05])]))}}
     limp = (6, 2, 4, 16, 42)  # every arm falls flat, the curled tips unroll
     for i in range(ARMS):
         for k, suffix in enumerate(SUFFIXES):
-            death[f"arm_{i}{suffix}"] = {"rotation": kf({0: [0, 0, 0], 0.5 + 0.1 * k: [limp[k] * 0.7, 0, 0], 1.2: [limp[k], 0, 0]})}
+            death[f"arm_{i}{suffix}"] = {"rotation": track(DL, venv([(0, [0, 0, 0]), (0.1 + 0.02 * k, [-8 - 4 * k, 0, 0], "snap"),
+                                                                     (0.55 + 0.06 * k, [limp[k] * 0.8, 0, 0]), (DL, [limp[k], 0, 0])]))}
     return {"idle": clip(6.0, idle, loop=True), "walk": clip(period, walk, loop=True), "swim": clip(sp, swim, loop=True),
-            "camo": clip(4.0, camo, loop=True), "attack": clip(0.8, grab), "grab": clip(0.8, grab),
-            "squeeze": clip(1.2, squeeze), "ink": clip(0.7, ink), "hurt": hurt,
-            "death": clip(1.2, death, loop="hold_on_last_frame")}
+            "camo": clip(4.0, camo, loop=True), "attack": clip(AL, attack), "grab": clip(GL, grab),
+            "squeeze": clip(SL, squeeze), "ink": clip(IL, ink), "hurt": hurt,
+            "death": clip(DL, death, loop="hold_on_last_frame")}
 
 
 SPEC = {

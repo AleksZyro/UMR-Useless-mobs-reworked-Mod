@@ -53,6 +53,21 @@ public final class LivingSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"ink"};
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && this.isAlive() && this.getLastHurtByMob() != null) {
+            // vanilla squirts ink with the squirt sound right now: play the jet clip with it (replaces "hurt")
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
+        }
+        return hurt;
+    }
+
+    @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
     }
