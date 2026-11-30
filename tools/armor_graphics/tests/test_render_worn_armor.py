@@ -37,8 +37,8 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
             self.assertGreater(height, 0)
             self.assertGreaterEqual(u, 0)
             self.assertGreaterEqual(v, 0)
-            self.assertLessEqual(u + width, 128)
-            self.assertLessEqual(v + height, 64)
+            self.assertLessEqual(u + width, render_worn_armor.ATLAS[0])
+            self.assertLessEqual(v + height, render_worn_armor.ATLAS[1])
 
     def test_piece_render_is_textured_nonempty_and_deterministic(self):
         first = render_worn_armor.render_piece(ROOT, "void", "chestplate", "three_quarter")
@@ -95,15 +95,16 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
             for slot in render_worn_armor.SLOTS
         )
         self.assertEqual(expected_count, len(cubes))
-        self.assertEqual((128, 64 * len(render_worn_armor.SLOTS)), atlas.size)
+        aw, ah = render_worn_armor.ATLAS
+        self.assertEqual((aw, ah * len(render_worn_armor.SLOTS)), atlas.size)
         for slot_index, slot in enumerate(render_worn_armor.SLOTS):
             names = {cube["name"] for cube, _matrix in render_worn_armor._render_inputs(ROOT, "void", slot)}
             slot_cubes = [cube for cube, _matrix in cubes if cube["name"] in names]
             self.assertTrue(slot_cubes)
             for cube in slot_cubes:
                 for face in cube["uv"].values():
-                    self.assertGreaterEqual(face["uv"][1], slot_index * 64)
-                    self.assertLessEqual(face["uv"][1] + face["uv_size"][1], (slot_index + 1) * 64)
+                    self.assertGreaterEqual(face["uv"][1], slot_index * ah)
+                    self.assertLessEqual(face["uv"][1] + face["uv_size"][1], (slot_index + 1) * ah)
 
 
 if __name__ == "__main__":

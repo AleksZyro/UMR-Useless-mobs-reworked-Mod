@@ -432,7 +432,7 @@ async function steve(poses) {
   return place(h.root, entityStack());
 }
 const SLOT_PARTS = { head: ["head", "hat"], chest: ["body", "right_arm", "left_arm"], legs: ["body", "right_leg", "left_leg"], feet: ["right_leg", "left_leg"] };
-async function armorOn(item, poses) {
+async function armorOn(item, poses, glowOn = true) {
   const a = item.armor; if (!a) return null;
   const t = await loadTex(a.texture);
   const mat = makeMat(t.tex, { side: THREE.DoubleSide });
@@ -446,6 +446,12 @@ async function armorOn(item, poses) {
   }
   const visible = a.model_key === "crown" ? SLOT_PARTS.head : SLOT_PARTS[a.slot];
   const h = buildHumanoid(parts, t.tex, W, H, visible, poses, mat);
+  if (a.glow && glowOn) { // WornArmorGlowLayer: the glow mask again, full bright and additive (RenderType.eyes)
+    const gt = await loadTex(a.glow);
+    const gh = buildHumanoid(parts, gt.tex, W, H, visible, poses, makeMat(gt.tex, { side: THREE.DoubleSide, glow: true }));
+    gh.root.traverse(o => { o.renderOrder = 2; });
+    h.root.add(gh.root);
+  }
   return place(h.root, entityStack());
 }
 
@@ -543,7 +549,7 @@ async function scene(itemId, view, opts) {
     // opts.poses: bone -> [x, y, z] radians (e.g. a walk-cycle frame); opts.dist/camY/lookY: close-ups
     const ids = opts.items || [itemId], poses = opts.poses || {};
     sc.add(await steve(poses));
-    for (const id of ids) { const a = ITEMS[id] && await armorOn(ITEMS[id], poses); if (a) sc.add(a); }
+    for (const id of ids) { const a = ITEMS[id] && await armorOn(ITEMS[id], poses, mopts.glow); if (a) sc.add(a); }
     const yaw = { armor_front: 0, armor_back: 180, armor_side: 90 }[view] ?? 0;
     const dist = opts.dist || 4.4;
     cam = new THREE.PerspectiveCamera(30, opts.aspect, 0.05, 50);

@@ -16,6 +16,7 @@ from tools.armor_graphics import cube_renderer
 FAMILIES = ("void", "celestial", "living")
 SLOTS = ("helmet", "chestplate", "leggings", "boots")
 VIEWS = ("front", "right", "back", "three_quarter")
+ATLAS = (256, 128)  # LayerDefinition.create(mesh, 256, 128) in WornTruePathArmorModel (since 01.12.2026)
 BONE_OFFSETS = {
     "head": (0.0, 0.0, 0.0), "body": (0.0, 0.0, 0.0),
     "right_arm": (-5.0, 2.0, 0.0), "left_arm": (5.0, 2.0, 0.0),
@@ -93,8 +94,8 @@ def box_uv_faces(uv: tuple[float, float], dimensions: tuple[float, float, float]
     for face, (face_u, face_v, face_width, face_height) in rectangles.items():
         if face_width <= 0 or face_height <= 0 or face_u < 0 or face_v < 0:
             raise ValueError(f"invalid {face} UV rectangle")
-        if face_u + face_width > 128 or face_v + face_height > 64:
-            raise ValueError(f"{face} UV rectangle exceeds 128x64 atlas")
+        if face_u + face_width > ATLAS[0] or face_v + face_height > ATLAS[1]:
+            raise ValueError(f"{face} UV rectangle exceeds {ATLAS[0]}x{ATLAS[1]} atlas")
         faces[face] = {"uv": [face_u, face_v], "uv_size": [face_width, face_height]}
     return faces
 
@@ -130,14 +131,14 @@ def _render_inputs(repo_root: Path, family: str, slot: str):
 
 def _combined_set_inputs(repo_root: Path, family: str):
     """Combine the four slot atlases so the whole suit shares one depth pass."""
-    atlas = Image.new("RGBA", (128, 64 * len(SLOTS)), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (ATLAS[0], ATLAS[1] * len(SLOTS)), (0, 0, 0, 0))
     combined = []
     for slot_index, slot in enumerate(SLOTS):
         with Image.open(_texture_path(repo_root, family, slot)) as source:
             texture = source.convert("RGBA")
-        if texture.size != (128, 64):
-            raise ValueError(f"expected 128x64 armour texture, got {texture.size}")
-        atlas_offset = slot_index * 64
+        if texture.size != ATLAS:
+            raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture, got {texture.size}")
+        atlas_offset = slot_index * ATLAS[1]
         atlas.paste(texture, (0, atlas_offset))
         for cube, matrix in _render_inputs(repo_root, family, slot):
             shifted_cube = dict(cube)
@@ -200,8 +201,8 @@ def render_piece(repo_root: Path, family: str, slot: str, view: str) -> Image.Im
     scale, center = _framing(cubes, camera)
     with Image.open(_texture_path(repo_root, family, slot)) as source:
         texture = source.convert("RGBA")
-    if texture.size != (128, 64):
-        raise ValueError(f"expected 128x64 armour texture, got {texture.size}")
+    if texture.size != ATLAS:
+        raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture, got {texture.size}")
     mannequin = cube_renderer.render_cubes(
         _mannequin_inputs(slot), Image.new("RGBA", (1, 1), (50, 46, 58, 255)), camera,
         canvas_size=(512, 512), pixels_per_unit=scale, center_world=center,

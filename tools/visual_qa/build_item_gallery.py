@@ -681,6 +681,9 @@ def build(out: Path) -> dict:
                 flags.append(f"texture missing: {tk} (magenta/black in game)")
         if item in armor:
             a = dict(armor[item])
+            ns, _, rel = armor[item]["texture"].partition(":")
+            if assets._mod_file(ns, f"textures/{rel}_glow.png") is not None:  # emissive pass (WornArmorGlowLayer)
+                a["glow"] = store.add(f"{armor[item]['texture']}_glow")
             a["texture"] = store.add(a["texture"])
             rec["armor"] = a
             if store.tex[a["texture"]].get("missing"):
