@@ -157,9 +157,10 @@ def bones() -> list[Bone]:
             K("ribs", -4, 12, -2, 8, 12, 4), K("robe", -4, 12, -2, 8, 12, 4, inflate=ROBE),
             K("mantle", -5, 20.5, -3, 10, 4, 6), K("cloak", -4, 12, 2.25, 8, 9, 1),
             # frost crust settled on both shoulders of the mantle
-            K("ice", 2, 24.5, -2.5, 3, 1, 5), K("ice", -5, 24.5, -2.5, 3, 1, 5),
-            # the frozen front hem: an ice band with chunky icicles hanging from it
-            *HEM_ICE]),
+            K("ice", 2, 24.5, -2.5, 3, 1, 5), K("ice", -5, 24.5, -2.5, 3, 1, 5)]),
+        # the frozen front hem: an ice band with chunky icicles hanging from it, hinged at the hips so
+        # the clips can let it ride on the leading thigh
+        Bone("hem_ice", "body", (0, 12, 0), cubes=list(HEM_ICE)),
         Bone("head", "body", (0, 24, 0), cubes=[
             # the vanilla 8x8x8 skull, split into the cranium (face rows 0-5) and the jaw (rows 6-7)
             K("skull", -4, 26, -4, 8, 6, 8),
@@ -240,12 +241,117 @@ def _bow_bones() -> list[Bone]:
     return bones_
 
 
+# ---------------------------------------------------------------------------------------- draw solver
+# A small forward-kinematics model of the rig (GeckoLib / bestiary conventions: Z*Y*X Euler, geo X and Y
+# angles negated in the mirrored frame), used to put the draw hand exactly on the string's V and to
+# bend the two string halves so they meet in that hand at every key of the draw.
+def _mat(rx: float, ry: float, rz: float):
+    a, b, c = (_m.radians(v) for v in (-rx, -ry, rz))
+    ca, sa, cb, sb, cc, sc = _m.cos(a), _m.sin(a), _m.cos(b), _m.sin(b), _m.cos(c), _m.sin(c)
+    X = ((1, 0, 0), (0, ca, -sa), (0, sa, ca))
+    Y = ((cb, 0, sb), (0, 1, 0), (-sb, 0, cb))
+    Z = ((cc, -sc, 0), (sc, cc, 0), (0, 0, 1))
+    mul = lambda A, B: tuple(tuple(sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)) for i in range(3))  # noqa: E731
+    return mul(mul(Z, Y), X)
+
+
+def fk(pose: dict, bone: str, point: tuple, pos: dict | None = None) -> tuple:
+    """Model-space position of ``point`` (model coordinates of the rest pose, inside ``bone``) under ``pose``
+    ({bone: [x, y, z] clip rotation}) and optional clip positions ``pos``."""
+    rig = {b.name: b for b in bones()}
+    pv = lambda b: (-rig[b].pivot[0], rig[b].pivot[1], rig[b].pivot[2])  # noqa: E731
+    v = [-point[0], point[1], point[2]]
+    b = bone
+    while b:
+        base = rig[b].rotation or (0, 0, 0)
+        r = pose.get(b, (0, 0, 0))
+        R = _mat(base[0] + r[0], base[1] + r[1], base[2] + r[2])
+        loc = [v[k] - pv(b)[k] for k in range(3)]
+        v = [sum(R[i][k] * loc[k] for k in range(3)) + pv(b)[i] for i in range(3)]
+        if pos and b in pos:
+            q = pos[b]
+            v = [v[0] - q[0], v[1] + q[1], v[2] + q[2]]
+        b = rig[b].parent
+    return (-v[0], v[1], v[2])
+
+
+def _solve(fn, x0: list, steps: int = 200) -> list:
+    """Damped Gauss-Newton on a residual vector fn(x) (numeric Jacobian)."""
+    x = list(x0)
+    for _ in range(steps):
+        r = fn(x)
+        if sum(e * e for e in r) < 1e-6:
+            break
+        J = []
+        for k in range(len(x)):
+            d = list(x); d[k] += 0.01
+            J.append([(a - b) / 0.01 for a, b in zip(fn(d), r)])     # J[k][i] = d r_i / d x_k
+        n = len(x)
+        A = [[sum(J[i][m] * J[j][m] for m in range(len(r))) + (0.02 if i == j else 0) for j in range(n)] for i in range(n)]
+        g = [sum(J[i][m] * r[m] for m in range(len(r))) for i in range(n)]
+        # solve A dx = -g (Gaussian elimination)
+        M = [A[i] + [-g[i]] for i in range(n)]
+        for i in range(n):
+            piv = M[i][i]
+            for j in range(i, n + 1):
+                M[i][j] /= piv
+            for k in range(n):
+                if k != i:
+                    f = M[k][i]
+                    for j in range(i, n + 1):
+                        M[k][j] -= f * M[i][j]
+        x = [x[i] + M[i][n] for i in range(n)]
+    return x
+
+
+HAND = (5, 13, 0)              # centre of the left (draw) hand, model px at rest
+
+
+def _bow_frame(pose: dict, y: float, z: float) -> tuple:
+    """Model point of the bow plane point (y, z) (bow-local, rest coordinates)."""
+    return fk(pose, "bow", (BOW_X, y, z))
+
+
+def draw_keys(pose: dict, pull: float, limb: float, tip: float, guess: list) -> dict:
+    """For a body/right-arm ``pose``, a string pulled ``pull`` px back from its rest line and the limbs
+    bent by (limb, tip) degrees over rest: the left arm/forearm angles that put the draw hand on the V,
+    and the rotation/scale/position of both string halves so they end exactly in that hand."""
+    ny, nz = bow_nock()
+    apex = (BOW_Y + (ny - BOW_Y) + pull, 0.0)            # bow-local (y, z): straight back from the grip
+    target = _bow_frame(pose, *apex)
+
+    def res(x):
+        q = dict(pose); q["arm_left"] = (x[0], x[1], x[2]); q["forearm_left"] = (x[4], 0, x[3])
+        h = fk(q, "forearm_left", HAND)
+        return [h[k] - target[k] for k in range(3)] + [0.01 * x[2], 0.01 * x[4]]
+    x = _solve(res, guess)
+    out = {"arm_left": [round(x[0], 2), round(x[1], 2), round(x[2], 2)], "forearm_left": [round(x[4], 2), 0, round(x[3], 2)],
+           "_x": x}
+    # the nocks after the limbs bend (bow-local, rest frame of the bow bone)
+    bend = {"upper": (-limb, -tip), "lower": (limb, tip)}
+    for name, sgn in (("upper", -1), ("lower", 1)):
+        lb, tb = bend[name]
+        q = {f"bow_{name}": (lb, 0, 0), f"bow_{name}_tip": (tb, 0, 0)}
+        nub = (BOW_X, BOW_Y + 1.5, 9 * sgn)              # nub centre line at the tip end (rest coords)
+        rest_n = fk({}, f"bow_{name}_tip", nub)
+        bent_n = fk(q, f"bow_{name}_tip", nub)
+        # string pivot at the rest nock (ny, nz*-sgn): move it with the nock, point it at the apex
+        n0 = (ny, nz if sgn < 0 else -nz)
+        n1 = (n0[0] + bent_n[1] - rest_n[1], n0[1] + bent_n[2] - rest_n[2])
+        dy, dz = apex[0] - n1[0], apex[1] - n1[1]
+        length = _m.hypot(dy, dz)
+        # rest direction of the half: towards the grip (+z upper, -z lower); geo X angle that turns it onto (dy, dz)
+        ang = _m.degrees(_m.atan2(dy, dz * -sgn)) * -sgn
+        out[f"bow_string_{name}"] = {"rotation": [round(ang, 2), 0, 0], "scale": [1, 1, round(length / abs(nz), 3)],
+                                     "position": [0, round(n1[0] - n0[0], 3), round(n1[1] - n0[1], 3)]}
+    out["_target"] = target
+    return out
+
+
 # ---------------------------------------------------------------------------------------- clips
 # Vanilla HumanoidModel BOW_AND_ARROW: rightArm.xRot = leftArm.xRot = -PI/2, rightArm.yRot = -0.1,
 # leftArm.yRot = 0.5 (the left hand reaches across to the string). Geo signs checked in the bestiary.
-AIM_R = [-90, -6, 0]
-AIM_L = [-90, 29, 0]
-SKY = -148                       # volley: the arms raised to the sky (about 58 degrees above level)
+SKY = -112                       # volley: the bow arm raised 22 deg above level, the body leaning back 7
 
 
 def _gust(ph: float) -> float:
@@ -289,6 +395,121 @@ def _jaw(length: float, opens=(), chatters=()) -> dict:
     return {"rotation": kf(pts)}
 
 
+# the aim stance and the full draw
+# archer stance: the feet turn 20 deg and the chest 30 deg more, the draw shoulder coming in behind the
+# bow (the left hand could not reach a string in front of the right shoulder otherwise); the bow arm
+# and the head turn back by the same amount, so the arrow and the gaze stay straight on the target.
+AIM_ROOT, AIM_BODY = 20, 30
+AIM_TURN = AIM_ROOT + AIM_BODY
+AIM_R = [-90, -AIM_TURN - 3, 0]        # the bow arm level, straight ahead (vanilla's slight inward tilt)
+VOL_BODY = 40                          # the volley: a fuller side-on stance under the sky
+SKY_R = [SKY, -AIM_ROOT - VOL_BODY - 3, 0]
+DRAW_PULL, VOLLEY_PULL = 4.0, 3.5      # px the string is drawn back from its rest line
+LIMB_PER_PX, TIP_PER_PX = 1.25, 1.0    # extra limb / tip bend per px of draw (deg)
+
+
+def _smooth(f: float) -> float:
+    return f * f * (3 - 2 * f)
+
+
+def _hem(leg_l: float, leg_r: float) -> float:
+    """The frozen front hem rides on the leading thigh (2 deg ahead of it), so its icicles never cut
+    into the thigh rags; a leg swinging back leaves it hanging."""
+    lead = min(leg_l, leg_r)
+    return round(lead - 2, 2) if lead < 0 else 0.0
+
+
+def _lerp_keys(keys: dict, t: float) -> list:
+    ks = sorted(keys.items())
+    if t <= ks[0][0]:
+        return list(ks[0][1])
+    for (t0, a), (t1, b) in zip(ks, ks[1:]):
+        if t <= t1:
+            u = (t - t0) / max(1e-6, t1 - t0)
+            return [x + (y - x) * u for x, y in zip(a, b)]
+    return list(ks[-1][1])
+
+
+def _hem_track(track: dict) -> dict:
+    """hem_ice keys for a clip that turns or leans the body over still legs: the hem turns back against
+    the body (it hangs from the hips, which stay with the legs) and rides on the leading thigh."""
+    body = track.get("body", {}).get("rotation", {0.0: [0, 0, 0]})
+    ll = track.get("leg_left", {}).get("rotation", {0.0: [0, 0, 0]})
+    lr = track.get("leg_right", {}).get("rotation", {0.0: [0, 0, 0]})
+    rot, pos = {}, {}
+    for t in sorted(set(body) | set(ll) | set(lr)):
+        b = _lerp_keys(body, t)
+        rot[t] = [round(-b[0] + _hem(_lerp_keys(ll, t)[0], _lerp_keys(lr, t)[0]), 2), round(-b[1], 2), round(-b[2], 2)]
+        # the body turns about its pivot 12 px above the hips: move the hem back to where the hips are
+        R = _mat(*b)
+        v = (0, -12, 0)
+        back = [sum(R[k][i] * v[k] for k in range(3)) - v[i] for i in range(3)]     # R^T v - v (three frame)
+        pos[t] = [round(-back[0], 3), round(back[1], 3), round(back[2], 3)]
+    return {"rotation": rot, "position": pos}
+
+
+def _add(track: dict, bone: str, keys: dict, channel: str = "rotation") -> None:
+    track.setdefault(bone, {})[channel] = {float(t): list(v) for t, v in keys.items()}
+
+
+def _kfs(track: dict) -> dict:
+    return {b: {ch: kf(k) for ch, k in chans.items()} for b, chans in track.items()}
+
+
+def _draw_track(pose: dict, t_nock: float, t_full: float, t_rel: float, pull: float = DRAW_PULL,
+                back: float | None = None) -> dict:
+    """The draw for a held body/bow-arm ``pose``: from t_nock (hand on the resting string) an eased pull to
+    full draw at t_full, held to t_rel, then the release (string snapping past rest and shivering out, the
+    hand flying back open) and the way back to rest (by ``back``, else 0.5 s after the release). The left
+    arm, both string halves (rotation, length, nock position) and the limbs come from the draw solver,
+    so the string's V ends exactly in the draw hand at every key."""
+    end = t_rel + 0.5 if back is None else back
+    keys: dict = {"arm_left": {0.0: [0, 0, 0]}, "forearm_left": {0.0: [0, 0, 0]}}
+    for n in ("upper", "lower"):
+        keys[f"bow_string_{n}:rotation"] = {0.0: [0, 0, 0]}
+        keys[f"bow_string_{n}:position"] = {0.0: [0, 0, 0]}
+        keys[f"bow_string_{n}:scale"] = {0.0: [1, 1, 1]}
+        keys[f"bow_{n}"] = {0.0: [0, 0, 0]}
+        keys[f"bow_{n}_tip"] = {0.0: [0, 0, 0]}
+    state = {"guess": [-88 if pose["arm_right"][0] > -100 else -115, 40, 0, 20, 0]}
+
+    def put(t, pl, arm=True):
+        d = draw_keys(pose, pl, LIMB_PER_PX * pl, TIP_PER_PX * pl, state["guess"])
+        if arm:
+            state["guess"] = d["_x"]
+            keys["arm_left"][t], keys["forearm_left"][t] = d["arm_left"], d["forearm_left"]
+        for n, sg in (("upper", -1), ("lower", 1)):
+            sd = d[f"bow_string_{n}"]
+            for ch in ("rotation", "position", "scale"):
+                keys[f"bow_string_{n}:{ch}"][t] = sd[ch]
+            keys[f"bow_{n}"][t] = [sg * LIMB_PER_PX * pl, 0, 0]
+            keys[f"bow_{n}_tip"][t] = [sg * TIP_PER_PX * pl, 0, 0]
+    put(t_nock, 0.0)
+    # the hand reaches over to the string, from below and behind it
+    keys["arm_left"][round(t_nock - 0.14, 3)] = [v * 0.55 for v in keys["arm_left"][t_nock]]
+    keys["forearm_left"][round(t_nock - 0.14, 3)] = [v * 0.3 for v in keys["forearm_left"][t_nock]]
+    n = 6
+    for k in range(1, n + 1):                              # eased pull, the hand riding the V
+        put(round(t_nock + (t_full - t_nock) * k / n, 3), pull * _smooth(k / n))
+    put(t_rel, pull)
+    full_arm, full_fore = keys["arm_left"][t_rel], keys["forearm_left"][t_rel]
+    # release: the string snaps forward past rest and shivers out; the hand flies back open
+    for dt, pl in ((0.03, -1.1), (0.07, 0.55), (0.11, -0.25), (0.16, 0.0)):
+        put(round(t_rel + dt, 3), pl, arm=False)
+    keys["arm_left"][round(t_rel + 0.05, 3)] = [full_arm[0] - 6, full_arm[1] + 16, full_arm[2] - 4]
+    keys["forearm_left"][round(t_rel + 0.05, 3)] = [full_fore[0], 0, full_fore[2] - 22]
+    keys["arm_left"][round(t_rel + 0.16, 3)] = [full_arm[0] - 2, full_arm[1] + 10, full_arm[2] - 2]
+    keys["forearm_left"][round(t_rel + 0.16, 3)] = [full_fore[0], 0, full_fore[2] - 14]
+    keys["arm_left"][round(end - 0.18, 3)] = [-30, 8, -3]
+    keys["forearm_left"][round(end - 0.18, 3)] = [-12, 0, 0]
+    track: dict = {}
+    for k, pts in keys.items():
+        pts[round(end, 3)] = [1, 1, 1] if k.endswith(":scale") else [0, 0, 0]
+        bone, _, ch = k.partition(":")
+        track.setdefault(bone, {})[ch or "rotation"] = dict(sorted(pts.items()))
+    return track
+
+
 def clips() -> dict:
     # ---- idle: a proud, upright archer standing in the icy wind. Chin a little up, the bow held
     # low and ready, a patient look along the horizon (hold, slow turn, hold), two calm frost
@@ -320,6 +541,7 @@ def clips() -> dict:
     walk = {
         "leg_left": {"rotation": cycle(P, 12, lambda ph: [22 * wave(ph), 0, 0])},
         "leg_right": {"rotation": cycle(P, 12, lambda ph: [-22 * wave(ph), 0, 0])},
+        "hem_ice": {"rotation": cycle(P, 12, lambda ph: [_hem(22 * wave(ph), -22 * wave(ph)), 0, 0])},
         "shin_left": {"rotation": cycle(P, 12, lambda ph: [4 + 26 * max(0.0, -wave(ph, 0.25)), 0, 0])},
         "shin_right": {"rotation": cycle(P, 12, lambda ph: [4 + 26 * max(0.0, wave(ph, 0.25)), 0, 0])},
         "arm_left": {"rotation": cycle(P, 12, lambda ph: [-16 * wave(ph), 0, -3])},
@@ -335,107 +557,136 @@ def clips() -> dict:
         "cloak_tail_right": {"rotation": cycle(P, 12, lambda ph: [26 + 6 * wave(2 * ph, 0.25), 0, 3 * wave(ph)])},
     }
 
-    # ---- attack: slow, precise draw - the bow comes up level, the string is drawn back steadily
-    # into a V while the limbs bend and the draw hand folds back at the elbow towards the cheek
-    # (0.18 -> 0.62 s), a dead-still aim (0.62 -> 0.72), then a crisp release: the string snaps
-    # past rest, the bow arm kicks up, the draw hand flies back open behind the ear, the jaw lets
-    # out a short frost breath; the cloth flicks with the shot, settles.
-    T = (0.18, 0.62, 0.72, 0.745, 0.82, 1.0)    # raised, full draw, still aim, release, recoil, settle
-
-    def shot(a, b, c, d, e=(0, 0, 0)):
-        return {"rotation": kf({0: [0, 0, 0], T[0]: a, T[1]: b, T[2]: b, T[3]: c, T[4]: d, T[5]: list(e)})}
-    attack = {
-        "arm_right": shot(AIM_R, AIM_R, [-99, -6, 0], [-96, -6, 0]),
-        "arm_left": shot(AIM_L, [-88, 24, 0], [-84, 52, -6], [-86, 44, -4]),
-        # positive Z folds the raised forearm in towards the bow line: the draw hand anchors under the chin
-        "forearm_left": shot([0, 0, 12], [0, 0, 46], [0, 0, -12], [0, 0, -4]),
-        "head": shot([-3, -4, 0], [-3, -8, 0], [-5, -8, 0], [-4, -6, 0]),
-        "body": shot([0, -6, 0], [0, -10, 0], [-2, -12, 0], [-1, -9, 0]),
-        "bow_upper": shot([-2, 0, 0], [-14, 0, 0], [6, 0, 0], [-2, 0, 0]),
-        "bow_lower": shot([2, 0, 0], [14, 0, 0], [-6, 0, 0], [2, 0, 0]),
-        "bow_upper_tip": shot([-1, 0, 0], [-7, 0, 0], [5, 0, 0], [0, 0, 0]),
-        "bow_lower_tip": shot([1, 0, 0], [7, 0, 0], [-5, 0, 0], [0, 0, 0]),
-        "bow_string_upper": shot([4, 0, 0], [32, 0, 0], [-10, 0, 0], [3, 0, 0]),
-        "bow_string_lower": shot([-4, 0, 0], [-32, 0, 0], [10, 0, 0], [-3, 0, 0]),
-        "hood_tail": shot([10, 0, 0], [8, 0, 0], [24, 0, 4], [16, 0, -2]),
-        "cloak_tail_left": shot([10, 0, 0], [8, 0, 0], [22, 0, -4], [16, 0, 2]),
-        "cloak_tail_right": shot([10, 0, 0], [8, 0, 0], [20, 0, 4], [14, 0, -2]),
-        "frost_breath": _breath((T[3],), 1.0, dur=0.24, rise=-0.2, size=1.1, reach=5),
-        "jaw": _jaw(1.0, opens=((T[3] - 0.02, 0.24, 10),)),
-    }
+    # ---- attack (1.5 s): triggered when the stray starts drawing (vanilla RangedBowAttackGoal: the
+    # arrow flies after 20 ticks of use), so the release key sits at exactly 1.0 s, on the shot and
+    # its bowstring sound. Anticipation (the bow dips, the body coils), the bow swings up level while
+    # the body turns its draw shoulder in and the head stays on the target, the draw hand takes the
+    # string (0.42), a slow eased draw into the full V (0.88) - the hand exactly on the V, the limbs
+    # bending - a dead-still aim, then a crisp release: the string snaps past rest and shivers out,
+    # the draw hand flies back open, the bow arm kicks up, a short frost breath; the cloth flicks a
+    # beat later and everything settles back to rest.
+    A = {"ant": 0.12, "up": 0.3, "nock": 0.42, "full": 0.88, "rel": 1.0, "end": 1.5}
+    aim_pose = {"root": [0, AIM_ROOT, 0], "arm_right": AIM_R, "forearm_right": [0, 0, 0], "body": [0, AIM_BODY, 0]}
+    attack = _draw_track(aim_pose, A["nock"], A["full"], A["rel"])
+    _add(attack, "arm_right", {0: [0, 0, 0], A["ant"]: [8, 0, 6], A["up"] - 0.08: [-70, AIM_R[1] * 0.7, 2],
+                               A["up"]: [-93, AIM_R[1], 0], A["nock"]: AIM_R, A["rel"]: AIM_R,
+                               A["rel"] + 0.03: [-98, AIM_R[1], 0], A["rel"] + 0.1: [-95, AIM_R[1], 0],
+                               1.26: [-58, AIM_R[1] * 0.5, 3], 1.4: [-12, AIM_R[1] * 0.1, 1], A["end"]: [0, 0, 0]})
+    _add(attack, "forearm_right", {0: [0, 0, 0], A["ant"]: [-14, 0, 0], A["up"]: [2, 0, 0], A["nock"]: [0, 0, 0],
+                                   A["rel"]: [0, 0, 0], 1.26: [-10, 0, 0], 1.4: [-4, 0, 0], A["end"]: [0, 0, 0]})
+    _add(attack, "body", {0: [0, 0, 0], A["ant"]: [2, -5, 0], A["up"]: [0, AIM_BODY * 0.9, 0], A["nock"]: [0, AIM_BODY, 0],
+                          A["rel"]: [0, AIM_BODY, 0], A["rel"] + 0.05: [-2.5, AIM_BODY + 3, 0],
+                          1.26: [-0.5, AIM_BODY * 0.4, 0], A["end"]: [0, 0, 0]})
+    _add(attack, "head", {0: [0, 0, 0], A["ant"]: [2, 8, 0], A["up"]: [-3, -AIM_TURN * 0.9, 5], A["nock"]: [-3, -AIM_TURN, 6],
+                          A["full"]: [-4, -AIM_TURN - 1, 8], A["rel"]: [-4, -AIM_TURN - 1, 8],
+                          A["rel"] + 0.06: [-7, -AIM_TURN + 3, 8], 1.26: [-2, -AIM_TURN * 0.4, 0], A["end"]: [0, 0, 0]})
+    _add(attack, "root", {0: [0, 0, 0], A["ant"]: [0, -3, 0], A["up"]: [0, AIM_ROOT * 0.9, 0], A["nock"]: [0, AIM_ROOT, 0],
+                          A["rel"]: [0, AIM_ROOT, 0], 1.26: [0, AIM_ROOT * 0.4, 0], A["end"]: [0, 0, 0]})
+    for n, a in (("hood_tail", 1.0), ("cloak_tail_left", 0.9), ("cloak_tail_right", 0.85)):
+        _add(attack, n, {0: [0, 0, 0], A["ant"] + 0.04: [6 * a, 0, 0], A["up"] + 0.06: [14 * a, 0, 2 * a],
+                         A["nock"] + 0.1: [9 * a, 0, 0], A["rel"]: [8 * a, 0, 0], A["rel"] + 0.08: [24 * a, 0, 4 * a],
+                         A["rel"] + 0.2: [12 * a, 0, -2 * a], 1.38: [3 * a, 0, 0], A["end"]: [0, 0, 0]})
+    attack["hem_ice"] = _hem_track(attack)
+    attack = _kfs(attack)
+    attack["frost_breath"] = _breath((A["rel"] + 0.02,), A["end"], dur=0.3, rise=-0.2, size=1.1, reach=5)
+    attack["jaw"] = _jaw(A["end"], opens=((A["rel"], 0.3, 10),))
 
     # ---- volley (1.7 s; the ice arrows fly at 0.9 s = the 18-tick warmup): a short gathering crouch
-    # (knees bending), then the bow is raised to the sky, drawn slowly with the crown flaring,
-    # released at 0.9 with a kick that rocks the body, the gaze held on the sky while the arrows
-    # fall, a long frost breath, then the archer lowers the bow.
+    # (knees bending), then the bow is raised to the sky, drawn slowly with the crown flaring - the
+    # draw hand on the V again - released at 0.9 with a kick that rocks the body, the gaze held on the
+    # sky while the arrows fall, a long frost breath, then the archer lowers the bow.
     vt = (0, 0.22, 0.48, 0.86, 0.9, 1.02, 1.32, 1.7)   # rest, gather, raised, full draw, release, recoil, hold, rest
+    sky_pose = {"root": [0, AIM_ROOT, 0], "arm_right": SKY_R, "forearm_right": [0, 0, 0], "body": [-7, VOL_BODY, 0]}
+    volley = _draw_track(sky_pose, vt[2], vt[3], vt[4], pull=VOLLEY_PULL, back=vt[7])
+    _add(volley, "arm_right", {0: [0, 0, 0], vt[1]: [-20, -6, 8], vt[2] - 0.08: [SKY_R[0] + 22, SKY_R[1] * 0.8, 2],
+                               vt[2]: SKY_R, vt[4]: SKY_R, vt[4] + 0.04: [SKY_R[0] - 7, SKY_R[1], 0],
+                               vt[5]: [SKY_R[0] - 4, SKY_R[1], 0], vt[6]: [SKY_R[0] + 4, SKY_R[1], 0],
+                               1.5: [-60, SKY_R[1] * 0.4, 3], vt[7]: [0, 0, 0]})
+    _add(volley, "forearm_right", {0: [0, 0, 0], vt[1]: [-20, 0, 0], vt[2]: [0, 0, 0], vt[6]: [0, 0, 0],
+                                   1.5: [-8, 0, 0], vt[7]: [0, 0, 0]})
+    _add(volley, "body", {0: [0, 0, 0], vt[1]: [5, -4, 0], vt[2]: [-7, VOL_BODY, 0], vt[4]: [-7, VOL_BODY, 0],
+                          vt[4] + 0.04: [-10, VOL_BODY + 3, 0], vt[5]: [-8, VOL_BODY + 1, 0], vt[6]: [-6, VOL_BODY * 0.8, 0],
+                          1.5: [-2, VOL_BODY * 0.3, 0], vt[7]: [0, 0, 0]})
+    vturn = AIM_ROOT + VOL_BODY
+    # the head thrown back to the sky and rolled off the bow (it would cut into the hood otherwise)
+    _add(volley, "head", {0: [0, 0, 0], vt[1]: [8, 3, 0], vt[2]: [-32, -vturn * 0.6, -16], vt[3]: [-35, -vturn * 0.6, -20],
+                          vt[4]: [-35, -vturn * 0.6, -20], vt[4] + 0.05: [-38, -vturn * 0.55, -16], vt[6]: [-28, -vturn * 0.5, -10],
+                          1.5: [-8, -vturn * 0.3, 0], vt[7]: [0, 0, 0]})
 
     def v(*poses):
-        return {"rotation": kf(dict(zip(vt, [[0, 0, 0], *poses, [0, 0, 0]])))}
-    volley = {
-        "arm_right": v([-20, -6, 8], [SKY, -6, 0], [SKY, -6, 0], [SKY - 8, -6, 0], [SKY - 5, -6, 0], [SKY + 4, -6, 0]),
-        "forearm_right": v([-20, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]),
-        "arm_left": v([-14, 10, -6], [SKY + 4, 29, 0], [SKY + 6, 40, 0], [SKY + 10, 54, -6], [SKY + 8, 46, -4], [SKY + 12, 34, 0]),
-        "forearm_left": v([-14, 0, 0], [0, 0, 10], [0, 0, 30], [0, 0, -10], [0, 0, -4], [0, 0, 6]),
-        "head": v([8, 0, 0], [-26, -4, 0], [-30, -6, 0], [-34, -6, 0], [-32, -6, 0], [-28, -4, 0]),
-        "body": v([5, 0, 0], [-5, -6, 0], [-7, -10, 0], [-9, -12, 0], [-8, -9, 0], [-5, -6, 0]),
-        "leg_left": v([-6, 0, 0], [6, 0, 0], [6, 0, 0], [7, 0, 0], [6, 0, 0], [5, 0, 0]),
-        "leg_right": v([-12, 0, 0], [-8, 0, 0], [-8, 0, 0], [-9, 0, 0], [-8, 0, 0], [-6, 0, 0]),
-        "shin_left": v([14, 0, 0], [2, 0, 0], [2, 0, 0], [4, 0, 0], [2, 0, 0], [2, 0, 0]),
-        "shin_right": v([20, 0, 0], [6, 0, 0], [6, 0, 0], [8, 0, 0], [6, 0, 0], [4, 0, 0]),
-        "bow_upper": v([0, 0, 0], [-2, 0, 0], [-14, 0, 0], [6, 0, 0], [-2, 0, 0], [0, 0, 0]),
-        "bow_lower": v([0, 0, 0], [2, 0, 0], [14, 0, 0], [-6, 0, 0], [2, 0, 0], [0, 0, 0]),
-        "bow_string_upper": v([0, 0, 0], [4, 0, 0], [32, 0, 0], [-10, 0, 0], [3, 0, 0], [0, 0, 0]),
-        "bow_string_lower": v([0, 0, 0], [-4, 0, 0], [-32, 0, 0], [10, 0, 0], [-3, 0, 0], [0, 0, 0]),
-        "hood_tail": v([6, 0, 0], [16, 0, 0], [20, 0, 0], [34, 0, 6], [24, 0, -3], [18, 0, 0]),
-        "cloak_tail_left": v([4, 0, 0], [12, 0, 0], [18, 0, 0], [30, 0, -6], [22, 0, 3], [14, 0, 0]),
-        "cloak_tail_right": v([4, 0, 0], [12, 0, 0], [18, 0, 0], [28, 0, 6], [20, 0, -3], [14, 0, 0]),
-    }
+        return dict(zip(vt, [[0, 0, 0], *poses, [0, 0, 0]]))
+    legs = ((-6, -12), (6, -8), (6, -8), (7, -9), (6, -8), (5, -6))
+    _add(volley, "leg_left", v(*[[a, 0, 0] for a, _ in legs]))
+    _add(volley, "leg_right", v(*[[b, 0, 0] for _, b in legs]))
+    _add(volley, "shin_left", v([14, 0, 0], [2, 0, 0], [2, 0, 0], [4, 0, 0], [2, 0, 0], [2, 0, 0]))
+    _add(volley, "shin_right", v([20, 0, 0], [6, 0, 0], [6, 0, 0], [8, 0, 0], [6, 0, 0], [4, 0, 0]))
+    _add(volley, "hood_tail", v([6, 0, 0], [16, 0, 0], [20, 0, 0], [34, 0, 6], [24, 0, -3], [18, 0, 0]))
+    _add(volley, "cloak_tail_left", v([4, 0, 0], [12, 0, 0], [18, 0, 0], [30, 0, -6], [22, 0, 3], [14, 0, 0]))
+    _add(volley, "cloak_tail_right", v([4, 0, 0], [12, 0, 0], [18, 0, 0], [28, 0, 6], [20, 0, -3], [14, 0, 0]))
+    _add(volley, "root", {0: [0, 0, 0], vt[1]: [0, -3, 0], vt[2]: [0, AIM_ROOT, 0], vt[6]: [0, AIM_ROOT, 0],
+                          1.5: [0, AIM_ROOT * 0.4, 0], vt[7]: [0, 0, 0]})
+    volley["hem_ice"] = _hem_track(volley)
+    volley = _kfs(volley)
     volley["ice_crown"] = {"scale": kf({0: [1, 1, 1], 0.22: [0.94, 0.9, 0.94], 0.48: [1.12, 1.3, 1.12],
                                         0.86: [1.2, 1.5, 1.2], 0.9: [0.9, 0.82, 0.9], 1.02: [1.06, 1.12, 1.06],
                                         1.32: [1, 1, 1], 1.7: [1, 1, 1]})}
-    volley["root"] = {"position": kf({0: [0, 0, 0], 0.22: [0, -0.8, 0], 0.48: [0, 0.2, 0], 0.86: [0, 0.3, 0],
-                                      0.9: [0, -0.5, 0], 1.02: [0, -0.2, 0], 1.7: [0, 0, 0]})}
+    volley["root"]["position"] = kf({0: [0, 0, 0], 0.22: [0, -0.8, 0], 0.48: [0, 0.2, 0], 0.86: [0, 0.3, 0],
+                                      0.9: [0, -0.5, 0], 1.02: [0, -0.2, 0], 1.7: [0, 0, 0]})
     volley["frost_breath"] = _breath((0.94,), 1.7, dur=0.7, rise=0.6, size=1.5, reach=6)
     volley["jaw"] = _jaw(1.7, opens=((0.92, 0.75, 12),))
 
-    # ---- hurt: a short knock back, the head and arms a beat behind, the jaw rattling, the cloth whipped.
-    def rattle(a):
-        return {"rotation": kf({0: [0, 0, 0], 0.06: a, 0.14: [-x * 0.5 for x in a], 0.22: [x * 0.2 for x in a], 0.3: [0, 0, 0]})}
-    hurt = {"body": rattle([-8, 6, 0]), "head": rattle([-10, -6, 4]),
-            "arm_left": rattle([-10, 0, -8]), "arm_right": rattle([-8, 0, 8]),
-            "forearm_left": rattle([-12, 0, 0]), "forearm_right": rattle([-10, 0, 0]),
-            "jaw": {"rotation": kf({0: [0, 0, 0], 0.05: [12, 0, 0], 0.1: [2, 0, 0], 0.15: [8, 0, 0], 0.2: [1, 0, 0], 0.25: [4, 0, 0], 0.3: [0, 0, 0]})},
-            "hood_tail": rattle([24, 0, 6]), "cloak_tail_left": rattle([20, 0, -6]), "cloak_tail_right": rattle([22, 0, 6])}
+    # ---- hurt (0.45 s, the vanilla 10-tick hurt flash): a sharp knock back of the body, the head, arms
+    # and forearms a beat behind it (overlapping action), a damped rattle back through rest, the jaw
+    # clattering, the cloth whipped last.
+    H = 0.45
 
-    # ---- death: the vanilla fall onto the side (LivingEntityRenderer: zRot 90 deg with a sqrt
-    # ease over 20 ticks), the knees giving way first, the jaw dropping open, the crown tipping off
-    # a little as it hits, the cloth settling.
+    def rattle(a, d=0.0):
+        return {"rotation": kf({0: [0, 0, 0], 0.06 + d: a, 0.15 + d: [-x * 0.45 for x in a],
+                                0.25 + d: [x * 0.18 for x in a], 0.35 + d: [-x * 0.05 for x in a], H: [0, 0, 0]})}
+    hurt = {"body": rattle([-8, 6, 0]), "head": rattle([-10, -6, 4], 0.03),
+            "arm_left": rattle([-10, 0, -8], 0.02), "arm_right": rattle([-8, 0, 8], 0.02),
+            "forearm_left": rattle([-12, 0, 0], 0.04), "forearm_right": rattle([-10, 0, 0], 0.04),
+            "jaw": {"rotation": kf({0: [0, 0, 0], 0.05: [12, 0, 0], 0.1: [2, 0, 0], 0.15: [8, 0, 0], 0.2: [1, 0, 0],
+                                    0.26: [4, 0, 0], 0.33: [0, 0, 0], H: [0, 0, 0]})},
+            "hood_tail": rattle([24, 0, 6], 0.05), "cloak_tail_left": rattle([20, 0, -6], 0.05),
+            "cloak_tail_right": rattle([22, 0, 6], 0.06)}
+    hurt["hem_ice"] = {ch: kf(k) for ch, k in _hem_track(
+        {"body": {"rotation": {float(t): v for t, v in hurt["body"]["rotation"].items()}}}).items()}
+
+    # ---- death (1.0 s = 20 ticks): the vanilla fall onto the side (LivingEntityRenderer: zRot 90 deg
+    # with a sqrt ease), the knees giving way first, the body hitting the ground at 0.62 with a small
+    # bounce, the limbs flopping on, the jaw dropping and clacking, and the crown hopping off and
+    # landing with a click at 0.86 - on the second, rattling hit of the death sound.
     D = 1.0
     fall = {0: [0, 0, 0]}
-    for i in range(1, 11):
-        t = i / 10
-        fall[round(t, 2)] = [0, 0, round(90 * min(1.0, _m.sqrt(t * 1.6 if t < 0.625 else 1.0)), 2)]
+    for i in range(1, 7):
+        t = round(0.625 * i / 6, 3)
+        fall[t] = [0, 0, round(90 * _m.sqrt(t / 0.625), 2)]
+    fall.update({0.7: [0, 0, 87], 0.78: [0, 0, 90], D: [0, 0, 90]})
     death = {
         "root": {"rotation": kf(fall)},
-        "arm_left": {"rotation": kf({0: [0, 0, 0], 0.4: [-10, 0, -10], 0.7: [-20, 0, -6], D: [-18, 0, -6]})},
-        "forearm_left": {"rotation": kf({0: [0, 0, 0], 0.4: [-14, 0, 0], 0.7: [-24, 0, 0], D: [-22, 0, 0]})},
-        "arm_right": {"rotation": kf({0: [0, 0, 0], 0.4: [-8, 0, 8], 0.7: [-24, 0, 12], D: [-22, 0, 12]})},
-        "forearm_right": {"rotation": kf({0: [0, 0, 0], 0.4: [-10, 0, 0], 0.7: [-20, 0, 0], D: [-18, 0, 0]})},
-        "leg_left": {"rotation": kf({0: [0, 0, 0], 0.25: [-10, 0, 0], 0.7: [-16, 0, 0], D: [-14, 0, 0]})},
-        "leg_right": {"rotation": kf({0: [0, 0, 0], 0.25: [-6, 0, 0], 0.7: [-22, 0, 0], D: [-20, 0, 0]})},
-        "shin_left": {"rotation": kf({0: [0, 0, 0], 0.25: [20, 0, 0], 0.7: [26, 0, 0], D: [24, 0, 0]})},
-        "shin_right": {"rotation": kf({0: [0, 0, 0], 0.25: [14, 0, 0], 0.7: [34, 0, 0], D: [32, 0, 0]})},
-        "head": {"rotation": kf({0: [0, 0, 0], 0.3: [-14, 0, 0], 0.7: [6, 0, 0], D: [4, 0, 0]})},
-        "jaw": {"rotation": kf({0: [0, 0, 0], 0.3: [16, 0, 0], 0.72: [10, 0, 0], 0.8: [18, 0, 0], D: [16, 0, 0]})},
-        "ice_crown": {"position": kf({0: [0, 0, 0], 0.62: [0, 0, 0], 0.75: [0, 0.6, -0.4], D: [0, -0.3, -0.6]}),
-                      "rotation": kf({0: [0, 0, 0], 0.62: [0, 0, 0], 0.8: [16, 0, 10], D: [14, 0, 10]})},
-        "hood_tail": {"rotation": kf({0: [0, 0, 0], 0.3: [18, 0, 0], 0.7: [-6, 0, 0], D: [-10, 0, 0]})},
-        "cloak_tail_left": {"rotation": kf({0: [0, 0, 0], 0.3: [16, 0, 0], 0.7: [-4, 0, 0], D: [-6, 0, 0]})},
-        "cloak_tail_right": {"rotation": kf({0: [0, 0, 0], 0.3: [14, 0, 0], 0.7: [-4, 0, 0], D: [-6, 0, 0]})},
+        "arm_left": {"rotation": kf({0: [0, 0, 0], 0.4: [-10, 0, -10], 0.62: [-18, 0, -8], 0.7: [-24, 0, -4], D: [-20, 0, -6]})},
+        "forearm_left": {"rotation": kf({0: [0, 0, 0], 0.4: [-14, 0, 0], 0.62: [-20, 0, 0], 0.72: [-28, 0, 0], D: [-22, 0, 0]})},
+        "arm_right": {"rotation": kf({0: [0, 0, 0], 0.4: [-8, 0, 8], 0.62: [-20, 0, 10], 0.7: [-27, 0, 14], D: [-22, 0, 12]})},
+        "forearm_right": {"rotation": kf({0: [0, 0, 0], 0.4: [-10, 0, 0], 0.62: [-16, 0, 0], 0.72: [-24, 0, 0], D: [-18, 0, 0]})},
+        "leg_left": {"rotation": kf({0: [0, 0, 0], 0.25: [-10, 0, 0], 0.62: [-15, 0, 0], 0.7: [-18, 0, 0], D: [-14, 0, 0]})},
+        "leg_right": {"rotation": kf({0: [0, 0, 0], 0.25: [-6, 0, 0], 0.62: [-20, 0, 0], 0.7: [-24, 0, 0], D: [-20, 0, 0]})},
+        "shin_left": {"rotation": kf({0: [0, 0, 0], 0.25: [20, 0, 0], 0.62: [25, 0, 0], 0.7: [28, 0, 0], D: [24, 0, 0]})},
+        "shin_right": {"rotation": kf({0: [0, 0, 0], 0.25: [14, 0, 0], 0.62: [32, 0, 0], 0.7: [36, 0, 0], D: [32, 0, 0]})},
+        "head": {"rotation": kf({0: [0, 0, 0], 0.3: [-14, 0, 0], 0.62: [2, 0, 0], 0.7: [8, 0, 0], D: [4, 0, 0]})},
+        "jaw": {"rotation": kf({0: [0, 0, 0], 0.3: [16, 0, 0], 0.62: [10, 0, 0], 0.7: [19, 0, 0], 0.86: [12, 0, 0],
+                                0.92: [17, 0, 0], D: [16, 0, 0]})},
+        "ice_crown": {"position": kf({0: [0, 0, 0], 0.62: [0, 0, 0], 0.76: [0, 0.8, -0.4], 0.86: [0, -0.3, -0.6], D: [0, -0.3, -0.6]}),
+                      "rotation": kf({0: [0, 0, 0], 0.62: [0, 0, 0], 0.76: [10, 0, 6], 0.86: [16, 0, 10], 0.92: [13, 0, 9], D: [14, 0, 10]})},
+        "hood_tail": {"rotation": kf({0: [0, 0, 0], 0.3: [18, 0, 0], 0.66: [-2, 0, 0], 0.76: [-12, 0, 0], D: [-10, 0, 0]})},
+        "cloak_tail_left": {"rotation": kf({0: [0, 0, 0], 0.3: [16, 0, 0], 0.66: [0, 0, 0], 0.78: [-8, 0, 0], D: [-6, 0, 0]})},
+        "cloak_tail_right": {"rotation": kf({0: [0, 0, 0], 0.3: [14, 0, 0], 0.68: [0, 0, 0], 0.8: [-8, 0, 0], D: [-6, 0, 0]})},
     }
-    return {"idle": clip(L, idle, loop=True), "walk": clip(P, walk, loop=True), "attack": clip(1.0, attack),
-            "volley": clip(1.7, volley), "hurt": clip(0.3, hurt), "death": clip(D, death, loop="hold_on_last_frame")}
+    death["hem_ice"] = {"rotation": kf({t: [_hem(_lerp_keys({float(k): v for k, v in death["leg_left"]["rotation"].items()}, t)[0],
+                                              _lerp_keys({float(k): v for k, v in death["leg_right"]["rotation"].items()}, t)[0]), 0, 0]
+                                        for t in (0, 0.25, 0.62, 0.7, D)})}
+    return {"idle": clip(L, idle, loop=True), "walk": clip(P, walk, loop=True), "attack": clip(A["end"], attack),
+            "volley": clip(1.7, volley), "hurt": clip(H, hurt), "death": clip(D, death, loop="hold_on_last_frame")}
 
 
 # ---------------------------------------------------------------------------------------- texture
