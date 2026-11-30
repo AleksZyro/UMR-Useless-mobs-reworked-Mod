@@ -1,6 +1,559 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "credit": "Void altar: obsidian pedestal, horned slab, floating void crystal, pulsing runes",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "all": "minecraft:block/crying_obsidian"
-  }
+    "particle": "usless_mobs:block/void_altar_stone",
+    "stone": "usless_mobs:block/void_altar_stone",
+    "side": "usless_mobs:block/void_altar_side",
+    "top": "usless_mobs:block/void_altar_top",
+    "focus": "usless_mobs:block/void_altar_focus",
+    "runes": "usless_mobs:block/void_altar_runes"
+  },
+  "elements": [
+    {
+      "name": "plinth",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stone",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "name": "body",
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        10,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "slab",
+      "from": [
+        1,
+        10,
+        1
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "horn_nw",
+      "from": [
+        1,
+        12,
+        1
+      ],
+      "to": [
+        3,
+        14,
+        3
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "horn_tip_nw",
+      "from": [
+        1.5,
+        14,
+        1.5
+      ],
+      "to": [
+        2.5,
+        15.5,
+        2.5
+      ],
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "horn_ne",
+      "from": [
+        13,
+        12,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        3
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "horn_tip_ne",
+      "from": [
+        13.5,
+        14,
+        1.5
+      ],
+      "to": [
+        14.5,
+        15.5,
+        2.5
+      ],
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "horn_sw",
+      "from": [
+        1,
+        12,
+        13
+      ],
+      "to": [
+        3,
+        14,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "horn_tip_sw",
+      "from": [
+        1.5,
+        14,
+        13.5
+      ],
+      "to": [
+        2.5,
+        15.5,
+        14.5
+      ],
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "horn_se",
+      "from": [
+        13,
+        12,
+        13
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "horn_tip_se",
+      "from": [
+        13.5,
+        14,
+        13.5
+      ],
+      "to": [
+        14.5,
+        15.5,
+        14.5
+      ],
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "crystal_tip",
+      "from": [
+        7.25,
+        12.75,
+        7.25
+      ],
+      "to": [
+        8.75,
+        13.5,
+        8.75
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "down": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "crystal",
+      "from": [
+        6.5,
+        13.5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        15.25,
+        9.5
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "crystal_top",
+      "from": [
+        7.25,
+        15.25,
+        7.25
+      ],
+      "to": [
+        8.75,
+        16,
+        8.75
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "runes",
+      "from": [
+        1.95,
+        2,
+        1.95
+      ],
+      "to": [
+        14.05,
+        10,
+        14.05
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#runes",
+          "uv": [
+            2,
+            6,
+            14,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#runes",
+          "uv": [
+            2,
+            6,
+            14,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#runes",
+          "uv": [
+            2,
+            6,
+            14,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#runes",
+          "uv": [
+            2,
+            6,
+            14,
+            14
+          ]
+        }
+      }
+    }
+  ]
 }
