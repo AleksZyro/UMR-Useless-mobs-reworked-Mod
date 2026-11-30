@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Three content-sorted tabs (like larger mods) instead of one tab per allegiance path.
@@ -40,7 +41,7 @@ public final class ModCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.usless_mobs.items"))
                     .icon(() -> new ItemStack(ModItems.BLAUER_SCHLEIMBLOCK_ITEM.get()))
-                    .displayItems((params, output) -> itemsFor(Section.ITEMS).forEach(output::accept))
+                    .displayItems((params, output) -> visibleItemsFor(Section.ITEMS).forEach(output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> COMBAT_TAB = CREATIVE_TABS.register("combat_tab",
@@ -48,7 +49,7 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.usless_mobs.combat"))
                     .icon(() -> new ItemStack(ModItems.SCHLEIMKERN_SCHWERT.get()))
                     .withTabsBefore(ITEMS_TAB.getKey())
-                    .displayItems((params, output) -> itemsFor(Section.COMBAT).forEach(output::accept))
+                    .displayItems((params, output) -> visibleItemsFor(Section.COMBAT).forEach(output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> MOBS_TAB = CREATIVE_TABS.register("mobs_tab",
@@ -56,7 +57,7 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.usless_mobs.mobs"))
                     .icon(() -> new ItemStack(ModItems.BLAUER_SCHLEIM_SPAWN_EGG.get()))
                     .withTabsBefore(COMBAT_TAB.getKey())
-                    .displayItems((params, output) -> itemsFor(Section.MOBS).forEach(output::accept))
+                    .displayItems((params, output) -> visibleItemsFor(Section.MOBS).forEach(output::accept))
                     .build());
 
     /** Raw mob drops belong with the mobs. */
@@ -111,6 +112,20 @@ public final class ModCreativeTabs {
                         .thenComparingInt(e -> family(e.getKey().location().getPath()))
                         .thenComparing(e -> e.getKey().location().getPath()))
                 .map(e -> e.getValue().getDefaultInstance())
+                .toList();
+    }
+
+    /**
+     * Whether the current world has UMR Repath. Tabs are built on the client only; the client sets a real
+     * check at setup (integrated server state, or the synced Repath recipes on a remote server).
+     */
+    public static volatile BooleanSupplier repathVisible = () -> true;
+
+    /** Tab contents without Repath items when the world does not have the UMR Repath pack. */
+    public static List<ItemStack> visibleItemsFor(Section section) {
+        boolean repath = repathVisible.getAsBoolean();
+        return itemsFor(section).stream()
+                .filter(stack -> repath || !isRepath(ForgeRegistries.ITEMS.getKey(stack.getItem())))
                 .toList();
     }
 

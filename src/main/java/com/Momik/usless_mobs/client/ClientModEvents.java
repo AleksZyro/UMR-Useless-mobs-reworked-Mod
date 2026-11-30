@@ -75,6 +75,7 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
         event.enqueueWork(() -> ItemProperties.register(
                 ModItems.SLIME_KOMPASS.get(),
                 ResourceLocation.tryBuild(Usless_mobs.MODID, "slime_kompass_angle"),
