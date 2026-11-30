@@ -70,7 +70,7 @@ class HelpingAllayContractTests(unittest.TestCase):
         png = item_texture.read_bytes()
         self.assertEqual(b"\x89PNG\r\n\x1a\n", png[:8])
         width, height, bit_depth, color_type = struct.unpack(">IIBB", png[16:26])
-        self.assertEqual((64, 64), (width, height))
+        self.assertEqual((16, 16), (width, height))  # vanilla 16x16 icon (item pass 30.11.2026)
         self.assertEqual(8, bit_depth)
         self.assertEqual(6, color_type, "texture must use RGBA, not a baked background")
 

@@ -52,27 +52,14 @@ def _validate_choice(value: str, choices: Iterable[str], label: str) -> None:
 def _parsed_methods(repo_root: str) -> dict[str, dict[str, tuple]]:
     source_path = Path(repo_root) / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
     source = source_path.read_text(encoding="utf-8")
-    methods = {"addBaseVolume", "addPathCrown", "addLegDetails", "addBootDetails", *_DETAIL_METHOD.values()}
+    methods = set(_DETAIL_METHOD.values())
     return {method: worn_method_geometry(source, method) for method in methods}
 
 
 def _select_geometry(methods: dict[str, dict[str, tuple]], family: str, slot: str) -> dict[str, tuple]:
-    selected = {name: value for name, value in methods["addBaseVolume"].items() if name in _BASE_NAMES[slot]}
-    if slot == "helmet":
-        names = _CROWN_COMMON | _CROWN_FAMILY[family]
-        selected.update({name: value for name, value in methods["addPathCrown"].items() if name in names})
-    elif slot == "leggings":
-        names = {"true_right_knee", "true_left_knee"}
-        if family == "celestial":
-            names |= {"true_right_shin_star", "true_left_shin_star"}
-        selected.update({name: value for name, value in methods["addLegDetails"].items() if name in names})
-    elif slot == "boots":
-        names = {"true_right_toe", "true_left_toe"}
-        if family == "living":
-            names |= {"true_right_boot_leaf", "true_left_boot_leaf"}
-        selected.update({name: value for name, value in methods["addBootDetails"].items() if name in names})
-    selected.update(methods[_DETAIL_METHOD[(family, slot)]])
-    return selected
+    # Since 30.11.2026 the generated model (build_true_path_worn.py) keeps every cuboid of one
+    # family/slot in its own detail method, shells included.
+    return dict(methods[_DETAIL_METHOD[(family, slot)]])
 
 
 def assemble_piece(repo_root: Path, family: str, slot: str) -> list[dict]:

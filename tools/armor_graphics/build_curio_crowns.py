@@ -347,7 +347,8 @@ def build_model(item_id: str, family: str, form: str) -> dict:
         },
         "elements": elements,
         "display": {
-            "gui": {"rotation": [28, 224, 0], "translation": [0, -1, 0], "scale": [0.82, 0.82, 0.82]},
+            # front view, peaks toward the viewer, slight top tilt: reads as a crown at 16 px
+            "gui": {"rotation": [15, 180, 0], "translation": [0, -3, 0], "scale": [1.0, 1.0, 1.0]},
             "ground": {"translation": [0, 2, 0], "scale": [0.38, 0.38, 0.38]},
             "fixed": {"rotation": [0, 180, 0], "scale": [0.72, 0.72, 0.72]},
             "head": {"translation": [0, 13, 0], "scale": [0.78, 0.78, 0.78]},

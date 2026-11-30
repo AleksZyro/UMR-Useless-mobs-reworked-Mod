@@ -514,12 +514,20 @@ async function scene(itemId, view, opts) {
     sc.add(await steve({}));
     const head = entityStack().mul(partMatrix("head", {}));
     let p;
-    if (item.curio && item.curio.renderer) p = head.copy().rz(180).t(0, -0.385, 0); // KingSlimeCrownCurioRenderer
-    else p = head.copy().t(0, -0.25, 0).ry(180).s(0.625, -0.625, -0.625);         // CustomHeadLayer (vanilla head slot)
-    sc.add(await placedItem(item, p, "head", false, mopts));
+    const necklace = /necklace/.test(item.id) && item.curio && item.curio.renderer;
+    if (necklace) { // BearclawNecklaceCurioRenderer: body bone, flat sprite on the chest
+      p = entityStack().mul(partMatrix("body", {})).t(0, 0.25, -0.145).rz(180).s(0.5);
+      sc.add(await placedItem(item, p, "fixed", false, mopts));
+    } else if (item.curio && item.curio.worn) { // PathCrownCurioRenderer: worn crown model on the head
+      sc.add(await armorOn({ armor: item.curio.worn }, {}));
+    } else {
+      if (item.curio && item.curio.renderer) p = head.copy().rz(180).t(0, -0.385, 0); // KingSlimeCrownCurioRenderer
+      else p = head.copy().t(0, -0.25, 0).ry(180).s(0.625, -0.625, -0.625);         // CustomHeadLayer (vanilla head slot)
+      sc.add(await placedItem(item, p, "head", false, mopts));
+    }
     cam = new THREE.PerspectiveCamera(35, opts.aspect, 0.05, 50);
     const ang = (opts.yaw !== undefined ? opts.yaw : -30) * DEG;
-    cam.position.set(Math.sin(ang) * 1.9, 2.0, Math.cos(ang) * 1.9); cam.lookAt(0, 1.72, 0);
+    cam.position.set(Math.sin(ang) * 1.9, necklace ? 1.6 : 2.0, Math.cos(ang) * 1.9); cam.lookAt(0, necklace ? 1.3 : 1.72, 0);
     setLights(lightsFor(cam.matrixWorldInverse));
   } else if (view.startsWith("armor")) {
     const ids = opts.items || [itemId];

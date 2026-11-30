@@ -64,7 +64,7 @@ def test_major_progression_items_have_unique_named_textures():
         with Image.open(texture_path) as source:
             image = source.convert("RGBA")
             assert image.width == image.height
-            assert image.width in {32, 64, 128, 256}
+            assert image.width in {16, 32, 64, 128, 256}
             assert image.getchannel("A").getbbox() is not None
             payload = image.tobytes()
 

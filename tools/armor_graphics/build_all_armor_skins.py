@@ -80,29 +80,11 @@ def _item(
 
 
 OUTPUT_SPECS = (
-    _worn("true_void_layer_1", "void"),
-    _worn("true_void_layer_2", "void"),
-    _worn("true_void_chestplate_layer_1", "void", "chestplate"),
-    _worn("true_celestial_layer_1", "celestial"),
-    _worn("true_celestial_layer_2", "celestial"),
-    _worn("true_living_layer_1", "living"),
-    _worn("true_living_layer_2", "living"),
-    _worn("true_balance_layer_1", "balance"),
-    _worn("true_balance_layer_2", "balance"),
-    _worn("corrupted_crystal_layer_2", "corrupted", "leggings", endermite=True),
-    _worn("schleimreaktor_layer_1", "reactor", "chestplate", size=(1024, 512)),
-    *(
-        _item(f"{family}_{slot}", palette, slot)
-        for family, palette in (
-            ("true_void", "void"),
-            ("true_celestial", "celestial"),
-            ("true_living", "living"),
-            ("armor_of_balance", "balance"),
-        )
-        for slot in ("helmet", "chestplate", "leggings", "boots")
-    ),
-    _item("corrupted_crystal_leggings", "corrupted", "leggings", endermite=True, size=(128, 128)),
-    _item("schleimreaktor_brustpanzer", "reactor", "chestplate", size=(256, 256)),
+    # The worn True Path / Armor of Balance atlases (true_*_layer_*.png, true_void_chestplate_layer_1.png)
+    # are generated together with WornTruePathArmorModel.java by build_true_path_worn.py (30.11.2026).
+    # Item icons, corrupted_crystal_layer_2 and schleimreaktor_layer_1 are authored 16x16 /
+    # vanilla 64x32 pixel art since the items pass (30.11.2026):
+    # tools/armor_graphics/build_armor_pixel_art.py. They are no longer procedurally repainted.
 )
 
 # The bespoke True Void chestplate icon intentionally retains its compact vanilla-sized source.

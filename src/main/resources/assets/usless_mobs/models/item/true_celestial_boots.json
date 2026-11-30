@@ -1,7 +1,6 @@
 {
-  "parent": "usless_mobs:item/template/armor_boots_3d",
+  "parent": "usless_mobs:item/template/armor_icon",
   "textures": {
-    "main": "usless_mobs:item/true_celestial_boots",
-    "particle": "usless_mobs:item/true_celestial_boots"
+    "layer0": "usless_mobs:item/true_celestial_boots"
   }
 }
