@@ -1,12 +1,14 @@
-"""Write the five reaper scythes (Living, Voidbound, Sith, Balance, Celestial): texture, glowmask, GeckoLib geo
-and item model. Art lives in tools/item_art/scythe_art.py.
+"""Write the five reaper scythes (Sith, Voidbound, Balance, Celestial, Living): texture, glowmask, GeckoLib geo
+and item model. Art lives in tools/item_art/scythe_art.py (concept v4 "V1 Klaue", 64x64).
 
 Run from the repo root: python tools/item_art/build_scythes.py
 
-* 32x32 sprite, 1 geo px per texel, extruded per pixel role (edge 1 px, blade 2, spine/collar 3, gems 4).
-* Grip at sprite texel (3, 28) = item px (3.5, 3.5) as before; the bone pivot sits there so the swing turns around
-  the hand. Hand transforms: HANDS below (re-tuned for the long blade).
-* GUI / ground / item frame are fitted to the sprite bounding box.
+* 64x64 sprite, 0.5 geo px per texel (the item spans 32 px = 2 blocks like the old 32x32 scythes), extruded per pixel
+  role: staff 1 texel, blade 2, spine / spikes / head / rings / pommel 3, gems + motif 4 (outline = deepest
+  neighbour). Equal-colour, equal-depth texels are merged into rectangles; every cube samples one texel.
+* Root bone `scythe` (the swing animation turns it) with its pivot at the grip in the middle of the staff wrap.
+  The grip texel sits at item px GRIP_PX so the hand transforms stay in the usual handheld frame.
+* GUI / ground / item frame are fitted to the sprite bounding box; hands: HANDS below.
 """
 import json
 import sys
@@ -21,14 +23,15 @@ from build_set_items import HANDHELD_DISPLAY  # noqa: E402
 
 ASSETS = HERE.parents[1] / "src/main/resources/assets/usless_mobs"
 NS = "usless_mobs"
-KINDS = ("living", "voidbound", "sith", "balance", "celestial")
-GRIP = (3.5, 3.5)  # item px of the hand on the snath
-# Hand transforms for the long war-scythe blade (re-tuned 30.11.2026 in the item gallery and in game): third person
-# the snath rises forward-up from the fist and the blade stands beside the head (no clipping through it); first
-# person the whole blade sweeps over the upper right of the screen with the snath running down to the hand.
+KINDS = A.KINDS
+TEXEL = 0.5            # geo px per texel
+GRIP_PX = (3.5, 3.5)   # item px of the hand on the staff
+# Hand transforms for the V1 "Klaue" reaper scythe (tuned 30.11.2026 in the item gallery and in game, run/audit38):
+# third person the staff rises from the fist past the head and the blade claws down in front / beside the head;
+# first person the head and the whole blade with its tip stay on screen, the staff runs down to the hand.
 HANDS = {
-    "thirdperson": ([0, 70, 60], [0, 3, 0.5], 0.68),
-    "firstperson": ([0, -45, 15], [-4.5, 2.5, 0], 0.34),
+    "thirdperson": ([0, 70, 85], [0, 4, 1], 0.8),
+    "firstperson": ([0, -20, 30], [-9, 3, 0], 0.28),
 }
 
 
@@ -40,57 +43,85 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
-def runs(rows, depth):
-    """Horizontal runs of identical letter and depth -> (x0, x1, y, ch, d)."""
+def write_geo(path, data):
+    """Geo JSON with one cube per line (several hundred cubes; fully indented it would be ~400 kB per item)."""
+    bone = data["minecraft:geometry"][0]["bones"][0]
+    cubes = bone.pop("cubes")
+    text = json.dumps(data, indent=1)
+    lines = ",\n".join("     " + json.dumps(c, separators=(",", ":")) for c in cubes)
+    text = text.replace('"pivot": [', '"cubes": [\n' + lines + '\n    ],\n    "pivot": [', 1)
+    json.loads(text)  # must stay valid
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def rects(colour, depth):
+    """Greedy rectangles of equal colour + depth -> (x0, y0, x1, y1) inclusive texel bounds."""
+    n = len(colour)
+    seen = [[False] * n for _ in range(n)]
     out = []
-    for y, row in enumerate(rows):
-        x = 0
-        while x < len(row):
-            ch = row[x]
-            if ch == ".":
-                x += 1
+    for y in range(n):
+        for x in range(n):
+            if seen[y][x] or colour[y][x] is None:
                 continue
+            key = (colour[y][x], depth[y][x])
+
+            def same(xx, yy):
+                return not seen[yy][xx] and colour[yy][xx] is not None and (colour[yy][xx], depth[yy][xx]) == key
             x1 = x
-            while x1 + 1 < len(row) and row[x1 + 1] == ch and depth[y][x1 + 1] == depth[y][x]:
+            while x1 + 1 < n and same(x1 + 1, y):
                 x1 += 1
-            out.append((x, x1, y, ch, depth[y][x]))
-            x = x1 + 1
+            y1 = y
+            while y1 + 1 < n and all(same(xx, y1 + 1) for xx in range(x, x1 + 1)):
+                y1 += 1
+            for yy in range(y, y1 + 1):
+                for xx in range(x, x1 + 1):
+                    seen[yy][xx] = True
+            out.append((x, y, x1, y1))
     return out
 
 
 def build(kind):
     item = f"{kind}_scythe"
-    rows, depth = A.build(kind)
-    pal = A.PALETTES[kind]
-    n = len(rows)
-    tex = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    res = A.build(kind)
+    n = res["size"]
+    colour, depth, glowm = res["colour"], res["depth"], res["glow"]
+    A.image(res).save(ASSETS / f"textures/item/{item}.png")
     glow = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch == ".":
-                continue
-            tex.putpixel((x, y), pal[ch] + (255,))
-            if ch in A.GLOW[kind]:
-                glow.putpixel((x, y), pal[ch] + (255,))
-    tex.save(ASSETS / f"textures/item/{item}.png")
+    any_glow = False
+    for y in range(n):
+        for x in range(n):
+            if glowm[y][x]:
+                glow.putpixel((x, y), colour[y][x] + (255,))
+                any_glow = True
     glow_path = ASSETS / f"textures/item/{item}_glowmask.png"
-    if A.GLOW[kind]:
+    if any_glow:
         glow.save(glow_path)
     elif glow_path.exists():
         glow_path.unlink()
 
+    # texel (x, y) -> item px: grip texel centre lands on GRIP_PX, x right, y up
+    gx, gy = int(res["grip"][0]) + 0.5, int(res["grip"][1]) + 0.5
+
+    def ix(x):
+        return GRIP_PX[0] + (x - gx) * TEXEL
+
+    def iy(y):
+        return GRIP_PX[1] + (gy - y) * TEXEL
+
     cubes = []
     xs, ys = [], []
-    for (x0, x1, y, ch, d) in runs(rows, depth):
-        jx0, jx1, jy0 = x0, x1 + 1, n - 1 - y
-        z0 = -d / 2
-        # one letter per run = one colour: every face samples the run's first texel
-        uv = {f: {"uv": [x0, y], "uv_size": [1, 1]} for f in ("north", "south", "east", "west", "up", "down")}
-        cubes.append({"origin": [r4(8 - jx1), r4(jy0 - 8), r4(z0)], "size": [jx1 - jx0, 1, d], "uv": uv})
+    for (x0, y0, x1, y1) in rects(colour, depth):
+        d = depth[y0][x0] * TEXEL
+        jx0, jx1 = ix(x0), ix(x1 + 1)
+        jy0, jy1 = iy(y1 + 1), iy(y0)
+        uv = {f: {"uv": [x0, y0], "uv_size": [1, 1]} for f in ("north", "south", "east", "west", "up", "down")}
+        # geo x is mirrored (item px x -> 8 - x), geo y = item px y - 8 (as in the in-game verified builder)
+        cubes.append({"origin": [r4(8 - jx1), r4(jy0 - 8), r4(-d / 2)],
+                      "size": [r4(jx1 - jx0), r4(jy1 - jy0), r4(d)], "uv": uv})
         xs += [jx0, jx1]
-        ys += [jy0, jy0 + 1]
-    pivot = [r4(8 - GRIP[0]), r4(GRIP[1] - 8), 0]
-    write_json(ASSETS / f"geo/{item}.geo.json", {
+        ys += [jy0, jy1]
+    pivot = [r4(8 - GRIP_PX[0]), r4(GRIP_PX[1] - 8), 0]
+    write_geo(ASSETS / f"geo/{item}.geo.json", {
         "format_version": "1.12.0",
         "minecraft:geometry": [{
             "description": {"identifier": f"geometry.{item}", "texture_width": n, "texture_height": n,
@@ -117,12 +148,14 @@ def build(kind):
         "parent": "builtin/entity", "gui_light": "front",
         "textures": {"particle": f"{NS}:item/{item}"}, "display": display,
     })
-    return len(cubes)
+    return len(cubes), res["stats"], any_glow
 
 
 def main():
     for kind in KINDS:
-        print(f"{kind}_scythe: {build(kind)} cubes")
+        n, st, gl = build(kind)
+        print(f"{kind}_scythe: {n} cubes, {st['colours']} colours, {st['orphans']} orphans cleaned, "
+              f"{st['merged']} colours merged, glowmask={'yes' if gl else 'no'}")
 
 
 if __name__ == "__main__":
