@@ -15,10 +15,9 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
 
     public ScytheRenderer() {
         super(new ScytheModel());
-        // Sonder-Shader bleibt aus: die Voidbound-Klinge soll als klare graue Metallklinge
-        // sichtbar sein, nicht als riesige Shader-Fläche in der Hand.
-        // Emissiver Theme-Glow nur für celestial/living/balance (eigener Layer überspringt
-        // sith/void -> kein Glowmask-Load für die, kein Crash).
+        // Kein Sonder-Shader: die Klingen sind normale Pixel-Texturen.
+        // Emissiver Schneiden-Glow für celestial/living/balance/voidbound (eigener Layer überspringt
+        // sith -> kein Glowmask-Load dafür, kein Crash).
         addRenderLayer(new ScytheGlowLayer(this));
     }
 
