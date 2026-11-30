@@ -11,6 +11,8 @@ param(
     [string]$Health = '1',
     [string]$Floor = 'minecraft:smooth_stone',
     [ValidateSet('open', 'water', 'ceiling', 'ocean')][string]$Stage = 'open',
+    [string]$Cases = '',
+    [string]$OutDir = '',
     [string]$SourceWorld = 'New World (3)',
     [string]$JavaHome = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
 )
@@ -25,11 +27,23 @@ if (Test-Path $worldPath) { Remove-Item $worldPath -Recurse -Force }
 Copy-Item (Join-Path $root "run/saves/$SourceWorld") $worldPath -Recurse
 Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$safeMob-*" -ErrorAction SilentlyContinue | Remove-Item
 $log = Join-Path $root "run/logs/umr-bbqa-$safeMob.gradle.log"
-$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", "-PumrQaBbDistance=$Distance", "-PumrQaBbHeight=$Height", "-PumrQaBbGaits=$Gaits", "-PumrQaBbTarget=$Target", "-PumrQaBbHealth=$Health", "-PumrQaBbFloor=$Floor", "-PumrQaBbStage=$Stage", '-PumrQaExit=true',
+$casesFile = "umr-bbqa-cases-$safeMob.txt"  # relative to run/ (the game directory)
+Set-Content -Path (Join-Path $root "run/$casesFile") -Value (($Cases -split ';') | Where-Object { $_.Trim() }) -Encoding utf8
+$gradleArgs = @('runClient', '--offline', "-PumrQaBbMob=$Mob", "-PumrQaBbActions=$Actions", "-PumrQaBbDistance=$Distance", "-PumrQaBbHeight=$Height", "-PumrQaBbGaits=$Gaits", "-PumrQaBbTarget=$Target", "-PumrQaBbHealth=$Health", "-PumrQaBbFloor=$Floor", "-PumrQaBbStage=$Stage", "-PumrQaBbCasesFile=$casesFile", '-PumrQaExit=true',
     "--args=--quickPlaySingleplayer $qaWorld --width=1280 --height=720")
 & .\gradlew.bat @gradleArgs *> $log
 $code = $LASTEXITCODE
 Write-Output "gradle exit: $code  log: $log"
 Select-String $log -Pattern 'BBQA_|GeckoLibException|Missing|Exception' | Select-Object -First 40 | ForEach-Object { $_.Line }
 Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$safeMob-*" | ForEach-Object { $_.Name }
+if ($OutDir) {
+    # item QA names are umr-bbqa-<mob>-<case>--<view>.png
+    Get-ChildItem (Join-Path $root 'run/screenshots') -Filter "umr-bbqa-$safeMob-*--*.png" | ForEach-Object {
+        $rest = $_.BaseName.Substring("umr-bbqa-$safeMob-".Length)
+        $case, $view = $rest -split '--', 2
+        $dir = Join-Path $OutDir $case
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        Move-Item $_.FullName (Join-Path $dir "$view.png") -Force
+    }
+}
 exit $code

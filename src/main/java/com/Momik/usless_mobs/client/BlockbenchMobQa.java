@@ -77,7 +77,7 @@ public final class BlockbenchMobQa {
     }
 
     private static boolean enabled() {
-        return !FMLEnvironment.production && !MOB.isEmpty();
+        return !FMLEnvironment.production && !MOB.isEmpty() && !BlockbenchItemQa.handles(MOB); // armor_stand/player: item QA
     }
 
     @SubscribeEvent
