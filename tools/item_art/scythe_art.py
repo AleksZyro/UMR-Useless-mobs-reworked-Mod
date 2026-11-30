@@ -1,312 +1,478 @@
-"""Reaper scythes for all five sets (Living, Voidbound, Sith, Balance, Celestial), 32x32 texels.
+"""Reaper scythes for all five sets (Sith, Voidbound, Balance, Celestial, Living), 64x64 texels.
 
-Design (gear quality pass): ONE big clean crescent that reads as a reaper scythe at a glance, a plain snath
-and ONE set motif in a medallion where blade and snath meet. No second handle, no spikes, no stripes across the
-blade: the face is shaded in bands that follow the arc (spine highlight, light / mid / shadow face, honed edge).
+Design: owner-approved concept v4 "V1 Klaue" (scratchpad concepts_weapons_v4, 30.11.2026). Thin staff from the
+pommel at the bottom left up to a compact head collar at the top centre; the blade leaves the head to the right,
+bows outward and claws DOWN to a needle tip at about mid-staff height, so a wide wedge-shaped hollow opens between
+blade and staff (Lambda silhouette). Back spikes lean towards the head; rings and a grip wrap on the staff; a gem in
+the collar carries the set motif; pommel cap + orb + short spike.
 
-Layout (kept from the in-game verified scythes so the tuned hand transforms still fit): snath as a 3-px
-staircase from the pommel at the bottom left (grip around texel (3, 28)) up to the collar at the top right; the
-blade sweeps from a short heel right of the collar over the top to a hooked needle tip on the left.
+Final pixel pass on top of the concept (owner brief 30.11.2026):
+  * Celestial: the star on the head sits on a deep sky disc in white-gold, so it reads (was white on pale blue).
+  * Sith: the blade body is one tone lighter (#474755 instead of #31313b) so it no longer melts into the outline.
+  * orphan pixels (a colour that touches no pixel of the same colour) are folded into their material neighbours.
+  * <= 16 colours per sprite (least-used near-duplicates merged), opaque or fully transparent only.
 
-Every pixel gets a role letter and a depth (px of extrusion, centred on the item plane):
-  blade:  O outline, Q spine highlight streak, P spine core, B face light, m face mid, b face shadow,
-          e honed edge, E tip sparkle, h heel
-  collar: c dark, C light, x rim; medallion g dark, G light, X core / eye
-  snath:  k dark, w mid, W light, r wrap dark, R wrap light
-  pommel: p dark, q light, y cap gem
-Palettes map role letters to RGB per set; the glowing letters per set go into the glowmask.
+Every pixel carries (material, tone 1..5, role). The role sets the extrusion depth of the GeckoLib geo
+(build_scythes.py: staff 1, blade 2, spine / spikes / head / rings / pommel 3, gem 4 texels) and which pixels go into
+the glowmask. Coordinates are authored in 64-px units with the light from the upper left.
 """
 from __future__ import annotations
 
 import math
 
-N = 32
-DEPTH = {
-    "O": 2, "P": 3, "Q": 3, "h": 3,
-    "b": 2, "m": 2, "B": 2,
-    "e": 1, "E": 1,
-    "c": 3, "C": 3, "x": 3, "g": 4, "G": 4, "X": 4,
-    "k": 2, "w": 2, "W": 2, "r": 3, "R": 3,
-    "p": 3, "q": 3, "y": 4,
+N = 64
+
+# ramps: outline, deep, dark, mid, light, hi   (shadows cooler, highlights warmer)
+RAMPS = {
+    "gold":     ["4a2c06", "8a5a0a", "c2840e", "e8b218", "fde35a", "fff8c0"],
+    "ivory":    ["4a3f30", "8c806a", "b5ab92", "d8d0b8", "f0eadb", "fffdf6"],
+    "onyx":     ["07060b", "141020", "221b30", "302842", "463c5c", "6c608a"],
+    "wgold":    ["4c3c18", "8e7840", "bca86a", "e0d09a", "f6eccc", "ffffff"],
+    "sky":      ["0e2a56", "1d4f90", "3784c8", "68b4ee", "a6dcfe", "f2fbff"],
+    "holy":     ["2e3a58", "5c6e96", "8ea2c4", "bccde4", "e2ecf9", "ffffff"],
+    "bark":     ["1c1007", "382210", "55371b", "71502b", "8d6939", "a8844c"],
+    "leaf":     ["0c2409", "1e4a15", "347221", "509c31", "7ac446", "c0ea86"],
+    "lcrys":    ["052e1a", "0b5631", "17844b", "2cba68", "72e49a", "d4ffe4"],
+    "obsid":    ["040208", "120a1e", "1e1432", "2e1f48", "44306a", "6a52a0"],
+    "vmag":     ["2a0630", "5c0e68", "9a1aa8", "d03cdc", "f07cf6", "ffd8ff"],
+    "crimson":  ["1a0205", "3e060d", "6c0c19", "a01625", "d83034", "ff8a78"],
+    "bsteel":   ["070709", "141419", "212128", "31313b", "474755", "70707f"],
+    "redcloth": ["220307", "480a11", "76131f", "a2212b", "c63f3b", "e66f5a"],
 }
 
-# Spine arc (owner feedback 30.11.2026: the old crescent curled into a hook and the blade looked short). The blade
-# is now a LONG, gently curved war-scythe blade: it leaves the snath nearly perpendicular at the heel (spine heading
-# ~134 deg vs. the snath at 45 deg), sweeps up and left to the top-left corner and only levels out at the needle
-# tip (~45 deg of turn over the whole blade instead of 150). Chord heel -> tip ~ 25 px = ~80 % of the 31 px snath.
-# Silhouette variant "A3" of the three tested (A3 perpendicular long / A4 perpendicular broad, more curve /
-# C2 sweeping reaper, which folded back towards the snath and read as the old hook again).
-# Circle centre in sprite coords (x right, CY measured from the top like the sprite rows), radius, angles in
-# degrees (y up).
-CX, CY, R = 1.1, 33.5, 33.5
-A_ROOT, A_TIP = 44.0, 92.5
-W_MAX = 8.5
-TIP_DIP = 1.5   # px the spine bends towards the edge over the last quarter -> needle tip curving slightly down
+
+def _hx(h):
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
-def blade_width(t):
-    """Spine-to-edge depth along the blade (t 0 heel .. 1 tip): broad heel, long nearly parallel belly, clean
-    taper over the last half to a sharp needle (a scythe blade, not a horn)."""
-    if t < 0.06:
-        return W_MAX * (0.8 + 0.2 * t / 0.06)
-    if t < 0.45:
-        return W_MAX * (1 - 0.22 * (t - 0.06) / 0.39)
-    u = (t - 0.45) / 0.55
-    return W_MAX * 0.78 * (1 - u) ** 1.1
+RGB = {k: [_hx(c) for c in v] for k, v in RAMPS.items()}
+
+# extrusion depth in texels per role (outline pixels take the deepest 4-neighbour)
+DEPTH = {"staff": 1, "wrap": 1, "blade": 2, "edge": 2, "spine": 3, "spike": 3, "head": 3, "band": 3,
+         "pommel": 3, "gem": 4, "motif": 4}
+
+# set palettes (concept v4) + the final-pass tweaks
+PAL = {
+    "sith":      dict(staff="bsteel", metal="bsteel", spine="bsteel", edge="crimson", spike="crimson", gem="crimson",
+                      band="crimson", head="bsteel", wrap="redcloth", body_tone=4),
+    "voidbound": dict(staff="obsid", metal="obsid", spine="obsid", edge="vmag", spike="vmag", gem="vmag", band="vmag",
+                      head="obsid", wrap="vmag", motif="eye"),
+    "balance":   dict(staff="onyx", metal="gold", spine="onyx", edge="ivory", spike="gold", gem="gold", band="gold",
+                      head="onyx", wrap="ivory", motif="yinyang", body_tone=3),
+    "celestial": dict(staff="wgold", metal="holy", spine="wgold", edge="sky", spike="wgold", gem="sky", band="sky",
+                      head="holy", wrap="sky", motif="star"),
+    "living":    dict(staff="bark", metal="lcrys", spine="bark", edge="lcrys", spike="bark", gem="lcrys", band="leaf",
+                      head="bark", wrap="leaf", motif="leaf", body_tone=2, edge_tone=5),
+}
+KINDS = ("sith", "voidbound", "balance", "celestial", "living")
+
+# glowmask: (role, material) pairs that glow per set (None = any material); balance does not glow
+GLOW = {
+    "sith":      {("edge-line", "crimson"), ("gem", "crimson")},
+    "voidbound": {("edge-line", "vmag"), ("motif", None)},
+    "balance":   set(),
+    "celestial": {("motif", None)},
+    "living":    {("edge-line", "lcrys"), ("gem", "lcrys"), ("motif", "lcrys")},
+}
+
+# V1 "Klaue" geometry (64 units): butt bottom-left, head top-centre, blade back = cubic bezier P0..tip
+GEOM = dict(butt=(5.5, 59.5), head=(35.0, 10.0), P0=(37.5, 6.5), P1=(52.0, 3.5), P2=(61.5, 25.0), tip=(56.0, 51.0),
+            heel=0.21, spikes=7, spike_len=6.0, rings=(0.36, 0.62), wrap=(0.06, 0.22))
+GRIP_T = 0.86   # hand position along the staff (0 head .. 1 butt): middle of the grip wrap
 
 
-def spine_radius(t):
-    return R - TIP_DIP * max(0.0, (t - 0.72) / 0.28) ** 2
+# ---------------------------------------------------------------- geometry helpers
+def unit(v):
+    ln = math.hypot(*v) or 1
+    return (v[0] / ln, v[1] / ln)
+
+
+def bez3(p0, p1, p2, p3, n=400):
+    out = []
+    for i in range(n):
+        t = i / (n - 1)
+        a, b, c, d = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3
+        out.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
+    return out
+
+
+def polyline(pts, n=400):
+    acc = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        acc.append(acc[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    out, j = [], 0
+    for i in range(n):
+        s = acc[-1] * i / (n - 1)
+        while j < len(acc) - 2 and acc[j + 1] < s:
+            j += 1
+        u = (s - acc[j]) / ((acc[j + 1] - acc[j]) or 1)
+        a, b = pts[j], pts[j + 1]
+        out.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u))
+    return out
 
 
 class Canvas:
-    def __init__(self):
-        self.g = [["."] * N for _ in range(N)]
+    """Pixel -> (material, tone 1..5, role). Material '@out' / '@sh' = outline (lit / shadow side), the role
+    then names the darkest neighbouring material."""
 
-    def set(self, x, y, ch):
-        if 0 <= x < N and 0 <= y < N:
-            self.g[y][x] = ch
+    def __init__(self, n):
+        self.w = self.h = n
+        self.px: dict[tuple[int, int], tuple] = {}
 
-    def get(self, x, y):
-        return self.g[y][x] if 0 <= x < N and 0 <= y < N else "."
+    def set(self, x, y, mat, tone=3, role="blade"):
+        x, y = int(x), int(y)
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.px[(x, y)] = (mat, max(1, min(5, tone)), role)
 
-    def put(self, pts, ch):
-        for x, y in pts:
-            self.set(x, y, ch)
+    def paint(self, fn, box=None):
+        """fn(cx, cy) at every pixel centre -> (mat, tone, role) | None."""
+        x0, y0, x1, y1 = box or (0, 0, self.w, self.h)
+        for y in range(max(0, int(y0)), min(self.h, int(y1) + 1)):
+            for x in range(max(0, int(x0)), min(self.w, int(x1) + 1)):
+                r = fn(x + 0.5, y + 0.5)
+                if r:
+                    self.set(x, y, *r)
 
-    def rows(self):
-        return ["".join(r) for r in self.g]
+    def outline(self):
+        add = {}
+        for y in range(self.h):
+            for x in range(self.w):
+                if (x, y) in self.px:
+                    continue
+                nb = []
+                for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                    v = self.px.get((x + dx, y + dy))
+                    if v and not v[0].startswith("@"):
+                        nb.append((dx, dy, v))
+                if not nb:
+                    continue
+                lit = any((dx, dy) in ((1, 0), (0, 1)) for dx, dy, _ in nb)
+                m = min((v[0] for _, _, v in nb), key=lambda mm: sum(RGB[mm][0]))
+                depth = max(DEPTH[v[2]] for _, _, v in nb)
+                add[(x, y)] = ("@out" if lit else "@sh", 0, m, depth)
+        self.px.update(add)
+        for (x, y), v in list(self.px.items()):   # outline spurs (no solid 4-neighbour)
+            if v[0].startswith("@") and not any(
+                    (x + dx, y + dy) in self.px and not self.px[(x + dx, y + dy)][0].startswith("@")
+                    for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1))):
+                del self.px[(x, y)]
+
+    def colour(self, v):
+        if v[0] == "@out":
+            return RGB[v[2]][0]
+        if v[0] == "@sh":
+            c = RGB[v[2]][0]
+            return (int(c[0] * 0.6), int(c[1] * 0.6), int(c[2] * 0.6))
+        return RGB[v[0]][v[1]]
 
 
-def blade_shape():
-    """{(x, y): (t, d, w)} of the crescent: t along the blade, d distance below the spine, w local width."""
-    info = {}
-    for y in range(N):
-        for x in range(N):
-            dx, dy = x + 0.5 - CX, CY - (y + 0.5)
-            r = math.hypot(dx, dy)
-            a = math.degrees(math.atan2(dy, dx))
-            if a < -90:
-                a += 360
-            t = (a - A_ROOT) / (A_TIP - A_ROOT)
-            if not 0.0 <= t <= 1.0:
-                continue
-            w = blade_width(t)
-            d = spine_radius(t) - r
-            if 0 <= d <= w:
-                info[(x, y)] = (t, d, w)
-    # clean-up: drop orphan / spur pixels (fewer than 2 orthogonal neighbours) so the arcs stay smooth
-    for _ in range(2):
-        drop = [p for p in info
-                if sum((p[0] + dx, p[1] + dy) in info for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) < 2
-                and info[p][0] < 0.97]
-        for p in drop:
-            del info[p]
-    return info
+class Frame:
+    """Straight local frame: origin o, axis ax; v positive = +90 deg (shadow side)."""
+
+    def __init__(self, o, ax):
+        self.o = o
+        self.ax = unit(ax)
+        self.nv = (-self.ax[1], self.ax[0])
+
+    def uv(self, x, y):
+        dx, dy = x - self.o[0], y - self.o[1]
+        return dx * self.ax[0] + dy * self.ax[1], dx * self.nv[0] + dy * self.nv[1]
+
+    def xy(self, u, v):
+        return (self.o[0] + u * self.ax[0] + v * self.nv[0], self.o[1] + u * self.ax[1] + v * self.nv[1])
+
+    def rect(self, cv, u0, u1, v0, v1, shade):
+        def fn(x, y):
+            u, v = self.uv(x, y)
+            if u0 <= u <= u1 and v0 <= v <= v1:
+                return shade((u - u0) / ((u1 - u0) or 1), (v - v0) / ((v1 - v0) or 1), u, v)
+            return None
+        cv.paint(fn)
+
+    def disc(self, cv, u, v, r, shade):
+        def fn(x, y):
+            uu, vv = self.uv(x, y)
+            q = ((uu - u) / r) ** 2 + ((vv - v) / r) ** 2
+            return shade(q, uu - u, vv - v) if q <= 1.0 else None
+        cv.paint(fn)
+
+    def shape(self, cv, inside, shade):
+        def fn(x, y):
+            u, v = self.uv(x, y)
+            return shade(u, v) if inside(u, v) else None
+        cv.paint(fn)
 
 
-def blade(cv, info):
+def stamp(cv, x0, y0, rows, key):
+    for dy, row in enumerate(rows):
+        for dx, ch in enumerate(row):
+            if ch not in ". ":
+                cv.set(x0 + dx, y0 + dy, *key[ch])
+
+
+# ---------------------------------------------------------------- the scythe
+def paint(kind, final_pass=True):
+    """Concept v4 'K' painter. final_pass=False reproduces the approved concept sprite exactly."""
+    p = dict(PAL[kind])
+    staff, metal, spine, edge = p["staff"], p["metal"], p["spine"], p["edge"]
+    spike, gem, band, head, wrap = p["spike"], p["gem"], p["band"], p["head"], p["wrap"]
+    motif = p.get("motif")
+    edge_tone = p.get("edge_tone", 5)
+    body_tone = p.get("body_tone", 3) if final_pass else (3 if kind == "sith" else p.get("body_tone", 3))
+    staff_lit = 4
+    G = GEOM
+    cv = Canvas(N)
+    butt, headp = G["butt"], G["head"]
+    a = unit((butt[0] - headp[0], butt[1] - headp[1]))      # down the staff
+    up = (-a[0], -a[1])
+
+    # blade: back curve (outer, convex) and width profile towards the inside
+    back = polyline(bez3(G["P0"], G["P1"], G["P2"], G["tip"], 600), 420)
+    L = sum(math.hypot(b[0] - q[0], b[1] - q[1]) for q, b in zip(back, back[1:]))
+    staff_len = math.hypot(butt[0] - headp[0], butt[1] - headp[1])
+    hw = G["heel"] * L
+    nS = len(back)
+    T, D = [], []
+    acc = 0.0
+    for i in range(nS):
+        if i:
+            acc += math.hypot(back[i][0] - back[i - 1][0], back[i][1] - back[i - 1][1])
+        T.append(acc / L)
+        p0, p1 = back[max(0, i - 2)], back[min(nS - 1, i + 2)]
+        D.append(unit((p1[0] - p0[0], p1[1] - p0[1])))
+    mid = nS // 2
+    nin = (-D[mid][1], D[mid][0])
+    chord_mid = ((back[0][0] + back[-1][0]) / 2, (back[0][1] + back[-1][1]) / 2)
+    sgn = 1 if (chord_mid[0] - back[mid][0]) * nin[0] + (chord_mid[1] - back[mid][1]) * nin[1] > 0 else -1
+    NIN = [(-d[1] * sgn, d[0] * sgn) for d in D]
+
+    def width(t):
+        return hw if t < 0.10 else hw * ((1 - t) / 0.90) ** 1.15
+
+    edge_pts = [(back[i][0] + NIN[i][0] * width(T[i]), back[i][1] + NIN[i][1] * width(T[i])) for i in range(nS)]
+    poly = back + edge_pts[::-1]
+
     def inside(x, y):
-        return (x, y) in info
+        c = False
+        j = len(poly) - 1
+        for i in range(len(poly)):
+            xi, yi = poly[i]
+            xj, yj = poly[j]
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-9) + xi:
+                c = not c
+            j = i
+        return c
 
-    for (x, y), (t, d, w) in info.items():
-        outer = not inside(x, y - 1) and y + 0.5 < CY or d < 0.9
-        # cutting edge: pixel whose neighbour towards the arc centre is outside the blade
-        sx = 1 if CX > x + 0.5 else -1
-        sy = 1 if CY > y + 0.5 else -1
-        inner = not inside(x + sx, y) or not inside(x, y + sy)
-        f = d / max(w, 0.01)
-        if t > 0.9:
-            ch = "O" if d < 0.9 else "e"
-        elif d < 1.0 or (outer and not inner):
-            ch = "O"
-        elif inner:
-            ch = "e"
-        elif d < 2.0:
-            ch = "Q"
-        elif d < 3.0 and w > 5.5:
-            ch = "P"
-        elif f < 0.5:
-            ch = "B"
-        elif f < 0.75:
-            ch = "m"
+    def nearest(pts, x, y):
+        best, bi = 1e9, 0
+        for i, (sx, sy) in enumerate(pts):
+            dd = (x - sx) ** 2 + (y - sy) ** 2
+            if dd < best:
+                best, bi = dd, i
+        return bi, math.sqrt(best)
+
+    xs = [q[0] for q in poly]
+    ys = [q[1] for q in poly]
+    edge_px, bevel_px = 1.35, 2.6
+
+    def hsh(x, y):
+        return ((x * 73856093) ^ (y * 19349663)) % 97
+
+    def blade_fn(x, y):
+        if not inside(x, y):
+            return None
+        bi, db = nearest(back, x, y)
+        _, de = nearest(edge_pts, x, y)
+        t = T[bi]
+        w = max(0.01, width(t))
+        g = min(1.0, db / w)              # 0 back .. 1 edge
+        if de < edge_px:
+            return (edge, edge_tone, "edge")
+        if de < bevel_px:
+            return (edge, 3, "blade")
+        if db < 1.3:
+            return (spine, 4, "spine")    # lit spine rim
+        if db < 2.4 and w > 3:
+            return (spine, 2, "spine")
+        if 0.42 < g < 0.52 and t < 0.8:   # fuller groove + light streak
+            return (metal, body_tone - 1, "blade")
+        if 0.30 < g <= 0.42 and t < 0.85:
+            return (metal, body_tone + 1, "blade")
+        tone = body_tone
+        if hsh(int(x), int(y)) < 5 and t < 0.75:
+            tone = body_tone - 1          # hammered marks (sparse; isolated ones are cleaned below)
+        return (metal, tone, "blade")
+    cv.paint(blade_fn, (min(xs) - 1, min(ys) - 1, max(xs) + 1, max(ys) + 1))
+
+    # back spikes (outward, leaning back towards the head)
+    n_sp = G["spikes"]
+    t0, t1 = 0.12, 0.66
+    for i in range(n_sp):
+        t = t0 + i * (t1 - t0) / max(1, n_sp - 1)
+        j = min(nS - 1, int(t * (nS - 1)))
+        q = back[j]
+        out = (-NIN[j][0], -NIN[j][1])
+        tg = D[j]
+        lean = unit((out[0] * 0.85 - tg[0] * 0.55, out[1] * 0.85 - tg[1] * 0.55))
+        frac = i / max(1, n_sp - 1)
+        size = G["spike_len"] * (1.0 - 0.55 * frac)
+        bw = 1.7 - 0.6 * frac
+        fr = Frame((q[0] - out[0] * 0.8, q[1] - out[1] * 0.8), lean)
+        fr.shape(cv, lambda u, v, s=size, b=bw: 0 <= u <= s and abs(v) <= b * (1 - u / s) + 0.2,
+                 lambda u, v, s=size: (spike, 5 if (u > s * 0.6 and v <= 0.3) else (4 if v < 0 else 2), "spike"))
+
+    # staff
+    sw = 1.25
+    fr_s = Frame(headp, a)
+    rings = G["rings"]
+    w0, w1 = G["wrap"]
+
+    def staff_fn(fu, fv, u, v):
+        tt = u / staff_len              # 0 head .. 1 butt
+        for r in rings:
+            if abs(tt - r) * staff_len < 1.0:
+                return None             # rings drawn separately (wider)
+        if 1 - w1 < tt < 1 - w0:
+            stripe = int((u + v) / 1.6) % 2
+            return (wrap, 4 if stripe else 2, "wrap")
+        return (staff, staff_lit if v < 0 else 2, "staff")
+    fr_s.rect(cv, 0, staff_len, -sw, sw, staff_fn)
+    for r in rings:
+        fr_s.rect(cv, r * staff_len - 1.0, r * staff_len + 1.0, -sw - 0.9, sw + 0.9,
+                  lambda fu, fv, u, v: (band, 5 if fv < 0.35 else 3, "band"))
+
+    # head collar at the top of the staff
+    fh = Frame(headp, up)
+    fh.rect(cv, -3.2, 3.4, -3.0, 3.0, lambda fu, fv, u, v: (head, 4 if fv < 0.3 else (3 if fv < 0.75 else 2), "head"))
+    fh.rect(cv, 3.4, 5.4, -2.0, 2.0, lambda fu, fv, u, v: (band, 5 if fv < 0.4 else 3, "band"))
+    fh.rect(cv, -5.0, -3.2, -2.2, 2.2, lambda fu, fv, u, v: (band, 4 if fv < 0.4 else 2, "band"))
+    if final_pass and motif == "star":
+        # celestial: deep sky disc so the white-gold star reads against the pale holy-silver collar
+        fh.disc(cv, 0.0, 0.0, 2.9, lambda q, du, dv: (gem, 1 if q > 0.5 else 2, "gem"))
+    else:
+        fh.disc(cv, 0.0, 0.0, 2.1,
+                lambda q, du, dv: (gem, 5 if q < 0.25 else (4 if (du > 0 and q < 0.7) else 3), "gem"))
+    cx, cy = fh.xy(0, 0)
+    if motif == "yinyang":
+        pat = [".WWo.", "WoWoo", "WWWoo", "WWoWo", ".Woo."]
+        stamp(cv, int(cx) - 2, int(cy) - 2, pat, {"W": ("ivory", 5, "motif"), "o": ("onyx", 2, "motif")})
+    elif motif == "eye":
+        pat = [".mmm.", "mMXMm", ".mmm."]
+        stamp(cv, int(cx) - 2, int(cy) - 1, pat,
+              {"m": ("vmag", 3, "motif"), "M": ("vmag", 4, "motif"), "X": ("vmag", 5, "motif")})
+    elif motif == "star":
+        x, y = int(cx), int(cy)
+        if final_pass:
+            # four-point sparkle: white core + white-gold arms, fully ringed by the navy disc so it never touches
+            # the pale collar (longer arms ran into the collar and the star dissolved)
+            cv.set(x, y, "wgold", 5, "motif")
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                cv.set(x + dx, y + dy, "wgold", 4, "motif")
         else:
-            ch = "b"
-        if t < 0.04 and ch not in "Oe":
-            ch = "h"
-        cv.set(x, y, ch)
-    tip = min(info, key=lambda p: (info[p][0] < 0.95, -p[1], p[0]))
-    cv.set(*tip, "E")
-    return info
+            cv.set(x, y, "wgold", 5, "motif")
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+                cv.set(x + dx, y + dy, "sky", 5 if abs(dx) + abs(dy) == 1 else 4, "motif")
+    elif motif == "leaf":
+        x, y = int(cx), int(cy)
+        stamp(cv, x - 1, y - 1, ["..L", ".LL", "LC."], {"L": ("leaf", 4, "motif"), "C": ("lcrys", 5, "motif")})
+
+    # pommel: cap + orb + short spike
+    fb = Frame(butt, a)
+    fb.rect(cv, -2.2, 0.4, -2.0, 2.0, lambda fu, fv, u, v: (head, 4 if fv < 0.4 else 2, "pommel"))
+    fb.disc(cv, 1.6, 0, 1.5, lambda q, du, dv: (gem, 5 if q < 0.3 else (4 if dv < 0 else 3), "gem"))
+    fb.shape(cv, lambda u, v: 2.8 <= u <= 5.0 and abs(v) <= 1.0 * (1 - (u - 2.8) / 2.2) + 0.15,
+             lambda u, v: (spike, 4 if v < 0 else 2, "spike"))
+    cv.outline()
+    grip = (headp[0] + (butt[0] - headp[0]) * GRIP_T, headp[1] + (butt[1] - headp[1]) * GRIP_T)
+    return cv, grip
 
 
-def snath(cv, top=8, wrap=range(-24, -15)):
-    """3-px staircase: row y covers x = 31-y .. 33-y (light upper-left like vanilla sticks). Grip wrap: light
-    bands across the shaft (constant x - y), 2 px wide, split by 1-px dark seams."""
-    for y in range(top, 30):
-        x0 = 31 - y
-        for i, ch in enumerate(("W", "w", "k")):
-            x = x0 + i
-            u = x - y
-            if u in wrap:  # leather wrap: 2 light rows, 1 dark seam, light on the upper-left
-                seam = (u - wrap.start) % 3 == 2
-                ch = "r" if seam or i == 2 else "R"
-            cv.set(x, y, ch)
+# ---------------------------------------------------------------- final pixel pass
+def clean_orphans(cv):
+    """A solid pixel whose colour touches no 8-neighbour of the same colour is a speck: give it the most common
+    colour of its 4-neighbours of the same material and role. Motif / gem pixels are drawn on purpose."""
+    changed = 0
+    for (x, y), v in sorted(cv.px.items()):
+        if v[0].startswith("@") or v[2] in ("motif", "gem"):
+            continue
+        col = cv.colour(v)
+        same = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                w = cv.px.get((x + dx, y + dy))
+                if (dx or dy) and w and cv.colour(w) == col:
+                    same = True
+        if same:
+            continue
+        cand = {}
+        for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+            w = cv.px.get((x + dx, y + dy))
+            if w and w[0] == v[0] and w[2] == v[2]:
+                cand[w] = cand.get(w, 0) + 1
+        if cand:
+            cv.px[(x, y)] = max(cand, key=cand.get)
+            changed += 1
+    return changed
 
 
-def pommel(cv):
-    """Small end cap below the grip wrap: lit knob upper-left, cap gem, dark underside."""
-    cv.put([(1, 29), (0, 30)], "q")
-    cv.put([(1, 30)], "y")
-    cv.put([(2, 30), (0, 31), (1, 31)], "p")
+def limit_colours(cols, counts, maxc=16):
+    """Merge least-used colours into their nearest neighbour until <= maxc remain. -> {old: new}."""
+    mapping = {c: c for c in cols}
+    live = dict(counts)
+
+    def dist(a, b):
+        return sum((p - q) ** 2 for p, q in zip(a, b))
+    while len(live) > maxc:
+        best = None
+        for c, n in live.items():
+            near = min((o for o in live if o != c), key=lambda o: dist(c, o))
+            score = n * dist(c, near)
+            if best is None or score < best[0]:
+                best = (score, c, near)
+        _, c, near = best
+        live[near] += live.pop(c)
+        for k, v in mapping.items():
+            if v == c:
+                mapping[k] = near
+    return mapping
 
 
-COLLAR_U = (-1, 0)         # ferrule across the snath (x - y range) just below the blade's edge
-MED_CENTRE = (19.5, 12.0)   # medallion centre on the heel, over the tang where the snath enters the blade
+def build(kind, final_pass=True):
+    """-> dict(size, colour[y][x] (rgb | None), depth[y][x], glow[y][x] bool, grip (x, y) sprite coords, stats)."""
+    cv, grip = paint(kind, final_pass)
+    orphans = clean_orphans(cv) if final_pass else 0
+    colour = [[None] * N for _ in range(N)]
+    depth = [[0] * N for _ in range(N)]
+    glow = [[False] * N for _ in range(N)]
+    glow_rules = GLOW[kind]
+    for (x, y), v in cv.px.items():
+        colour[y][x] = cv.colour(v)
+        if v[0].startswith("@"):
+            depth[y][x] = v[3]
+            continue
+        depth[y][x] = DEPTH[v[2]]
+        role = "edge-line" if v[2] == "edge" else v[2]
+        glow[y][x] = (role, v[0]) in glow_rules or (role, None) in glow_rules
+    counts = {}
+    for row in colour:
+        for c in row:
+            if c:
+                counts[c] = counts.get(c, 0) + 1
+    merged = 0
+    if final_pass and len(counts) > 16:
+        m = limit_colours(list(counts), counts)
+        merged = len(counts) - len(set(m.values()))
+        colour = [[m[c] if c else None for c in row] for row in colour]
+    ncol = len({c for row in colour for c in row if c})
+    return dict(size=N, colour=colour, depth=depth, glow=glow, grip=grip,
+                stats=dict(orphans=orphans, merged=merged, colours=ncol))
 
 
-def collar(cv):
-    """Ferrule across the snath where it enters the blade heel (1 px wider than the snath on both sides)."""
-    for x in range(N):
-        for y in range(N):
-            if COLLAR_U[0] <= x - y <= COLLAR_U[1] and 30 <= x + y <= 34:
-                s = x + y
-                ch = "C" if s <= 31 else ("x" if s >= 34 else "c")
-                cv.set(x, y, ch)
-
-
-MEDALLION = {   # 8x8 hand-drawn medallions centred on the collar (origin = top-left texel)
-    "balance": ((19, 6), [   # yin-yang: gold rim, white lobe on top-left with an onyx eye and vice versa
-        "..xxxx..",
-        ".xGGGGx.",
-        "xGGgGGgx",
-        "xGGGGggx",
-        "xGGggggx",
-        "xGggGggx",
-        ".xggggx.",
-        "..xxxx..",
-    ]),
-    "celestial": ((18, 5), [   # four-point gold star, white-hot core
-        "....g....",
-        "....G....",
-        "...gGg...",
-        "..gGXGg..",
-        "gGGXXXGGg",
-        "..gGXGg..",
-        "...gGg...",
-        "....G....",
-        "....g....",
-    ]),
-    "voidbound": ((19, 6), [   # almond void eye
-        "........",
-        "..xxxx..",
-        ".xgGGgx.",
-        "xgGXXGgx",
-        "xgGXXGgx",
-        ".xgGGgx.",
-        "..xxxx..",
-        "........",
-    ]),
-    "sith": ((19, 6), [   # blood rhombus in black steel
-        "...xx...",
-        "..xGgx..",
-        ".xGXGgx.",
-        "xGGGgggx",
-        "xGGggggx",
-        ".xGgggx.",
-        "..xggx..",
-        "...xx...",
-    ]),
-    "living": ((19, 6), [   # living crystal with two leaves
-        "...xx.Cc",
-        "..xGgxCc",
-        ".xGXGgx.",
-        "xGGGgggx",
-        "xGGggggx",
-        "CxGgggx.",
-        "Ccxggx..",
-        ".c.xx...",
-    ]),
-}
-
-
-def medallion(cv, kind):
-    _, grid = MEDALLION[kind]
-    ox = round(MED_CENTRE[0] - len(grid[0]) / 2)
-    oy = round(MED_CENTRE[1] - len(grid) / 2)
-    for j, row in enumerate(grid):
-        for i, ch in enumerate(row):
-            if ch != ".":
-                cv.set(ox + i, oy + j, ch)
-
-
-def build(kind):
-    cv = Canvas()
-    snath(cv, top=12)
-    blade(cv, blade_shape())
-    pommel(cv)
-    collar(cv)
-    medallion(cv, kind)
-    rows = cv.rows()
-    depth = [[0 if ch == "." else DEPTH.get(ch, 2) for ch in r] for r in rows]
-    return rows, depth
-
-
-# ------------------------------------------------------------------ palettes
-def _h(s):
-    s = s.lstrip("#")
-    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
-
-
-# Ramps are hue-shifted: shadows cooler / more saturated, highlights warmer / lighter.
-PALETTES = {
-    "living": {   # living green crystal blade, bark snath, leaf motif (15 colours)
-        "O": "#0f3418", "Q": "#b6ee7c", "P": "#2f7a2e", "h": "#2f7a2e",
-        "B": "#6cc24c", "m": "#3f9a3a", "b": "#246a34",
-        "e": "#d4ffa4", "E": "#ffffff",
-        "c": "#2f7a2e", "C": "#b6ee7c", "x": "#2a1a0c", "g": "#178a52", "G": "#54e08e", "X": "#e0ffe8",
-        "k": "#2a1a0c", "w": "#5a3e20", "W": "#8a6434", "r": "#2a1a0c", "R": "#a88450",
-        "p": "#2a1a0c", "q": "#5a3e20", "y": "#54e08e",
-    },
-    "voidbound": {   # obsidian blade with a magenta void edge, void eye
-        "O": "#07040c", "Q": "#6a4a94", "P": "#1a0e2a", "h": "#1a0e2a",
-        "B": "#3a2458", "m": "#28183e", "b": "#1a0f2c",
-        "e": "#f05ce4", "E": "#ffe0fc",
-        "c": "#1d1030", "C": "#4a2e70", "x": "#07040c", "g": "#b62cc4", "G": "#ff7cee", "X": "#ffffff",
-        "k": "#07040c", "w": "#1d1230", "W": "#3a2656", "r": "#5c1466", "R": "#c42cb8",
-        "p": "#07040c", "q": "#4a2e70", "y": "#ff7cee",
-    },
-    "sith": {   # crimson blade on a black spine, black snath, blood gem
-        "O": "#140608", "Q": "#5a4a52", "P": "#24161a", "h": "#24161a",
-        "B": "#d8403a", "m": "#a8182a", "b": "#6c0a1e",
-        "e": "#ffa08a", "E": "#fff0e8",
-        "c": "#24161a", "C": "#5a4a52", "x": "#0a0406", "g": "#8a0a1a", "G": "#f0483a", "X": "#ffc0a8",
-        "k": "#0a0406", "w": "#1e1216", "W": "#3a262c", "r": "#4a0812", "R": "#b41e2c",
-        "p": "#0a0406", "q": "#5a4a52", "y": "#f0483a",
-    },
-    "balance": {   # gold blade, onyx snath with gold bands, yin-yang medallion
-        "O": "#5a3a04", "Q": "#fff7a8", "P": "#c2810e", "h": "#c2810e",
-        "B": "#fdf55f", "m": "#e9b115", "b": "#c2810e",
-        "e": "#fffbd8", "E": "#ffffff",
-        "c": "#8a5a06", "C": "#fdf55f", "x": "#8a5a06", "g": "#1c1a22", "G": "#f6f4ea", "X": "#1c1a22",
-        "k": "#121016", "w": "#2a2732", "W": "#4a4656", "r": "#8a5a06", "R": "#fdf55f",
-        "p": "#5a3a04", "q": "#e9b115", "y": "#fff7a8",
-    },
-    "celestial": {   # sky-crystal blade on a white-gold spine, ivory snath, gold star
-        "O": "#173f78", "Q": "#fff7a8", "P": "#e9b115", "h": "#c2810e",
-        "B": "#a6e4ff", "m": "#62c0f4", "b": "#3d8ad8",
-        "e": "#f2feff", "E": "#ffffff",
-        "c": "#c2810e", "C": "#fdf55f", "x": "#8a5a06", "g": "#e9b115", "G": "#fdf55f", "X": "#ffffff",
-        "k": "#8e8872", "w": "#d6d0b8", "W": "#f8f6ee", "r": "#c2810e", "R": "#fdf55f",
-        "p": "#8a5a06", "q": "#e9b115", "y": "#a6e4ff",
-    },
-}
-PALETTES = {k: {c: _h(v) for c, v in p.items()} for k, p in PALETTES.items()}
-
-GLOW = {
-    "living": "eEX",
-    "voidbound": "eEGX",
-    "sith": "",
-    "balance": "eE",
-    "celestial": "eEX",
-}
+def image(res):
+    from PIL import Image
+    img = Image.new("RGBA", (res["size"], res["size"]), (0, 0, 0, 0))
+    for y, row in enumerate(res["colour"]):
+        for x, c in enumerate(row):
+            if c:
+                img.putpixel((x, y), c + (255,))
+    return img

@@ -16,8 +16,8 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
     public ScytheRenderer() {
         super(new ScytheModel());
         // Kein Sonder-Shader: die Klingen sind normale Pixel-Texturen.
-        // Emissiver Schneiden-Glow für celestial/living/balance/voidbound (eigener Layer überspringt
-        // sith -> kein Glowmask-Load dafür, kein Crash).
+        // Emissiver Glow für sith/voidbound/celestial/living (eigener Layer überspringt
+        // balance -> kein Glowmask-Load dafür, kein Crash).
         addRenderLayer(new ScytheGlowLayer(this));
     }
 
