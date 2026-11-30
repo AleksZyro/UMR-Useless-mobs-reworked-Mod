@@ -143,109 +143,171 @@ ARM = box_faces(40, 16, 4, 12, 4)
 LEG = box_faces(0, 16, 4, 12, 4)
 
 
-def helmet_layer(base: dict[str, Colour], crystal: dict[str, Colour], trim: Colour) -> Image.Image:
-    """Vanilla helmet coverage with a crystal cluster on the brow and crystal spurs on top."""
+# Semantic letters, same as the custom worn sets (build_true_path_worn.py):
+#   0-4 plate deep..specular, a-e trim deep..highlight, k m n p q gem/glow dark..bright, r s t straps/roots/pipes.
+def ramp5(*tones: str) -> tuple[Colour, ...]:
+    return tuple(hexc(t) for t in tones)
+
+
+def sem(plate, trim, gem=(), strap=()) -> dict[str, Colour]:
+    lg = {str(i): c for i, c in enumerate(plate)}
+    lg.update(zip("abcde", trim))
+    lg.update(zip("kmnpq", gem))
+    lg.update(zip("rst", strap))
+    return lg
+
+
+BARK5 = ramp5("24151a", "432a22", "664429", "8a6636", "ad8a4c")
+MOSS5 = ramp5("1a3416", "2c5a1c", "46852a", "6eb03a", "a6d85a")
+LIFE5 = ramp5("0c4f3c", "169a63", "4fdc95", "c8ffe6", "c8ffe6")
+OBSIDIAN5 = ramp5("040309", "0e0a1c", "1a1230", "2c1f4a", "4a3878")
+AMETHYST5 = ramp5("2e1656", "53309a", "8456cc", "b58cf0", "ead8ff")
+IRON5 = ramp5("141a1e", "34404a", "56646c", "7c8a8e", "a8b4b4")
+BRASS5 = ramp5("4a2c0a", "80521a", "b07e2c", "d8a84a", "f4d88a")
+SLIME5 = ramp5("1e5a22", "3c9a34", "6cd24a", "a8f070", "e4ffb4")
+CHITIN5 = ramp5("120c18", "2a2234", "40384c", "5a5066", "7c7088")
+CORRUPT5 = ramp5("4a0c40", "8a1468", "d4269e", "ff7ad8", "ffd0f2")
+
+
+def grain(x: int, y: int, ch: str, lg: dict[str, Colour]) -> Colour | None:
+    """Bark grain on plate pixels: wavy vertical grooves with a lit ridge, like the worn living set."""
+    groove = (x + y // 3) % 3 == 0
+    if ch == "2":
+        return lg["1"] if groove else (lg["3"] if (x + y // 3) % 3 == 1 and y % 4 == 1 else None)
+    if ch == "3" and groove:
+        return lg["2"]
+    return None
+
+
+def chips(x: int, y: int, ch: str, lg: dict[str, Colour]) -> Colour | None:
+    if ch == "2":
+        v = (x * 7 + y * 5) % 19
+        return lg["4"] if v == 0 else (lg["3"] if v == 1 else None)
+    return None
+
+
+def face(a: "Atlas", rect, rows: list[str], lg: dict[str, Colour], tex=None, y0: int = 0) -> None:
+    x, y, w, h = rect
+    assert all(len(r) == w for r in rows) and y0 + len(rows) <= h, (rect, rows)
+    for v, line in enumerate(rows):
+        for u, ch in enumerate(line):
+            if ch == ".":
+                continue
+            if ch == "_":
+                a.img.putpixel((x + u, y + y0 + v), (0, 0, 0, 0))
+                continue
+            c = lg[ch]
+            if tex is not None and ch in "0123":
+                c = tex(x + u, y0 + v, ch, lg) or c
+            a.put(x + u, y + y0 + v, c)
+
+
+def crystal_helmet(lg: dict[str, Colour], tex) -> Image.Image:
+    """Hood helmet: trim rim, crystal cluster growing from the crown and brow, open face, grain/chips."""
     a = Atlas()
-    pal = {**base, **crystal, "m": trim}
-    x, y, w, h = HEAD["top"]
-    a.plate(x, y, w, h, pal)
-    a.dots(x, y, "......../...C..../..CckK../...kK.c./.C....kK/.ck...../..K..C../........", pal)
-    x, y, w, h = HEAD["front"]
-    a.plate(x, y, w, h, pal, rows=range(0, 3))
-    a.dots(x, y, "...CC.../mm.ck.mm/...kK...", pal)
-    for v in range(3, 6):  # cheek guards
-        a.put(x, y + v, pal["4" if v < 5 else "2"])
-        a.put(x + 7, y + v, pal["2"])
-    for side in ("right", "left"):
-        x, y, w, h = HEAD[side]
-        a.plate(x, y, w, h, pal, rows=range(0, 6), light_left=side == "right")
-        a.dots(x, y, "......../m.mm..m.", pal)
-        a.dots(x, y, "......../......../.....c../.....kK.", pal) if side == "right" else \
-            a.dots(x, y, "......../......../..c...../.Kk.....", pal)
-    x, y, w, h = HEAD["back"]
-    a.plate(x, y, w, h, pal, rows=range(0, 7))
-    a.dots(x, y, "......../m.mm.m.m/......../...c..../..kK..../........", pal)
+    face(a, HEAD["top"], ["edddddcb",
+                          "dcdqpdcb",
+                          "ddqpnmcb",
+                          "dcpnmkdb",
+                          "ddnmkdcb",
+                          "dcdkdcdb",
+                          "cdcdcdbb",
+                          "cbbbbbba"], lg, tex)
+    face(a, HEAD["front"], ["edcqpddb",
+                            "c3bnmbca",
+                            "3221k221",
+                            "3______1",
+                            "3______1",
+                            "2______1",
+                            "3______0",
+                            "c______a"], lg, tex)
+    side = ["edddcddb",
+            "cbcbccba",
+            "32222221",
+            "322pn221",
+            "322nk221",
+            "32222211",
+            "22222211",
+            "11111110"]
+    face(a, HEAD["right"], side, lg, tex)
+    face(a, HEAD["left"], [r[::-1] for r in side], lg, tex)
+    face(a, HEAD["back"], ["edddcddb",
+                           "cbcbccba",
+                           "32222221",
+                           "32222221",
+                           "32222221",
+                           "22222211",
+                           "21111110",
+                           "11111100"], lg, tex)
     return a.img
 
 
 def build_layers() -> dict[str, Image.Image]:
     layers: dict[str, Image.Image] = {}
-    moss = BARK_ACC["m"]
-    layers[f"{MAIN}/models/armor/living_crystal_layer_1.png"] = helmet_layer(BARK, EMERALD, moss)
-    layers[f"{MAIN}/models/armor/void_crystal_layer_1.png"] = helmet_layer(VOID, AMETHYST, VOID_ACC["w"])
+    living = sem(BARK5, MOSS5, LIFE5)
+    void = sem(OBSIDIAN5, AMETHYST5, AMETHYST5)
+    layers[f"{MAIN}/models/armor/living_crystal_layer_1.png"] = crystal_helmet(living, grain)
+    layers[f"{MAIN}/models/armor/void_crystal_layer_1.png"] = crystal_helmet(void, chips)
 
-    # Living root boots: bark boots, mossy cuff, root strands down the shin.
+    # Living root boots: bark boots, moss cuff, light roots winding down to splayed root toes.
     a = Atlas()
-    pal = {**BARK, **BARK_ACC}
-    for side in ("right", "front", "left", "back"):
-        x, y, w, h = LEG[side]
-        a.plate(x, y, w, h, pal, rows=range(6, 12))
-        a.dots(x, y + 6, "MmMm/" if side in ("front", "right") else "mMmM/", pal)
-    x, y, w, h = LEG["bottom"]
-    for v in range(h):
-        for u in range(w):
-            a.put(x + u, y + v, pal["1" if (u + v) % 3 else "2"])
-    fx, fy, _, _ = LEG["front"]
-    a.dots(fx, fy + 7, "b..b/.b.b/.bb./..b.", pal)
-    rx, ry, _, _ = LEG["right"]
-    a.dots(rx, ry + 7, ".b../.b.b/b..b/b...", pal)
-    lx, ly, _, _ = LEG["left"]
-    a.dots(lx, ly + 7, "..b./b.b./b..b/...b", pal)
-    bx, by, _, _ = LEG["back"]
-    a.dots(bx, by + 7, ".b../..b./.b.b/b...", pal)
+    roots = sem(BARK5, MOSS5, strap=(BARK5[1], BARK5[3], BARK5[4]))
+    boot = {"front": ["edcb", "cbca", "3t21", "32t1", "3t21", "0ts0"],
+            "right": ["edcb", "cbca", "32t1", "3t21", "t221", "s000"],
+            "back": ["edcb", "cbca", "3221", "3t21", "32t1", "000s"]}
+    boot["left"] = [r[::-1] for r in boot["right"]]
+    for side, rows in boot.items():
+        face(a, LEG[side], rows, roots, y0=6)
+    face(a, LEG["bottom"], ["0100", "1010", "0101", "0010"], roots)
     layers[f"{MAIN}/models/armor/living_root_layer_1.png"] = a.img
 
-    # Schleimreaktor: dark iron frame, slime-green plates, glowing reactor core on the chest.
+    # Schleimreaktor: riveted iron cuirass, brass collar and pipes, glowing slime core behind glass.
     a = Atlas()
-    pal = {**IRON, **SLIME}
-    for side in ("front", "back", "right", "left"):
-        x, y, w, h = BODY[side]
-        a.plate(x, y, w, h, pal, rows=range(0, 11))
-    x, y, _, _ = BODY["front"]
-    a.dots(x, y, ("........" "/.ssssss." "/.sS..zs." "/..zssz.." "/.zsRrsz." "/.zrRRrz."
-                  "/.zsrrsz." "/..zssz.." "/.sS..zs." "/.ssssss." "/........"), pal)
-    x, y, _, _ = BODY["back"]
-    a.dots(x, y, ("......../.zssssz./.sSSsss./.sSsssz./.ssssz./..zzzz../.zssssz./.sSsssz."
-                  "/.ssssz./.zzzzzz./........"), pal)
+    reactor = sem(IRON5, BRASS5, SLIME5, strap=(BRASS5[1], BRASS5[2], BRASS5[3]))
+    face(a, BODY["front"], ["cddeeddb",
+                            "3e3333e1",
+                            "32bccb21",
+                            "3bkmnkb1",
+                            "3cmpqmc1",
+                            "3cmnpmc1",
+                            "3bkmmkb1",
+                            "32bccb21",
+                            "1s1111s0",
+                            "dddedddc",
+                            "32s22s21",
+                            "abbbbbba"], reactor)
+    face(a, BODY["back"], ["cddeeddb",
+                           "34333321",
+                           "3bccccb1",
+                           "3cmnnmc1",
+                           "3cmppmc1",
+                           "3cmnnmc1",
+                           "3cmmmmc1",
+                           "3bkkkkb1",
+                           "32bccb21",
+                           "11111110",
+                           "dddedddc",
+                           "abbbbbba"], reactor)
     for side in ("right", "left"):
-        x, y, _, _ = BODY[side]
-        a.dots(x, y, "..../.ss./.Ss./.sz./..../.ss./.sz./..../.ss./.sz./....", pal)
-    for side in ("top", "right", "front", "left", "back"):
-        x, y, w, h = ARM[side]
-        if side == "top":
-            a.plate(x, y, w, h, pal)
-            a.dots(x, y, "..../.Ss./.sz./....", pal)
-        else:
-            a.plate(x, y, w, h, pal, rows=range(0, 5))
-            a.dots(x, y, "..../SSss/sssz", pal)
+        face(a, BODY[side], ["eddc", "3421", "3221", "3e21", "3221", "3221", "2110", "3s21", "3s21", "3221",
+                             "dddc", "abba"], reactor)
+    face(a, ARM["top"], ["3333", "3443", "3332", "2221"], reactor)
+    for side in ("right", "front", "left", "back"):
+        face(a, ARM[side], ["dedc", "3421", "3e21", "1110", "abba"], reactor)
     layers[f"{MAIN}/models/armor/schleimreaktor_layer_1.png"] = a.img
 
-    # Corrupted crystal leggings: segmented chitin (silverfish bands), magenta crystal shards.
+    # Corrupted crystal leggings: segmented silverfish chitin with glowing seams and magenta crystal shards.
     a = Atlas()
-    pal = {**CHITIN, **MAGENTA}
-    for side in ("front", "back", "right", "left"):
-        x, y, w, h = BODY[side]
-        a.plate(x, y, w, h, pal, rows=range(7, 12))
-    x, y, _, _ = BODY["front"]
-    a.dots(x, y + 7, "nnnmMnnn/......../...Mm.../...nn...", pal)
-    x, y, _, _ = BODY["back"]
-    a.dots(x, y + 7, "nnnnnnnn/......../........", pal)
-    x, y, w, h = LEG["top"]
-    a.plate(x, y, w, h, pal)
-    for side in ("right", "front", "left", "back"):
-        x, y, w, h = LEG[side]
-        a.plate(x, y, w, h, pal, rows=range(0, 9))
-        for v in (2, 5, 8):  # chitin segment seams
-            for u in range(w):
-                a.put(x + u, y + v, pal["1"])
-    x, y, _, _ = LEG["front"]
-    a.dots(x, y, "..../.M../.m../..../..Mm/..n./..../.M../.n..", pal)
-    x, y, _, _ = LEG["right"]
-    a.dots(x, y, "..../..../..../.M../Mm../n.../..../..../....", pal)
-    x, y, _, _ = LEG["left"]
-    a.dots(x, y, "..../..../..../..M./..mM/...n/..../..../....", pal)
-    x, y, _, _ = LEG["back"]
-    a.dots(x, y, "..../..../..../..../.m../..../..../..m./....", pal)
+    chit = sem(CHITIN5, CORRUPT5, CORRUPT5)
+    face(a, BODY["front"], ["34333321", "1kmpnmk0", "32222221", "3221k221", "11111110"], chit, y0=7)
+    face(a, BODY["back"], ["34333321", "1kmmmmk0", "32222221", "32222221", "11111110"], chit, y0=7)
+    for side in ("right", "left"):
+        face(a, BODY[side], ["3421", "1mk0", "3221", "3221", "1110"], chit, y0=7)
+    face(a, LEG["top"], ["3333", "3443", "3332", "2221"], chit)
+    face(a, LEG["front"], ["3421", "3221", "1km0", "3qp1", "3pn1", "1110", "3421", "32m1", "1110"], chit)
+    face(a, LEG["right"], ["3421", "3221", "1110", "3421", "3n21", "1k10", "3421", "3221", "1110"], chit)
+    face(a, LEG["left"], ["1243", "1223", "0111", "1243", "12n3", "01k1", "1243", "1223", "0111"], chit)
+    face(a, LEG["back"], ["3421", "3221", "1110", "3421", "3221", "1m10", "3421", "3221", "1110"], chit)
     layers[f"{ENDERMITE}/models/armor/corrupted_crystal_layer_2.png"] = a.img
     return layers
 
