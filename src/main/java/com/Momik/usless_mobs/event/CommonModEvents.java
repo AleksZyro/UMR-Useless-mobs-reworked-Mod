@@ -63,6 +63,13 @@ public final class CommonModEvents {
         event.put(ModEntities.ROOTED_HUSK.get(), RootedHuskEntity.createAttributes().build());
     }
 
+    /** The reworked mobs extend their vanilla model; its spawn rule is typed to the vanilla entity type. */
+    @SuppressWarnings("unchecked")
+    private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.EntityType<T> castType(
+            net.minecraft.world.entity.EntityType<?> type) {
+        return (net.minecraft.world.entity.EntityType<T>) type;
+    }
+
     @SubscribeEvent
     public static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
         event.register(ModEntities.BLAUER_SCHLEIM.get(),
@@ -104,6 +111,51 @@ public final class CommonModEvents {
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 CoralDrownedEntity::checkCoralDrownedSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        // Natural spawns of the reworked list mobs (biomes: data/usless_mobs/forge/biome_modifier/*_spawns.json).
+        // Each uses its vanilla model's placement rule; without a placement entry water mobs would be
+        // checked as ON_GROUND and never spawn in water.
+        event.register(ModEntities.LIVING_SQUID.get(),
+                SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal
+                        .checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.OCTOPUS.get(),
+                SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal
+                        .checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_GLOW_SQUID.get(),
+                SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.GlowSquid
+                        .checkGlowSquideSpawnRules(type, level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_AXOLOTL.get(),
+                SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                // vanilla wants clay below; the Big Underwater Cave has none, so any cave water below sea level
+                (type, level, reason, pos, random) -> level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)
+                        && pos.getY() < level.getSeaLevel() - 8,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_POLAR_BEAR.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.PolarBear.checkPolarBearSpawnRules(
+                        castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_BAT.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.ambient.Bat.checkBatSpawnRules(
+                        castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.ROOTED_HUSK.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.GIANT_GLOW_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,

@@ -150,7 +150,7 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":giant_glow_squid"));
 
     public static final RegistryObject<EntityType<LivingGlowSquidEntity>> LIVING_GLOW_SQUID = ENTITY_TYPES.register("living_glow_squid",
-            () -> EntityType.Builder.of(LivingGlowSquidEntity::new, MobCategory.WATER_CREATURE)
+            () -> EntityType.Builder.of(LivingGlowSquidEntity::new, MobCategory.UNDERGROUND_WATER_CREATURE)
                     .sized(1.60F, 0.90F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
@@ -164,7 +164,7 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":living_polar_bear"));
 
     public static final RegistryObject<EntityType<LivingAxolotlEntity>> LIVING_AXOLOTL = ENTITY_TYPES.register("living_axolotl",
-            () -> EntityType.Builder.of(LivingAxolotlEntity::new, MobCategory.WATER_CREATURE)
+            () -> EntityType.Builder.of(LivingAxolotlEntity::new, MobCategory.AXOLOTLS)
                     .sized(1.60F, 0.65F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
