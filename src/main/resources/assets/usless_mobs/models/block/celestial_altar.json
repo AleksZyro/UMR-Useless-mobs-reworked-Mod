@@ -1,6 +1,438 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "credit": "Celestial altar: white sky-stone pedestal, gold offering dish, floating sky crystal, star runes",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "all": "minecraft:block/amethyst_block"
-  }
+    "particle": "usless_mobs:block/celestial_altar_stone",
+    "stone": "usless_mobs:block/celestial_altar_stone",
+    "side": "usless_mobs:block/celestial_altar_side",
+    "top": "usless_mobs:block/celestial_altar_top",
+    "gold": "usless_mobs:block/celestial_altar_gold",
+    "focus": "usless_mobs:block/celestial_altar_focus",
+    "runes": "usless_mobs:block/celestial_altar_runes"
+  },
+  "elements": [
+    {
+      "name": "plinth",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stone",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "name": "step",
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        4,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stone"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "column",
+      "from": [
+        4,
+        4,
+        4
+      ],
+      "to": [
+        12,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "capital",
+      "from": [
+        2,
+        10,
+        2
+      ],
+      "to": [
+        14,
+        12,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "rim_n",
+      "from": [
+        2,
+        12,
+        2
+      ],
+      "to": [
+        14,
+        13,
+        3
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "rim_s",
+      "from": [
+        2,
+        12,
+        13
+      ],
+      "to": [
+        14,
+        13,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "rim_w",
+      "from": [
+        2,
+        12,
+        3
+      ],
+      "to": [
+        3,
+        13,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "rim_e",
+      "from": [
+        13,
+        12,
+        3
+      ],
+      "to": [
+        14,
+        13,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "crystal_tip",
+      "from": [
+        7.25,
+        12.5,
+        7.25
+      ],
+      "to": [
+        8.75,
+        13.5,
+        8.75
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "down": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "crystal",
+      "from": [
+        6.25,
+        13.5,
+        6.25
+      ],
+      "to": [
+        9.75,
+        15,
+        9.75
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "crystal_top",
+      "from": [
+        7.25,
+        15,
+        7.25
+      ],
+      "to": [
+        8.75,
+        16,
+        8.75
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "texture": "#focus"
+        },
+        "north": {
+          "texture": "#focus"
+        },
+        "south": {
+          "texture": "#focus"
+        },
+        "west": {
+          "texture": "#focus"
+        },
+        "east": {
+          "texture": "#focus"
+        }
+      }
+    },
+    {
+      "name": "runes",
+      "from": [
+        3.95,
+        4,
+        3.95
+      ],
+      "to": [
+        12.05,
+        10,
+        12.05
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#runes",
+          "uv": [
+            4,
+            6,
+            12,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#runes",
+          "uv": [
+            4,
+            6,
+            12,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#runes",
+          "uv": [
+            4,
+            6,
+            12,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#runes",
+          "uv": [
+            4,
+            6,
+            12,
+            12
+          ]
+        }
+      }
+    }
+  ]
 }

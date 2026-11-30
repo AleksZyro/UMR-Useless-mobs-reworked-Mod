@@ -20,15 +20,56 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AllegianceAltarBlock extends Block {
+    /** Boxes follow the element boxes of models/block/<path>_altar.json (tools/item_art/build_altar_blocks.py). */
+    private static final VoxelShape VOID_SHAPE = Shapes.or(
+            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
+            box(2.0D, 2.0D, 2.0D, 14.0D, 10.0D, 14.0D),
+            box(1.0D, 10.0D, 1.0D, 15.0D, 12.0D, 15.0D),
+            box(1.0D, 12.0D, 1.0D, 3.0D, 14.0D, 3.0D),
+            box(13.0D, 12.0D, 1.0D, 15.0D, 14.0D, 3.0D),
+            box(1.0D, 12.0D, 13.0D, 3.0D, 14.0D, 15.0D),
+            box(13.0D, 12.0D, 13.0D, 15.0D, 14.0D, 15.0D),
+            box(6.0D, 12.5D, 6.0D, 10.0D, 16.0D, 10.0D));
+    private static final VoxelShape CELESTIAL_SHAPE = Shapes.or(
+            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
+            box(2.0D, 2.0D, 2.0D, 14.0D, 4.0D, 14.0D),
+            box(4.0D, 4.0D, 4.0D, 12.0D, 10.0D, 12.0D),
+            box(2.0D, 10.0D, 2.0D, 14.0D, 13.0D, 14.0D),
+            box(6.0D, 13.0D, 6.0D, 10.0D, 16.0D, 10.0D));
+    private static final VoxelShape LIVING_SHAPE = Shapes.or(
+            box(2.0D, 0.0D, 2.0D, 14.0D, 11.0D, 14.0D),
+            box(1.0D, 8.0D, 1.0D, 15.0D, 10.0D, 15.0D),
+            box(6.0D, 0.0D, 0.0D, 9.0D, 2.0D, 2.0D),
+            box(7.0D, 0.0D, 14.0D, 10.0D, 2.0D, 16.0D),
+            box(0.0D, 0.0D, 7.0D, 2.0D, 2.0D, 10.0D),
+            box(14.0D, 0.0D, 5.0D, 16.0D, 2.0D, 8.0D),
+            box(3.0D, 11.0D, 3.0D, 13.0D, 16.0D, 13.0D));
+
     private final AllegiancePath path;
+    private final VoxelShape shape;
 
     public AllegianceAltarBlock(AllegiancePath path, Properties properties) {
         super(properties);
         this.path = path;
+        this.shape = switch (path) {
+            case VOID -> VOID_SHAPE;
+            case CELESTIAL -> CELESTIAL_SHAPE;
+            default -> LIVING_SHAPE;
+        };
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shape;
     }
 
     @Override
