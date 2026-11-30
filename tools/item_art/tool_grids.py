@@ -189,15 +189,20 @@ BALANCE_SHOVEL = compose("balance", 8, [
     R((11, "0")),
 ])
 
+# Hoe = balance beam: a gold beam runs from the yin-yang disc at the haft to a blade split ivory / onyx (yin / yang)
+# hanging from its far end like a scale pan. Variants: (a) pan blade, (b) split blade + disc, (c) twin blades ->
+# (b) reads as a hoe at 1x and carries the motif.
 BALANCE_HOE = compose("balance", 6, [
-    R((14, "0")),
-    R((3, "00000000000"), (14, "y0")),
-    R((2, "0w5444443ww2x0")),
-    R((2, "0wv22222wx20")),
-    R((2, "0wv000000xx10")),
-    R((2, "0wv0"), (10, "420")),
-    R((2, "0v0")),
-    R((3, "0")),
+    R((10, ".0000")),
+    R((1, "000000000"), (10, "0wwwx0")),
+    R((0, "0w55444444"), (10, "0wwxx0")),
+    R((0, "0wx3222221"), (10, "0wwxx0")),
+    R((0, "0wx000000"), (10, "0wxxx0")),
+    R((0, "0wx0"), (11, "0000")),
+    R((0, "0wwx0")),
+    R((0, "0vwxy0")),
+    R((0, "053320")),
+    R((1, "0000")),
 ])
 
 # ============================================================================================== Celestial
@@ -228,15 +233,20 @@ CELESTIAL_SHOVEL = compose("celestial", 8, [
     R((11, "A")),
 ])
 
+# Hoe = crescent moon: the white-gold arm ends in a sky-crystal crescent whose lower horn is the hoe edge; star
+# sparkle at the haft. Variants: (a) crescent opening right, (b) crescent ")" on the arm end, (c) full moon disc ->
+# (b): the horns read as a hoe blade, (a) hid the blade in the hollow.
 CELESTIAL_HOE = compose("celestial", 5, [
     R((14, "t")),
-    R((2, "AAA00000000"), (13, "t5t")),
-    R((1, "AED444444430"), (14, "t")),
-    R((1, "ADC222222210")),
-    R((1, "ACA0000000420")),
-    R((1, "ABA")),
-    R((2, "ABA")),
-    R((3, "AA")),
+    R((0, "AAA"), (4, "000000000"), (13, "t5t")),
+    R((1, "AEDA"), (5, "5444443"), (12, "0"), (14, "t")),
+    R((2, "ADA"), (5, "2222221"), (12, "0")),
+    R((2, "AEDA"), (6, "00000"), (11, "420")),
+    R((2, "ADCA")),
+    R((1, "ADCBA")),
+    R((0, "ACBA")),
+    R((0, "ABA")),
+    R((0, "A")),
 ])
 
 # ============================================================================================== Living
@@ -266,17 +276,20 @@ LIVING_SHOVEL = compose("living", 8, [
     R((11, "A")),
 ])
 
+# Hoe = leaf scythe: a bark arm carries a living-crystal leaf blade that curves down to a sickle point, with a
+# bright midrib; fresh sprouts at the haft. Variants: (a) round leaf, (b) sickle leaf, (c) vine hook -> (b).
 LIVING_HOE = compose("living", 5, [
-    R((13, "g")),
-    R((2, "AA00000000"), (12, "ghi")),
-    R((1, "ADE434434430"), (14, "g")),
-    R((0, "ADEC212212210")),
-    R((0, "AECA0000000ih0")),
-    R((0, "AEBA")),
-    R((0, "ADEBA")),
-    R((1, "ADEA")),
-    R((2, "ACEA")),
-    R((3, "AA")),
+    R((12, "g")),
+    R((2, "AA"), (4, "0000000"), (11, "ghi")),
+    R((1, "ADEA"), (5, "434434"), (11, "0"), (13, "g")),
+    R((0, "ADDEA"), (5, "212212"), (11, "0")),
+    R((0, "ACDEDA"), (6, "0000"), (10, "ih0")),
+    R((0, "ACDECA")),
+    R((0, "ACEDBA")),
+    R((0, "ABECA")),
+    R((0, "ABEBA")),
+    R((0, "ABA")),
+    R((0, "A")),
 ])
 
 # ============================================================================================== Voidbound
@@ -307,16 +320,21 @@ VOIDBOUND_SHOVEL = compose("voidbound", 8, [
     R((11, "0")),
 ])
 
+# Hoe = barbed void shard: an obsidian arm ends in a jagged crystal shard pointing down, two harpoon barbs on the
+# inner side and a burning magenta edge and point. Variants: (a) straight shard, (b) barbed shard, (c) twin shards
+# -> (b): the barbs make it unique at 1x without noise.
 VOIDBOUND_HOE = compose("voidbound", 5, [
     R((14, "0")),
-    R((1, "000000000000"), (13, "0B0")),
-    R((1, "0544434433CE10")),
-    R((0, "0D432222222C10")),
-    R((0, "0D30000000"), (10, "420")),
-    R((0, "0C320")),
-    R((0, "0C20")),
-    R((0, "0B210")),
-    R((1, "0B0")),
+    R((1, "00000000000"), (13, "0B0")),
+    R((0, "0D544434433CE0")),
+    R((0, "0D43222222C10")),
+    R((0, "0C320000000"), (11, "420")),
+    R((0, "0DC20")),
+    R((0, "0CB2E0")),
+    R((0, "0C200")),
+    R((0, "0C2E0")),
+    R((0, "0C00")),
+    R((1, "0E0")),
     R((2, "0")),
 ])
 

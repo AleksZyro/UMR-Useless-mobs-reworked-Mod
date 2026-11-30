@@ -30,19 +30,33 @@ DEPTH = {
     "p": 3, "q": 3, "y": 4,
 }
 
-# Spine arc: circle centre / radius; the blade runs from the root angle (heel, right of the collar) over the top
-# to the tip angle (left, hooking down). Angles in degrees, y up. Silhouette variant "B" of the three tested
-# (thin-long / broad-classic / heavy): broad heel, long taper, tip hooking down like the reaper icon.
-CX, CY, R = 16.0, 21.0, 17.5
-A_ROOT, A_TIP = 46.0, 196.0
-W_MAX = 10.0
+# Spine arc (owner feedback 30.11.2026: the old crescent curled into a hook and the blade looked short). The blade
+# is now a LONG, gently curved war-scythe blade: it leaves the snath nearly perpendicular at the heel (spine heading
+# ~134 deg vs. the snath at 45 deg), sweeps up and left to the top-left corner and only levels out at the needle
+# tip (~45 deg of turn over the whole blade instead of 150). Chord heel -> tip ~ 25 px = ~80 % of the 31 px snath.
+# Silhouette variant "A3" of the three tested (A3 perpendicular long / A4 perpendicular broad, more curve /
+# C2 sweeping reaper, which folded back towards the snath and read as the old hook again).
+# Circle centre in sprite coords (x right, CY measured from the top like the sprite rows), radius, angles in
+# degrees (y up).
+CX, CY, R = 1.1, 33.5, 33.5
+A_ROOT, A_TIP = 44.0, 92.5
+W_MAX = 8.5
+TIP_DIP = 1.5   # px the spine bends towards the edge over the last quarter -> needle tip curving slightly down
 
 
 def blade_width(t):
-    """Spine-to-edge depth along the blade (t 0 heel .. 1 tip): broad heel, long smooth taper to a needle."""
+    """Spine-to-edge depth along the blade (t 0 heel .. 1 tip): broad heel, long nearly parallel belly, clean
+    taper over the last half to a sharp needle (a scythe blade, not a horn)."""
     if t < 0.06:
-        return W_MAX * (0.75 + 0.25 * t / 0.06)
-    return W_MAX * (1 - t ** 1.15) ** 0.9
+        return W_MAX * (0.8 + 0.2 * t / 0.06)
+    if t < 0.45:
+        return W_MAX * (1 - 0.22 * (t - 0.06) / 0.39)
+    u = (t - 0.45) / 0.55
+    return W_MAX * 0.78 * (1 - u) ** 1.1
+
+
+def spine_radius(t):
+    return R - TIP_DIP * max(0.0, (t - 0.72) / 0.28) ** 2
 
 
 class Canvas:
@@ -78,7 +92,7 @@ def blade_shape():
             if not 0.0 <= t <= 1.0:
                 continue
             w = blade_width(t)
-            d = R - r
+            d = spine_radius(t) - r
             if 0 <= d <= w:
                 info[(x, y)] = (t, d, w)
     # clean-up: drop orphan / spur pixels (fewer than 2 orthogonal neighbours) so the arcs stay smooth
@@ -141,18 +155,23 @@ def snath(cv, top=8, wrap=range(-24, -15)):
 
 
 def pommel(cv):
-    cv.put([(0, 30), (1, 31), (0, 31), (2, 31)], "p")
-    cv.put([(1, 29), (0, 29), (1, 28)], "q")
-    cv.put([(1, 30), (2, 30)], "y")
+    """Small end cap below the grip wrap: lit knob upper-left, cap gem, dark underside."""
+    cv.put([(1, 29), (0, 30)], "q")
+    cv.put([(1, 30)], "y")
+    cv.put([(2, 30), (0, 31), (1, 31)], "p")
+
+
+COLLAR_U = (-1, 0)         # ferrule across the snath (x - y range) just below the blade's edge
+MED_CENTRE = (19.5, 12.0)   # medallion centre on the heel, over the tang where the snath enters the blade
 
 
 def collar(cv):
-    """Ferrule across the top of the snath (x-y = 12..14, x+y = 29..35)."""
+    """Ferrule across the snath where it enters the blade heel (1 px wider than the snath on both sides)."""
     for x in range(N):
         for y in range(N):
-            if 12 <= x - y <= 14 and 29 <= x + y <= 35:
+            if COLLAR_U[0] <= x - y <= COLLAR_U[1] and 30 <= x + y <= 34:
                 s = x + y
-                ch = "C" if s <= 30 else ("x" if s >= 34 else "c")
+                ch = "C" if s <= 31 else ("x" if s >= 34 else "c")
                 cv.set(x, y, ch)
 
 
@@ -212,7 +231,9 @@ MEDALLION = {   # 8x8 hand-drawn medallions centred on the collar (origin = top-
 
 
 def medallion(cv, kind):
-    (ox, oy), grid = MEDALLION[kind]
+    _, grid = MEDALLION[kind]
+    ox = round(MED_CENTRE[0] - len(grid[0]) / 2)
+    oy = round(MED_CENTRE[1] - len(grid) / 2)
     for j, row in enumerate(grid):
         for i, ch in enumerate(row):
             if ch != ".":
@@ -221,8 +242,8 @@ def medallion(cv, kind):
 
 def build(kind):
     cv = Canvas()
+    snath(cv, top=12)
     blade(cv, blade_shape())
-    snath(cv)
     pommel(cv)
     collar(cv)
     medallion(cv, kind)
