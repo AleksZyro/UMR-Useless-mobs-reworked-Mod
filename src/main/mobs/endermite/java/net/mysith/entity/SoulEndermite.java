@@ -37,7 +37,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     private static final RawAnimation MOVE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.move");
     private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.attack");
     private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.hurt");
-    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.death");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.soul_endermite.death"); // 0.85 s clip, held until removal at 20 ticks
     private static final double VOID_RESCUE_Y = -40.0D;
     private static final int VOID_RESCUE_RADIUS = 192;
     private boolean loggedVoidRescueFailure;

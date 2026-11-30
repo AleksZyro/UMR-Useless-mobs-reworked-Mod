@@ -217,6 +217,10 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "movement", 3, state -> {
             if (this.isDeadOrDying()) return PlayState.STOP;
+            // The walk's stride matches the wandering speed (limb swing ~0.65): scale the playback
+            // with the limb swing so the planted claws do not slide when it chases.
+            state.getController().setAnimationSpeed(state.isMoving()
+                    ? Math.max(0.6D, Math.min(1.8D, state.getLimbSwingAmount() / 0.65D)) : 1.0D);
             return state.setAndContinue(state.isMoving() ? WALK_ANIM : IDLE_ANIM);
         }));
         controllers.add(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()

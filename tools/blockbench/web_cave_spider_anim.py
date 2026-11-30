@@ -131,100 +131,214 @@ def idle() -> dict:
     return {"loop": True, "animation_length": 2.0, "bones": bones}
 
 
-def walk(period: float = 0.8, steps: int = 12) -> dict:
+# ------------------------------------------------------------------ planted walk (polish 29.11.2026)
+from mobs import _fk_gait as fk  # noqa: E402
+
+_RIG = fk.Rig(list(_REST.values()))
+_CLAW_UP = {}
+
+
+def _claw(pair: str, side: str):
+    (o, s), = _REST[f"leg_{pair}_{side}_tip"].cubes
+    return (o[0] + s[0] if side == "left" else o[0], o[1], o[2] + 0.5)
+
+
+def _solve_leg(par, pair: str, side: str, target, guess=(0.0, 0.0, 0.0)):
+    """Femur swing/lift and knee curl (tarsus follows at -0.6 x curl) that put the claw on
+    ``target`` (geo point in model space); Newton on forward kinematics, GeckoLib maths."""
+    name = f"leg_{pair}_{side}"
+    claw = _claw(pair, side)
+
+    def at(v):
+        sw, li, cu = v
+        m1 = fk._mul(par, _RIG.local(name, {"rotation": leg_rot(side, sw, li)}))
+        m2 = fk._mul(m1, _RIG.local(name + "_lower", {"rotation": fold(side, cu)}))
+        m3 = fk._mul(m2, _RIG.local(name + "_tip", {"rotation": fold(side, -0.6 * cu)}))
+        return _RIG.point({"x": m3}, "x", claw) if False else fk._apply(m3, (-claw[0], claw[1], claw[2]))
+
+    def err(v):
+        q = at(v)
+        return [-q[0] - target[0], q[1] - target[1], q[2] - target[2]]
+
+    v = list(guess)
+    for _ in range(14):
+        e = err(v)
+        if sum(abs(x) for x in e) < 1e-3:
+            break
+        J = []
+        for k in range(3):
+            w = list(v)
+            w[k] += 0.5
+            ek = err(w)
+            J.append([(ek[i] - e[i]) / 0.5 for i in range(3)])
+        # solve J^T columns: J[k][i] = d e_i / d v_k
+        a = [[J[k][i] for k in range(3)] for i in range(3)]
+        det = (a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+               + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]))
+        if abs(det) < 1e-9:
+            break
+        inv = [[(a[(j + 1) % 3][(i + 1) % 3] * a[(j + 2) % 3][(i + 2) % 3] - a[(j + 1) % 3][(i + 2) % 3] * a[(j + 2) % 3][(i + 1) % 3]) / det
+                for j in range(3)] for i in range(3)]
+        d = [-sum(inv[i][j] * e[j] for j in range(3)) for i in range(3)]
+        n = max(1.0, max(abs(x) for x in d) / 12)
+        v = [v[i] + d[i] / n for i in range(3)]
+    return v, sum(abs(x) for x in err(v))
+
+
+def walk(period: float = 0.25, steps: int = 16, stride: float = 7.0, duty: float = 0.5, lift: float = 2.6) -> dict:
+    """Alternating tetrapod (L1 R2 L3 R4 against R1 L2 R3 L4) with a small back-to-front
+    metachronal lag. Every claw is solved with forward kinematics: in stance it lies on the
+    ground (y = 0) and moves straight back at the body's speed, in swing it lifts ~3 px and reaches
+    forward. The stride (7 px per 0.25 s at playback speed 1.0) is ~80 % of the wandering speed of
+    the spider at render scale 0.7; WebCaveSpiderEntity scales the playback with the limb swing."""
     bones: dict = {
-        "body": {"rotation": kf({i * period / steps: [0, 2 * math.sin(2 * math.pi * i / steps), 0]
-                                 for i in range(steps + 1)})},
-        "abdomen": {"rotation": kf({i * period / steps: [1.5 * math.sin(4 * math.pi * i / steps), -3 * math.sin(2 * math.pi * i / steps), 0]
+        "body": {"rotation": kf({i * period / steps: [0, 1.5 * math.sin(2 * math.pi * i / steps), 1.0 * math.sin(4 * math.pi * i / steps)]
+                                 for i in range(steps + 1)}),
+                 "position": kf({i * period / steps: [0, 0.15 * math.cos(4 * math.pi * i / steps), 0] for i in range(steps + 1)})},
+        "abdomen": {"rotation": kf({i * period / steps: [1.5 * math.sin(4 * math.pi * i / steps + 1.2), -3 * math.sin(2 * math.pi * i / steps - 0.6), 0]
                                     for i in range(steps + 1)})},
         "palp_left": {"rotation": kf({0: [-6, 0, 0], period / 2: [4, 0, 0], period: [-6, 0, 0]})},
         "palp_right": {"rotation": kf({0: [4, 0, 0], period / 2: [-6, 0, 0], period: [4, 0, 0]})},
     }
-    amp = {"front": 12, "mid_front": 14, "mid_back": 14, "back": 12}
+    smp = fk.Sampler({"bones": bones})
+    rest = _RIG.matrices({})
+    worst = 0.0
     for k, pair in enumerate(PAIRS):
         for side in SIDES:
-            # Back legs lead a little (metachronal wave runs from back to front).
-            phase0 = (0.0 if (pair, side) in GROUP_A else 0.5) + 0.04 * (3 - k)
+            phase0 = (0.0 if (pair, side) in GROUP_A else 0.5) + 0.05 * (3 - k)
+            home = _RIG.point(rest, f"leg_{pair}_{side}_tip", _claw(pair, side))
             channels: dict = {}
+            guess = (0.0, 0.0, 0.0)
             for i in range(steps + 1):
                 t = i * period / steps
                 ph = (i / steps - phase0) % 1.0
-                if ph < 0.5:                                   # swing: lift, reach forward, set down
-                    u = ph / 0.5
-                    swing = -amp[pair] + 2 * amp[pair] * _smooth(u)
-                    height = 3.0 * math.sin(math.pi * u)
-                else:                                          # stance: claw planted, body moves over it
-                    u = (ph - 0.5) / 0.5
-                    swing = amp[pair] - 2 * amp[pair] * u
-                    height = 0.0
-                lift = _planted_lift(pair, side, swing, height)
-                for bone, rot in _leg_pose(pair, side, swing, lift).items():
-                    channels.setdefault(bone, {})[t] = rot
+                if ph < duty:                                  # stance: claw on the ground, sweeping back
+                    u = ph / duty
+                    dz, dy = -stride / 2 + stride * u, 0.0
+                else:                                          # swing: lift, reach forward, set down
+                    u = (ph - duty) / (1 - duty)
+                    dz, dy = stride / 2 - stride * _smooth(u), lift * math.sin(math.pi * u)
+                mats = _RIG.matrices(smp(t))
+                target = (home[0], dy + 0.45, home[2] + dz)    # claw edge 0.45 up: lowest corner at y ~ 0
+                v, res = _solve_leg(mats["body"], pair, side, target, guess)
+                for _ in range(2):                             # put the lowest claw corner exactly on dy
+                    name = f"leg_{pair}_{side}"
+                    pose = {name: {"rotation": leg_rot(side, v[0], v[1])}, name + "_lower": {"rotation": fold(side, v[2])},
+                            name + "_tip": {"rotation": fold(side, -0.6 * v[2])}}
+                    low = _RIG.lowest(_RIG.rechain(mats, pose, {name}), [name + "_tip"])[1]
+                    target = (target[0], target[1] + dy - low, target[2])
+                    v, res = _solve_leg(mats["body"], pair, side, target, v)
+                worst = max(worst, res)
+                guess = v
+                sw, li, cu = v
+                name = f"leg_{pair}_{side}"
+                channels.setdefault(name, {})[t] = leg_rot(side, sw, li)
+                channels.setdefault(name + "_lower", {})[t] = fold(side, cu)
+                channels.setdefault(name + "_tip", {})[t] = fold(side, -0.6 * cu)
             for bone, keys in channels.items():
                 bones[bone] = {"rotation": kf(keys)}
+    WALK_RESIDUAL[0] = worst
     return {"loop": True, "animation_length": period, "bones": bones}
 
 
+WALK_RESIDUAL = [0.0]
+
+
+def _plant_legs(bones: dict, legs, length: float, step: float = 0.025) -> None:
+    """Keep the claws of ``legs`` [(pair, side)] where they stand at rest while the body moves
+    (FK solve at dense key times), in place."""
+    smp = fk.Sampler({"bones": bones})
+    rest = _RIG.matrices({})
+    n = max(2, round(length / step))
+    for pair, side in legs:
+        name = f"leg_{pair}_{side}"
+        home = _RIG.point(rest, name + "_tip", _claw(pair, side))
+        chans: dict = {name: {}, name + "_lower": {}, name + "_tip": {}}
+        guess = (0.0, 0.0, 0.0)
+        for i in range(n + 1):
+            t = length * i / n
+            mats = _RIG.matrices(smp(t))
+            v, _ = _solve_leg(mats["body"], pair, side, home, guess)
+            guess = v
+            chans[name][t] = leg_rot(side, v[0], v[1])
+            chans[name + "_lower"][t] = fold(side, v[2])
+            chans[name + "_tip"][t] = fold(side, -0.6 * v[2])
+        for bone, keys in chans.items():
+            bones[bone] = {"rotation": kf(keys)}
+
+
+def _e(points: dict) -> dict:
+    return fk.eased(points, 2)
+
+
 def attack() -> dict:
+    """Triggered as the bite lands (doHurtTarget): a quick rear-back (0.05 s), the lunge and the
+    fang snap at 0.1 s with the front legs striking forward, follow-through, settle by 0.5 s. The
+    six other claws stay planted."""
+    z = [0, 0, 0]
     bones: dict = {
-        "body": {"rotation": kf({0: [0, 0, 0], 0.15: [-14, 0, 0], 0.28: [5, 0, 0], 0.5: [0, 0, 0]}),
-                 "position": kf({0: [0, 0, 0], 0.15: [0, 1.2, 1], 0.28: [0, -0.2, -3], 0.5: [0, 0, 0]})},
-        "abdomen": {"rotation": kf({0: [0, 0, 0], 0.15: [10, 0, 0], 0.28: [-4, 0, 0], 0.5: [0, 0, 0]})},
-        "fang_left": {"rotation": kf({0: [0, 0, 0], 0.15: [-25, 0, -15], 0.28: [30, 0, 10], 0.5: [0, 0, 0]})},
-        "fang_right": {"rotation": kf({0: [0, 0, 0], 0.15: [-25, 0, 15], 0.28: [30, 0, -10], 0.5: [0, 0, 0]})},
-        "palp_left": {"rotation": kf({0: [0, 0, 0], 0.15: [-20, -12, 0], 0.28: [10, 0, 0], 0.5: [0, 0, 0]})},
-        "palp_right": {"rotation": kf({0: [0, 0, 0], 0.15: [-20, 12, 0], 0.28: [10, 0, 0], 0.5: [0, 0, 0]})},
+        "body": {"rotation": _e({0: z, 0.05: [-12, 0, 0], 0.1: [7, 0, 0], 0.2: [2, 0, 0], 0.5: z}),
+                 "position": _e({0: z, 0.05: [0, 1.0, 0.8], 0.1: [0, -0.3, -2.4], 0.2: [0, 0, -1.0], 0.5: z})},
+        "abdomen": {"rotation": _e({0: z, 0.05: [9, 0, 0], 0.12: [-5, 0, 0], 0.24: [2, 0, 0], 0.5: z})},
+        "spinnerets": {"rotation": _e({0: z, 0.08: [8, 0, 0], 0.2: [-4, 0, 0], 0.5: z})},
+        "fang_left": {"rotation": _e({0: z, 0.05: [-25, 0, -15], 0.1: [30, 0, 10], 0.22: [6, 0, 2], 0.5: z})},
+        "fang_right": {"rotation": _e({0: z, 0.05: [-25, 0, 15], 0.1: [30, 0, -10], 0.22: [6, 0, -2], 0.5: z})},
+        "palp_left": {"rotation": _e({0: z, 0.05: [-20, -12, 0], 0.1: [10, 0, 0], 0.26: [-3, 0, 0], 0.5: z})},
+        "palp_right": {"rotation": _e({0: z, 0.05: [-20, 12, 0], 0.1: [10, 0, 0], 0.26: [-3, 0, 0], 0.5: z})},
+        "head": {"rotation": _e({0: z, 0.05: [-4, 0, 0], 0.1: [5, 0, 0], 0.25: [0, 0, 0], 0.5: z})},
     }
     for side in SIDES:
-        bones[f"leg_front_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.15: leg_rot(side, 8, 38),
-                                                      0.28: leg_rot(side, 16, 22), 0.5: leg_rot(side, 0, 0)})}
-        bones[f"leg_front_{side}_lower"] = {"rotation": kf({0: fold(side, 0), 0.15: fold(side, -18),
-                                                            0.28: fold(side, 0), 0.5: fold(side, 0)})}
-        bones[f"leg_mid_front_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.15: leg_rot(side, 6, 16),
-                                                          0.28: leg_rot(side, 4, 0), 0.5: leg_rot(side, 0, 0)})}
-        # Hind legs push off: they rise with the pitched-up body so the claws stay on the ground.
-        bones[f"leg_back_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.15: leg_rot(side, 0, 10),
-                                                     0.28: leg_rot(side, -6, 2), 0.5: leg_rot(side, 0, 0)})}
-        bones[f"leg_mid_back_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.15: leg_rot(side, 0, 5),
-                                                         0.28: leg_rot(side, -4, 2), 0.5: leg_rot(side, 0, 0)})}
+        bones[f"leg_front_{side}"] = {"rotation": _e({0: leg_rot(side, 0, 0), 0.05: leg_rot(side, 6, 40),
+                                                     0.1: leg_rot(side, 18, 28), 0.22: leg_rot(side, 8, 14), 0.36: leg_rot(side, 2, 5),
+                                                     0.5: leg_rot(side, 0, 0)})}
+        bones[f"leg_front_{side}_lower"] = {"rotation": _e({0: fold(side, 0), 0.05: fold(side, -20),
+                                                           0.1: fold(side, 4), 0.22: fold(side, 2), 0.5: fold(side, 0)})}
+    _plant_legs(bones, [(p, sd) for p in ("mid_front", "mid_back", "back") for sd in SIDES], 0.5)
     return {"animation_length": 0.5, "bones": bones}
 
 
 def web_cast() -> dict:
+    """WEB_CAST_ANIMATION_TICKS = 12 (0.6 s); the cast sound plays at the trigger. The abdomen
+    snaps up (0.08 s), the spinnerets flick the silk out at 0.12 s, the hind legs comb it out in
+    two pulls, then everything settles. Front and middle claws stay planted while the body tips."""
+    z = [0, 0, 0]
     bones: dict = {
-        "abdomen": {"rotation": kf({0: [0, 0, 0], 0.2: [35, 0, 0], 0.45: [35, 0, 0], 0.6: [0, 0, 0]})},
-        "spinnerets": {"rotation": kf({0: [0, 0, 0], 0.2: [-20, 0, 0], 0.3: [10, 0, 0], 0.45: [-20, 0, 0], 0.6: [0, 0, 0]})},
-        "body": {"rotation": kf({0: [0, 0, 0], 0.2: [6, 0, 0], 0.45: [6, 0, 0], 0.6: [0, 0, 0]})},
-        "web_strand_left": {"rotation": kf({0: [0, 0, 0], 0.3: [-30, 0, 0], 0.45: [-50, 0, 0], 0.6: [0, 0, 0]})},
-        "web_strand_right": {"rotation": kf({0: [0, 0, 0], 0.3: [-30, 0, 0], 0.45: [-50, 0, 0], 0.6: [0, 0, 0]})},
+        "abdomen": {"rotation": _e({0: z, 0.08: [36, 0, 0], 0.14: [30, 0, 0], 0.4: [33, 0, 0], 0.6: z})},
+        "spinnerets": {"rotation": _e({0: z, 0.08: [-22, 0, 0], 0.12: [14, 0, 0], 0.22: [-12, 0, 0], 0.32: [10, 0, 0],
+                                       0.42: [-8, 0, 0], 0.6: z})},
+        "body": {"rotation": _e({0: z, 0.08: [7, 0, 0], 0.4: [6, 0, 0], 0.6: z}),
+                 "position": _e({0: z, 0.08: [0, -0.3, 0], 0.4: [0, -0.3, 0], 0.6: z})},
+        "web_strand_left": {"rotation": _e({0: z, 0.12: [-40, 0, 0], 0.22: [-55, 0, 0], 0.34: [-35, 0, 0], 0.46: [-50, 0, 0], 0.6: z})},
+        "web_strand_right": {"rotation": _e({0: z, 0.12: [-40, 0, 0], 0.22: [-55, 0, 0], 0.34: [-35, 0, 0], 0.46: [-50, 0, 0], 0.6: z})},
+        "fang_left": {"rotation": _e({0: z, 0.1: [0, 0, -5], 0.6: z})},
+        "fang_right": {"rotation": _e({0: z, 0.1: [0, 0, 5], 0.6: z})},
     }
     for side in SIDES:
-        # Back legs brace and pull the silk out (comb motion of the hind tarsi).
-        bones[f"leg_back_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.2: leg_rot(side, -8, 14),
-                                                     0.32: leg_rot(side, -14, 18), 0.45: leg_rot(side, -8, 14),
-                                                     0.6: leg_rot(side, 0, 0)})}
-        bones[f"leg_back_{side}_lower"] = {"rotation": kf({0: fold(side, 0), 0.2: fold(side, 10),
-                                                           0.32: fold(side, -6), 0.45: fold(side, 10),
-                                                           0.6: fold(side, 0)})}
-        # The body tips forward: the front legs bend up so their claws stay on the ground.
-        bones[f"leg_front_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.2: leg_rot(side, 4, 13),
-                                                      0.45: leg_rot(side, 4, 13), 0.6: leg_rot(side, 0, 0)})}
-        bones[f"leg_mid_front_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.2: leg_rot(side, 0, 6),
-                                                          0.45: leg_rot(side, 0, 6), 0.6: leg_rot(side, 0, 0)})}
+        # the hind legs comb the silk out of the spinnerets (two pulls)
+        bones[f"leg_back_{side}"] = {"rotation": _e({0: leg_rot(side, 0, 0), 0.1: leg_rot(side, -6, 16),
+                                                    0.2: leg_rot(side, -16, 20), 0.3: leg_rot(side, -6, 16),
+                                                    0.4: leg_rot(side, -16, 20), 0.6: leg_rot(side, 0, 0)})}
+        bones[f"leg_back_{side}_lower"] = {"rotation": _e({0: fold(side, 0), 0.1: fold(side, 10), 0.2: fold(side, -6),
+                                                          0.3: fold(side, 10), 0.4: fold(side, -6), 0.6: fold(side, 0)})}
+    _plant_legs(bones, [(p, sd) for p in ("front", "mid_front", "mid_back") for sd in SIDES], 0.6)
     return {"animation_length": 0.6, "bones": bones}
 
 
 def hurt() -> dict:
+    """0.3 s: the body jolts back and sideways on planted claws, the front legs flinch up."""
+    z = [0, 0, 0]
     bones: dict = {
-        "body": {"rotation": kf({0: [0, 0, 0], 0.08: [-6, 8, 0], 0.18: [3, -5, 0], 0.3: [0, 0, 0]})},
-        "abdomen": {"rotation": kf({0: [0, 0, 0], 0.08: [8, 0, 0], 0.3: [0, 0, 0]})},
+        "body": {"rotation": _e({0: z, 0.06: [-7, 8, -3], 0.16: [3, -4, 1.5], 0.3: z}),
+                 "position": _e({0: z, 0.06: [0, 0.4, 0.8], 0.16: [0, -0.2, -0.2], 0.3: z})},
+        "abdomen": {"rotation": _e({0: z, 0.08: [9, -6, 0], 0.18: [-3, 3, 0], 0.3: z})},
+        "fang_left": {"rotation": _e({0: z, 0.06: [-14, 0, -8], 0.3: z})},
+        "fang_right": {"rotation": _e({0: z, 0.06: [-14, 0, 8], 0.3: z})},
     }
-    for pair in PAIRS:
-        for side in SIDES:   # legs flinch in towards the body
-            bones[f"leg_{pair}_{side}"] = {"rotation": kf({0: leg_rot(side, 0, 0), 0.08: leg_rot(side, 0, 8),
-                                                           0.3: leg_rot(side, 0, 0)})}
-            bones[f"leg_{pair}_{side}_lower"] = {"rotation": kf({0: fold(side, 0), 0.08: fold(side, 10),
-                                                                 0.3: fold(side, 0)})}
+    for side in SIDES:
+        bones[f"leg_front_{side}"] = {"rotation": _e({0: leg_rot(side, 0, 0), 0.06: leg_rot(side, -4, 18), 0.18: leg_rot(side, 0, 10),
+                                                     0.3: leg_rot(side, 0, 0)})}
+        bones[f"leg_front_{side}_lower"] = {"rotation": _e({0: fold(side, 0), 0.06: fold(side, 12), 0.3: fold(side, 0)})}
+    _plant_legs(bones, [(p, sd) for p in ("mid_front", "mid_back", "back") for sd in SIDES], 0.3)
     return {"animation_length": 0.3, "bones": bones}
 
 
@@ -269,8 +383,8 @@ def death() -> dict:
 
 
 def build() -> dict:
-    clips = {"idle": idle(), "walk": walk(), "attack": attack(), "web_cast": web_cast(),
-             "hurt": hurt(), "death": death()}
+    clips = fk.close_ends({"idle": idle(), "walk": walk(), "attack": attack(), "web_cast": web_cast(),
+                           "hurt": hurt(), "death": death()})
     return {"format_version": "1.8.0",
             "animations": {PREFIX + k: v for k, v in clips.items()},
             "geckolib_format_version": 2}

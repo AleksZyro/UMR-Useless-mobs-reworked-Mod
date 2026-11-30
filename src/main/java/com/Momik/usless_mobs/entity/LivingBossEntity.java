@@ -212,8 +212,9 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         triggerRootAttackAnimation(ROOT_WAVE_ATTACK, ROOT_WAVE_WARMUP_TICKS);
         this.rootWaveSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_PULSE.get(),
-                    SoundSource.HOSTILE, 1.15F, 0.55F);
+            // the root_wave clip rears up bellowing at the start and stamps at the release
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_ROAR.get(),
+                    SoundSource.HOSTILE, 1.3F, 0.62F);
         }
     }
 
@@ -258,7 +259,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         }
         serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.2D), this.getZ(), 130, radius * 0.45D, 0.2D, radius * 0.45D, 0.06D);
-        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_ROAR.get(), SoundSource.HOSTILE, 1.45F, 0.62F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.45F, 0.5F);
     }
 
     private void startGroundRupture(LivingEntity target) {
@@ -596,6 +597,20 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     @Override
     public String[] umrAbilityClips() {
         return new String[] {"pulse", "roar", "root_wave", "rupture", "root_cage"};
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false; // root pulse / wave / cage damage is mobAttack too; only the melee hit plays "attack"
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !this.level().isClientSide) {
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+        }
+        return hit;
     }
 
     @Override
