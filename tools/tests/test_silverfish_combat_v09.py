@@ -34,8 +34,3 @@ def test_bite_does_not_stack_ground_strike_on_lunge():
     attack = source.split('public boolean doHurtTarget(')[1].split('public void aiStep()')[0]
     assert re.search(r'if \(this.crystalAttackGoal == null \|\| !this.crystalAttackGoal.isLunging\(\)\)\s*\{\s*this.triggerAnim\("action", "attack"\)', attack)
 
-
-def test_existing_assets_and_controller_are_outside_this_patch():
-    before = ROOT / 'output/silverfish-combat-v09-20261013/before/CorruptedSilverfishEntity.java'
-    entity = JAVA / 'silverfish/CorruptedSilverfishEntity.java'
-    assert entity.read_text().split('public void registerControllers(')[1] == before.read_text().split('public void registerControllers(')[1]

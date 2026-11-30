@@ -11,7 +11,7 @@ from typing import Iterable
 from PIL import Image, ImageDraw
 
 from tools.armor_graphics.tests.test_armor_graphics import worn_method_geometry
-from tools.corrupted_silverfish_v3 import render as cube_renderer
+from tools.armor_graphics import cube_renderer
 
 FAMILIES = ("void", "celestial", "living")
 SLOTS = ("helmet", "chestplate", "leggings", "boots")

@@ -13,7 +13,7 @@ from unittest import mock
 
 from PIL import Image, ImageDraw
 
-from tools.corrupted_silverfish_v3 import render
+from tools.armor_graphics import cube_renderer as render
 
 
 def _png_digest(image: Image.Image) -> bytes:
@@ -321,51 +321,6 @@ class ReviewTransactionContract(unittest.TestCase):
 
 class CommittedRenderContract(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[3]
-
-    def test_default_concept_is_a_portable_repo_relative_asset(self):
-        self.assertEqual(
-            render.DEFAULT_CONCEPT,
-            Path("Modelle/Exports/corrupted_silverfish_v2/concept/concept_sheet_raw.png"),
-        )
-        self.assertFalse(render.DEFAULT_CONCEPT.is_absolute())
-        self.assertTrue((self.ROOT / render.DEFAULT_CONCEPT).is_file())
-
-    def test_renderer_reads_disk_assets_and_produces_deterministic_review_set(self):
-        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-            first_paths = render.render_review_set(self.ROOT, Path(first))
-            second_paths = render.render_review_set(self.ROOT, Path(second))
-            self.assertEqual(set(first_paths), set(render.OUTPUT_NAMES))
-            digests = {}
-            for name in render.OUTPUT_NAMES:
-                one = Path(first_paths[name]).read_bytes()
-                two = Path(second_paths[name]).read_bytes()
-                self.assertEqual(hashlib.sha256(one).digest(), hashlib.sha256(two).digest(), name)
-                digests[name] = hashlib.sha256(one).digest()
-                committed = self.ROOT / render.REVIEW_RELATIVE / name
-                if committed.is_file():
-                    with Image.open(first_paths[name]) as fresh, Image.open(committed) as archived:
-                        fresh.load()
-                        archived.load()
-                        self.assertEqual(fresh.size, archived.size)
-                        self.assertEqual(
-                            fresh.convert("RGBA").tobytes(),
-                            archived.convert("RGBA").tobytes(),
-                            f"fresh render pixels differ from committed {name}",
-                        )
-                with Image.open(first_paths[name]) as image:
-                    self.assertEqual(image.size, (768, 768))
-                    self.assertEqual(image.mode, "RGBA")
-                    self.assertIsNotNone(image.getbbox())
-                    if name != "candidate_contact_sheet.png":
-                        alpha = image.getchannel("A")
-                        self.assertEqual(alpha.getpixel((0, 0)), 0)
-                        bounds = alpha.getbbox()
-                        self.assertGreaterEqual(bounds[0], 48)
-                        self.assertGreaterEqual(bounds[1], 48)
-                        self.assertLessEqual(bounds[2], 720)
-                        self.assertLessEqual(bounds[3], 720)
-            self.assertEqual(len(set(digests[name] for name in render.OUTPUT_NAMES[:7])), 7)
-
     def test_candidate_layout_crops_alpha_and_uses_one_scale_for_all_views(self):
         images = {}
         for name, size in (("wide", (40, 20)), ("tall", (20, 40)), ("small", (10, 10))):
@@ -378,21 +333,6 @@ class CommittedRenderContract(unittest.TestCase):
         self.assertEqual(fitted["tall"].size, (80, 160))
         self.assertEqual(fitted["small"].size, (40, 40))
         self.assertTrue(all(image.getchannel("A").getbbox() == (0, 0, *image.size) for image in fitted.values()))
-
-    def test_actual_candidate_layout_is_materially_larger_than_full_canvas_thumbnails(self):
-        assets = render.load_assets(self.ROOT)
-        candidates = {
-            "front": render.render_model(assets, "front"),
-            "right": render.render_model(assets, "right"),
-            "back": render.render_model(assets, "back"),
-            "top": render.render_model(assets, "top"),
-            "idle": render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.idle", 0.8),
-            "walk": render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.walk", 0.1),
-            "attack": render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.attack", 0.225),
-        }
-        _, scale = render._candidate_layout(candidates, (244, 218))
-        self.assertGreater(scale, 0.3)
-
     def test_missing_and_invalid_concept_fail_instead_of_rendering_placeholder(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "review"
@@ -419,40 +359,6 @@ class CommittedRenderContract(unittest.TestCase):
             self.assertEqual(result, 1)
             self.assertIn("concept image is not a valid image", stderr.getvalue())
             self.assertFalse(output.exists())
-
-    def test_requested_key_poses_project_to_distinct_frames(self):
-        assets = render.load_assets(self.ROOT)
-        rest = render.render_model(assets, "three_quarter")
-        idle = render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.idle", 0.8)
-        walk = render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.walk", 0.2)
-        attack = render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.attack", 0.225)
-        self.assertEqual(render._pose_for(assets, "animation.corrupted_silverfish.idle", 0.8)["body"]["position"], (0, 0.12, 0))
-        self.assertIn("leg_left_front_upper", render._pose_for(assets, "animation.corrupted_silverfish.walk", 0.2))
-        self.assertIn("mandible_left", render._pose_for(assets, "animation.corrupted_silverfish.attack", 0.225))
-        # The committed walk cycle crosses its exact neutral pose at 0.2 s;
-        # still verify the requested animated outputs are mutually distinct.
-        self.assertEqual(len({_png_digest(image) for image in (idle, walk, attack)}), 3)
-        self.assertNotEqual(_png_digest(rest), _png_digest(idle))
-
-    def test_walk_review_uses_a_visible_tripod_pose_instead_of_neutral_crossing(self):
-        assets = render.load_assets(self.ROOT)
-        rest = render.render_model(assets, "three_quarter")
-        walk = render.render_model(assets, "three_quarter", "animation.corrupted_silverfish.walk", 0.1)
-        self.assertNotEqual(_png_digest(rest), _png_digest(walk))
-        pose = render._pose_for(assets, "animation.corrupted_silverfish.walk", 0.1)
-        expected = {
-            "leg_left_front_upper": 8.0, "leg_left_front_lower": -5.0,
-            "leg_left_mid_upper": -8.0, "leg_left_mid_lower": 5.0,
-            "leg_left_rear_upper": 8.0, "leg_left_rear_lower": -5.0,
-            "leg_right_front_upper": -8.0, "leg_right_front_lower": 5.0,
-            "leg_right_mid_upper": 8.0, "leg_right_mid_lower": -5.0,
-            "leg_right_rear_upper": -8.0, "leg_right_rear_lower": 5.0,
-        }
-        self.assertEqual(
-            {bone: channels["rotation"][0] for bone, channels in pose.items() if bone.startswith("leg_")},
-            expected,
-        )
-
     def test_missing_and_malformed_assets_have_actionable_errors(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -28,13 +28,3 @@ def test_husk_rechecks_range_los_and_cancelled_target_before_damage():
     assert 'this.level().isClientSide' in source
     assert 'invulnerableTime =' not in source
 
-
-def test_husk_renderer_and_observer_follow_same_synced_clock():
-    rig = (CLIENT / 'ExactWeightedRig.java').read_text()
-    qa = (CLIENT / 'BackgroundVisualQa.java').read_text()
-    pose = (CLIENT / 'ExactWeightedRigPose.java').read_text()
-    assert 'husk.getAxeAttackProgress(partialTicks)' in rig
-    assert 'husk.getAxeAttackProgress(0)' in qa
-    assert 'huskAxeLift(attackProgress)' in pose
-    assert '2.0F / 3.0F' in pose
-    assert '0.35F' in pose

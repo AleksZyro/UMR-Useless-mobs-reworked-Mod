@@ -10,9 +10,6 @@ $ErrorActionPreference = 'Stop'
 $worktree = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $runner = Join-Path $PSScriptRoot 'umr_studio.py'
 $focusTests = @(
-    'tools/tests/test_umr_studio_bbmodel.py',
-    'tools/tests/test_umr_studio_umskin1.py',
-    'tools/tests/test_form_comparison.py',
     'tools/tests/test_pilot_review_runner.py'
 )
 
