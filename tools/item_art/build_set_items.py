@@ -109,11 +109,18 @@ GENERATED_DISPLAY = dict(HANDHELD_DISPLAY,
                          thirdperson_righthand={"translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]},
                          thirdperson_lefthand={"translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]})
 SHIELD_BLOCKING_DISPLAY = {
-    "thirdperson_righthand": {"rotation": [45, 135, 0], "translation": [3.51, 11, -2], "scale": [1, 1, 1]},
-    "thirdperson_lefthand": {"rotation": [45, 135, 0], "translation": [13.51, 3, 5], "scale": [1, 1, 1]},
-    "firstperson_righthand": {"rotation": [0, 180, -5], "translation": [-15, 5, -11], "scale": [1.25, 1.25, 1.25]},
-    "firstperson_lefthand": {"rotation": [0, 180, -5], "translation": [5, 5, -11], "scale": [1.25, 1.25, 1.25]},
-    "gui": {"rotation": [15, -25, -5], "translation": [2, 3, 0], "scale": [0.65, 0.65, 0.65]},
+    "thirdperson_righthand": {"rotation": [45, 135, 0], "translation": [0, -1.5, 0], "scale": [1, 1, 1]},
+    "thirdperson_lefthand": {"rotation": [45, -135, 0], "translation": [0, -1.5, 0], "scale": [1, 1, 1]},
+    "firstperson_righthand": {"rotation": [0, 180, -5], "translation": [-9, 1, -8], "scale": [1, 1, 1]},
+    "firstperson_lefthand": {"rotation": [0, -180, 5], "translation": [-9, 1, -8], "scale": [1, 1, 1]},
+    "gui": {"rotation": [10, -20, 0], "translation": [0, 0, 0], "scale": [0.65, 0.65, 0.65]},
+}
+# Scythes: carried like a reaper (shaft angled up, blade above the hand), small and fully visible in first person.
+SCYTHE_HANDS = {
+    "thirdperson_righthand": {"rotation": [0, 90, 70], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85]},
+    "thirdperson_lefthand": {"rotation": [0, -90, -70], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85]},
+    "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [0, -1, 0], "scale": [0.42, 0.42, 0.42]},
+    "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [0, -1, 0], "scale": [0.42, 0.42, 0.42]},
 }
 # talisman: hangs upright from the fist (cord loop up), spins around the cord in the hand
 TALISMAN_DISPLAY = dict(GENERATED_DISPLAY,
@@ -121,14 +128,17 @@ TALISMAN_DISPLAY = dict(GENERATED_DISPLAY,
                         thirdperson_lefthand={"rotation": [90, 0, 0], "translation": [0, 1, -3], "scale": [0.55, 0.55, 0.55]},
                         firstperson_righthand={"rotation": [0, -90, 25], "translation": [1.13, 5.2, 1.13], "scale": [0.68, 0.68, 0.68]},
                         firstperson_lefthand={"rotation": [0, 90, -25], "translation": [1.13, 5.2, 1.13], "scale": [0.68, 0.68, 0.68]})
+# Shield transforms for the centred shield geometry (plate centre at item pixel 8, 8, 8.5), tuned in
+# game with BlockbenchItemQa: idle = upright on the forearm, front facing out; blocking = close in front.
+# Off-hand entries follow the vanilla convention (rotation y/z negated, same translation).
 SHIELD_DISPLAY = {
-    "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [10, 6, -4], "scale": [1, 1, 1]},
-    "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [10, 6, 12], "scale": [1, 1, 1]},
-    "firstperson_righthand": {"rotation": [0, 180, 5], "translation": [-10, 2, -10], "scale": [1.25, 1.25, 1.25]},
-    "firstperson_lefthand": {"rotation": [0, 180, 5], "translation": [10, 0, -10], "scale": [1.25, 1.25, 1.25]},
-    "gui": {"rotation": [15, -25, -5], "translation": [2, 3, 0], "scale": [0.65, 0.65, 0.65]},
-    "fixed": {"rotation": [0, 180, 0], "translation": [-4.5, 4.5, -5], "scale": [0.55, 0.55, 0.55]},
-    "ground": {"translation": [2, 4, 2], "scale": [0.25, 0.25, 0.25]},
+    "thirdperson_righthand": {"rotation": [90, 90, 0], "translation": [2, 0, 3], "scale": [1, 1, 1]},
+    "thirdperson_lefthand": {"rotation": [90, -90, 0], "translation": [2, 0, 3], "scale": [1, 1, 1]},
+    "firstperson_righthand": {"rotation": [0, 180, 5], "translation": [1, -5, -4], "scale": [1, 1, 1]},
+    "firstperson_lefthand": {"rotation": [0, -180, -5], "translation": [1, -5, -4], "scale": [1, 1, 1]},
+    "gui": {"rotation": [10, -20, 0], "translation": [0, 0, 0], "scale": [0.65, 0.65, 0.65]},
+    "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4]},
     "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
 }
 
@@ -176,8 +186,9 @@ def handheld_2d(item, rows, pal, parent="minecraft:item/handheld"):
 
 
 def shield(item, front, back, pal, edge="w", handle=("W", "w"), emblem_letters="ocCsSgG"):
-    """Vanilla ShieldModel in item space (BEWLR scale(1,-1,-1) after the -0.5 item offset):
-    plate x-6..6 y-11..11 z1..2, handle x-1..1 y-3..3 z-5..1; the front (banner side) is the south face."""
+    """Vanilla shield proportions (plate 12x22x1, handle 2x6x6) centred on the item pivot (8, 8, 8.5) so the
+    display transforms mirror cleanly for the off hand: plate x2..14 y-3..19 z8..9, handle behind it; the
+    front (banner side) is the south face. Display transforms are tuned in-game (BlockbenchItemQa)."""
     tex = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     tex.alpha_composite(sprite_image(front, pal), (0, 0))
     tex.alpha_composite(sprite_image(back, pal), (12, 0))
@@ -189,14 +200,14 @@ def shield(item, front, back, pal, edge="w", handle=("W", "w"), emblem_letters="
     H1 = [25 * k, 0, 26 * k, 1 * k]
     H2 = [26 * k, 0, 27 * k, 1 * k]
     els = [{
-        "from": [-6, -11, 1], "to": [6, 11, 2],
+        "from": [2, -3, 8], "to": [14, 19, 9],
         "faces": {
             "south": {"uv": [0, 0, 12 * k, 22 * k], "texture": "#0"},
             "north": {"uv": [12 * k, 0, 24 * k, 22 * k], "texture": "#0"},
             "up": {"uv": E, "texture": "#0"}, "down": {"uv": E, "texture": "#0"},
             "west": {"uv": E, "texture": "#0"}, "east": {"uv": E, "texture": "#0"},
         }}, {
-        "from": [-1, -3, -5], "to": [1, 3, 1],
+        "from": [7, 5, 2], "to": [9, 11, 8],
         "faces": {f: {"uv": H1 if f in ("west", "east") else H2, "texture": "#0"}
                   for f in ("north", "south", "up", "down", "west", "east")}}]
     # raised emblem + set border (roots/moss or obsidian shards) on the front: 1 px proud, same texels
@@ -210,8 +221,8 @@ def shield(item, front, back, pal, edge="w", handle=("W", "w"), emblem_letters="
         for side in ("up", "down", "west", "east"):
             if exposed(dg, rc, side):
                 faces[side] = {"uv": one, "texture": "#0"}
-        # plate front spans y 11 (row 0) .. -11 (row 22); x -6 + col
-        els.append({"from": [-6 + x0, 11 - y1, 2], "to": [-6 + x1, 11 - y0, 3], "faces": faces})
+        # plate front spans y 19 (row 0) .. -3 (row 22); x 2 + col
+        els.append({"from": [2 + x0, 19 - y1, 9], "to": [2 + x1, 19 - y0, 10], "faces": faces})
     write_json(MODELS / f"{item}.json", {
         "credit": CREDIT,
         "texture_size": [32, 32],
@@ -289,7 +300,7 @@ def scythe(item, rows, pal, glow_letters=None):
         "parent": "builtin/entity",
         "gui_light": "front",
         "textures": {"particle": f"{NS}:item/{item}"},
-        "display": dict(HANDHELD_DISPLAY,
+        "display": dict(HANDHELD_DISPLAY, **SCYTHE_HANDS,
                         gui=centered(s_gui, c, c),
                         ground=dict(centered(0.4, c, c), translation=[r6(-(c - 8) * 0.4), r6(-(c - 8) * 0.4 + 2), 0]),
                         fixed=dict(centered(0.66, c, c), rotation=[0, 180, 0],

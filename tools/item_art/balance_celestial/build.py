@@ -47,6 +47,37 @@ SHIELD_BLOCKING = {
 }
 
 
+# Shared hand poses with the Living/Voidbound set (tools/item_art/build_set_items.py, tuned in game).
+# Those transforms are written for a shield centred on the item pivot; this shield sits at the vanilla
+# entity position (offset -8, -8, -7 px), so each translation gets the rotated/scaled offset added.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import build_set_items as _SET  # noqa: E402
+
+
+def _shift_display(display, off=(8.0, 8.0, 7.0)):
+    import math
+    out = {}
+    for key, tr in display.items():
+        rx, ry, rz = tr.get("rotation", [0, 0, 0])
+        left = key.endswith("_lefthand")
+        if left:  # ItemTransform.apply mirrors the off hand: y/z rotation and x translation negated
+            ry, rz = -ry, -rz
+        sx, sy, sz = tr.get("scale", [1, 1, 1])
+        x, y, z = off[0] * sx, off[1] * sy, off[2] * sz
+        ax, ay, az = (math.radians(a) for a in (rx, ry, rz))
+        x, y = x * math.cos(az) - y * math.sin(az), x * math.sin(az) + y * math.cos(az)
+        x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
+        y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
+        t = tr.get("translation", [0, 0, 0])
+        nt = [t[0] + (-x if left else x), t[1] + y, t[2] + z]
+        out[key] = dict(tr, translation=[round(v, 4) for v in nt])
+    return out
+
+
+SHIELD = _shift_display({k: v for k, v in _SET.SHIELD_DISPLAY.items() if k != "head"})
+SHIELD_BLOCKING = _shift_display(_SET.SHIELD_BLOCKING_DISPLAY)
+SCYTHE_HANDS = _SET.SCYTHE_HANDS
+
 def r4(v):
     return round(v, 4)
 
@@ -252,13 +283,13 @@ def build_scythe(kind):
         y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
         return (x, y, z)
     grip = (3.5 - 8, 3.5 - 8, 0.0)
-    for view, new in (("thirdperson", 0.68), ("firstperson", 0.55)):
-        right = HANDHELD[view + "_righthand"]
+    for view, new in (("thirdperson", 0.68), ("firstperson", 0.34)):
+        right = SCYTHE_HANDS[view + "_righthand"]
         old = right["scale"][0]
         d = rot(tuple((old - new) * c for c in grip), right["rotation"])
         t = [r4(right["translation"][i] + d[i]) for i in range(3)]
         display[view + "_righthand"] = {"rotation": right["rotation"], "translation": t, "scale": [new] * 3}
-        left = HANDHELD[view + "_lefthand"]
+        left = SCYTHE_HANDS[view + "_lefthand"]
         display[view + "_lefthand"] = {"rotation": left["rotation"], "translation": list(t), "scale": [new] * 3}
     display["gui"] = {"rotation": [0, 0, 0], "translation": [r4(-(cx - 8) * g), r4(-(cy - 8) * g), 0], "scale": [r4(g)] * 3}
     display["ground"] = {"rotation": [0, 0, 0], "translation": [r4(-(cx - 8) * gr), r4(-(cy - 8) * gr + 2), 0], "scale": [r4(gr)] * 3}
