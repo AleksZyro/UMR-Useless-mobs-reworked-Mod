@@ -3,10 +3,13 @@
 The PNGs must match the grids in tools/item_art/tool_grids.py (reproducible), stay vanilla-sized and clean
 (opaque or fully transparent, <= 16 colours) and keep the vanilla handheld grip.
 """
+import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,3 +71,26 @@ def test_every_set_tool_has_a_distinct_head():
         payload = G.image(name).tobytes()
         assert payload not in seen, (name, seen.get(payload))
         seen[payload] = name
+
+
+HOES = [f"{k}_hoe" for k in ("balance", "celestial", "living", "voidbound")]
+VANILLA_JAR = Path.home() / ".gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar"
+
+
+def _mask(im):
+    return [[im.getpixel((x, y))[3] > 0 for x in range(16)] for y in range(16)]
+
+
+def test_set_hoes_use_exactly_the_vanilla_hoe_silhouette():
+    want = [[ch != "." for ch in row] for row in G.VANILLA_HOE_MASK]
+    for name in HOES:
+        with Image.open(ASSETS / f"textures/item/{name}.png") as im:
+            assert _mask(im.convert("RGBA")) == want, name
+
+
+@pytest.mark.skipif(not VANILLA_JAR.is_file(), reason="Minecraft 1.20.1 client jar not in the Gradle cache")
+def test_vanilla_hoe_mask_matches_the_client_jar():
+    with zipfile.ZipFile(VANILLA_JAR) as jar:
+        for vanilla in ("diamond_hoe", "netherite_hoe"):
+            im = Image.open(io.BytesIO(jar.read(f"assets/minecraft/textures/item/{vanilla}.png"))).convert("RGBA")
+            assert _mask(im) == [[ch != "." for ch in row] for row in G.VANILLA_HOE_MASK], vanilla

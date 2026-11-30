@@ -42,7 +42,7 @@ PAL = {
     # living bark + living green crystal + leaf, bark haft with vine wrap
     "living": {
         "0": "#24160a", "1": "#3f2812", "2": "#5e3e1e", "3": "#7d5630", "4": "#a07444",
-        "A": "#0b3a24", "B": "#137a42", "C": "#27b35c", "D": "#72e68e", "E": "#d6ffdc",
+        "A": "#0b3a24", "B": "#137a42", "C": "#27b35c", "D": "#72e68e", "E": "#d6ffdc", "Z": "#04201f",
         "g": "#1f5a1c", "h": "#3f8f2a", "i": "#86cc4a",
         "k": "#24160a", "e": "#4a3016", "f": "#6b4824", "j": "#8c6638", "q": "#1f5a1c", "Q": "#3f8f2a",
     },
@@ -189,22 +189,6 @@ BALANCE_SHOVEL = compose("balance", 8, [
     R((11, "0")),
 ])
 
-# Hoe = balance beam: a gold beam runs from the yin-yang disc at the haft to a blade split ivory / onyx (yin / yang)
-# hanging from its far end like a scale pan. Variants: (a) pan blade, (b) split blade + disc, (c) twin blades ->
-# (b) reads as a hoe at 1x and carries the motif.
-BALANCE_HOE = compose("balance", 6, [
-    R((10, ".0000")),
-    R((1, "000000000"), (10, "0wwwx0")),
-    R((0, "0w55444444"), (10, "0wwxx0")),
-    R((0, "0wx3222221"), (10, "0wwxx0")),
-    R((0, "0wx000000"), (10, "0wxxx0")),
-    R((0, "0wx0"), (11, "0000")),
-    R((0, "0wwx0")),
-    R((0, "0vwxy0")),
-    R((0, "053320")),
-    R((1, "0000")),
-])
-
 # ============================================================================================== Celestial
 CELESTIAL_AXE = compose("celestial", 7, [
     R((3, "AAAA")),
@@ -233,22 +217,6 @@ CELESTIAL_SHOVEL = compose("celestial", 8, [
     R((11, "A")),
 ])
 
-# Hoe = crescent moon: the white-gold arm ends in a sky-crystal crescent whose lower horn is the hoe edge; star
-# sparkle at the haft. Variants: (a) crescent opening right, (b) crescent ")" on the arm end, (c) full moon disc ->
-# (b): the horns read as a hoe blade, (a) hid the blade in the hollow.
-CELESTIAL_HOE = compose("celestial", 5, [
-    R((14, "t")),
-    R((0, "AAA"), (4, "000000000"), (13, "t5t")),
-    R((1, "AEDA"), (5, "5444443"), (12, "0"), (14, "t")),
-    R((2, "ADA"), (5, "2222221"), (12, "0")),
-    R((2, "AEDA"), (6, "00000"), (11, "420")),
-    R((2, "ADCA")),
-    R((1, "ADCBA")),
-    R((0, "ACBA")),
-    R((0, "ABA")),
-    R((0, "A")),
-])
-
 # ============================================================================================== Living
 LIVING_AXE = compose("living", 7, [
     R((6, "AA"), (12, "gi")),
@@ -274,22 +242,6 @@ LIVING_SHOVEL = compose("living", 8, [
     R((8, "ihABBA")),
     R((8, "hg."), (11, "BA")),
     R((11, "A")),
-])
-
-# Hoe = leaf scythe: a bark arm carries a living-crystal leaf blade that curves down to a sickle point, with a
-# bright midrib; fresh sprouts at the haft. Variants: (a) round leaf, (b) sickle leaf, (c) vine hook -> (b).
-LIVING_HOE = compose("living", 5, [
-    R((12, "g")),
-    R((2, "AA"), (4, "0000000"), (11, "ghi")),
-    R((1, "ADEA"), (5, "434434"), (11, "0"), (13, "g")),
-    R((0, "ADDEA"), (5, "212212"), (11, "0")),
-    R((0, "ACDEDA"), (6, "0000"), (10, "ih0")),
-    R((0, "ACDECA")),
-    R((0, "ACEDBA")),
-    R((0, "ABECA")),
-    R((0, "ABEBA")),
-    R((0, "ABA")),
-    R((0, "A")),
 ])
 
 # ============================================================================================== Voidbound
@@ -320,23 +272,70 @@ VOIDBOUND_SHOVEL = compose("voidbound", 8, [
     R((11, "0")),
 ])
 
-# Hoe = barbed void shard: an obsidian arm ends in a jagged crystal shard pointing down, two harpoon barbs on the
-# inner side and a burning magenta edge and point. Variants: (a) straight shard, (b) barbed shard, (c) twin shards
-# -> (b): the barbs make it unique at 1x without noise.
-VOIDBOUND_HOE = compose("voidbound", 5, [
-    R((14, "0")),
-    R((1, "00000000000"), (13, "0B0")),
-    R((0, "0D544434433CE0")),
-    R((0, "0D43222222C10")),
-    R((0, "0C320000000"), (11, "420")),
-    R((0, "0DC20")),
-    R((0, "0CB2E0")),
-    R((0, "0C200")),
-    R((0, "0C2E0")),
-    R((0, "0C00")),
-    R((1, "0E0")),
-    R((2, "0")),
-])
+# ============================================================================================== hoes
+# Owner decision: the set hoes use EXACTLY the vanilla 1.20.1 hoe silhouette (every vanilla hoe shares one mask);
+# the set identity lives only in palette and a few detail pixels inside that shape. The role mask below is the
+# vanilla layout (no vanilla colours are stored): head O outline, S specular, L light, M mid, D deepest shadow;
+# handle l left rim, c core, h lit grain, k outline (the handle stub pokes out above the collar at x12-13).
+# Vanilla shading logic copied: the blade's top edge is a mid-dark outline, its underside the deepest tone, the
+# collar steps light -> mid -> deepest down-right, the haft alternates c/h grain with the darkest outline right.
+VANILLA_HOE_MASK = (
+    "................",
+    ".......OOO......",
+    "......OSLLO.....",
+    ".......DDMLOlc..",
+    ".........DMMhk..",
+    "..........lLMD..",
+    ".........lckD...",
+    "........lhk.....",
+    ".......lck......",
+    "......lhk.......",
+    ".....lck........",
+    "....lhk.........",
+    "...lck..........",
+    "..lhk...........",
+    "..kk............",
+    "................",
+)
+
+
+def vanilla_hoe(kind, roles, details=()):
+    """Vanilla hoe mask with `roles` (role letter -> palette letter) and (x, y, letter) details inside the mask."""
+    g = [[roles[ch] if ch != "." else "." for ch in row] for row in VANILLA_HOE_MASK]
+    for x, y, ch in details:
+        assert VANILLA_HOE_MASK[y][x] != ".", (kind, x, y)   # details never leave the vanilla silhouette
+        g[y][x] = ch
+    return ["".join(r) for r in g]
+
+
+# Balance: gold head (Minecraft gold ramp) whose collar carries the 2 px yin-yang hint - an ivory / onyx split
+# pair where vanilla has its two mid tones - onyx haft with two gold wraps.
+BALANCE_HOE = vanilla_hoe("balance", {
+    "O": "1", "S": "5", "L": "4", "M": "3", "D": "0", "l": "e", "c": "f", "h": "j", "k": "k",
+}, [(10, 4, "w"), (11, 4, "x"),
+    (5, 10, "q"), (6, 10, "Q"), (3, 12, "q"), (4, 12, "Q")])
+
+# Celestial: white-gold blade with a sky-crystal cutting edge, crystal collar with a white star pixel,
+# night-blue haft with one white-gold band.
+CELESTIAL_HOE = vanilla_hoe("celestial", {
+    "O": "1", "S": "5", "L": "4", "M": "3", "D": "0", "l": "e", "c": "f", "h": "j", "k": "k",
+}, [(6, 2, "B"), (7, 3, "C"), (8, 3, "B"),
+    (9, 4, "A"), (10, 4, "C"), (11, 4, "D"), (11, 5, "B"), (12, 5, "5"), (13, 5, "A"), (12, 6, "A"),
+    (4, 11, "q"), (5, 11, "Q")])
+
+# Living: living-crystal blade with a light leaf-vein midrib, bark haft with a vine winding round it.
+LIVING_HOE = vanilla_hoe("living", {
+    "O": "A", "S": "E", "L": "D", "M": "C", "D": "Z", "l": "e", "c": "f", "h": "j", "k": "k",
+}, [(8, 2, "i"), (9, 3, "i"), (10, 4, "i"),
+    (8, 8, "Q"), (6, 10, "q"), (5, 10, "Q"), (3, 12, "q")])
+
+# Voidbound: obsidian blade with one bright chip, a lighter obsidian rim on its lit top edge and a burning magenta
+# cutting edge, dark obsidian haft whose
+# left rim is one step lighter so it reads against dark backgrounds.
+VOIDBOUND_HOE = vanilla_hoe("voidbound", {
+    "O": "1", "S": "5", "L": "3", "M": "2", "D": "0", "l": "f", "c": "e", "h": "e", "k": "k",
+}, [(7, 1, "r"), (8, 1, "r"), (9, 1, "r"),
+    (6, 2, "C"), (7, 3, "D"), (8, 3, "C"), (9, 4, "B"), (13, 5, "B"), (12, 6, "A")])
 
 # ============================================================================================== specials
 TRUE_LIVING_AXE = compose("living", 7, [
