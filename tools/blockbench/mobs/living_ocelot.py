@@ -50,16 +50,19 @@ def _leg_pair(side: str, s: int) -> list[Bone]:
     fx, hx = 0.2, 0.1                    # vanilla leg offsets from the centre line
     fl = (lambda a, w: a if s > 0 else -(a + w))
     return [
-        # upper arm reaches up to the back line: the shoulder blade under the withers
-        Bone(f"leg_front_{side}", "root", (s * 1.2, 9.9, -4), cubes=[box(fl(fx, 2), 4.9, -5, 2, 5, 2)]),
+        # upper arm: the shoulder joint sits inside the chest (y 7.5), the part above it stays hidden in
+        # the chest at every swing, so a raised leg always comes out of the chest, never off the back
+        Bone(f"leg_front_{side}", "root", (s * 1.2, 7.5, -4), cubes=[box(fl(fx, 2), 4.9, -5, 2, 5, 2)]),
         Bone(f"leg_front_{side}_lower", f"leg_front_{side}", (s * 1.2, 4.9, -4),
              cubes=[box(fl(fx, 2), 0.9, -5, 2, 4, 2),            # forearm
-                    box(fl(fx, 2), -0.1, -6, 2, 1, 3)]),         # paw, 1 px toes in front
+                    box(fl(fx, 2), -0.1, -6, 2, 1, 3),           # paw, 1 px toes in front
+                    box(fl(fx, 2), 4.4, -5, 2, 1, 2, inflate=-0.05)]),   # elbow plug: fills the bend
         # haunch: a 4 px deep thigh that stands 0.5 px out of the flank (the cat's hip muscle)
         Bone(f"leg_back_{side}", "root", (s * 1.1, 7, 7), cubes=[box(fl(0.5, 2), 3, 5, 2, 5, 4)]),
         Bone(f"leg_back_{side}_lower", f"leg_back_{side}", (s * 1.1, 3, 7.5),
              cubes=[box(fl(hx, 2), 1, 6.5, 2, 2, 2),             # shank
-                    box(fl(hx, 2), 0, 5.5, 2, 1, 3)]),           # paw
+                    box(fl(hx, 2), 0, 5.5, 2, 1, 3),             # paw
+                    box(fl(hx, 2), 2.5, 6.5, 2, 1, 2, inflate=-0.05)]),  # hock plug: fills the bend
     ]
 
 
@@ -67,15 +70,20 @@ def bones() -> list[Bone]:
     return [
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 12, -10), cubes=[
-            box(-2, 4, -7, 4, 6, 6),            # deep chest
+            box(-2, 6, -7, 4, 4, 6),            # deep chest, upper part
+            box(-2, 4, -5, 4, 2, 4),            # lower chest behind the chamfered front corner
             box(-2, 10, -6, 4, 1, 3),           # withers over the shoulder blades
             box(-2, 6, -1, 4, 4, 5),            # waist, belly tucked up 2 px
             box(-2, 5, 4, 4, 5, 5),             # hind body / rump
         ]),
+        # cream chest bib: a rigid 45 degree chamfer flush across the chest's front-bottom corner (part of
+        # the chest outline, never moves on its own). Sitting, it faces straight forward: a lit cream chest
+        Bone("chest_bib", "body", (0, 4, -5), rotation=(-45, 0, 0), cubes=[box(-2, 4, -8, 4, 1, 3, inflate=-0.05)]),
         # the vanilla head, carried 1 px higher than vanilla (alert, head up)
         Bone("head", "root", (0, 10, -9), cubes=[
             box(-2.5, 8, -12, 5, 4, 5),         # vanilla skull
             box(-1.5, 8, -13, 3, 2, 2),         # vanilla nose cube (the muzzle)
+            box(-1.5, 6, -9, 3, 2, 2, inflate=-0.05),   # throat / neck under the back of the skull
             box(2.5, 8, -10, 1, 2, 2),          # cheek fur, sides only (behind the face plane)
             box(-3.5, 8, -10, 1, 2, 2),
         ]),
@@ -155,7 +163,7 @@ def _body(x, y, z, n):
     if n[1] > 0.5:                                  # back: light coat, spine line
         return hexc(DARK) if (tx, tz) in SPINE else hexc(LIGHT)
     if n[1] < -0.5:                                 # cream belly, pale brisket (faces forward when sitting)
-        return hexc(WHITE) if z < -4 else hexc(CREAM)
+        return hexc(WHITE) if z < -1 else hexc(CREAM)   # pale chest: it faces forward when sitting
     if n[2] < -0.5:                                 # chest front: cream throat bib, coat edges
         if ty >= 10:
             return hexc(LIGHT)
@@ -184,6 +192,8 @@ def _body(x, y, z, n):
 
 
 def _head(x, y, z, n):
+    if y < 7.98:                                    # throat: cream, a coat edge on the sides
+        return hexc(CREAM_LT) if n[2] < -0.5 or n[1] < -0.5 else hexc(CREAM)
     if abs(x) > 2.51 or (abs(x) > 2.49 and n[0] * x > 0 and -10 <= z <= -8 and y < 10):
         return _cheek(x, y, z, n)
     c = VANILLA_HEAD.sample((x, y, z), n)
@@ -274,6 +284,8 @@ def _paint(bone: str, p, n):
     x, y, z = p
     if bone == "body":
         return _body(x, y, z, n)
+    if bone == "chest_bib":
+        return hexc(WHITE) if n[1] < -0.5 else hexc(CREAM_LT)
     if bone == "head":
         return _head(x, y, z, n)
     if bone.startswith("ear_"):
@@ -381,20 +393,21 @@ STAND = pose(ear_left=([6, 0, 0],), ear_right=([6, 0, 0],),
 # vanilla CatModel sitting pose (body PI/4 and offsets), legs kept on the ground, tail curled round
 SIT = pose(
     body=([-45, 0, 0], [0, 4, 5]),
-    head=([0, 0, 0], [0, 3.3, 1]),
-    # fore legs straight under the raised chest (they hide its underside from the front), paws a bit apart
-    leg_front_left=([-2, 0, -3], [0, -0.5, -4]), leg_front_right=([-2, 0, 3], [0, -0.5, -4]),
-    leg_front_left_lower=([8, 0, 0],), leg_front_right_lower=([8, 0, 0],),
+    head=([0, 0, 0], [0, 3.3, 3]),             # head back on the chest top, the throat bridges to the chest
+    # fore legs straight and vertical under the shoulders (the shoulder joint of the raised chest sits
+    # right above them), paws together
+    leg_front_left=([0, 0, 0], [0, 0.1, 0]), leg_front_right=([0, 0, 0], [0, 0.1, 0]),
+    leg_front_left_lower=([0, 0, 0],), leg_front_right_lower=([0, 0, 0],),
     # haunches angled forward beside the rump, shank upright, hind paws flat under the knees
     leg_back_left=([-60, 0, 0], [0, -2, -3]), leg_back_right=([-60, 0, 0], [0, -2, -3]),
     leg_back_left_lower=([60, 0, 0],), leg_back_right_lower=([60, 0, 0],),
-    tail=([92, 25, 0], [0, -8, -2]), tail_2=([0, 45, 0],), tail_3=([0, 45, 0],),
+    tail=([92, 70, 0], [0, -8, -2]), tail_2=([0, 0, -50],), tail_3=([0, 0, -55],),   # wrapped round the paws
     ear_left=([6, 0, 0],), ear_right=([6, 0, 0],),
 )
-LOOK_L = pose(head=([-4, 32, 0], [0, 3.3, 1]))
-LOOK_R = pose(head=([-2, -30, -10], [0, 3.3, 1]))                       # curious head tilt
-GROOM = pose(leg_front_left=([-20, 0, -8], [0, -0.5, -4]), leg_front_left_lower=([-115, 0, 0],),
-             head=([44, 10, 8], [0, 3.3, 1]),
+LOOK_L = pose(head=([-4, 32, 0], [0, 3.3, 3]))
+LOOK_R = pose(head=([-2, -30, -10], [0, 3.3, 3]))                       # curious head tilt
+GROOM = pose(leg_front_left=([-60, 0, -8], [0, 0.1, 0]), leg_front_left_lower=([-74, 0, 0],),
+             head=([44, 10, 8], [0, 3.3, 3]),
              ear_left=([-8, 0, 0],), ear_right=([-8, 0, 0],))
 
 
@@ -479,8 +492,8 @@ def _walk():
 
 
 # low stalk: body 1 px and head 2.5 px down (vanilla crouch is 1 / 2); legs splayed so paws stay down
-# 5 cos(a) + 5 cos(a + b) = 9 (fore) and 4 cos(a) + 3 cos(a + b) = 6 (hind): the paws stay down
-SNEAK_FRONT, SNEAK_FRONT_LO = 30.0, -50.0   # shoulders high, elbows back, forearms forward
+# 2.6 cos(a) + 5 cos(a + b) = 6.6 (fore) and 4 cos(a) + 3 cos(a + b) = 6 (hind): the paws stay down
+SNEAK_FRONT, SNEAK_FRONT_LO = 30.0, -60.0   # elbows back, forearms forward (shoulder joint at y 7.5)
 SNEAK_BACK, SNEAK_BACK_LO = -35.0, 60.0     # knees forward, hocks back
 
 
@@ -585,7 +598,7 @@ def _attack():
                 leg_back_left=([-14, 0, 0],), leg_back_right=([-14, 0, 0],),
                 leg_back_left_lower=([14, 0, 0],), leg_back_right_lower=([14, 0, 0],))
     up_l = _merge(EARS_BACK, pose(**rear, head=([-6, -10, 0],),
-                                  leg_front_left=([-95, 0, -12],), leg_front_left_lower=([-55, 0, 0],),
+                                  leg_front_left=([-105, 0, -12],), leg_front_left_lower=([-60, 0, 0],),
                                   leg_front_right=([-20, 0, 0],), leg_front_right_lower=([10, 0, 0],),
                                   tail=([70, 0, 0],), tail_2=([30, -20, 0],), tail_3=([10, -30, 0],)))
     hit_l = _merge(EARS_BACK, pose(root=([4, 0, 0], [0, 0, -1.4]), head=([12, 10, 0], [0, -0.5, -0.5]),
@@ -594,7 +607,7 @@ def _attack():
                                    leg_back_left=([6, 0, 0],), leg_back_right=([6, 0, 0],),
                                    tail=([64, 0, 0],), tail_2=([24, 25, 0],), tail_3=([8, 35, 0],)))
     up_r = _merge(EARS_BACK, pose(**rear, head=([-6, 10, 0],),
-                                  leg_front_right=([-95, 0, 12],), leg_front_right_lower=([-55, 0, 0],),
+                                  leg_front_right=([-105, 0, 12],), leg_front_right_lower=([-60, 0, 0],),
                                   leg_front_left=([-20, 0, 0],), leg_front_left_lower=([10, 0, 0],),
                                   tail=([70, 0, 0],), tail_2=([30, 20, 0],), tail_3=([10, 30, 0],)))
     hit_r = _merge(EARS_BACK, pose(root=([4, 0, 0], [0, 0, -1.4]), head=([12, -10, 0], [0, -0.5, -0.5]),
