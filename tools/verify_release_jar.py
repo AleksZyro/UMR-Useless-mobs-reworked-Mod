@@ -9,31 +9,28 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXACT_MOBS = {
-    "axolotl",
+# Every mob renders a Blockbench cuboid model (GeckoLib) since the Tripo/Exact-Mesh pipeline was removed
+# (docs/UMR_ACTIVE_PROJECT_STATE.md). Each needs its geometry, animation and texture in the JAR.
+BLOCKBENCH_MOBS = {
     "coral_drowned",
     "frost_stray",
-    "glow_squid",
+    "giant_glow_squid",
+    "giant_squid",
     "helping_allay",
+    "living_axolotl",
     "living_bat",
     "living_boss",
-    "ocelot",
+    "living_glow_squid",
+    "living_ocelot",
+    "living_polar_bear",
+    "living_squid",
     "octopus",
-    "polar_bear",
     "rooted_husk",
-    "squid",
+    "web_cave_spider",
     "witch_boss",
 }
-WEIGHTED_MOBS = {
-    "axolotl",
-    "coral_drowned",
-    "frost_stray",
-    "helping_allay",
-    "ocelot",
-    "rooted_husk",
-}
-# Rebuilt as Blockbench cuboid models (GeckoLib); see docs/UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md.
-GECKO_CUBOID_MOBS = {
+# Glow masks the renderers load unconditionally.
+GLOWMASK_MOBS = {
     "web_cave_spider",
 }
 SILVERFISH_SOUND_VARIANTS = {
@@ -41,18 +38,21 @@ SILVERFISH_SOUND_VARIANTS = {
     "step": 3, "charge": 1, "lunge": 1, "nova": 1, "panic": 1,
 }
 SILVERFISH_PARTICLES = ("shard", "spark", "rune", "pulse")
+# Development-only client drivers may ship (they are inert in production); test-only code may not.
+FORBIDDEN_MARKERS = ("SilverfishClientQa", "GameTests.class")
 
 
 def required_entries() -> set[str]:
     entries = {
         "META-INF/mods.toml",
         "usless_mobs.mixins.json",
+        "repath/pack.mcmeta",
         "com/Momik/usless_mobs/Usless_mobs.class",
-        "com/Momik/usless_mobs/client/ExactMobMesh.class",
-        "com/Momik/usless_mobs/client/ExactWeightedMobMesh.class",
-        "com/Momik/usless_mobs/client/ExactWeightedRig.class",
-        "com/Momik/usless_mobs/client/ExactWeightedRigPose.class",
         "com/Momik/usless_mobs/entity/SlimeEquipmentRules.class",
+        "com/Momik/usless_mobs/repath/RepathPack.class",
+        "assets/usless_mobs/lang/en_us.json",
+        "assets/usless_mobs/lang/de_de.json",
+        "assets/usless_mobs/sounds.json",
         "assets/usless_mobs/geo/corrupted_silverfish.geo.json",
         "assets/usless_mobs/animations/corrupted_silverfish.animation.json",
         "assets/usless_mobs/meshes/entity/corrupted_silverfish.mesh",
@@ -66,16 +66,12 @@ def required_entries() -> set[str]:
         "net/mysith/silverfish/CorruptedSilverfishAttackGoal.class",
         "net/mysith/client/particle/SilverfishCrystalParticle.class",
     }
-    for mob in EXACT_MOBS:
-        entries.add(f"assets/usless_mobs/meshes/entity/custom3d/{mob}.mesh")
-        entries.add(f"assets/usless_mobs/textures/entity/custom3d/exact/{mob}.png")
-    for mob in GECKO_CUBOID_MOBS:
+    for mob in BLOCKBENCH_MOBS:
         entries.add(f"assets/usless_mobs/geo/{mob}.geo.json")
         entries.add(f"assets/usless_mobs/animations/{mob}.animation.json")
         entries.add(f"assets/usless_mobs/textures/entity/{mob}.png")
+    for mob in GLOWMASK_MOBS:
         entries.add(f"assets/usless_mobs/textures/entity/{mob}_glowmask.png")
-    for mob in WEIGHTED_MOBS:
-        entries.add(f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh")
     for sound, count in SILVERFISH_SOUND_VARIANTS.items():
         for variant in range(1, count + 1):
             entries.add(f"assets/usless_mobs/sounds/entity/corrupted_silverfish/{sound}_{variant}.ogg")
@@ -106,7 +102,7 @@ def verify(jar_path: Path, expected_version: str) -> None:
         missing = sorted(required_entries() - names)
         if missing:
             raise ValueError("Release JAR is missing required entries:\n" + "\n".join(missing))
-        if any("SilverfishClientQa" in name or name.endswith("GameTests.class") for name in names):
+        if any(marker in name for marker in FORBIDDEN_MARKERS for name in names):
             raise ValueError("Development-only Silverfish QA or GameTests leaked into release JAR")
 
         metadata = archive.read("META-INF/mods.toml").decode("utf-8")
@@ -127,8 +123,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         f"UMR_RELEASE_JAR_PASS jar={args.jar.name} "
-        f"exact_mobs={len(EXACT_MOBS)} weighted_mobs={len(WEIGHTED_MOBS)} "
-        f"required_entries={len(required_entries())}"
+        f"blockbench_mobs={len(BLOCKBENCH_MOBS)} required_entries={len(required_entries())}"
     )
     return 0
 

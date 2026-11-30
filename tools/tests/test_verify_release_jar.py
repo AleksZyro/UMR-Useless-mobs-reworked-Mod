@@ -6,7 +6,7 @@ import pytest
 from tools import verify_release_jar
 
 
-def _write_jar(path: Path, entries: set[str], version: str = "1.0.0-alpha.3") -> None:
+def _write_jar(path: Path, entries: set[str], version: str = "1.0.0") -> None:
     with zipfile.ZipFile(path, "w") as archive:
         for entry in sorted(entries):
             payload = f'version = "{version}"' if entry == "META-INF/mods.toml" else entry
@@ -14,10 +14,10 @@ def _write_jar(path: Path, entries: set[str], version: str = "1.0.0-alpha.3") ->
 
 
 def test_complete_release_jar_passes(tmp_path):
-    jar = tmp_path / "usless_mobs-1.0.0-alpha.3.jar"
+    jar = tmp_path / "usless_mobs-1.0.0.jar"
     _write_jar(jar, verify_release_jar.required_entries())
 
-    verify_release_jar.verify(jar, "1.0.0-alpha.3")
+    verify_release_jar.verify(jar, "1.0.0")
 
 
 def test_release_contract_requires_slime_equipment_rules_class():
@@ -27,51 +27,51 @@ def test_release_contract_requires_slime_equipment_rules_class():
     )
 
 
-def test_release_contract_requires_every_weighted_runtime_mesh_and_loader_class():
+def test_release_contract_requires_every_blockbench_mob_and_no_tripo_meshes():
     entries = verify_release_jar.required_entries()
-    for mob in (
-        "rooted_husk",
-        "ocelot",
-        "helping_allay",
-        "frost_stray",
-        "coral_drowned",
-        "axolotl",
-    ):
-        assert f"assets/usless_mobs/meshes/entity/custom3d/weighted/{mob}.skinmesh" in entries
-    for class_name in ("ExactWeightedMobMesh", "ExactWeightedRig", "ExactWeightedRigPose"):
-        assert f"com/Momik/usless_mobs/client/{class_name}.class" in entries
+    for mob in ("rooted_husk", "living_ocelot", "helping_allay", "frost_stray", "coral_drowned",
+                "living_axolotl", "giant_squid", "giant_glow_squid", "octopus"):
+        assert f"assets/usless_mobs/geo/{mob}.geo.json" in entries
+        assert f"assets/usless_mobs/animations/{mob}.animation.json" in entries
+        assert f"assets/usless_mobs/textures/entity/{mob}.png" in entries
+    assert not any("/custom3d/" in entry for entry in entries)
+    assert not any("ExactWeighted" in entry for entry in entries)
 
 
-def test_missing_exact_texture_fails_with_its_path(tmp_path):
-    jar = tmp_path / "usless_mobs-1.0.0-alpha.3.jar"
-    missing = "assets/usless_mobs/textures/entity/custom3d/exact/frost_stray.png"
+def test_release_contract_requires_the_repath_pack():
+    assert "repath/pack.mcmeta" in verify_release_jar.required_entries()
+
+
+def test_missing_mob_texture_fails_with_its_path(tmp_path):
+    jar = tmp_path / "usless_mobs-1.0.0.jar"
+    missing = "assets/usless_mobs/textures/entity/frost_stray.png"
     entries = verify_release_jar.required_entries() - {missing}
     _write_jar(jar, entries)
 
     with pytest.raises(ValueError, match="frost_stray.png"):
-        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+        verify_release_jar.verify(jar, "1.0.0")
 
 
 def test_wrong_embedded_version_fails(tmp_path):
-    jar = tmp_path / "usless_mobs-1.0.0-alpha.3.jar"
+    jar = tmp_path / "usless_mobs-1.0.0.jar"
     _write_jar(jar, verify_release_jar.required_entries(), version="wrong")
 
     with pytest.raises(ValueError, match="version"):
-        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+        verify_release_jar.verify(jar, "1.0.0")
 
 
 def test_missing_v06_runtime_asset_fails(tmp_path):
     jar = tmp_path / "missing-v06.jar"
     _write_jar(jar, verify_release_jar.required_entries() - {"assets/usless_mobs/geo/silverfish_v06.geo.json"})
     with pytest.raises(ValueError, match="silverfish_v06.geo.json"):
-        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+        verify_release_jar.verify(jar, "1.0.0")
 
 
 def test_development_driver_cannot_leak_into_jar(tmp_path):
     jar = tmp_path / "qa-leak.jar"
     _write_jar(jar, verify_release_jar.required_entries() | {"net/mysith/client/SilverfishClientQa.class"})
     with pytest.raises(ValueError, match="Development-only"):
-        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+        verify_release_jar.verify(jar, "1.0.0")
 
 
 @pytest.mark.parametrize("missing", [
@@ -84,7 +84,7 @@ def test_missing_custom_silverfish_effect_fails(tmp_path, missing):
     jar = tmp_path / "missing-custom-effect.jar"
     _write_jar(jar, verify_release_jar.required_entries() - {missing})
     with pytest.raises(ValueError, match="missing required entries"):
-        verify_release_jar.verify(jar, "1.0.0-alpha.3")
+        verify_release_jar.verify(jar, "1.0.0")
 
 
 def test_release_contract_requires_blockbench_cuboid_spider_assets():
