@@ -549,7 +549,7 @@ SET_RULES = [
     ("Living", lambda i: i.startswith("living_") or i in ("awakened_living_crystal", "nature_crystal")),
     ("Crowns", lambda i: "krone" in i or "crown" in i or i.endswith("_king")),
     ("Slime", lambda i: "schleim" in i or "slime" in i),
-    ("Sith / Soul", lambda i: i.startswith("sith_") or i.startswith("soul_") or i == "carnivoret_base"
+    ("Sith / Soul", lambda i: i.startswith("sith_") or i.startswith("soul_")
      or i.startswith("helping_")),
     ("Corrupted Silverfish", lambda i: i.startswith("corrupt") or i.startswith("silver_") or i.startswith("infested_")),
 ]

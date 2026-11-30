@@ -9,7 +9,6 @@ ANIMATION_FILES = (
     ROOT / "src/main/resources/assets/usless_mobs/animations/celestial_slime.animation.json",
     ROOT / "src/main/resources/assets/usless_mobs/animations/soul_endermite.animation.json",
     ROOT / "src/main/resources/assets/usless_mobs/animations/void_reaper.animation.json",
-    ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs/animations/corrupted_silverfish.animation.json",
 )
 
 
