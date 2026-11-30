@@ -2,8 +2,8 @@
 
 Stand vom 30.11.2026. Worktree `corrupted-silverfish-v3`, Branch `feature/corrupted-silverfish-v3`.
 
-- **JAR:** `release/1.0.0/usless_mobs-1.0.0.jar`, 22'508'944 Bytes.
-- **SHA-256:** `19D20C1DEDF43EB6BE4B55CEF60A7C8F22ADED4FAEABC0E36898F05739DE1A3A`
+- **JAR:** `release/1.0.0/usless_mobs-1.0.0.jar`, 7'472'476 Bytes (nach der Bereinigung vom 30.11.2026; vorher 22'508'944 Bytes, SHA-256 `19D20C1D…1A3A`).
+- **SHA-256:** `A5085DAA24BEDDD31D5ABC351ED9A1CB02B50007AF42B00483433E6B1FBDDC0E`
 - **Umgebung:** Minecraft 1.20.1, Forge 47.4.16. Pflicht sind GeckoLib 4.8.4 und TerraBlender 3.0.1.10, optional Curios und JEI.
 
 ## So wurde geprüft
@@ -110,10 +110,18 @@ Jeder Mob wurde in einer Arena gegen den Spieler gespawnt. Der Spieler hatte Res
 
 ## Bekannte Punkte
 
-1. **JAR-Grösse:** Etwa 19 MB der 22,5 MB sind das alte Tripo-Mesh des Silberfischs. Es geht um `textures/entity/corrupted_silverfish.png` (13 MB, 4096²) und `meshes/entity/corrupted_silverfish.mesh` (6 MB). Laut Projekt-Wahrheit ist das ein «geschützter Altvertrag», der erst in Phase 5 zusammen mit Prüfer und Tests entfernt wird. Danach wäre die JAR etwa 3,5 MB gross.
+1. **JAR-Grösse:** Erledigt am 30.11.2026. Das alte Tripo-Mesh des Silberfischs (`corrupted_silverfish.png` 13 MB, `corrupted_silverfish.mesh` 6 MB) und verwaiste Assets sind entfernt; die JAR ist jetzt 7,5 MB gross. Nachprüfung siehe «Nachtrag Bereinigung» unten.
 2. **Getestet nur in der Entwicklungsumgebung:** Die Release-JAR selbst lief nicht in einer echten Forge-Installation. Sie lief also weder im Launcher-Profil noch auf einem Dedicated Server. Sie ist nur inhaltlich geprüft.
 3. **Zwei Spawns ohne Sichtung:** Verwurzelter Husk und Netz-Höhlenspinne erschienen in der Stichprobe nicht natürlich, siehe oben. Die Spawn-Gewichte sind eine erste Einstellung und sollten im Spiel abgestimmt werden.
 4. **JEI:** JEI listet weiterhin alle registrierten Gegenstände. Repath-Gegenstände sind dort also auch ohne Repath sichtbar, aber ohne Rezept.
 5. **Repath mitten im Spiel einschalten:** Wird Repath in einer laufenden Welt mit `/datapack enable` aktiviert, zeigen die Kreativ-Tabs die Repath-Gegenstände erst nach dem erneuten Betreten der Welt.
 6. **Noch nicht gehört:** Andrins Hörprobe der eigenen Sounds steht noch aus (siehe UMR_V2_PLAN).
 7. **Spielinhalt für später:** Bosse, Quests und Pfade (Repath) sind für später vorgesehen. Sie laufen, sind aber nicht abgestimmt.
+## Nachtrag Bereinigung (30.11.2026)
+
+Auf Andrins Anweisung wurden alle Tripo-Modelle und unnötigen Dateien entfernt (Commits `d85bd54`, `4497f66`, `92af6b8`, `03bab24` und der Doku-Commit danach). Die JAR wurde neu gebaut und ersetzt.
+
+- `./gradlew build`: erfolgreich. `python tools/verify_release_jar.py`: PASS mit 102 Pflichteinträgen; das alte Mesh ist jetzt verboten statt Pflicht.
+- `python tools/verify_umr_project_truth.py`: PASS (`legacy_tripo_mesh=removed`).
+- `pytest tools/tests -q -p no:cacheprovider`: 916 bestanden, 2 übersprungen, 0 rot.
+- Client-QA (`runClient`, `run-blockbench-mob-qa.ps1`) nach der Bereinigung: Corrupted Silverfish (idle, walk, attack, hurt, death), Oktopus (attack, ink), Netz-Höhlenspinne (attack, web_cast), Verwurzelter Husk (attack). Alle mit `BBQA_DONE`, 9 bis 11 Aufnahmen pro Mob, keine GeckoLib-, Textur- oder Animationsfehler im Log. Geprüft in der Entwicklungsumgebung, nicht mit der Release-JAR in einer echten Forge-Installation.

@@ -17,7 +17,6 @@ Read and pin the active Minecraft, Forge and GeckoLib versions from `gradle.prop
 
 - Preserve connected shells on one body bone unless the runtime has verified weighted deformation.
 - Use rigid bones for disconnected components and intentional hinges. Do not split a connected surface by face centroid or coordinate plane.
-- For weighted meshes, run `python tools/skills/minecraft-tripo-rigging/scripts/audit_mesh_rig.py <file>` and treat unapproved cross-bone seams as failures.
 - Keep pivots at measured anatomical joints; never repair a camera or pose mismatch by distorting the rest mesh.
 
 ## Animation workflow

@@ -134,7 +134,7 @@ Pro Mob ein eigener Branch und eine Session. Reihenfolge innerhalb der Gruppe na
 ### Phase 5: Release
 
 - [ ] Client-QA aller Mobs (Bewegung, Angriff, Treffer, Tod), Performance mit 20 Mobs gleichzeitig.
-- [ ] Alte Mesh-Renderer (`ExactMobMeshLayer`, `ExactWeightedRig`) entfernen, wenn kein Mob sie mehr nutzt.
+- [x] Alte Mesh-Renderer (`ExactMobMeshLayer`, `ExactWeightedRig`) entfernen, wenn kein Mob sie mehr nutzt. *28.11. (`f0ef134`); 30.11.: auch das Silberfisch-Tripo-Mesh, alle Tripo-Exporte und Pipeline-Werkzeuge entfernt (siehe Projekt-Wahrheit, Abschnitt «Bereinigung 30.11.2026»).*
 - [ ] Changelog, Release-Build, `verify_release_jar.py`.
 
 ## Ablauf pro Asset (Definition of Done)
