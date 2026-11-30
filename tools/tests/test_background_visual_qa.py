@@ -251,8 +251,11 @@ def test_confirmed_ocelot_contacts_emit_distinct_attack_effects():
     for literal in (
         "ModParticles.FUR_TUFT.get()",
         "ModSounds.LIVING_OCELOT_POUNCE.get()",
-        "ModSounds.LIVING_OCELOT_PURR.get()",
         "attackEffectEvents++",
     ):
         assert literal in source
+    # bite and scratch share the snarl but stay distinct by volume / pitch; a 1.2 s purr is no bite sound
+    hit = source.split("private void hurtAttackTarget", 1)[1].split("private boolean canContact", 1)[0]
+    assert "LIVING_OCELOT_PURR" not in hit
+    assert "scratch ? 0.6F : 0.9F" in hit
     assert "if (!target.hurt(" in source

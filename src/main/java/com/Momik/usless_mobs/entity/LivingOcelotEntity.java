@@ -29,6 +29,7 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     public static final byte ACTION_IDLE = 0;
     public static final byte ACTION_POUNCE_BITE = 1;
     public static final byte ACTION_REAR_SCRATCH = 2;
+    // Quick crouch and lunge: the bite lands after 5 ticks (the clip's bite key at 0.25 s).
     private static final int POUNCE_TICKS = 10;
     // Two paw contacts must be ten ticks apart for vanilla equal-hit immunity.
     // The 24-tick clip keeps them near the visible 30%/70% stroke peaks.
@@ -124,7 +125,6 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     }
 
     public boolean startPounceBite(Entity target) {
-        this.triggerAnim(UmrBlockbenchMob.ACTION, "pounce");
         if (nativePilotDimensions() && getActionState() == ACTION_IDLE
                 && this.level().getBlockCollisions(this, NATIVE_BITE_DIMENSIONS.makeBoundingBox(position()))
                 .iterator().hasNext()) return false;
@@ -147,6 +147,8 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
         this.attackTargetId = target.getUUID();
         this.entityData.set(ACTION_STATE, action);
         this.entityData.set(ACTION_TICKS, duration);
+        // The clip starts with the action, so its contact keys meet the hit ticks below.
+        this.triggerAnim(UmrBlockbenchMob.ACTION, action == ACTION_POUNCE_BITE ? "pounce" : "attack");
         return true;
     }
 
@@ -214,8 +216,9 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
                 scratch ? 1 : 4, 0.2D, 0.18D, 0.2D, 0.02D);
         serverLevel.playSound(
                 null, target.blockPosition(),
-                scratch ? com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_POUNCE.get() : com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_PURR.get(),
-                SoundSource.HOSTILE, scratch ? 0.7F : 0.9F, scratch ? 1.0F : 1.2F);
+                com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_POUNCE.get(),
+                SoundSource.HOSTILE, scratch ? 0.6F : 0.9F,
+                (scratch ? 1.25F : 1.0F) + (this.random.nextFloat() - 0.5F) * 0.1F);
         attackEffectEvents++;
     }
 
@@ -229,6 +232,12 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     @Override
     public String umrAssetId() {
         return "living_ocelot";
+    }
+
+    /** The scratch / pounce clips start with the action (startAttack), not on the later hit. */
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false;
     }
 
     @Override

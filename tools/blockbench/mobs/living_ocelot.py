@@ -79,9 +79,11 @@ def bones() -> list[Bone]:
             box(2.5, 8, -10, 1, 2, 2),          # cheek fur, sides only (behind the face plane)
             box(-3.5, 8, -10, 1, 2, 2),
         ]),
-        # cat ears on the back half of the skull: 2 px base, 1 px tip over the outer side
-        Bone("ear_left", "head", (1.5, 12, -8.5), cubes=[box(0.5, 12, -9, 2, 1, 1), box(1.5, 13, -9, 1, 1, 1)]),
-        Bone("ear_right", "head", (-1.5, 12, -8.5), cubes=[box(-2.5, 12, -9, 2, 1, 1), box(-2.5, 13, -9, 1, 1, 1)]),
+        # triangular cat ears on the top corners of the skull: 3 px base (1 px over the side, framing
+        # the face with the cheek ruff), 2 px middle, 1 px centred tip
+        *[Bone(f"ear_{side}", "head", (s * 2, 12, -8.5), cubes=[
+            box(s * 2 - 1.5, 12, -9, 3, 1, 1), box(s * 2 - 1, 13, -9, 2, 1, 1), box(s * 2 - 0.5, 14, -9, 1, 1, 1)])
+          for side, s in (("left", 1), ("right", -1))],
         *_leg_pair("left", 1),
         *_leg_pair("right", -1),
         # tail 8 + 4 + 2 + 2 px (the vanilla length), the two short tip links curl
@@ -152,11 +154,13 @@ def _body(x, y, z, n):
     tx, ty, tz = _f(x), _f(y), _f(z)
     if n[1] > 0.5:                                  # back: light coat, spine line
         return hexc(DARK) if (tx, tz) in SPINE else hexc(LIGHT)
-    if n[1] < -0.5:                                 # cream belly
-        return hexc(CREAM)
+    if n[1] < -0.5:                                 # cream belly, pale brisket (faces forward when sitting)
+        return hexc(WHITE) if z < -4 else hexc(CREAM)
     if n[2] < -0.5:                                 # chest front: cream throat bib, coat edges
         if ty >= 10:
             return hexc(LIGHT)
+        if ty == 8 and tx in (-2, 1):
+            return hexc(RING)                       # broken collar line round the neck
         if abs(x) < 1.01 and ty < 9:
             return hexc(CREAM_LT if ty >= 6 else CREAM)
         return hexc(COAT)
@@ -204,18 +208,16 @@ def _cheek(x, y, z, n):
 
 
 def _ear(x, y, z, n):
-    inner = abs(x) < 1.5                            # the column next to the skull centre
-    tip = y > 13
-    if n[2] < -0.5:                                 # front: pink inner ear, coat rim
-        if tip:
-            return hexc(SHADE)
-        return hexc(PINK) if inner else hexc(COAT_2)
+    dx = abs(x) - 2                                 # across the ear: -1.5 (inner edge) .. 1.5 (outer edge)
+    row = _f(y) - 12                                # 0 base, 1 middle, 2 tip
+    if row >= 2:                                    # the tip: coat in front, dark tuft on top and back
+        return hexc(SHADE) if n[2] < -0.5 or abs(n[0]) > 0.5 else hexc(DARK)
+    if n[2] < -0.5:                                 # front: pink inner ear inside a coat rim
+        if row == 0:
+            return hexc(PINK) if abs(dx) < 0.5 else hexc(COAT_2)
+        return hexc(PINK) if dx < 0 else hexc(COAT_2)
     if n[2] > 0.5:                                  # back: dark with the ocelot's pale ear spot
-        if tip:
-            return hexc(DARK)
-        return hexc(CREAM_LT) if not inner else hexc(DARK)
-    if n[1] > 0.5:                                  # the dark tuft on the tip
-        return hexc(DARK) if tip else hexc(SHADE)
+        return hexc(CREAM_LT) if row == 0 and abs(dx) < 0.5 else hexc(DARK)
     return hexc(SHADE)
 
 
@@ -290,6 +292,7 @@ ANIM_BONES = ("root", "body", "head", "ear_left", "ear_right", "leg_front_left",
 LEGS = ("leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right")
 LOWER = {f"{b}_lower": b for b in LEGS}       # forearm / shank -> its upper leg
 ZERO = [0.0, 0.0, 0.0]
+EAR_TILT = {"ear_left": [0, 0, 10], "ear_right": [0, 0, -10]}
 
 
 def _ease(a: float) -> float:
@@ -348,7 +351,10 @@ def _bake(length: float, fn, fps: int = 20, bones_=ANIM_BONES) -> dict:
         if b == "tail_4":
             v = inner("tail_3", ch, t)
             return [0.8 * v[0], 0.8 * v[1], v[2]] if ch == "rot" else list(ZERO)
-        return inner(b, ch, t)
+        v = inner(b, ch, t)
+        if ch == "rot" and b in EAR_TILT:       # the ears always stand a little outward, like a cat's
+            v = _add(v, EAR_TILT[b])
+        return v
     for b in bones_:
         for ch, key in (("rot", "rotation"), ("pos", "position")):
             pts = {round(length * i / steps, 4): fn(b, ch, length * i / steps) for i in range(steps + 1)}
@@ -376,7 +382,8 @@ STAND = pose(ear_left=([6, 0, 0],), ear_right=([6, 0, 0],),
 SIT = pose(
     body=([-45, 0, 0], [0, 4, 5]),
     head=([0, 0, 0], [0, 3.3, 1]),
-    leg_front_left=([-8, 0, 0], [0, 0, -2]), leg_front_right=([-8, 0, 0], [0, 0, -2]),
+    # fore legs straight under the raised chest (they hide its underside from the front), paws a bit apart
+    leg_front_left=([-2, 0, -3], [0, -0.5, -4]), leg_front_right=([-2, 0, 3], [0, -0.5, -4]),
     leg_front_left_lower=([8, 0, 0],), leg_front_right_lower=([8, 0, 0],),
     # haunches angled forward beside the rump, shank upright, hind paws flat under the knees
     leg_back_left=([-60, 0, 0], [0, -2, -3]), leg_back_right=([-60, 0, 0], [0, -2, -3]),
@@ -386,7 +393,7 @@ SIT = pose(
 )
 LOOK_L = pose(head=([-4, 32, 0], [0, 3.3, 1]))
 LOOK_R = pose(head=([-2, -30, -10], [0, 3.3, 1]))                       # curious head tilt
-GROOM = pose(leg_front_left=([-20, 0, -8], [0, 0, -2]), leg_front_left_lower=([-115, 0, 0],),
+GROOM = pose(leg_front_left=([-20, 0, -8], [0, -0.5, -4]), leg_front_left_lower=([-115, 0, 0],),
              head=([44, 10, 8], [0, 3.3, 1]),
              ear_left=([-8, 0, 0],), ear_right=([-8, 0, 0],))
 
@@ -552,103 +559,150 @@ def _run():
     return clip(R, _bake(R, fn), loop=True)
 
 
-def _attack():
-    A = 0.55
-    keys = [
-        (0.0, STAND),
-        (0.08, pose(root=([0, 0, 0], [0, 0, 0.8]), head=([-10, 0, 0],), ear_left=([-50, 0, 0],),
-                    ear_right=([-50, 0, 0],), leg_front_left=([-100, 0, -8],), leg_front_left_lower=([30, 0, 0],),
-                    body=([-4, 0, 0],))),
-        (0.16, pose(root=([0, 0, 0], [0, 0, -1.2]), head=([10, 8, 0],), ear_left=([-50, 0, 0],),
-                    ear_right=([-50, 0, 0],), leg_front_left=([-18, 0, 14],), leg_front_right=([-60, 0, 6],),
-                    body=([2, 0, 0],))),
-        (0.26, pose(root=([0, 0, 0], [0, 0, -1.0]), head=([-6, 0, 0],), ear_left=([-50, 0, 0],),
-                    ear_right=([-50, 0, 0],), leg_front_left=([-30, 0, 0],), leg_front_right=([-100, 0, 8],),
-                    leg_front_right_lower=([30, 0, 0],),
-                    body=([-3, 0, 0],))),
-        (0.36, pose(root=([0, 0, 0], [0, 0, -1.6]), head=([10, -8, 0],), ear_left=([-50, 0, 0],),
-                    ear_right=([-50, 0, 0],), leg_front_left=([-6, 0, 0],), leg_front_right=([-18, 0, -14],),
-                    body=([2, 0, 0],))),
-        (0.44, pose(root=([0, 0, 0], [0, 0, -0.8]), head=([4, 0, 0],), ear_left=([-20, 0, 0],),
-                    ear_right=([-20, 0, 0],), leg_front_right=([6, 0, 0],))),
-        (A, STAND),
-    ]
-    base = _timeline(keys)
+# Java timing (LivingOcelotEntity): rear scratch = 24 ticks, paw contacts after 7 and 17 ticks
+# (0.35 s, 0.85 s); pounce bite = 10 ticks, bite contact after 5 ticks (0.25 s). Hurt sound 0.36 s,
+# death sound 0.85 s, vanilla death 20 ticks.
+SCRATCH_HITS = (0.35, 0.85)
+BITE_HIT = 0.25
+EARS_BACK = pose(ear_left=([-50, 0, 0],), ear_right=([-50, 0, 0],))
 
+
+def _lag(base, delays: dict):
+    """Overlapping action: the listed bones follow the key poses a few frames late (clamped at 0)."""
     def fn(b, ch, t):
-        v = base(b, ch, t)
-        if b == "tail_3" and ch == "rot":
-            v = _add(v, [0, 20 * _bump(t, 0.05, 0.45), 0])
-        return v
-    return clip(A, _bake(A, fn, fps=40))
+        return base(b, ch, max(0.0, t - delays.get(b, 0.0)))
+    return fn
+
+
+TAIL_LAG = {"tail": 0.03, "tail_2": 0.05, "tail_3": 0.07, "ear_left": 0.03, "ear_right": 0.04}
+
+
+def _attack():
+    """Rear scratch: rise onto the hind legs, two alternating swats on the Java contact ticks."""
+    A = 1.2
+    h1, h2 = SCRATCH_HITS
+    rear = dict(root=([-14, 0, 0], [0, 0.8, 1.2]), body=([0, 0, 0],),
+                leg_back_left=([-14, 0, 0],), leg_back_right=([-14, 0, 0],),
+                leg_back_left_lower=([14, 0, 0],), leg_back_right_lower=([14, 0, 0],))
+    up_l = _merge(EARS_BACK, pose(**rear, head=([-6, -10, 0],),
+                                  leg_front_left=([-95, 0, -12],), leg_front_left_lower=([-55, 0, 0],),
+                                  leg_front_right=([-20, 0, 0],), leg_front_right_lower=([10, 0, 0],),
+                                  tail=([70, 0, 0],), tail_2=([30, -20, 0],), tail_3=([10, -30, 0],)))
+    hit_l = _merge(EARS_BACK, pose(root=([4, 0, 0], [0, 0, -1.4]), head=([12, 10, 0], [0, -0.5, -0.5]),
+                                   leg_front_left=([-28, 0, 10],), leg_front_left_lower=([18, 0, 0],),
+                                   leg_front_right=([-10, 0, 0],),
+                                   leg_back_left=([6, 0, 0],), leg_back_right=([6, 0, 0],),
+                                   tail=([64, 0, 0],), tail_2=([24, 25, 0],), tail_3=([8, 35, 0],)))
+    up_r = _merge(EARS_BACK, pose(**rear, head=([-6, 10, 0],),
+                                  leg_front_right=([-95, 0, 12],), leg_front_right_lower=([-55, 0, 0],),
+                                  leg_front_left=([-20, 0, 0],), leg_front_left_lower=([10, 0, 0],),
+                                  tail=([70, 0, 0],), tail_2=([30, 20, 0],), tail_3=([10, 30, 0],)))
+    hit_r = _merge(EARS_BACK, pose(root=([4, 0, 0], [0, 0, -1.4]), head=([12, -10, 0], [0, -0.5, -0.5]),
+                                   leg_front_right=([-28, 0, -10],), leg_front_right_lower=([18, 0, 0],),
+                                   leg_front_left=([-10, 0, 0],),
+                                   leg_back_left=([6, 0, 0],), leg_back_right=([6, 0, 0],),
+                                   tail=([64, 0, 0],), tail_2=([24, -25, 0],), tail_3=([8, -35, 0],)))
+    settle = _merge(pose(ear_left=([-15, 0, 0],), ear_right=([-15, 0, 0],)), pose(root=([1, 0, 0], [0, 0, -0.4])))
+    keys = [(0.0, STAND), (0.22, up_l), (h1 - 0.03, _merge(up_l, pose(leg_front_left=([-70, 0, 0],)))),
+            (h1 + 0.02, hit_l), (h1 + 0.17, _merge(hit_l, pose(root=([0, 0, 0], [0, 0, -0.8])))),
+            (h2 - 0.15, up_r), (h2 - 0.03, _merge(up_r, pose(leg_front_right=([-70, 0, 0],)))),
+            (h2 + 0.02, hit_r), (h2 + 0.15, settle), (A - 0.08, STAND), (A, STAND)]
+    return clip(A, _bake(A, _lag(_timeline(keys), TAIL_LAG), fps=40))
 
 
 def _pounce():
-    P = 1.0
+    """Snap crouch, lunge, bite on the Java contact tick (0.25 s), land and absorb, settle."""
+    P = 0.7
     crouch = pose(body=([0, 0, 0], [0, -1, 0]), head=([-8, 0, 0], [0, -2.5, -0.5]),
-                  ear_left=([-45, 0, 0],), ear_right=([-45, 0, 0],),
+                  ear_left=([-35, 0, 0],), ear_right=([-35, 0, 0],),
                   leg_front_left=([SNEAK_FRONT, 0, 0], [0, -1, 0]), leg_front_right=([SNEAK_FRONT, 0, 0], [0, -1, 0]),
                   leg_back_left=([SNEAK_BACK, 0, 0], [0, -1, 0]), leg_back_right=([SNEAK_BACK, 0, 0], [0, -1, 0]),
                   leg_front_left_lower=([SNEAK_FRONT_LO, 0, 0],), leg_front_right_lower=([SNEAK_FRONT_LO, 0, 0],),
                   leg_back_left_lower=([SNEAK_BACK_LO, 0, 0],), leg_back_right_lower=([SNEAK_BACK_LO, 0, 0],),
-                  tail=([84, 0, 0], [0, -1, 0]), tail_2=([4, 0, 0],), tail_3=([6, 0, 0],))
-    leap = pose(root=([-16, 0, 0], [0, 6, -5]), body=([0, 0, 0],), head=([-8, 0, 0],),
+                  tail=([80, 0, 0], [0, -1, 0]), tail_2=([6, 0, 0],), tail_3=([14, 0, 0],))
+    gather = _merge(crouch, pose(root=([4, 0, 0], [0, -0.3, 0.5]),
+                                 leg_back_left=([-45, 0, 0], [0, -1, 0]), leg_back_right=([-45, 0, 0], [0, -1, 0]),
+                                 leg_back_left_lower=([70, 0, 0],), leg_back_right_lower=([70, 0, 0],),
+                                 head=([-12, 0, 0], [0, -2.5, -0.5])))
+    leap = pose(root=([-18, 0, 0], [0, 4.5, -2]), head=([-10, 0, 0],),
                 ear_left=([-55, 0, 0],), ear_right=([-55, 0, 0],),
-                leg_front_left=([-80, 0, 0],), leg_front_right=([-74, 0, 0],),
-                leg_back_left=([62, 0, 0],), leg_back_right=([56, 0, 0],),
-                leg_front_left_lower=([-6, 0, 0],), leg_front_right_lower=([-4, 0, 0],),
-                leg_back_left_lower=([18, 0, 0],), leg_back_right_lower=([18, 0, 0],),
-                tail=([96, 0, 0],), tail_2=([-6, 0, 0],), tail_3=([-6, 0, 0],))
-    fall = pose(root=([12, 0, 0], [0, 3, -8]), head=([6, 0, 0],),
-                ear_left=([-45, 0, 0],), ear_right=([-45, 0, 0],),
-                leg_front_left=([-30, 0, 0],), leg_front_right=([-26, 0, 0],),
-                leg_back_left=([30, 0, 0],), leg_back_right=([26, 0, 0],),
-                leg_front_left_lower=([10, 0, 0],), leg_front_right_lower=([10, 0, 0],),
-                leg_back_left_lower=([-20, 0, 0],), leg_back_right_lower=([-20, 0, 0],),
-                tail=([110, 0, 0],), tail_2=([10, 0, 0],), tail_3=([10, 0, 0],))
-    land = pose(root=([2, 0, 0], [0, 0, -8]), body=([0, 0, 0], [0, -1, 0]), head=([10, 0, 0], [0, -1.5, 0]),
+                leg_front_left=([-85, 0, 0],), leg_front_right=([-78, 0, 0],),
+                leg_back_left=([65, 0, 0],), leg_back_right=([58, 0, 0],),
+                leg_front_left_lower=([-8, 0, 0],), leg_front_right_lower=([-4, 0, 0],),
+                leg_back_left_lower=([20, 0, 0],), leg_back_right_lower=([20, 0, 0],),
+                tail=([98, 0, 0],), tail_2=([-6, 0, 0],), tail_3=([-4, 0, 0],))
+    bite = pose(root=([10, 0, 0], [0, 2.2, -3]), head=([22, 0, 0], [0, -0.5, -0.8]),
+                ear_left=([-60, 0, 0],), ear_right=([-60, 0, 0],),
+                leg_front_left=([-55, 0, 6],), leg_front_right=([-50, 0, -6],),
+                leg_front_left_lower=([30, 0, 0],), leg_front_right_lower=([30, 0, 0],),
+                leg_back_left=([40, 0, 0],), leg_back_right=([36, 0, 0],),
+                tail=([108, 0, 0],), tail_2=([14, 0, 0],), tail_3=([-10, 0, 0],))
+    land = pose(root=([3, 0, 0], [0, -0.6, -3]), body=([0, 0, 0], [0, -0.6, 0]), head=([12, 0, 0], [0, -1.5, 0]),
                 ear_left=([-25, 0, 0],), ear_right=([-25, 0, 0],),
                 leg_front_left=([-12, 0, 0],), leg_front_right=([-12, 0, 0],),
-                leg_back_left=([-10, 0, 0],), leg_back_right=([-10, 0, 0],),
-                leg_front_left_lower=([24, 0, 0],), leg_front_right_lower=([24, 0, 0],),
-                leg_back_left_lower=([30, 0, 0],), leg_back_right_lower=([30, 0, 0],),
-                tail=([88, 0, 0],), tail_2=([10, 0, 0],), tail_3=([10, 0, 0],))
-    base = _timeline([(0.0, STAND), (0.12, crouch), (0.38, crouch), (0.42, _merge(crouch, pose(
-        leg_back_left=([0, 0, 0], [0, -1, 0]), leg_back_right=([0, 0, 0], [0, -1, 0]),
-        leg_back_left_lower=([20, 0, 0],), leg_back_right_lower=([20, 0, 0],)))),
-        (0.54, leap), (0.68, fall), (0.78, land), (0.88, _merge(land, pose(root=([0, 0, 0], [0, 0, -6])))), (P, STAND)])
+                leg_back_left=([-12, 0, 0],), leg_back_right=([-12, 0, 0],),
+                leg_front_left_lower=([26, 0, 0],), leg_front_right_lower=([26, 0, 0],),
+                leg_back_left_lower=([32, 0, 0],), leg_back_right_lower=([32, 0, 0],),
+                tail=([84, 0, 0],), tail_2=([22, 0, 0],), tail_3=([26, 0, 0],))
+    base = _timeline([(0.0, STAND), (0.06, crouch), (0.11, gather), (0.18, leap),
+                      (BITE_HIT, bite), (0.36, land), (0.48, _merge(land, pose(root=([0, 0, 0], [0, 0, -2])))),
+                      (P, STAND)])
 
     def fn(b, ch, t):
         v = base(b, ch, t)
-        wig = math.sin(2 * math.pi * (t - 0.14) / 0.12) * _ease((t - 0.14) / 0.04) * _ease((0.38 - t) / 0.04) \
-            if 0.14 <= t <= 0.38 else 0.0
         if ch == "rot":
             if b == "body":
-                v = _add(v, [0, 3 * wig, 0])                      # the butt-wiggle
-            elif b in ("leg_back_left", "leg_back_right"):
-                v = _add(v, [0, 0, 6 * wig])                      # hind paws tread with it
+                v = _add(v, [0, 4 * _bump(t, 0.02, 0.1), 0])      # a quick hip shift as it loads
             elif b == "tail_3":
-                v = _add(v, [0, 30 * wig, 0])                     # tail tip lashes
+                v = _add(v, [0, 35 * _bump(t, 0.02, 0.12), 0])    # tail tip lashes before the launch
+            elif b == "tail_2" and t > 0.3:
+                v = _add(v, [0, 12 * _bump(t, 0.3, 0.3), 0])      # tail swings on after the landing
         return v
     return clip(P, _bake(P, fn, fps=40))
 
 
 def _hurt():
-    H = 0.3
-    hit = pose(root=([-5, 8, 0],), ear_left=([-70, 0, 0],), ear_right=([-70, 0, 0],), head=([-8, 0, 0],),
-               tail_2=([72, 0, 0],), tail_3=([50, 0, 0],))
-    back = pose(root=([2, -4, 0],), ear_left=([-50, 0, 0],), ear_right=([-50, 0, 0],))
-    return clip(H, _bake(H, _timeline([(0.0, STAND), (0.07, hit), (0.17, back), (H, STAND)]), fps=40))
+    """A clear flinch: head ducks, ears flat, recoil away, tail flicks up and bristles."""
+    H = 0.4
+    hit = pose(root=([-8, 16, 6], [0, 0.6, 1.6]), body=([0, 0, 0], [0, -0.8, 0]),
+               head=([32, -12, 0], [0, -2.2, 1.0]),
+               ear_left=([-85, 0, 0],), ear_right=([-85, 0, 0],),
+               leg_front_left=([-14, 0, 0],), leg_front_right=([-14, 0, 0],),
+               leg_front_left_lower=([16, 0, 0],), leg_front_right_lower=([16, 0, 0],),
+               leg_back_left=([-10, 0, 0],), leg_back_right=([-10, 0, 0],),
+               leg_back_left_lower=([14, 0, 0],), leg_back_right_lower=([14, 0, 0],),
+               tail=([120, 0, 0],), tail_2=([-30, 0, 0],), tail_3=([-20, 0, 0],))   # tail shoots up stiff
+    back = pose(root=([2, -5, -1], [0, 0, 0.3]), head=([8, 5, 0], [0, -0.6, 0]),
+                ear_left=([-55, 0, 0],), ear_right=([-55, 0, 0],),
+                tail=([92, 0, 0],), tail_2=([10, 0, 0],), tail_3=([40, 0, 0],))
+    keys = [(0.0, STAND), (0.06, hit), (0.16, hit), (0.27, back), (H - 0.08, STAND), (H, STAND)]
+    return clip(H, _bake(H, _lag(_timeline(keys), TAIL_LAG), fps=40))
 
 
 def _death():
-    d = death_topple("root", lift=2.2, roll=90, length=1.0)
-    for bone in ANIM_BONES[1:]:          # key the standing pose so no sitting idle shows through
-        rot = STAND.get(bone, {}).get("rot", _default(bone, "rot"))
-        d["bones"][bone] = {"rotation": kf({0: rot, 1.0: rot}), "position": kf({0: ZERO, 1.0: ZERO})}
-    d["bones"]["ear_left"] = {"rotation": kf({0: [0, 0, 0], 0.3: [-70, 0, 0], 1.0: [-70, 0, 0]})}
-    d["bones"]["ear_right"] = {"rotation": kf({0: [0, 0, 0], 0.3: [-70, 0, 0], 1.0: [-70, 0, 0]})}
-    return d
+    """Stagger, legs buckle, topple onto the side (20 ticks), tail goes limp; the end pose holds."""
+    D = 1.0
+    stagger = _merge(STAND, pose(root=([-6, 0, 6], [0, 0.3, 0.5]), head=([-14, 0, 8], [0, 0.4, 0]),
+                                 ear_left=([-75, 0, 0],), ear_right=([-75, 0, 0],),
+                                 tail=([96, 0, 0],), tail_2=([0, 0, 0],), tail_3=([0, 0, 0],)))
+    buckle = pose(root=([4, 0, 14], [0, -1.6, 0]), head=([18, 0, 10], [0, -1, 0]),
+                  ear_left=([-75, 0, 0],), ear_right=([-75, 0, 0],),
+                  leg_front_left=([-30, 0, 0],), leg_front_right=([-30, 0, 0],),
+                  leg_front_left_lower=([50, 0, 0],), leg_front_right_lower=([50, 0, 0],),
+                  leg_back_left=([-40, 0, 0],), leg_back_right=([-40, 0, 0],),
+                  leg_back_left_lower=([60, 0, 0],), leg_back_right_lower=([60, 0, 0],),
+                  tail=([70, 0, 0],), tail_2=([10, 0, 0],), tail_3=([5, 0, 0],))
+    side = pose(root=([0, 0, 90], [0, 2.2, 0]), head=([6, 0, -10],),
+                ear_left=([-75, 0, 0],), ear_right=([-75, 0, 0],),
+                # legs loose and a little bent, the upper pair lying over the lower one
+                leg_front_left=([-22, 0, -6],), leg_front_right=([-34, 0, 4],),
+                leg_front_left_lower=([42, 0, 0],), leg_front_right_lower=([50, 0, 0],),
+                leg_back_left=([10, 0, -6],), leg_back_right=([22, 0, 4],),
+                leg_back_left_lower=([36, 0, 0],), leg_back_right_lower=([44, 0, 0],),
+                tail=([80, 0, 0],), tail_2=([22, 0, 0],), tail_3=([18, 0, 0],))   # tail curls on the ground
+    settle = _merge(side, pose(root=([0, 0, 86], [0, 2.0, 0])))
+    keys = [(0.0, STAND), (0.12, stagger), (0.34, buckle), (0.58, side), (0.7, settle), (D, side)]
+    return clip(D, _bake(D, _lag(_timeline(keys), TAIL_LAG), fps=30))
 
 
 def clips() -> dict:
