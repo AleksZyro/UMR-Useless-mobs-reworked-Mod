@@ -92,7 +92,7 @@ public final class ClientModEvents {
                     double relativeAngle = Mth.wrapDegrees(targetYaw - livingEntity.getYRot()) / 360.0D;
                     return (float) (relativeAngle < 0.0D ? relativeAngle + 1.0D : relativeAngle);
                 }));
-        // Living/Voidbound shields: same "blocking" property as the vanilla shield, so the
+        // UMR shields (living, voidbound, balance, celestial): same "blocking" property as the vanilla shield, so the
         // *_blocking item model override raises the shield while blocking.
         event.enqueueWork(() -> {
             for (var shield : java.util.List.of(ModItems.LIVING_SHIELD.get(), ModItems.VOIDBOUND_SHIELD.get(),
