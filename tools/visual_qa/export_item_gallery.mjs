@@ -111,7 +111,7 @@ async function main() {
   const save = (name, dataUrl) => { const f = path.join(OUT, name); fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, Buffer.from(dataUrl.split(",")[1], "base64")); written.push(path.relative(OUT, f).split(path.sep).join("/")); };
   const written = [];
-  const items = info.items.filter(i => !i.frame_of && (!ONLY || ONLY.includes(i.id)));
+  const items = info.items.filter(i => ONLY ? ONLY.includes(i.id) : !i.frame_of); // override models (e.g. *_blocking) only when listed
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   if (PRESET === "audit" || PRESET === "sheets") {
     for (const set of info.sets) {

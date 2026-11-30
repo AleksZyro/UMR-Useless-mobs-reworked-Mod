@@ -5,9 +5,9 @@ Art lives in tools/item_art/set_item_sprites.py; this script only writes models,
 
 * 3D tools: 16x16 sprite extruded into JSON elements (handle 1 px, head 2 px thick), same layout as
   item/generated so the vanilla item/handheld display transforms give the vanilla grip.
-* Shields: vanilla ShieldModel geometry (plate 12x22x1, handle 2x6x6) as JSON elements with the
-  vanilla item/shield display transforms, 32x32 texture.
-* Scythes / talismans: GeckoLib geo built from a 24x24 / 16x16 sprite at 1 geo pixel per texel.
+* Talismans: GeckoLib geo built from a 16x16 sprite at 1 geo pixel per texel.
+* Shields, scythes and the Balance/Celestial tools have their own builders (build_shields.py, build_scythes.py,
+  build_tools.py); the shield and scythe hand transforms below are shared with them (tuned in game).
 * 2D weapons: 16x16 pixel art, stored x2 (32x32) because the progression-art test needs >= 32 px.
 """
 import json
@@ -185,57 +185,6 @@ def handheld_2d(item, rows, pal, parent="minecraft:item/handheld"):
     write_json(MODELS / f"{item}.json", {"parent": parent, "textures": {"layer0": f"{NS}:item/{item}"}})
 
 
-def shield(item, front, back, pal, edge="w", handle=("W", "w"), emblem_letters="ocCsSgG"):
-    """Vanilla shield proportions (plate 12x22x1, handle 2x6x6) centred on the item pivot (8, 8, 8.5) so the
-    display transforms mirror cleanly for the off hand: plate x2..14 y-3..19 z8..9, handle behind it; the
-    front (banner side) is the south face. Display transforms are tuned in-game (BlockbenchItemQa)."""
-    tex = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    tex.alpha_composite(sprite_image(front, pal), (0, 0))
-    tex.alpha_composite(sprite_image(back, pal), (12, 0))
-    for (x, y, ch) in ((24, 0, edge), (25, 0, handle[0]), (26, 0, handle[1])):
-        tex.putpixel((x, y), pal[ch][0] + (255,))
-    tex.save(TEX / f"{item}.png")
-    k = 0.5  # 32 px texture -> 16 uv units
-    E = [24 * k, 0, 25 * k, 1 * k]
-    H1 = [25 * k, 0, 26 * k, 1 * k]
-    H2 = [26 * k, 0, 27 * k, 1 * k]
-    els = [{
-        "from": [2, -3, 8], "to": [14, 19, 9],
-        "faces": {
-            "south": {"uv": [0, 0, 12 * k, 22 * k], "texture": "#0"},
-            "north": {"uv": [12 * k, 0, 24 * k, 22 * k], "texture": "#0"},
-            "up": {"uv": E, "texture": "#0"}, "down": {"uv": E, "texture": "#0"},
-            "west": {"uv": E, "texture": "#0"}, "east": {"uv": E, "texture": "#0"},
-        }}, {
-        "from": [7, 5, 2], "to": [9, 11, 8],
-        "faces": {f: {"uv": H1 if f in ("west", "east") else H2, "texture": "#0"}
-                  for f in ("north", "south", "up", "down", "west", "east")}}]
-    # raised emblem + set border (roots/moss or obsidian shards) on the front: 1 px proud, same texels
-    mask = ["".join(ch if ch in emblem_letters else "." for ch in r) for r in front]
-    dg = depth_grid(mask, {c: (pal[c][0], 1) for c in emblem_letters if c in pal})
-    for rc in rects(mask):
-        x0, y0, x1, y1, ch = rc
-        uv = [x0 * k, y0 * k, x1 * k, y1 * k]
-        one = [x0 * k, y0 * k, (x0 + 1) * k, (y0 + 1) * k]
-        faces = {"south": {"uv": uv, "texture": "#0"}}
-        for side in ("up", "down", "west", "east"):
-            if exposed(dg, rc, side):
-                faces[side] = {"uv": one, "texture": "#0"}
-        # plate front spans y 19 (row 0) .. -3 (row 22); x 2 + col
-        els.append({"from": [2 + x0, 19 - y1, 9], "to": [2 + x1, 19 - y0, 10], "faces": faces})
-    write_json(MODELS / f"{item}.json", {
-        "credit": CREDIT,
-        "texture_size": [32, 32],
-        "gui_light": "front",
-        "textures": {"0": f"{NS}:item/{item}", "particle": f"{NS}:item/{item}"},
-        "elements": els,
-        "display": SHIELD_DISPLAY,
-        "overrides": [{"predicate": {"blocking": 1}, "model": f"{NS}:item/{item}_blocking"}],
-    })
-    # raised while blocking: vanilla shield_blocking transforms (property registered in ClientModEvents)
-    write_json(MODELS / f"{item}_blocking.json", {"parent": f"{NS}:item/{item}", "display": SHIELD_BLOCKING_DISPLAY})
-
-
 # ---------------------------------------------------------------- GeckoLib geo
 GEO_Y = 8.16  # GeoItemRenderer draws the model at +0.5, +0.51, +0.5
 
@@ -272,43 +221,6 @@ def write_geo(name, bone, pivot, cubes, tw, th, extra_bounds=3):
     })
 
 
-def centered(scale, cx, cy, extra=None):
-    """Display transform that scales the item around the sprite centre (cx, cy item px) to the slot centre."""
-    t = [r6(-(cx - 8) * scale), r6(-(cy - 8) * scale), 0]
-    out = {"rotation": [0, 0, 0], "translation": t, "scale": [scale] * 3}
-    if extra:
-        out.update(extra)
-    return out
-
-
-def scythe(item, rows, pal, glow_letters=None):
-    n = len(rows)  # 24, item space 0..24, grip end at (1, 1) like a vanilla handle
-    tex = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    tex.alpha_composite(sprite_image(rows, pal), (0, 0))
-    tex.save(TEX / f"{item}.png")
-    if glow_letters:
-        mask_rows = ["".join(ch if ch in glow_letters else "." for ch in r) for r in rows]
-        gm = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-        gm.alpha_composite(sprite_image(mask_rows, pal), (0, 0))
-        gm.save(TEX / f"{item}_glowmask.png")
-    # bone pivot at the grip (item px 4, 4) so the swing animation turns around the hand
-    write_geo(item, "scythe", [4, r6(4 - GEO_Y), 0], geo_cubes(rows, pal, 1), 32, 32, extra_bounds=4)
-    c = n / 2
-    s_gui = 0.66
-    write_json(MODELS / f"{item}.json", {
-        "credit": CREDIT,
-        "parent": "builtin/entity",
-        "gui_light": "front",
-        "textures": {"particle": f"{NS}:item/{item}"},
-        "display": dict(HANDHELD_DISPLAY, **SCYTHE_HANDS,
-                        gui=centered(s_gui, c, c),
-                        ground=dict(centered(0.4, c, c), translation=[r6(-(c - 8) * 0.4), r6(-(c - 8) * 0.4 + 2), 0]),
-                        fixed=dict(centered(0.66, c, c), rotation=[0, 180, 0],
-                                   translation=[r6((c - 8) * 0.66), r6(-(c - 8) * 0.66), 0]),
-                        head={"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]}),
-    })
-
-
 def talisman_item(item, kind, pal):
     rows = S.talisman(kind)
     big = sprite_image(rows, pal, scale=2)
@@ -331,13 +243,6 @@ def main():
         tool(item, getattr(S, item)(), S.LIVING)
     for item in ("voidbound_axe", "voidbound_pickaxe", "voidbound_shovel", "voidbound_hoe"):
         tool(item, getattr(S, item)(), S.VOIDB)
-    shield("living_shield", S.living_shield_front(), S.shield_back("k", "w", "W"), S.LIVING,
-           emblem_letters="".join(sorted(S.SHIELD_RAISED["living"])))
-    shield("voidbound_shield", S.voidbound_shield_front(), S.shield_back("k", "w", "W"), S.VOIDB,
-           emblem_letters="".join(sorted(S.SHIELD_RAISED["void"])))
-    scythe("living_scythe", S.living_scythe(), S.LIVING, glow_letters="sS")
-    scythe("voidbound_scythe", S.voidbound_scythe(), S.VOIDB, glow_letters="gGS")
-    scythe("sith_scythe", S.sith_scythe(), S.SITH)
     handheld_2d("void_slime_core_sword", S.void_slime_core_sword(), S.SWORD_VOID)
     handheld_2d("true_void_sword", S.true_void_sword(), S.SWORD_VOID)
     handheld_2d("netherite_slime_core_sword", S.netherite_slime_core_sword(), S.SWORD_NETHERITE)

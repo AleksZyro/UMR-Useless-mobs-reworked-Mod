@@ -1,91 +1,90 @@
 {
-  "parent": "usless_mobs:item/balance_shield",
-  "gui_light": "front",
-  "display": {
-    "thirdperson_righthand": {
-      "rotation": [
-        45,
-        135,
-        0
-      ],
-      "translation": [
-        -0.7071,
-        11.6569,
-        -1.8431
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    "thirdperson_lefthand": {
-      "rotation": [
-        45,
-        -135,
-        0
-      ],
-      "translation": [
-        0.7071,
-        11.6569,
-        -1.8431
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    "firstperson_righthand": {
-      "rotation": [
-        0,
-        180,
-        -5
-      ],
-      "translation": [
-        -17.6668,
-        8.2723,
-        -15.0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    "firstperson_lefthand": {
-      "rotation": [
-        0,
-        -180,
-        5
-      ],
-      "translation": [
-        -0.3332,
-        8.2723,
-        -15.0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    "gui": {
-      "rotation": [
-        10,
-        -20,
-        0
-      ],
-      "translation": [
-        3.3302,
-        4.0697,
-        6.8651
-      ],
-      "scale": [
-        0.65,
-        0.65,
-        0.65
-      ]
-    }
+ "parent": "usless_mobs:item/balance_shield",
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    45,
+    135,
+    0
+   ],
+   "translation": [
+    0,
+    -1.5,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    45,
+    -135,
+    0
+   ],
+   "translation": [
+    0,
+    -1.5,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    180,
+    -5
+   ],
+   "translation": [
+    -9,
+    1,
+    -8
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    -180,
+    5
+   ],
+   "translation": [
+    -9,
+    1,
+    -8
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "gui": {
+   "rotation": [
+    10,
+    -20,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.65,
+    0.65,
+    0.65
+   ]
   }
+ }
 }

@@ -2,8 +2,7 @@
 
 Used by tools/item_art/build_set_items.py. A sprite is a list of equal-length strings, '.' is
 transparent; letters resolve through a set palette (letter -> (rgb, extrusion depth in px)).
-The 16x16 tools and weapons are hand-finished grids (HAND); shields, scythes and talismans are drawn
-with the small Grid helper. Every set keeps vanilla proportions and grip but its own silhouette.
+The 16x16 tools and weapons are hand-finished grids (HAND); talismans are drawn procedurally. Every set keeps vanilla proportions and grip but its own silhouette.
 """
 from __future__ import annotations
 
@@ -20,10 +19,6 @@ OBSIDIAN = {"k": (11, 6, 18), "w": (29, 18, 44), "W": (50, 32, 76), "h": (82, 56
 VOID_SHARD = {"o": (15, 6, 26), "c": (46, 20, 78), "C": (86, 40, 138), "s": (140, 84, 204)}
 VOID_GLOW = {"g": (196, 44, 184), "G": (255, 124, 238), "S": (255, 220, 252)}
 
-SITH_POLE = {"k": (14, 8, 10), "w": (34, 20, 24), "W": (56, 32, 36), "h": (86, 52, 54)}
-SITH_BLADE = {"o": (40, 4, 10), "c": (104, 12, 22), "C": (160, 24, 34), "s": (214, 60, 56),
-              "S": (255, 150, 130)}
-SITH_METAL = {"g": (66, 62, 72), "G": (150, 144, 158)}
 
 GOLD = {"D": (142, 84, 10), "d": (218, 160, 36), "Y": (250, 222, 72), "y": (255, 255, 181)}
 SLIME = {"o": (16, 64, 20), "c": (46, 128, 40), "C": (92, 192, 70), "s": (150, 232, 112), "S": (220, 255, 196)}
@@ -43,49 +38,11 @@ def pal(*parts, depth=None, default=1):
 
 
 HEAD2 = {k: 2 for k in "eflLocCsSgGDdYyvVn"}
-LIVING = pal(BARK, MOSS, LEAF, GREEN_CRYSTAL, depth={**HEAD2, "S": 3, "C": 3, "c": 3, "o": 2})
-VOIDB = pal(OBSIDIAN, VOID_SHARD, VOID_GLOW, depth={**HEAD2, "G": 3, "S": 3})
-SITH = pal(SITH_POLE, SITH_BLADE, SITH_METAL, depth=HEAD2)
+LIVING = pal(BARK, MOSS, LEAF, GREEN_CRYSTAL, depth={**HEAD2, "S": 3, "C": 3, "c": 3, "o": 2, "f": 3, "M": 2})
+VOIDB = pal(OBSIDIAN, VOID_SHARD, VOID_GLOW, depth={**HEAD2, "G": 3, "S": 3, "s": 3})
 SWORD_VOID = pal(OBSIDIAN, VOID_SHARD, VOID_GLOW)
 SWORD_NETHERITE = pal(NETHERITE, STICK, SLIME_CORE)
 SWORD_SLIME = pal(SLIME, GOLD, STICK, SLIME_CORE)
-
-
-# ------------------------------------------------------------------ drawing helpers
-class Grid:
-    def __init__(self, n=16):
-        self.n = n
-        self.g = [["."] * n for _ in range(n)]
-
-    def set(self, x, y, ch):
-        if 0 <= x < self.n and 0 <= y < self.n:
-            self.g[y][x] = ch
-
-    def get(self, x, y):
-        return self.g[y][x] if 0 <= x < self.n and 0 <= y < self.n else "."
-
-    def put(self, pts, ch):
-        for x, y in pts:
-            self.set(x, y, ch)
-
-    def rows(self):
-        return ["".join(r) for r in self.g]
-
-    def fill(self, inside, shade):
-        """inside(x+0.5, y+0.5) -> bool, shade(x, y, edge) -> letter."""
-        mask = {(x, y) for y in range(self.n) for x in range(self.n) if inside(x + 0.5, y + 0.5)}
-        for (x, y) in mask:
-            edge = any((x + dx, y + dy) not in mask for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            ch = shade(x, y, edge)
-            if ch:
-                self.set(x, y, ch)
-        return mask
-
-
-def touch(gr, edits):
-    for x, y, ch in edits:
-        gr.set(x, y, ch)
-    return gr
 
 
 # ------------------------------------------------------------------ hand-finished 16x16 sprites
@@ -379,142 +336,6 @@ def netherite_slime_core_sword():
 
 def schleimkern_schwert():
     return list(HAND["schleimkern_schwert"])
-
-
-# ------------------------------------------------------------------ shields (front 12x22, back 12x22)
-def living_shield_front():
-    gr = Grid(22)
-    rows = []
-    for y in range(22):
-        r = []
-        for x in range(12):
-            border = x in (0, 11) or y in (0, 21)
-            inner = x in (1, 10) or y in (1, 20)
-            if border:
-                ch = "k"
-            elif inner:  # twisted root rim
-                ch = "h" if (x + y) % 3 == 0 else ("W" if (x + y) % 3 == 1 else "w")
-            else:  # dark bark field with a leaf-vein fan from the crystal
-                ch = "w" if (x + 2 * y) % 7 else "W"
-            r.append(ch)
-        rows.append(r)
-    gr = Grid(22)
-    for y in range(22):
-        for x in range(12):
-            gr.g[y][x] = rows[y][x]
-    # leaf veins radiating from the crystal
-    for (x0, y0) in ((2, 3), (9, 3), (2, 18), (9, 18), (5, 2), (6, 19)):
-        steps = 6
-        for i in range(steps):
-            t = i / steps
-            gr.set(round(x0 + (5.5 - x0) * t), round(y0 + (10.5 - y0) * t), "l")
-    # crystal diamond
-    for y in range(7, 15):
-        for x in range(2, 10):
-            d = abs(x - 5.5) + abs(y - 10.5)
-            if d <= 3.0:
-                gr.set(x, y, "o")
-            if d <= 2.0:
-                gr.set(x, y, "S" if (x - 5.5) + (y - 10.5) < -1 else ("C" if (x - 5.5) + (y - 10.5) < 1 else "c"))
-    # moss tufts and leaves on the root rim
-    touch(gr, [(1, 1, "L"), (2, 1, "f"), (1, 2, "l"), (10, 1, "L"), (9, 1, "f"), (10, 2, "l"),
-               (1, 20, "M"), (2, 20, "M"), (1, 19, "m"), (3, 20, "m"), (10, 20, "M"), (9, 20, "m"), (10, 19, "M"),
-               (0, 7, "M"), (11, 13, "M"), (0, 14, "m"), (11, 6, "m")])
-    return [r[:12] for r in gr.rows()]
-
-
-def voidbound_shield_front():
-    gr = Grid(22)
-    for y in range(22):
-        for x in range(12):
-            if x in (0, 11) or y in (0, 21):
-                ch = "k"
-            elif x in (1, 10) or y in (1, 20):  # obsidian shard rim: angular light/dark facets
-                ch = "s" if (x + y) % 4 == 0 else ("C" if (x + y) % 4 in (1, 3) else "c")
-            else:
-                ch = "W" if (x + y) % 6 == 0 and 3 < y < 18 else "w"
-            gr.g[y][x] = ch
-    # magenta cracks radiating from the eye
-    for pts in (((5, 3), (5, 4), (6, 5), (5, 6)), ((6, 18), (6, 17), (5, 16), (6, 15))):
-        for x, y in pts:
-            gr.set(x, y, "g")
-    # the void eye
-    for y in range(7, 15):
-        for x in range(1, 11):
-            dx, dy = (x - 5.5) / 3.6, (y - 10.5) / 2.6
-            if dx * dx + dy * dy <= 1.0:
-                gr.set(x, y, "o")
-            if dx * dx + dy * dy <= 0.55:
-                gr.set(x, y, "C")
-    touch(gr, [(5, 10, "G"), (6, 10, "G"), (5, 11, "G"), (6, 11, "g"), (5, 9, "S")])
-    # shard teeth on the corners of the rim
-    touch(gr, [(1, 1, "S"), (10, 1, "S"), (1, 20, "g"), (10, 20, "g")])
-    return [r[:12] for r in gr.rows()]
-
-
-def shield_back(rim="k", a="w", b="W"):
-    rows = []
-    for y in range(22):
-        if y in (0, 21):
-            rows.append(rim * 12)
-        else:
-            rows.append(rim + "".join(a if x % 4 == 0 else b for x in range(1, 11)) + rim)
-    return rows
-
-
-SHIELD_RAISED = {"living": set("oCcSkLlfMm"), "void": set("ocCsSgGk")}
-
-
-# ------------------------------------------------------------------ 24x24 scythes (GeckoLib)
-def scythe_base(notched=True):
-    n = 24
-    gr = Grid(n)
-    for y in range(4, 22):
-        m = 23 - y
-        for x, ch in ((m - 1, "w"), (m, "h" if y % 2 else "W"), (m + 1, "k")):
-            gr.set(x, y, ch)
-    gr.set(19, 3, "k")
-    gr.set(20, 3, "k")
-    spans = {1: (7, 10), 2: (5, 9), 3: (4, 7), 4: (3, 6), 5: (3, 6), 6: (2, 6), 7: (2, 5), 8: (2, 5),
-             9: (1, 5), 10: (1, 5), 11: (1, 5), 12: (1, 5), 13: (1, 5), 14: (1, 5), 15: (1, 6), 16: (2, 6)}
-    for x, (t, b) in spans.items():
-        for y in range(t, b + 1):
-            ch = "o" if y == t else ("S" if y == b else ("s" if y == b - 1 else ("c" if y == t + 1 else "C")))
-            gr.set(x, y, ch)
-    gr.set(0, 10, "S")
-    gr.set(0, 9, "o")
-    if notched:  # notched spine: three bites out of the top edge
-        for x in (6, 10, 13):
-            t = spans[x][0]
-            gr.set(x, t, ".")
-            gr.set(x, t + 1, "o")
-    # socket ring + pommel
-    touch(gr, [(17, 3, "g"), (17, 4, "G"), (17, 5, "g"), (17, 6, "g"), (18, 4, "g"), (18, 5, "G"), (18, 3, "g"),
-               (16, 6, "g"), (16, 7, "o")])
-    touch(gr, [(1, 22, "g"), (2, 22, "G"), (0, 22, "g"), (1, 23, "g"), (0, 23, "k"), (2, 21, "g"), (1, 21, "k")])
-    return gr
-
-
-def sith_scythe():
-    gr = scythe_base(notched=True)
-    # crimson ring on the pole + barb on the blade root
-    touch(gr, [(13, 9, "C"), (14, 9, "c"), (12, 10, "C"), (19, 2, "o"), (20, 2, "C"), (21, 1, "s"), (21, 2, "o")])
-    return gr.rows()
-
-
-def living_scythe():
-    gr = scythe_base(notched=False)
-    gr.g = [[{"g": "m", "G": "M"}.get(ch, ch) for ch in row] for row in gr.g]
-    touch(gr, [(11, 12, "M"), (10, 12, "m"), (6, 17, "M"), (5, 17, "m"), (17, 8, "l"), (18, 8, "L"), (18, 9, "l"),
-               (17, 3, "M"), (17, 4, "M"), (17, 5, "m"), (17, 6, "m"), (18, 4, "m"), (18, 5, "M"), (18, 3, "m"),
-               (16, 6, "m"), (2, 22, "C"), (1, 22, "c"), (0, 22, "c"), (1, 23, "o"), (10, 3, "S")])
-    return gr.rows()
-
-
-def voidbound_scythe():
-    gr = scythe_base(notched=True)
-    touch(gr, [(11, 12, "g"), (6, 17, "g"), (2, 22, "G"), (9, 4, "G"), (12, 4, "G"), (15, 5, "G")])
-    return gr.rows()
 
 
 # ------------------------------------------------------------------ 16x16 talismans (GeckoLib)

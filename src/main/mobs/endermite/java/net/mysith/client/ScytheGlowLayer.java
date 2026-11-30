@@ -8,14 +8,15 @@ import net.mysith.item.BalanceScytheItem;
 import net.mysith.item.CelestialScytheItem;
 import net.mysith.item.LivingScytheItem;
 import net.mysith.item.ScytheItem;
+import net.mysith.item.VoidboundScytheItem;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
- * Emissiver Theme-Glow nur für celestial/living/balance. Sith (Original 1:1, keine Glowmask)
- * und Voidbound (graue Metallklinge, keine Glowmask) werden übersprungen -- damit GeckoLib für sie keine
- * (leere) Glowmask laden muss (das würde mit "must have at least one pixel" crashen).
+ * Emissiver Glow der Schneide für celestial/living/balance/voidbound (Glowmasks aus
+ * tools/item_art/build_scythes.py). Sith hat keine Glowmask und wird übersprungen -- damit GeckoLib
+ * keine (leere) Glowmask laden muss (das würde mit "must have at least one pixel" crashen).
  */
 public class ScytheGlowLayer extends AutoGlowingGeoLayer<ScytheItem> {
     public ScytheGlowLayer(GeoRenderer<ScytheItem> renderer) {
@@ -31,7 +32,8 @@ public class ScytheGlowLayer extends AutoGlowingGeoLayer<ScytheItem> {
         }
         if (animatable instanceof CelestialScytheItem
                 || animatable instanceof LivingScytheItem
-                || animatable instanceof BalanceScytheItem) {
+                || animatable instanceof BalanceScytheItem
+                || animatable instanceof VoidboundScytheItem) {
             super.render(poseStack, animatable, bakedModel, renderType, bufferSource, buffer,
                     partialTick, packedLight, packedOverlay);
         }
