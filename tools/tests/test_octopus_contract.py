@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parents[2]
 ENTITY = ROOT / "src/main/java/com/Momik/usless_mobs/entity/OctopusEntity.java"
 ENTITIES = ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
 RENDERER = ROOT / "src/main/java/com/Momik/usless_mobs/client/OctopusRenderer.java"
-EXACT_LAYER = ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java"
 SOUNDS_JAVA = ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModSounds.java"
 SOUNDS_JSON = ROOT / "src/main/resources/assets/usless_mobs/sounds.json"
 ASSETS = ROOT / "src/main/resources/assets/usless_mobs"

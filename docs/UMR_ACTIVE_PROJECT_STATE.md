@@ -27,7 +27,7 @@ git status --short
 - Renderer: `CorruptedSilverfishRenderer.createRenderer` liefert `CorruptedSilverfishCuboidRenderer` (GeckoLib-Cuboid).
 - Aktiv: Animation V08, Geometrie V07, Textur `silverfish_v06.png`. Prüfer-Signatur: 23 Bones, 69 Cubes, 414 Quads, 828 Dreiecke, Textur 256 × 128, Scale 0,90, Death 44 Ticks.
 - Menschlich freigegeben (Belege im Archiv-Journal): Augen V06 («So passt es»), Rückenformation A, Biss («Der Biss passt»), Death-Endpose von A («Passt so»). Keine Freigabe für ganze Form im Client.
-- Geschützter Altvertrag: Das frühere Tripo-Mesh (8 Bones, 0 Cubes, 7 Mesh-Regionen, 101,723 Dreiecke, 4096 × 4096 Textur) bleibt als Ressource erhalten und wird vom Prüfer als `legacy_preserved` kontrolliert. Entfernen erst in Phase 5 des Plans zusammen mit Prüfer und Tests.
+- Das frühere Tripo-Mesh (101,723 Dreiecke, 4096 × 4096 Textur, `corrupted_silverfish.mesh/.png/.geo/.animation`) wurde am 30.11.2026 auf Andrins Anweisung entfernt; das Spiel hat es nicht mehr geladen. Der Prüfer meldet `legacy_tripo_mesh=removed` und schlägt fehl, falls es wieder als Ressource auftaucht. `CorruptedSilverfishRenderer` ist nur noch die Factory.
 
 ## Übrige Mobs (Laufzeit heute, Stand 27.11.2026 abends)
 
@@ -39,9 +39,16 @@ Alle übrigen Mobs laufen als **Blockbench-Cuboid-Modelle (GeckoLib)** aus dem T
 
 Pflichtprüfungen nach jedem Mob-Build: Gate (`asset_gate.py`, läuft im Build), `python tools/blockbench/audit_rest_offsets.py` (Clips dürfen die Ruherotation nicht doppelt enthalten, GeckoLib addiert sie; Module mit vollen Posen setzen `clips_absolute`), `python tools/blockbench/audit_clip_timing.py` (jede Spur endet am Clipende; der Build normalisiert kurze Zyklen automatisch), danach Client-QA `tools/visual_qa/run-blockbench-qa-batch.ps1`.
 
-Bekannte rote Tests (nicht durch die Blockbench-Modelle verursacht, Bereinigung in Phase 5): alte Tripo-/Pilot-Pipelines (Ozelot-/Husk-Authoring, Pose-Replay, offizieller Export, UMR-Studio), deren Quelldateien im Archiv liegen; 5 scipy-Importfehler; `test_giant_squid_boss` (alter Exact-Mesh-Vertrag). Offen zur Entscheidung durch Andrin: `test_approved_slime_textures` schützt die freigegebene Schleim-Pixelart in `Grafiken/entity`, die Laufzeittexturen sind inzwischen HD.
+Testlage nach der Bereinigung vom 30.11.2026: `pytest tools/tests` ist grün (eine einzelne archivierte Parametrisierung bleibt in `legacy_pipeline_tests.txt` geparkt, siehe `tools/tests/README_LEGACY_TESTS.md`). Bekannte rote Tests ausserhalb von `tools/tests`, nicht durch die Bereinigung verursacht: `tools/armor_graphics/tests/test_curio_crowns.py` (2 Rezepttests), `tools/item_art/tests/test_export_generated_icons.py` (1), `tools/umr_core/tests` (3, Katalog 27 statt 22 Mobs). Offen zur Entscheidung durch Andrin: `test_approved_slime_textures` schützt die freigegebene Schleim-Pixelart in `Grafiken/entity`, die Laufzeittexturen sind inzwischen HD.
 
-Entwicklungs-Pilotrenderer (`GeckoIdlePilotRenderer`, `GeckoHuskPilotRenderer`, `BackgroundVisualQa`) sind nur ausserhalb von Production und mit `umr.qa.*`-Properties aktiv. Sie fallen mit dem Ersatz von Ozelot und Husk weg.
+`BackgroundVisualQa` und `ReleaseAuditQa` sind Entwicklungs-Treiber, nur ausserhalb von Production und mit `umr.qa.*`-Properties aktiv. Die Gecko-Pilotrenderer gibt es nicht mehr.
+
+## Bereinigung 30.11.2026 («entferne alle unnötigen Dateien, dazu gehören alle Tripo-Modelle»)
+
+- Mod-JAR 1.0.0: 22,5 MB → 7,5 MB (altes Silberfisch-Tripo-Mesh, verwaiste Assets wie `carnivoret_scythe.geo.json`, `carnivoret_base`, elf 3D-Item-Vorlagen, `trophy_base/trophy_slime`).
+- Entfernt aus Git (wiederherstellbar über die Historie, Stand davor `ff7678a`): alle Tripo-Exporte in `Modelle/Exports`, `tools/mob_tripo`, `tools/living_boss_tripo`, `tools/corrupted_silverfish_v3`–`v5`, `tools/ocelot_direct`, `tools/umr_studio`, `tools/web_cave_spider_v2`, Tripo-Teile von `tools/armor_graphics`, die Gecko-Pilot-Skripte in `tools/visual_qa`, ersetzte Generator-Skripte im Wurzelordner und die zugehörigen Tests. Der Würfel-Rasterer für `render_worn_armor.py` liegt jetzt in `tools/armor_graphics/cube_renderer.py`.
+- Behalten: `tools/skill_lab` (Herkunft der aktiven Silberfisch-V06/V08-Animation, von Tests genutzt), `silverfish_v06.geo/.animation` (gepinnte Quellen), `Modelle/Exports/armor_*`, `item_quality_review`, `model_qa`.
+- Untracked/ignorierte Kandidaten wurden **nicht** gelöscht; Liste mit Grössen: `release/CLEANUP_UNTRACKED_CANDIDATES.md`.
 
 ## Offene technische Punkte
 
