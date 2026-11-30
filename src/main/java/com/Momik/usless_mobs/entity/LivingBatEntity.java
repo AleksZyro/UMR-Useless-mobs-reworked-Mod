@@ -69,7 +69,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
                 ModSounds.LIVING_BAT_BITE.get(),
                 SoundSource.HOSTILE,
                 0.8F,
-                0.65F);
+                0.9F); // snap transient at ~0.25 s = the jaw snap of the attack clip
     }
 
     private static boolean isNight(ServerLevel level) {

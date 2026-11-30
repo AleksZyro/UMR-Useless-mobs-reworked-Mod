@@ -15,7 +15,8 @@
   "clips": [
     "death",
     "idle",
-    "jump"
+    "jump",
+    "land"
   ],
   "triggers": []
 }
