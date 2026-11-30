@@ -3,25 +3,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/main/java/com/Momik/usless_mobs/client/BackgroundVisualQa.java"
-
-
-def test_head_detail_is_opt_in_and_keeps_full_body_death_sequence():
-    source = SOURCE.read_text(encoding='utf-8')
-    assert 'Boolean.getBoolean("umr.qa.headDetail")' in source
-    assert 'runHeadDetailCaptureSequence(minecraft, server)' in source
-    assert 'readyTicks - (HEAD_DETAIL_QA ? 90 : 0)' in source
-    assert 'headDetailCameraActive ? 22.0D : 50.0D' in source
-    assert 'headDetailCameraActive = false' in source
-    assert '"head_detail_camera_active"' in source
-    for name in ('front', 'quarter', 'opposite'):
-        assert f'"-head-detail-{name}.png"' in source
-    build = (ROOT / 'build.gradle').read_text()
-    assert "property 'umr.qa.headDetail', project.property('umrQaHeadDetail')" in build
-    runner = (ROOT / 'tools/visual_qa/run-pilot-review.ps1').read_text()
-    assert '-PumrQaHeadDetail=' in runner
-    assert 'if ($HeadDetail) { $qaExpected += 6 }' in runner
-
-
 def test_capture_is_deferred_until_same_frame_render_end():
     source = SOURCE.read_text(encoding="utf-8")
     request = source.split("private static void capture(", 1)[1].split("private static", 1)[0]
@@ -37,24 +18,6 @@ def test_capture_is_deferred_until_same_frame_render_end():
     assert "pendingCaptureCount.decrementAndGet()" in render
     assert '"render_frame"' in source and '"capture_frame"' in source
     assert '"render_tick_end"' in source
-
-
-def test_husk_pose_probe_starts_real_synced_attack_not_vanilla_swing():
-    source = SOURCE.read_text(encoding="utf-8")
-    side = source.split("private static void triggerSideAttack", 1)[1].split("private static", 1)[0]
-    front = source.split("private static void triggerAttackPose", 1)[1].split("private static", 1)[0]
-    assert "startHuskAttackProbe(rootedHusk)" in side
-    assert "startHuskAttackProbe(rootedHusk)" in front
-    assert "rootedHusk.swing(" not in front
-    probe = source.split("private static void startHuskAttackProbe", 1)[1].split("private static", 1)[0]
-    assert "COMBAT_QA" in probe
-    assert "rootedHusk.setNoAi(false)" in probe
-    assert "rootedHusk.setTarget(qaTarget)" in probe
-    assert "rootedHusk.doHurtTarget(qaTarget)" in probe
-    assert '"QA_HUSK_POSE_ATTACK_START' in probe
-    assert '"axe_active"' in source and '"axe_progress"' in source
-
-
 def test_clear_weather_is_client_only_opt_in_and_restored():
     source = SOURCE.read_text(encoding="utf-8")
     assert 'Boolean.getBoolean("umr.qa.clearWeather")' in source

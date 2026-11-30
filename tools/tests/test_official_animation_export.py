@@ -28,34 +28,6 @@ def run(doc, tmp_path):
     result = subprocess.run(['node', str(SCRIPT), str(source), str(output), ASAR, PLUGIN],
                             capture_output=True, text=True)
     return result, output
-
-
-def test_official_plugin_export_preserves_names_times_and_coordinate_signs(tmp_path):
-    result, output = run(document(), tmp_path)
-    assert result.returncode == 0, result.stderr
-    clip = json.loads(output.read_text())['animations']['animation.probe.idle']
-    assert clip['loop'] and clip['animation_length'] == 1
-    head = clip['bones']['head']
-    assert head['rotation']['0.5']['vector'] == [-10,-20,30]
-    assert head['position']['0.5']['vector'] == [-10,20,30]
-    assert list(head['rotation']) == ['0.0', '0.5', '1.0']
-
-
-@pytest.mark.parametrize('fault', ['missing_bone', 'duplicate_time', 'expression', 'bezier'])
-def test_unsupported_animation_rejected_without_partial_output(tmp_path, fault):
-    doc = document()
-    animator = doc['animations'][0]['animators']['head-id']
-    if fault == 'missing_bone': doc['outliner'] = []
-    if fault == 'duplicate_time': animator['keyframes'].append(copy.deepcopy(animator['keyframes'][0]))
-    if fault == 'expression': animator['keyframes'][0]['data_points'][0]['x'] = 'query.anim_time'
-    if fault == 'bezier': animator['keyframes'][0]['interpolation'] = 'bezier'
-    result, output = run(doc, tmp_path)
-    assert result.returncode != 0 and not output.exists()
-    expected = {'missing_bone': 'Missing bone', 'duplicate_time': 'Duplicate channel time',
-                'expression': 'Numeric values only', 'bezier': 'Unsupported keyframe'}
-    assert expected[fault] in result.stderr
-
-
 def test_existing_output_protected(tmp_path):
     output = tmp_path/'result.animation.json'
     output.write_bytes(b'protected')

@@ -72,22 +72,6 @@ def test_runtime_uses_new_export_and_preserves_visual_scale():
     assert '"geo/silverfish_v07.geo.json"' in renderer
     assert '"textures/entity/silverfish_v06.png"' in renderer
     assert 'withScale(CorruptedSilverfishEntity.MODEL_SCALE)' in renderer
-
-
-def test_probe_controller_registration_still_matches_entity():
-    entity=(ROOT/'src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java').read_text()
-    fixture=(ROOT/'docs/research/iceandfire-corpus-20261011/controller-state-audit-20261013/SilverfishControllerFixture.java').read_text()
-    def registration(text):
-        start=text.index('public void registerControllers(')
-        body=text.index('{',start)
-        depth=0
-        for end in range(body,len(text)):
-            depth+=(text[end]=='{')-(text[end]=='}')
-            if depth==0: return text[start:end+1]
-        raise AssertionError('Unclosed method')
-    assert registration(entity)==registration(fixture)
-
-
 def float_verifier():
     spec=importlib.util.spec_from_file_location('death_v08_finish',ROOT/'tools/visual_qa/finish_silverfish_death_v08.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

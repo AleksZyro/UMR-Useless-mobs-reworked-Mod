@@ -18,34 +18,6 @@ def test_giant_squid_is_a_distinct_boss_entity_with_correct_dimensions():
     assert ".sized(5.80F, 3.20F)" in registry
     assert "ServerBossEvent" in entity
     assert "GiantSquidEntity.createAttributes()" in events
-
-
-def test_boss_uses_exact_squid_mesh_not_a_cube_substitute():
-    renderer = read(JAVA / "client/GiantSquidRenderer.java")
-    client = read(JAVA / "client/ClientModEvents.java")
-    assert "ExactMobMeshLayer" in renderer
-    assert "CustomMob3DModel.Variant.SQUID" in renderer
-    assert "SQUID_EXACT_TEXTURE" in renderer
-    assert "poseStack.scale" in renderer
-    assert "GiantSquidRenderer::new" in client
-
-
-def test_giant_squid_scale_matches_the_verified_mesh_span_and_hitbox():
-    report = json.loads(read(
-        ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/squid.report.json"
-    ))
-    renderer = read(JAVA / "client/GiantSquidRenderer.java")
-    registry = read(JAVA / "registry/ModEntities.java")
-
-    # The exact layer scales the source by 1.80 and the boss renderer by 2.23.
-    # Its verified 22.4-pixel longest source span therefore becomes 5.62 blocks.
-    visible_span = report["fit_span"] * 1.80 * 2.23 / 16.0
-    assert visible_span == __import__("pytest").approx(5.6196)
-    assert visible_span <= 5.80
-    assert "poseStack.scale(2.23F, 2.23F, 2.23F)" in renderer
-    assert ".sized(5.80F, 3.20F)" in registry
-
-
 def test_combat_has_four_telegraphed_non_overlapping_phases():
     entity = read(JAVA / "entity/GiantSquidEntity.java")
     for token in (

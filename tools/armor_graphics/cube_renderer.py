@@ -1,4 +1,7 @@
-"""Deterministic, headless review renderer for committed Corrupted Silverfish v3 assets."""
+"""Deterministic, headless textured-cuboid renderer (used by render_worn_armor.py).
+
+Moved from the removed tools/corrupted_silverfish_v3 pipeline; the review-set CLI still expects that
+pipeline's old candidate files, only the cube rasteriser is used today."""
 
 from __future__ import annotations
 

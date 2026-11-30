@@ -10,7 +10,7 @@ def test_tag_release_is_built_and_verified_before_publication():
     assert 'tags: ["v*"]' in workflow
     assert "permissions:\n  contents: write" in workflow
     assert "python tools/verify_umr_project_truth.py" in workflow
-    assert "python tools/mob_tripo/build_quality_textures.py --all" in workflow
+    assert "mob_tripo" not in workflow
     assert "python -m pytest -q" in workflow
     assert "./gradlew clean build --no-daemon" in workflow
     assert 'EXPECTED_TAG="v${MOD_VERSION}"' in workflow
@@ -19,7 +19,7 @@ def test_tag_release_is_built_and_verified_before_publication():
     assert "META-INF/mods.toml" in workflow
     assert 'version = \\"${MOD_VERSION}\\"' in workflow
     assert "sha256sum" in workflow
-    assert "UMR-Exact-4K-${MOD_VERSION}.zip" in workflow
+    assert "UMR-Exact-4K" not in workflow
     assert "gh release create" in workflow
 
 
