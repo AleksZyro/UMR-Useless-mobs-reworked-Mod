@@ -26,6 +26,7 @@ from __future__ import annotations
 import math
 
 from surface import hexc, surface_material
+from mobs._fk_gait import Rig, Sampler, _mul, close_ends, eased, lift_root, newton, smooth
 from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
 
 # ---------------------------------------------------------------- palette (3-6 tones per material)
@@ -395,7 +396,7 @@ def clips() -> dict:
                                                        (t0 + 0.14) * ip: [0, 0, 0], ip: [0, 0, 0]})}
 
     # ---- move: quick scuttle, tetrapod gait; segments wiggle like the vanilla endermite
-    mp = 0.4
+    mp = 0.2   # SoulEndermite runs at ~0.45 blocks/tick: a fast scuttle (legs replaced by the FK gait below)
     move = _gait(mp, sweep=16.0, lift=24.0)
     move.update({
         "body": {"position": cycle(mp, 16, lambda ph: [0, 0.12 * abs(wave(2 * ph, 0.25)), 0]),
@@ -410,7 +411,7 @@ def clips() -> dict:
     })
 
     # ---- attack: rear up with spread mandibles, lunge, snap shut, settle
-    T = (0.0, 0.16, 0.24, 0.45)
+    T = (0.0, 0.06, 0.12, 0.3)   # played while swinging (6 ticks): rear, snap at 0.12 s, settle by 0.3 s
 
     def strike(a, b, c):
         return kf({T[0]: [0, 0, 0], T[1]: a, T[2]: b, T[3]: c})
@@ -425,21 +426,24 @@ def clips() -> dict:
               "mandible_left": {"rotation": strike([0, 34, 0], [0, -10, 0], z)},
               "mandible_right": {"rotation": strike([0, -34, 0], [0, 10, 0], z)}}
     for side, s in SIDES:
-        attack[f"leg_0_{side}"] = {"rotation": strike([0, -s * 12, -s * 38], [0, s * 6, s * 8], z)}
+        attack[f"leg_0_{side}"] = {"rotation": strike([0, -s * 12, -s * 38], [0, s * 6, -s * 8], z)}
         attack[f"leg_0_{side}_lower"] = {"rotation": strike([0, 0, -s * 30], [0, 0, s * 12], z)}
         attack[f"leg_1_{side}"] = {"rotation": strike([0, 0, -s * 14], [0, 0, s * 4], z)}
         attack[f"leg_3_{side}"] = {"rotation": strike([0, 0, s * 16], [0, -s * 6, 0], z)}   # hind legs brace
         attack[f"leg_3_{side}_lower"] = {"rotation": strike([0, 0, -s * 12], [0, 0, 0], z)}
 
     # ---- hurt: jolt backwards, legs and antennae twitch
-    hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.07: [-10, 12, 0], 0.17: [4, -6, 0], 0.3: [0, 0, 0]}),
-                     "position": kf({0: [0, 0, 0], 0.07: [0, 0.4, 0.8], 0.3: [0, 0, 0]})},
-            "antenna_left": {"rotation": kf({0: [0, 0, 0], 0.07: [-20, 18, 0], 0.3: [0, 0, 0]})},
-            "antenna_right": {"rotation": kf({0: [0, 0, 0], 0.07: [-20, -18, 0], 0.3: [0, 0, 0]})}}
+    # (hurtTime is 10 ticks: the clip fills 0.5 s so it does not stop early and snap to rest)
+    hurt = {"body": {"rotation": eased({0: [0, 0, 0], 0.07: [-10, 12, 0], 0.17: [4, -6, 0], 0.28: [-1.5, 2, 0], 0.4: [0, 0, 0], 0.5: [0, 0, 0]}),
+                     "position": eased({0: [0, 0, 0], 0.07: [0, 0.4, 0.8], 0.2: [0, -0.1, -0.1], 0.4: [0, 0, 0], 0.5: [0, 0, 0]})},
+            "head": {"rotation": eased({0: [0, 0, 0], 0.09: [-8, -8, 0], 0.22: [3, 4, 0], 0.4: [0, 0, 0], 0.5: [0, 0, 0]})},
+            "abdomen": {"rotation": eased({0: [0, 0, 0], 0.1: [6, -10, 0], 0.24: [-2, 5, 0], 0.42: [0, 0, 0], 0.5: [0, 0, 0]})},
+            "antenna_left": {"rotation": eased({0: [0, 0, 0], 0.07: [-20, 18, 0], 0.2: [6, -6, 0], 0.36: [-2, 2, 0], 0.5: [0, 0, 0]})},
+            "antenna_right": {"rotation": eased({0: [0, 0, 0], 0.07: [-20, -18, 0], 0.2: [6, 6, 0], 0.36: [-2, -2, 0], 0.5: [0, 0, 0]})}}
     for i in range(4):
         for side, s in SIDES:
-            hurt[f"leg_{i}_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.06: [0, 0, -s * (14 - 2 * i)],
-                                                        0.16: [0, 0, s * 4], 0.3: [0, 0, 0]})}
+            hurt[f"leg_{i}_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.06: [0, 0, -s * (14 - 2 * i)],
+                                                          0.16: [0, 0, -s * 2], 0.3: [0, 0, 0], 0.5: [0, 0, 0]})}
 
     # ---- death: convulse, flip onto the back, legs curl over the belly (entity removed at 20 ticks)
     death = {"root": {"rotation": kf({0: [0, 0, 0], 0.2: [0, 0, -8], 0.42: [0, 0, 120], 0.6: [0, 0, 186],
@@ -464,8 +468,88 @@ def clips() -> dict:
             rot = chans.get("rotation")
             if rot:
                 chans["rotation"] = {t: [v[0], -v[1] if v[1] else 0.0, v[2]] for t, v in rot.items()}
-    return {"idle": clip(ip, idle, loop=True), "move": clip(mp, move, loop=True), "attack": clip(T[3], attack),
-            "hurt": clip(0.3, hurt), "death": {**clip(1.0, death), "loop": False}}  # plays once; removed after 20 ticks
+    _plant_gait(move, mp)
+    _plant_claws(attack, T[3], legs=[(i, sd) for i in (1, 2, 3) for sd, _ in SIDES])
+    # death: the last pose is reached at 0.85 s, before the entity is removed at 20 ticks, and held
+    death = {b: {ch: dict({f"{float(t) * 0.85:.4g}": v for t, v in keys.items()},
+                          **{"1": keys[max(keys, key=float)]}) for ch, keys in chans.items()}
+             for b, chans in death.items()}
+    lift_root(_rig(), death, 1.0)
+    return close_ends({"idle": clip(ip, idle, loop=True), "move": clip(mp, move, loop=True), "attack": clip(T[3], attack),
+            "hurt": clip(0.5, hurt), "death": {**clip(1.0, death), "loop": False}})  # held by SoulEndermite
+
+
+# ---------------------------------------------------------------- planted legs (animation polish 29.11.2026)
+_RIG = None
+
+
+def _rig():
+    global _RIG
+    if _RIG is None:
+        _RIG = Rig(bones())
+    return _RIG
+
+
+def _claw(i: int, side: str):
+    (o, sz), = [c[:2] for c in _rig().bones[f"leg_{i}_{side}_lower"].cubes]
+    return (o[0] + sz[0] if side == "left" else o[0], o[1], o[2] + 0.5)
+
+
+def _leg_solve(mats, i, side, target, guess):
+    """Femur yaw/lift and tibia angle (geo offsets) that put the claw on target (FK, GeckoLib maths)."""
+    rig, name = _rig(), f"leg_{i}_{side}"
+    par, claw = mats["body"], _claw(i, side)
+
+    def f(v):
+        m1 = _mul(par, rig.local(name, {"rotation": [0, v[0], v[1]]}))
+        m2 = _mul(m1, rig.local(name + "_lower", {"rotation": [0, 0, v[2]]}))
+        return rig.point({"x": m2}, "x", claw)
+    return newton(f, target, guess)
+
+
+def _plant_gait(move: dict, period: float, steps: int = 16, stride: float = 4.0, lift: float = 1.6, duty: float = 0.5) -> None:
+    """Alternating tetrapod with planted claws: in stance a claw lies on the ground and moves straight
+    back, in swing it lifts and reaches forward (replaces the leg channels of ``move``)."""
+    rig = _rig()
+    smp = Sampler({"bones": move})
+    rest = rig.matrices({})
+    for i in range(4):
+        for side, _ in SIDES:
+            off = _group(i, side) + 0.04 * (3 - i)
+            home = rig.point(rest, f"leg_{i}_{side}_lower", _claw(i, side))
+            ground = home[1] - rig.lowest(rest, [f"leg_{i}_{side}_lower"])[1]
+            femur, tibia, guess = {}, {}, (0.0, 0.0, 0.0)
+            for k in range(steps + 1):
+                t = period * k / steps
+                ph = (k / steps - off) % 1.0
+                if ph < duty:
+                    dz, dy = -stride / 2 + stride * ph / duty, 0.0
+                else:
+                    u = (ph - duty) / (1 - duty)
+                    dz, dy = stride / 2 - stride * smooth(u), lift * math.sin(math.pi * u)
+                v, _ = _leg_solve(rig.matrices(smp(t)), i, side, (home[0], ground + dy, home[2] + dz), guess)
+                guess = v
+                femur[t], tibia[t] = [0, v[0], v[1]], [0, 0, v[2]]
+            move[f"leg_{i}_{side}"] = {"rotation": kf(femur)}
+            move[f"leg_{i}_{side}_lower"] = {"rotation": kf(tibia)}
+
+
+def _plant_claws(c: dict, length: float, legs, step: float = 0.02) -> None:
+    """Keep the given claws where they stand at rest while the body moves."""
+    rig = _rig()
+    smp = Sampler({"bones": c})
+    rest = rig.matrices({})
+    n = max(2, round(length / step))
+    for i, side in legs:
+        home = rig.point(rest, f"leg_{i}_{side}_lower", _claw(i, side))
+        femur, tibia, guess = {}, {}, (0.0, 0.0, 0.0)
+        for k in range(n + 1):
+            t = length * k / n
+            v, _ = _leg_solve(rig.matrices(smp(t)), i, side, home, guess)
+            guess = v
+            femur[t], tibia[t] = [0, v[0], v[1]], [0, 0, v[2]]
+        c[f"leg_{i}_{side}"] = {"rotation": kf(femur)}
+        c[f"leg_{i}_{side}_lower"] = {"rotation": kf(tibia)}
 
 
 SPEC = {

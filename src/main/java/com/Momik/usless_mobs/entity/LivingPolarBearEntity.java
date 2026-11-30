@@ -26,6 +26,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     private static final int CHARGE_MAX_TICKS = 50;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int chargeCooldown = 60;
+    private int lastRearTick = -100;
     public LivingPolarBearEntity(EntityType<? extends PolarBear> type, Level level) {
         super(type, level);
     }
@@ -42,6 +43,30 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
         if (this.chargeCooldown > 0) {
             this.chargeCooldown--;
         }
+    }
+
+    /** The rearing paw strike starts when the bear stands up for its warning (~10 ticks before the hit). */
+    @Override
+    public void setStanding(boolean standing) {
+        if (standing && !this.isStanding() && !this.level().isClientSide) {
+            this.lastRearTick = this.tickCount;
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+        }
+        super.setStanding(standing);
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !this.level().isClientSide && this.tickCount - this.lastRearTick > 15) {
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack"); // hit without a warning stand
+        }
+        return hit;
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false; // see setStanding / doHurtTarget; the charge impact plays "charge"
     }
 
     @Override
@@ -119,6 +144,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
             if (bear.distanceToSqr(target) <= reach * reach) {
                 this.hit = true;
                 bear.triggerAnim(UmrBlockbenchMob.ACTION, "charge");
+                bear.playSound(ModSounds.POLAR_BEAR_CHARGE.get(), 1.2F, bear.getVoicePitch()); // roar on the slam key
                 float damage = (float) bear.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5F;
                 if (target.hurt(bear.damageSources().mobAttack(bear), damage)) {
                     float yaw = bear.getYRot() * Mth.DEG_TO_RAD;

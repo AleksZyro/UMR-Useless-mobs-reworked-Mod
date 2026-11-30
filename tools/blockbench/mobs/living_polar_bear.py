@@ -24,7 +24,8 @@ from __future__ import annotations
 import math
 
 from surface import hash01, hexc, surface_material
-from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, natural_quad, strike, wave
+from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear, lift_root, plant_chain, smooth
+from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
 # coat ramp, light -> dark: guard-hair light, white back, coat, cream flank, yellow stain, cool shadow, deep cool shadow
@@ -428,63 +429,213 @@ def _layer(bone, p, n, lo, hi):
 
 
 # ---------------------------------------------------------------- animation
+# Animation polish 29.11.2026: every weight-bearing paw is solved with forward kinematics
+# (mobs/_fk_gait.py, GeckoLib maths): upper leg and lower leg place the paw, the paw keeps its sole
+# flat on the ground and rolls heel-to-toe (plantigrade), so planted paws neither slide nor sink.
+# Timing follows LivingPolarBearEntity: "attack" starts when the bear rears up for its warning
+# (PolarBear.setStanding, ~10 ticks before the swing lands), "charge" at the impact of the gallop,
+# hurt at the hit, death 20 ticks.
+def _sole(side: str, kind: str):
+    x = 3.8 if side == "left" else -3.8
+    z0 = -12 if kind == "front" else 3
+    return (x, 0, z0), (x, 0, z0 + 7)
+
+
+LEGS = {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}") + _sole(s, k)
+        for k in ("front", "back") for s in ("left", "right")}
+BEND = {f"leg_{k}_{s}": (1 if k == "front" else -1) for k in ("front", "back") for s in ("left", "right")}
+_RIG = None
+
+
+def _rig():
+    global _RIG
+    if _RIG is None:
+        _RIG = Rig(bones())
+    return _RIG
+
+
+def _plant(c: dict, legs=None, times=None, targets=None) -> None:
+    legs = {k: LEGS[k] for k in (legs or LEGS)}
+    plant_chain(_rig(), c, legs, times if times is not None else key_times(c),
+                targets or (lambda leg, t: (0.0, 0.0, 0.0)), BEND)
+
+
+def _gait(period, duty, stride, lift, phases, heel=-6.0, toe=18.0, shift=0.0):
+    """Paw targets of a walk/gallop: stance sweeps the sole back on the ground (heel strike ->
+    flat -> heel lifts at toe-off), swing lifts the paw with the toes hanging, reaches forward and
+    sets it down heel first."""
+    def target(leg, t):
+        ph = (t / period - phases[leg]) % 1.0
+        if ph < duty:
+            u = ph / duty
+            dz = -stride / 2 + stride * u + shift
+            pitch = heel * (1 - smooth(u / 0.18)) if u < 0.18 else toe * smooth((u - 0.7) / 0.3) if u > 0.7 else 0.0
+            return dz, 0.0, pitch
+        u = (ph - duty) / (1 - duty)
+        dz = stride / 2 - stride * smooth(u) + shift
+        dy = lift[leg] * math.sin(math.pi * u) ** 0.8
+        pitch = toe + (heel - toe) * smooth(u)
+        return dz, dy, pitch
+    return target
+
+
+def _vault(c: dict, period: float, gait, phases, duty: float, steps: int = 24, reach: float = 12.9) -> None:
+    """Body height and pitch of a walk from its stance legs (inverted pendulum): the shoulders and
+    hips ride as high as the planted legs allow nearly straight, so the trunk rises over each
+    supporting leg and dips between steps instead of crouching on bent legs. Adds to the authored
+    body keys, in place."""
+    rot = Sampler({"bones": {"b": c["body"]}})
+    pos_k, rot_k, raw = {}, {}, []
+    for i in range(steps + 1):
+        t = period * i / steps
+        need = {}
+        for pair in ("front", "back"):
+            vals = []
+            for leg, ph0 in phases.items():
+                if pair in leg and (t / period - ph0) % 1.0 < duty:
+                    dz, dy, pitch = gait(leg, t)
+                    vals.append(math.sqrt(max(0.0, reach ** 2 - dz ** 2)) - 13.0 + dy)
+            need[pair] = min(vals) if vals else 0.0
+        raw.append((t, need["back"], need["front"]))
+    n = len(raw) - 1                                     # cyclic smoothing: no jolt when a paw lands
+    sm = [(raw[i][0], *[sum(raw[(i + k) % n][j] * w for k, w in ((-2, 1), (-1, 2), (0, 3), (1, 2), (2, 1))) / 9
+                         for j in (1, 2)]) for i in range(n)]
+    sm.append((raw[-1][0], sm[0][1], sm[0][2]))
+    for t, back, front in sm:
+        base = rot(t)["b"]
+        pitch = math.degrees(math.asin(max(-0.3, min(0.3, (back - front) / 14.0))))
+        pos_k[t] = [base["position"][0], round(back - 0.15, 3), base["position"][2]]
+        rot_k[t] = [base["rotation"][0] + pitch, base["rotation"][1], base["rotation"][2]]
+    c["body"]["position"] = kf(pos_k)
+    c["body"]["rotation"] = kf(rot_k)
+
+
 def clips() -> dict:
-    idle = {"body": {"scale": cycle(4.0, 12, lambda ph: [1 + 0.012 * wave(ph), 1 + 0.018 * wave(ph), 1])},
-            "neck": {"rotation": cycle(8.0, 12, lambda ph: [4 * wave(ph, 0.3), 10 * wave(ph), 0])},
-            "head": {"rotation": cycle(8.0, 12, lambda ph: [3 * wave(2 * ph), 6 * wave(ph, 0.2), 0])},
-            "snout": {"rotation": kf({0: [0, 0, 0], 2.0: [0, 0, 0], 2.15: [-4, 0, 0], 2.3: [0, 0, 0],
-                                      2.45: [-4, 0, 0], 2.6: [0, 0, 0], 8.0: [0, 0, 0]})},  # sniffing
-            "ear_left": {"rotation": kf({0: [0, 0, 0], 5.0: [0, 0, 0], 5.1: [0, 0, -25], 5.25: [0, 0, 0], 8.0: [0, 0, 0]})},
-            "tail": {"rotation": cycle(4.0, 12, lambda ph: [0, 6 * wave(ph), 0])}}
-    walk = natural_quad(1.3, swing=20, knee=26, roll=3.0, bob=0.5, head_counter=4)
-    walk["neck"] = {"rotation": cycle(1.3, 12, lambda ph: [3 * wave(2 * ph), 9 * wave(ph, 0.1), 0])}  # bear head swing
-    walk["hips"] = {"rotation": cycle(1.3, 12, lambda ph: [0, -3 * wave(ph), -2.5 * wave(ph, 0.375)])}
-    for side, off in (("left", 0.0), ("right", 0.5)):
-        walk[f"paw_front_{side}"] = {"rotation": cycle(1.3, 12, lambda ph, o=off: [-18 * max(0.0, wave(ph, o + 0.3)), 0, 0])}
-        walk[f"paw_back_{side}"] = {"rotation": cycle(1.3, 12, lambda ph, o=off: [-14 * max(0.0, wave(ph, o + 0.05)), 0, 0])}
+    # ---- idle (8 s): breathing, the weight shifts slowly from side to side (paws planted), the long
+    # neck swings low, the snout sniffs twice, an ear flicks, the stub tail twitches
+    ip = 8.0
+    idle = {"body": {"scale": cycle(4.0, 12, lambda ph: [1 + 0.012 * wave(ph), 1, 1 + 0.004 * wave(ph)]),
+                     "rotation": cycle(ip, 8, lambda ph: [0.5 * wave(2 * ph, 0.25), 0, 1.2 * wave(ph)]),
+                     "position": cycle(ip, 8, lambda ph: [0.3 * wave(ph), -0.45 + 0.15 * wave(2 * ph), 0])},
+            "hips": {"rotation": cycle(ip, 8, lambda ph: [0, 0, -0.8 * wave(ph, 0.05)])},
+            "neck": {"rotation": cycle(ip, 12, lambda ph: [4 * wave(ph, 0.3), 10 * wave(ph), 0])},
+            "head": {"rotation": cycle(ip, 12, lambda ph: [3 * wave(2 * ph), 6 * wave(ph, 0.2), 0])},
+            "snout": {"rotation": kf({0: [0, 0, 0], 2.0: [0, 0, 0], 2.12: [-4, 0, 0], 2.24: [0, 0, 0],
+                                      2.36: [-4, 0, 0], 2.5: [0, 0, 0], 8.0: [0, 0, 0]})},
+            "ear_left": {"rotation": kf({0: [0, 0, 0], 5.0: [0, 0, 0], 5.08: [0, 0, -25], 5.2: [0, 0, 6], 5.32: [0, 0, 0], 8.0: [0, 0, 0]})},
+            "tail": {"rotation": kf({0: [0, 0, 0], 3.2: [0, 0, 0], 3.3: [0, 12, 0], 3.42: [0, -9, 0], 3.56: [0, 4, 0], 3.7: [0, 0, 0], 8.0: [0, 0, 0]})}}
+    _plant(idle, times=[i * ip / 16 for i in range(17)])
 
-    rp = 0.6  # transverse gallop: hind pair, then fore pair; the back bunches and stretches
-    run: dict = {}
-    for leg, off in (("back_left", 0.0), ("back_right", 0.1), ("front_left", 0.5), ("front_right", 0.6)):
-        run[f"leg_{leg}"] = {"rotation": cycle(rp, 12, lambda ph, o=off: [38 * wave(ph, o), 0, 0])}
-        run[f"leg_{leg}_lower"] = {"rotation": cycle(rp, 12, lambda ph, o=off: [34 * max(0.0, wave(ph, o - 0.2)), 0, 0])}
-        run[f"paw_{leg}"] = {"rotation": cycle(rp, 12, lambda ph, o=off: [-26 * max(0.0, wave(ph, o + 0.1)), 0, 0])}
-    run["body"] = {"rotation": cycle(rp, 12, lambda ph: [6 * wave(ph, 0.25), 0, 0]),
-                   "position": cycle(rp, 12, lambda ph: [0, 1.6 * max(0.0, wave(ph, 0.3)), 0])}
-    run["hips"] = {"rotation": cycle(rp, 12, lambda ph: [-7 * wave(ph, 0.25), 0, 0])}
-    run["neck"] = {"rotation": cycle(rp, 12, lambda ph: [-10 + 5 * wave(ph, 0.5), 0, 0])}  # head low, driving
-    run["head"] = {"rotation": cycle(rp, 12, lambda ph: [6, 0, 0])}
+    # ---- walk (0.8 s at umrLocomotionSpeed 1.0): the bear's lateral four-beat walk (hind left,
+    # fore left, hind right, fore right), 62 % stance, plantigrade heel-to-toe roll; the heavy trunk
+    # rolls onto the supporting side, the hips waddle against it, the low head swings with the steps
+    wp, duty, stride = 0.8, 0.62, 11.0
+    phases = {"leg_back_left": 0.0, "leg_front_left": 0.25, "leg_back_right": 0.5, "leg_front_right": 0.75}
+    lift = {"leg_front_left": 2.6, "leg_front_right": 2.6, "leg_back_left": 2.2, "leg_back_right": 2.2}
+    walk = {"body": {"rotation": cycle(wp, 24, lambda ph: [0.8 * wave(2 * ph, 0.2), 1.5 * wave(ph, 0.1), 2.4 * wave(ph, 0.125)]),
+                     "position": cycle(wp, 24, lambda ph: [0.3 * wave(ph, 0.125), -0.5 + 0.25 * wave(2 * ph, 0.0), 0])},
+            "hips": {"rotation": cycle(wp, 24, lambda ph: [0, -2.5 * wave(ph, 0.05), -2.5 * wave(ph, 0.375)])},
+            "neck": {"rotation": cycle(wp, 24, lambda ph: [3 * wave(2 * ph, 0.15), 7 * wave(ph, 0.2), 0])},
+            "head": {"rotation": cycle(wp, 24, lambda ph: [-2.5 * wave(2 * ph, 0.25), -3 * wave(ph, 0.3), 0])},
+            "snout": {"rotation": cycle(wp, 12, lambda ph: [0, 0, 0])},
+            "ear_left": {"rotation": cycle(wp, 12, lambda ph: [0, 0, -4 * wave(2 * ph, 0.4)])},
+            "ear_right": {"rotation": cycle(wp, 12, lambda ph: [0, 0, 4 * wave(2 * ph, 0.4)])},
+            "tail": {"rotation": cycle(wp, 12, lambda ph: [0, 8 * wave(ph, 0.35), 0])}}
+    gait = _gait(wp, duty, stride, lift, phases, heel=-8.0, toe=26.0, shift=1.0)
+    _vault(walk, wp, gait, phases, duty)
+    _plant(walk, times=[i * wp / 24 for i in range(25)], targets=gait)
 
-    # rearing paw strike: the bear rises on its hind legs (body pivots over the hip joint, the hips
-    # counter-rotate so the hind legs stay planted), raises both forepaws, then slams down
-    rear = {"body": {"rotation": kf({0: [0, 0, 0], 0.35: [-50, 0, 0], 0.65: [-54, 0, 0], 0.85: [6, 0, 0], 1.1: [0, 0, 0]}),
-                     "position": kf({0: [0, 0, 0], 0.35: [0, 1, 0], 0.65: [0, 1, 0], 0.85: [0, -0.5, 0], 1.1: [0, 0, 0]})},
-            "hips": {"rotation": kf({0: [0, 0, 0], 0.35: [42, 0, 0], 0.65: [45, 0, 0], 0.85: [-5, 0, 0], 1.1: [0, 0, 0]})},
-            "neck": {"rotation": kf({0: [0, 0, 0], 0.35: [34, 0, 0], 0.65: [30, 0, 0], 0.85: [-10, 0, 0], 1.1: [0, 0, 0]})},
-            "head": {"rotation": kf({0: [0, 0, 0], 0.35: [8, 0, 0], 0.85: [-4, 0, 0], 1.1: [0, 0, 0]})},
-            "jaw": {"rotation": kf({0: [0, 0, 0], 0.3: [30, 0, 0], 0.65: [32, 0, 0], 0.85: [10, 0, 0], 1.1: [0, 0, 0]})}}
+    # ---- run (0.45 s at speed 1.0): rotary gallop for the charge (hind left, hind right, fore left,
+    # fore right), 30 % stance, a flight phase after the fore pair; the spine bunches and stretches,
+    # the head is low and driving
+    rp, rduty, rstride = 0.45, 0.3, 10.0
+    rph = {"leg_back_left": 0.0, "leg_back_right": 0.12, "leg_front_left": 0.42, "leg_front_right": 0.54}
+    rlift = {k: (3.6 if "front" in k else 3.0) for k in rph}
+    run = {"body": {"rotation": cycle(rp, 24, lambda ph: [5 * wave(ph, 0.3), 0, 1.2 * wave(ph, 0.1)]),
+                    "position": cycle(rp, 24, lambda ph: [0, -1.7 + 1.4 * max(0.0, wave(ph, 0.05)), 0])},
+           "hips": {"rotation": cycle(rp, 24, lambda ph: [-7 * wave(ph, 0.3), 0, 0])},
+           "neck": {"rotation": cycle(rp, 24, lambda ph: [-8 + 5 * wave(ph, 0.55), 0, 0])},
+           "head": {"rotation": cycle(rp, 24, lambda ph: [6 - 3 * wave(ph, 0.65), 0, 0])},
+           "jaw": {"rotation": cycle(rp, 12, lambda ph: [6 + 4 * wave(ph, 0.6), 0, 0])},
+           "ear_left": {"rotation": cycle(rp, 12, lambda ph: [0, 0, 18])},
+           "ear_right": {"rotation": cycle(rp, 12, lambda ph: [0, 0, -18])},
+           "tail": {"rotation": cycle(rp, 12, lambda ph: [-10 * wave(ph, 0.5), 0, 0])}}
+    _plant(run, times=[i * rp / 24 for i in range(25)], targets=_gait(rp, rduty, rstride, rlift, rph, heel=-6.0, toe=16.0))
+
+    # ---- attack (1.0 s; triggered when the bear stands up for its warning, the swing lands ~0.5 s
+    # later): rears up on the hind legs (body pivots over the hips, hind paws planted), forepaws
+    # raised and spread, jaw wide; then slams both forepaws down at 0.5 s and the head snaps forward
+    at = 1.0
+    rear = {"body": {"rotation": eased({0: [0, 0, 0], 0.08: [4, 0, 0], 0.3: [-50, 0, 0], 0.4: [-54, 0, 0], 0.5: [3, 0, 0],
+                                        0.58: [2, 0, 0], 0.75: [0, 0, 0], at: [0, 0, 0]}),
+                     "position": eased({0: [0, 0, 0], 0.08: [0, -0.6, 0], 0.3: [0, -0.6, 0], 0.4: [0, -0.5, 0], 0.5: [0, -0.35, -1.5],
+                                        0.62: [0, -0.4, -0.6], 0.8: [0, -0.2, -0.1], at: [0, 0, 0]})},
+            "hips": {"rotation": eased({0: [0, 0, 0], 0.08: [-2, 0, 0], 0.3: [42, 0, 0], 0.4: [45, 0, 0], 0.5: [-5, 0, 0],
+                                        0.62: [-1, 0, 0], at: [0, 0, 0]})},
+            "neck": {"rotation": eased({0: [0, 0, 0], 0.08: [4, 0, 0], 0.3: [12, 0, 0], 0.4: [10, 0, 0], 0.5: [-10, 0, 0],
+                                        0.62: [-4, 0, 0], 0.8: [2, 0, 0], at: [0, 0, 0]})},
+            "head": {"rotation": eased({0: [0, 0, 0], 0.3: [22, 0, 0], 0.42: [20, 0, 0], 0.52: [-6, 0, 0], 0.7: [2, 0, 0], at: [0, 0, 0]})},
+            "jaw": {"rotation": eased({0: [0, 0, 0], 0.12: [10, 0, 0], 0.3: [30, 0, 0], 0.44: [32, 0, 0], 0.52: [14, 0, 0],
+                                       0.7: [4, 0, 0], at: [0, 0, 0]})},
+            "tail": {"rotation": eased({0: [0, 0, 0], 0.3: [-12, 0, 0], 0.5: [8, 0, 0], 0.7: [-3, 0, 0], at: [0, 0, 0]})}}
     for side, s in (("left", 1), ("right", -1)):
-        rear[f"leg_front_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.35: [-20, 0, s * -10], 0.65: [-55, 0, s * -16],
-                                                     0.85: [22, 0, 0], 1.1: [0, 0, 0]})}
-        rear[f"leg_front_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.35: [35, 0, 0], 0.65: [10, 0, 0],
-                                                           0.85: [0, 0, 0], 1.1: [0, 0, 0]})}
-        rear[f"paw_front_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.35: [30, 0, 0], 0.65: [-20, 0, 0],
-                                                     0.85: [-10, 0, 0], 1.1: [0, 0, 0]})}
-        rear[f"leg_back_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.35: [8, 0, 0], 0.65: [9, 0, 0], 0.85: [0, 0, 0], 1.1: [0, 0, 0]})}
-    charge = strike((0.12, 0.24, 0.34, 0.7), {
-        "body": ([-14, 0, 0], [12, 0, 0], [4, 0, 0]),
-        "neck": ([16, 0, 0], [-18, 0, 0], [-4, 0, 0]),
-        "jaw": ([34, 0, 0], [8, 0, 0], [0, 0, 0]),
-        "leg_front_left": ([-55, 0, -8], [20, 0, 0], [4, 0, 0]),  # forepaws reach under the head, then slam
-        "leg_front_right": ([-48, 0, 8], [25, 0, 0], [6, 0, 0]),
-        "leg_front_left_lower": ([30, 0, 0], [0, 0, 0], [0, 0, 0]),
-        "leg_front_right_lower": ([26, 0, 0], [0, 0, 0], [0, 0, 0]),
-        "paw_front_left": ([-20, 0, 0], [20, 0, 0], [0, 0, 0]),
-        "paw_front_right": ([-20, 0, 0], [20, 0, 0], [0, 0, 0])})
-    hurt = hurt_flinch("body", 6)
-    death = death_topple("root", lift=7.5, roll=90, length=1.4)
-    return {"idle": clip(8.0, idle, loop=True), "walk": clip(1.3, walk, loop=True), "run": clip(rp, run, loop=True),
-            "attack": clip(1.1, rear), "charge": clip(0.7, charge), "hurt": hurt, "death": death}
+        rear[f"leg_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.08: [0, 0, 0], 0.3: [-20, 0, s * -10], 0.42: [-58, 0, s * -16],
+                                                        0.5: [14, 0, 0]})}
+        rear[f"leg_front_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.08: [0, 0, 0], 0.3: [35, 0, 0], 0.42: [24, 0, 0], 0.5: [20, 0, 0]})}
+        rear[f"paw_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.08: [0, 0, 0], 0.3: [30, 0, 0], 0.42: [-22, 0, 0], 0.5: [0, 0, 0]})}
+    fore = ("leg_front_left", "leg_front_right")
+    _plant(rear, legs=("leg_back_left", "leg_back_right"))
+    _plant(rear, legs=fore, times=[t for t in key_times(rear) if t <= 0.08 or t >= 0.5])
+    lift_clear(_rig(), rear, [LEGS[k][1] for k in fore], at, step=1 / 60)
+
+    # ---- charge (0.7 s; triggered at the impact of the gallop, POLAR_BEAR_CHARGE roars with it):
+    # the forepaws fly up (0.05 s) and slam into the target with the head at 0.13 s, the body
+    # rebounds and settles; hind paws stay planted
+    ch = 0.7
+    charge = {"body": {"rotation": eased({0: [0, 0, 0], 0.05: [-7, 0, 0], 0.13: [5, 0, 0], 0.26: [-1.5, 0, 0], 0.42: [1.5, 0, 0], ch: [0, 0, 0]}),
+                       "position": eased({0: [0, 0, 0], 0.05: [0, -0.3, -0.8], 0.13: [0, -0.45, -2.0], 0.26: [0, -0.3, 0.3], 0.42: [0, -0.2, 0], ch: [0, 0, 0]})},
+              "hips": {"rotation": eased({0: [0, 0, 0], 0.05: [5, 0, 0], 0.13: [-6, 0, 0], 0.26: [3, 0, 0], ch: [0, 0, 0]})},
+              "neck": {"rotation": eased({0: [0, 0, 0], 0.05: [-8, 0, 0], 0.13: [6, 0, 0], 0.26: [-10, 0, 0], 0.42: [-2, 0, 0], ch: [0, 0, 0]})},
+              "head": {"rotation": eased({0: [0, 0, 0], 0.13: [3, 0, 0], 0.28: [-8, 0, 0], 0.46: [0, 0, 0], ch: [0, 0, 0]})},
+              "jaw": {"rotation": eased({0: [0, 0, 0], 0.05: [20, 0, 0], 0.13: [30, 0, 0], 0.32: [26, 0, 0], 0.52: [6, 0, 0], ch: [0, 0, 0]})},
+              "tail": {"rotation": eased({0: [0, 0, 0], 0.05: [-8, 0, 0], 0.17: [10, 0, 0], 0.32: [-4, 0, 0], ch: [0, 0, 0]})}}
+    for side, s in (("left", 1), ("right", -1)):
+        charge[f"leg_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.05: [-52, 0, s * -6], 0.13: [8, 0, 0]})}
+        charge[f"leg_front_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.05: [40, 0, 0], 0.13: [25, 0, 0]})}
+        charge[f"paw_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.05: [-14, 0, 0], 0.13: [0, 0, 0]})}
+    _plant(charge, legs=("leg_back_left", "leg_back_right"))
+    _plant(charge, legs=fore, times=[t for t in key_times(charge) if t >= 0.13 or t == 0])
+    lift_clear(_rig(), charge, [LEGS[k][1] for k in fore], ch, step=1 / 60)
+
+    # ---- hurt (0.4 s): recoils from the blow, head jerks up and away, jaw opens with the hurt growl
+    hurt = {"body": {"rotation": eased({0: [0, 0, 0], 0.07: [-3, 4, 1], 0.2: [1.5, -2, -0.5], 0.4: [0, 0, 0]}),
+                     "position": eased({0: [0, 0, 0], 0.07: [0, -0.6, 0.6], 0.2: [0, -0.4, -0.2], 0.4: [0, 0, 0]})},
+            "neck": {"rotation": eased({0: [0, 0, 0], 0.07: [-12, -8, 0], 0.2: [4, 4, 0], 0.4: [0, 0, 0]})},
+            "head": {"rotation": eased({0: [0, 0, 0], 0.09: [-6, 0, -5], 0.22: [2, 0, 2], 0.4: [0, 0, 0]})},
+            "jaw": {"rotation": eased({0: [0, 0, 0], 0.07: [22, 0, 0], 0.24: [6, 0, 0], 0.4: [0, 0, 0]})},
+            "ear_left": {"rotation": eased({0: [0, 0, 0], 0.07: [0, 0, 20], 0.3: [0, 0, 0], 0.4: [0, 0, 0]})},
+            "ear_right": {"rotation": eased({0: [0, 0, 0], 0.07: [0, 0, -20], 0.3: [0, 0, 0], 0.4: [0, 0, 0]})}}
+    _plant(hurt)
+
+    # ---- death (1.0 s, removed at 20 ticks; hold): staggers, the forelegs give way, rolls onto its
+    # side, hits the ground at 0.65 s, a small bounce, lies still with the head down
+    d = {0: 0, 0.2: -5, 0.42: 40, 0.65: 92, 0.76: 86, 0.88: 90, 1.0: 90}
+    death = {"root": {"rotation": eased({t: [0, 0, r] for t, r in d.items()}, 1),
+                      "position": kf({0: [0, 0, 0], 1.0: [0, 0, 0]})},   # fitted to the ground by lift_root
+             "body": {"rotation": eased({0: [0, 0, 0], 0.2: [8, 0, 0], 0.65: [2, 0, 0], 1.0: [2, 0, 0]})},
+             "neck": {"rotation": eased({0: [0, 0, 0], 0.15: [-14, 0, 0], 0.45: [6, 0, 0], 0.7: [22, 0, 0], 0.8: [16, 0, 0], 1.0: [20, 0, 0]})},
+             "head": {"rotation": eased({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.7: [10, 0, 0], 1.0: [8, 0, 0]})},
+             "jaw": {"rotation": eased({0: [0, 0, 0], 0.15: [24, 0, 0], 0.6: [10, 0, 0], 1.0: [8, 0, 0]})}}
+    for side, s in (("left", 1), ("right", -1)):
+        death[f"leg_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.2: [10, 0, 0], 0.5: [-10, 0, s * 4], 1.0: [-18, 0, s * 6]})}
+        death[f"leg_front_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.2: [30, 0, 0], 0.6: [14, 0, 0], 1.0: [18, 0, 0]})}
+        death[f"leg_back_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.2: [-4, 0, 0], 0.5: [10, 0, s * 3], 1.0: [16, 0, s * 5]})}
+        death[f"leg_back_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.5: [-10, 0, 0], 1.0: [-14, 0, 0]})}
+    lift_root(_rig(), death, 1.0)
+    death = {**clip(1.0, death), "loop": "hold_on_last_frame"}
+
+    return close_ends({"idle": clip(ip, idle, loop=True), "walk": clip(wp, walk, loop=True), "run": clip(rp, run, loop=True),
+            "attack": clip(at, rear), "charge": clip(ch, charge), "hurt": clip(0.4, hurt), "death": death})
 
 
 SPEC = {
