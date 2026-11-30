@@ -1,0 +1,642 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UMR Item Gallery</title>
+<style>
+/* QA tool: item list (left), stage with Minecraft render contexts (centre), model facts (right). */
+:root { --bg:#eceee9; --panel:#f8f9f6; --line:#d3d8cf; --fg:#1c231e; --muted:#5b6860; --stage:#8fa6b8; --warn:#a2481b; --accent:#2f6f8f;
+  --mono: ui-monospace, Consolas, "JetBrains Mono", monospace; --body: system-ui, "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121614; --panel:#19201c; --line:#2b352f; --fg:#e2e9e3; --muted:#93a297; --warn:#f0965e; --accent:#7cc4e6; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg:#121614; --panel:#19201c; --line:#2b352f; --fg:#e2e9e3; --muted:#93a297; --warn:#f0965e; --accent:#7cc4e6; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 var(--body); }
+.wrap { padding:16px; display:grid; gap:12px; max-width:1600px; margin:0 auto; }
+header h1 { margin:0; font-size:24px; }
+header p { margin:2px 0 0; color:var(--muted); }
+.app { display:grid; grid-template-columns: 260px minmax(0,1fr) 360px; gap:12px; align-items:start; }
+@media (max-width:1100px) { .app { grid-template-columns: 220px minmax(0,1fr); } .facts { grid-column:1/-1; } }
+@media (max-width:720px) { .app { grid-template-columns: minmax(0,1fr); } }
+.rail { display:grid; gap:8px; min-width:0; }
+#search { width:100%; padding:7px 9px; font:inherit; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); }
+.list { max-height:76vh; overflow:auto; display:grid; gap:1px; }
+.list h3 { margin:10px 0 2px; font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.it { display:flex; gap:8px; align-items:center; text-align:left; background:none; border:1px solid transparent; border-radius:6px; padding:3px 6px; font:13px var(--body); color:var(--fg); cursor:pointer; }
+.it:hover { background:var(--panel); }
+.it[aria-current="true"] { background:var(--panel); border-color:var(--line); }
+.it .warn { color:var(--warn); font:11px var(--mono); margin-left:auto; }
+.stagebox { display:grid; gap:8px; min-width:0; }
+.views { display:flex; flex-wrap:wrap; gap:4px; }
+.views button { font:600 12px var(--mono); padding:5px 9px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; }
+.views button[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+.stage { background:var(--stage); border-radius:10px; overflow:hidden; aspect-ratio: 16/10; position:relative; }
+.stage canvas { width:100%; height:100%; display:block; image-rendering: pixelated; }
+.stage .tag { position:absolute; left:10px; top:8px; font:600 12px var(--mono); color:#fff; text-shadow:0 1px 2px #0008; }
+.opts { display:flex; flex-wrap:wrap; gap:12px; color:var(--muted); font-size:13px; }
+.facts { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; display:grid; gap:10px; min-width:0; font-size:13px; }
+.facts h2 { margin:0; font-size:18px; word-break:break-all; }
+.facts h4 { margin:6px 0 2px; font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.facts pre { margin:0; font:11px/1.4 var(--mono); white-space:pre-wrap; word-break:break-all; }
+.facts .flag { color:var(--warn); }
+footer { color:var(--muted); font-size:12px; }
+</style>
+<div class="wrap">
+  <header>
+    <h1>UMR Item Gallery</h1>
+    <p>Every item model as Minecraft 1.20.1 draws it: GUI icon, third person (Steve, right hand, vanilla diamond sword in the left hand for scale), first person, ground, item frame, Curios head, armor worn. Built by <code>tools/visual_qa/build_item_gallery.py</code>.</p>
+  </header>
+  <div class="app">
+    <aside class="rail">
+      <input id="search" type="search" placeholder="Filter items" aria-label="Filter items">
+      <nav class="list" id="list" aria-label="Items"></nav>
+    </aside>
+    <section class="stagebox">
+      <div class="views" id="views" role="group" aria-label="Render context"></div>
+      <div class="stage"><canvas id="view" width="960" height="600" aria-label="Item render"></canvas><div class="tag" id="tag"></div></div>
+      <div class="opts">
+        <label><input type="checkbox" id="refsword" checked> Diamond sword in the left hand</label>
+        <label><input type="checkbox" id="glow" checked> Glowmask</label>
+      </div>
+    </section>
+    <article class="facts" id="facts" aria-live="polite"></article>
+  </div>
+  <footer>Scripting: <code>gallery.select(id)</code>, <code>gallery.setView(view)</code>, <code>await gallery.render({item, view, w, h})</code> returns a PNG data URL, <code>await gallery.sheet({ids, view, cell})</code>. Headless export: <code>node tools/visual_qa/export_item_gallery.mjs</code>.</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data/items.js"></script>
+<script>
+"use strict";
+const DATA = window.UMR_ITEMS;
+const DEG = Math.PI / 180;
+const ITEMS = Object.fromEntries(DATA.items.map(i => [i.id, i]));
+for (const r of DATA.references || []) ITEMS[r.id] = r;
+const VIEWS = ["gui", "third", "third_side", "first", "ground", "fixed", "head", "armor_front", "armor_back", "armor_side"];
+
+/* ---------------- renderer ---------------- */
+const canvas = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.outputEncoding = THREE.LinearEncoding;
+
+/* PoseStack: post-multiplied like com.mojang.blaze3d.vertex.PoseStack */
+class PS {
+  constructor(m) { this.m = m ? m.clone() : new THREE.Matrix4(); }
+  copy() { return new PS(this.m); }
+  mul(m) { this.m.multiply(m); return this; }
+  t(x, y, z) { return this.mul(new THREE.Matrix4().makeTranslation(x, y, z)); }
+  s(x, y = x, z = x) { return this.mul(new THREE.Matrix4().makeScale(x, y, z)); }
+  rx(d) { return this.mul(new THREE.Matrix4().makeRotationX(d * DEG)); }
+  ry(d) { return this.mul(new THREE.Matrix4().makeRotationY(d * DEG)); }
+  rz(d) { return this.mul(new THREE.Matrix4().makeRotationZ(d * DEG)); }
+  eul(x, y, z, order) { return this.mul(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z, order))); }
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* ItemTransform.apply (translation stored /16 and clamped to +-5, scale clamped to +-4) */
+function displayOf(item, key) {
+  const d = item.display || {};
+  if (d[key]) return d[key];
+  if (key === "thirdperson_lefthand") return d.thirdperson_righthand;
+  if (key === "firstperson_lefthand") return d.firstperson_righthand;
+  return null;
+}
+function applyDisplay(ps, tr, left) {
+  if (!tr) return ps;
+  let [rx, ry, rz] = tr.rotation || [0, 0, 0];
+  const t = (tr.translation || [0, 0, 0]).map(v => clamp(v * 0.0625, -5, 5));
+  const s = (tr.scale || [1, 1, 1]).map(v => clamp(v, -4, 4));
+  if (left) { ry = -ry; rz = -rz; }
+  ps.t((left ? -1 : 1) * t[0], t[1], t[2]);
+  ps.eul(rx * DEG, ry * DEG, rz * DEG, "XYZ");
+  ps.s(s[0], s[1], s[2]);
+  return ps;
+}
+
+/* ---------------- lighting (Minecraft entity shader: 0.4 ambient + 0.6 per light, clamped) ---------------- */
+const LIGHT_WORLD = [new THREE.Vector3(0.2, 1, -0.7).normalize(), new THREE.Vector3(-0.2, 1, 0.7).normalize()];
+function joml(fn) { return fn(new THREE.Matrix4()); }
+const RY = a => new THREE.Matrix4().makeRotationY(a), RX = a => new THREE.Matrix4().makeRotationX(a);
+// RenderSystem.setupGui3DDiffuseLighting / setupGuiFlatDiffuseLighting
+const GUI3D = new THREE.Matrix4().multiply(RY(1.0821041)).multiply(RX(3.2375858)).multiply(RY(-0.3926991)).multiply(RX(2.3561945));
+const GUIFLAT = new THREE.Matrix4().makeScale(1, -1, 1).multiply(RY(-0.3926991)).multiply(RX(2.3561945));
+function lightsFor(mat) { return LIGHT_WORLD.map(l => l.clone().transformDirection(mat)); }
+const uniformsShared = { L0: { value: new THREE.Vector3() }, L1: { value: new THREE.Vector3() } };
+function setLights(viewSpace) { uniformsShared.L0.value.copy(viewSpace[0]); uniformsShared.L1.value.copy(viewSpace[1]); }
+
+const VS = `varying vec2 vUv; varying vec3 vN;
+void main(){ vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const FS = `uniform sampler2D map; uniform vec3 tint; uniform vec3 L0; uniform vec3 L1; uniform float lit; uniform float cut; uniform float add;
+varying vec2 vUv; varying vec3 vN;
+void main(){ vec4 c = texture2D(map, vUv); if (c.a < cut) discard;
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  float l = lit > 0.5 ? min(1.0, 0.4 + 0.6 * (max(0.0, dot(n, L0)) + max(0.0, dot(n, L1)))) : 1.0;
+  gl_FragColor = add > 0.5 ? vec4(c.rgb * c.a, 1.0) : vec4(c.rgb * tint * l, c.a); }`;
+function makeMat(tex, { tint = 0xffffff, lit = true, side = THREE.FrontSide, translucent = false, glow = false } = {}) {
+  const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side,
+    uniforms: { map: { value: tex }, tint: { value: new THREE.Color(tint) }, L0: uniformsShared.L0, L1: uniformsShared.L1,
+      lit: { value: lit ? 1 : 0 }, cut: { value: glow ? 0.02 : 0.1 }, add: { value: glow ? 1 : 0 } },
+    transparent: translucent || glow, depthWrite: !glow });
+  if (glow) { m.blending = THREE.AdditiveBlending; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
+  return m;
+}
+
+/* ---------------- textures ---------------- */
+const texCache = {};
+function missingTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 2; const g = c.getContext("2d");
+  g.fillStyle = "#f800f8"; g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1); g.fillStyle = "#000"; g.fillRect(1, 0, 1, 1); g.fillRect(0, 1, 1, 1);
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; return t;
+}
+const MISSING = missingTexture();
+function loadTex(key) {
+  if (!key) return Promise.resolve({ tex: MISSING, info: { w: 16, h: 16, missing: true } });
+  if (texCache[key]) return texCache[key];
+  const info = DATA.textures[key] || { missing: true, w: 16, h: 16 };
+  texCache[key] = info.missing || !info.url ? Promise.resolve({ tex: MISSING, info }) :
+    new Promise(res => new THREE.TextureLoader().load(info.url, t => {
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+      res({ tex: t, info, img: t.image });
+    }, undefined, () => res({ tex: MISSING, info: Object.assign({}, info, { missing: true }) })));
+  return texCache[key];
+}
+const pixelCache = {};
+function pixels(t) {
+  if (pixelCache[t.info.key]) return pixelCache[t.info.key];
+  const c = document.createElement("canvas"); c.width = t.img.width; c.height = t.img.height;
+  const g = c.getContext("2d"); g.drawImage(t.img, 0, 0);
+  return pixelCache[t.info.key] = g.getImageData(0, 0, c.width, c.height);
+}
+const frameV = (info) => 1 / Math.max(1, info.frames || 1); // fraction of the sheet used by frame 0
+
+/* ---------------- geometry helpers ---------------- */
+function quadGeom(p, uv) { // p: 4 points TL,BL,BR,TR (CCW from outside); uv: 4 pairs
+  const g = new THREE.BufferGeometry();
+  const pos = [], uvs = [];
+  for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); uvs.push(...uv[i]); }
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+function mergeQuads(quads) { // [{p, uv}] -> one geometry
+  const pos = [], uvs = [];
+  for (const q of quads) for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...q.p[i]); uvs.push(...q.uv[i]); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* item/generated: ItemModelGenerator (front/back quad at z 7.5..8.5 plus 1px side faces at alpha edges) */
+async function generatedModel(item, opts = {}) {
+  const grp = new THREE.Group();
+  const layers = item.layers || [];
+  for (let li = 0; li < layers.length; li++) {
+    const t = await loadTex(layers[li]);
+    const fv = frameV(t.info), v0 = 1 - fv;
+    const tint = item.tints && item.tints[li] !== undefined ? item.tints[li] : 0xffffff;
+    const mat = makeMat(t.tex, { tint, lit: opts.lit !== false });
+    if (li > 0) { mat.polygonOffset = true; mat.polygonOffsetFactor = -li; mat.polygonOffsetUnits = -li * 4; }
+    const z0 = 7.5 / 16, z1 = 8.5 / 16;
+    const quads = [
+      { p: [[0, 1, z1], [0, 0, z1], [1, 0, z1], [1, 1, z1]], uv: [[0, 1], [0, v0], [1, v0], [1, 1]] },
+      { p: [[1, 1, z0], [1, 0, z0], [0, 0, z0], [0, 1, z0]], uv: [[1, 1], [1, v0], [0, v0], [0, 1]] },
+    ];
+    if (t.img) {
+      const px = pixels(t), W = px.width, H = Math.round(px.height * fv);
+      const a = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : px.data[(y * W + x) * 4 + 3];
+      const sx = 1 / W, sy = 1 / H;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (a(x, y) === 0) continue;
+        const u = (x + .5) / W, v = 1 - (y + .5) / px.height; // pixel centre -> solid colour
+        const c = [[u, v], [u, v], [u, v], [u, v]];
+        const X0 = x * sx, X1 = (x + 1) * sx, Y1 = 1 - y * sy, Y0 = 1 - (y + 1) * sy;
+        if (a(x, y - 1) === 0) quads.push({ p: [[X0, Y1, z0], [X0, Y1, z1], [X1, Y1, z1], [X1, Y1, z0]], uv: c });
+        if (a(x, y + 1) === 0) quads.push({ p: [[X0, Y0, z1], [X0, Y0, z0], [X1, Y0, z0], [X1, Y0, z1]], uv: c });
+        if (a(x - 1, y) === 0) quads.push({ p: [[X0, Y1, z0], [X0, Y0, z0], [X0, Y0, z1], [X0, Y1, z1]], uv: c });
+        if (a(x + 1, y) === 0) quads.push({ p: [[X1, Y1, z1], [X1, Y0, z1], [X1, Y0, z0], [X1, Y1, z0]], uv: c });
+      }
+    }
+    grp.add(new THREE.Mesh(mergeQuads(quads), mat));
+  }
+  return grp;
+}
+
+/* block/item JSON elements: FaceBakery conventions (uv default from position, face rotation, element rotation + rescale) */
+const FACE = { // corners TL, BL, BR, TR as functions of from(f)/to(t) (block units 0..16)
+  south: (f, t) => [[f[0], t[1], t[2]], [f[0], f[1], t[2]], [t[0], f[1], t[2]], [t[0], t[1], t[2]]],
+  north: (f, t) => [[t[0], t[1], f[2]], [t[0], f[1], f[2]], [f[0], f[1], f[2]], [f[0], t[1], f[2]]],
+  east: (f, t) => [[t[0], t[1], t[2]], [t[0], f[1], t[2]], [t[0], f[1], f[2]], [t[0], t[1], f[2]]],
+  west: (f, t) => [[f[0], t[1], f[2]], [f[0], f[1], f[2]], [f[0], f[1], t[2]], [f[0], t[1], t[2]]],
+  up: (f, t) => [[f[0], t[1], f[2]], [f[0], t[1], t[2]], [t[0], t[1], t[2]], [t[0], t[1], f[2]]],
+  down: (f, t) => [[f[0], f[1], t[2]], [f[0], f[1], f[2]], [t[0], f[1], f[2]], [t[0], f[1], t[2]]],
+};
+const DEFAULT_UV = {
+  down: (f, t) => [f[0], 16 - t[2], t[0], 16 - f[2]], up: (f, t) => [f[0], f[2], t[0], t[2]],
+  north: (f, t) => [16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]], south: (f, t) => [f[0], 16 - t[1], t[0], 16 - f[1]],
+  west: (f, t) => [f[2], 16 - t[1], t[2], 16 - f[1]], east: (f, t) => [16 - t[2], 16 - t[1], 16 - f[2], 16 - f[1]],
+};
+function elementRotation(r) {
+  if (!r || !r.angle) return null;
+  const axis = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[r.axis];
+  const q = new THREE.Quaternion().setFromAxisAngle(axis, r.angle * DEG);
+  let sc = new THREE.Vector3(1, 1, 1);
+  if (r.rescale) {
+    const k = Math.abs(r.angle) === 22.5 ? 1 / Math.cos(Math.PI / 8) : 1 / Math.cos(Math.PI / 4);
+    sc = { x: new THREE.Vector3(1, k, k), y: new THREE.Vector3(k, 1, k), z: new THREE.Vector3(k, k, 1) }[r.axis];
+  }
+  const o = new THREE.Vector3(...r.origin);
+  return p => { const v = new THREE.Vector3(...p).sub(o).applyQuaternion(q).multiply(sc).add(o); return [v.x, v.y, v.z]; };
+}
+async function elementsModel(item, opts = {}) {
+  const grp = new THREE.Group();
+  const byTex = {};
+  for (const el of item.elements || []) {
+    const rot = elementRotation(el.rotation);
+    for (const [name, face] of Object.entries(el.faces || {})) {
+      if (!FACE[name]) continue;
+      const t = await loadTex(face.tex);
+      const fv = frameV(t.info);
+      let corners = FACE[name](el.from, el.to);
+      if (rot) corners = corners.map(rot);
+      corners = corners.map(p => p.map(v => v / 16));
+      const [u1, v1, u2, v2] = face.uv || DEFAULT_UV[name](el.from, el.to);
+      const uvc = [[u1, v1], [u1, v2], [u2, v2], [u2, v1]].map(([u, v]) => [u / 16, 1 - (v / 16) * fv]);
+      const k = ((face.rotation || 0) / 90) & 3;
+      const uv = [0, 1, 2, 3].map(i => uvc[(i + k) % 4]);
+      const key = (face.tex || "missing") + (el.shade === false ? "|noshade" : "") + (face.tintindex >= 0 ? "|tint" : "");
+      (byTex[key] = byTex[key] || { t, shade: el.shade !== false, quads: [] }).quads.push({ p: corners, uv });
+    }
+  }
+  for (const { t, shade, quads } of Object.values(byTex)) {
+    grp.add(new THREE.Mesh(mergeQuads(quads), makeMat(t.tex, { lit: shade && opts.lit !== false, translucent: item.render_type && item.render_type.includes("translucent") })));
+  }
+  return grp;
+}
+
+/* GeckoLib geo (GeoItemRenderer: model drawn at +0.5, +0.51, +0.5 after the display transform; X mirrored, ZYX euler) */
+const geoCache = {};
+function geoEuler(r) { return new THREE.Euler(-(r[0] || 0) * DEG, -(r[1] || 0) * DEG, (r[2] || 0) * DEG, "ZYX"); }
+function boxRects(c) {
+  const [x, y, z] = c.size, [u, v] = c.uv;
+  return { east: [u, v + z, z, y], west: [u + z + x, v + z, z, y], up: [u + z, v, x, z], down: [u + z + x, v, x, z],
+           south: [u + 2 * z + x, v + z, x, y], north: [u + z, v + z, x, y] };
+}
+function geoUV(geom, c, W, H) {
+  const order = ["east", "west", "up", "down", "south", "north"];
+  let rects;
+  if (Array.isArray(c.uv)) rects = boxRects(c);
+  else { rects = {}; for (const f of order) { const fu = c.uv[f]; rects[f] = fu ? [fu.uv[0], fu.uv[1], fu.uv_size[0], fu.uv_size[1]] : [0, 0, 0, 0]; } }
+  const uv = geom.attributes.uv;
+  order.forEach((f, i) => {
+    const [x, y, w, h] = rects[f];
+    const u0 = x / W, u1 = (x + w) / W, vt = 1 - y / H, vb = 1 - (y + h) / H;
+    const quad = f === "down" ? [[u0, vb], [u1, vb], [u0, vt], [u1, vt]] : [[u0, vt], [u1, vt], [u0, vb], [u1, vb]];
+    quad.forEach(([a, b], k) => uv.setXY(i * 4 + k, a, b));
+  });
+  uv.needsUpdate = true;
+}
+async function geoModel(item, opts = {}) {
+  const geo = geoCache[item.geo] = geoCache[item.geo] || await (await fetch(item.geo)).json();
+  const g = geo["minecraft:geometry"][0], W = g.description.texture_width, H = g.description.texture_height;
+  const t = await loadTex(item.geo_texture);
+  const glowT = item.geo_glow && opts.glow ? await loadTex(item.geo_glow) : null;
+  const mat = makeMat(t.tex, { side: THREE.DoubleSide, lit: opts.lit !== false });
+  const glowMat = glowT ? makeMat(glowT.tex, { side: THREE.DoubleSide, glow: true }) : null;
+  const root = new THREE.Group(), bones = {};
+  for (const b of g.bones) {
+    const grp = new THREE.Group(); grp.rotation.order = "ZYX";
+    const p = b.pivot || [0, 0, 0];
+    bones[b.name] = { grp, pv: new THREE.Vector3(-p[0], p[1], p[2]), def: b };
+  }
+  for (const b of g.bones) {
+    const bo = bones[b.name], par = b.parent && bones[b.parent];
+    bo.grp.position.copy(bo.pv).sub(par ? par.pv : new THREE.Vector3());
+    bo.grp.rotation.copy(geoEuler(b.rotation || [0, 0, 0]));
+    (par ? par.grp : root).add(bo.grp);
+    for (const c of b.cubes || []) {
+      const s = c.size, o = c.origin;
+      let holder = bo.grp, base = bo.pv;
+      if (c.rotation) {
+        const cp = c.pivot || [0, 0, 0], cpv = new THREE.Vector3(-cp[0], cp[1], cp[2]);
+        const sub = new THREE.Group(); sub.rotation.copy(geoEuler(c.rotation)); sub.position.copy(cpv).sub(bo.pv);
+        bo.grp.add(sub); holder = sub; base = cpv;
+      }
+      const inf = c.inflate || 0;
+      const center = new THREE.Vector3(-(o[0] + s[0]) + s[0] / 2, o[1] + s[1] / 2, o[2] + s[2] / 2).sub(base);
+      const geom = new THREE.BoxGeometry(Math.max(s[0] + 2 * inf, .01), Math.max(s[1] + 2 * inf, .01), Math.max(s[2] + 2 * inf, .01));
+      geoUV(geom, c, W, H);
+      const mesh = new THREE.Mesh(geom, mat); mesh.position.copy(center); holder.add(mesh);
+      if (glowMat) { const gm = new THREE.Mesh(geom, glowMat); gm.position.copy(center); gm.renderOrder = 2; holder.add(gm); }
+    }
+  }
+  const wrap = new THREE.Group();
+  root.scale.setScalar(1 / 16); root.position.set(0.5, 0.51, 0.5);
+  wrap.add(root);
+  return wrap;
+}
+function missingModel() { // Minecraft's missing model: magenta/black cube
+  const g = new THREE.BoxGeometry(1, 1, 1); g.translate(.5, .5, .5);
+  return new THREE.Mesh(g, makeMat(MISSING, {}));
+}
+async function itemModel(item, opts = {}) {
+  if (item.kind === "generated") return generatedModel(item, opts);
+  if (item.kind === "elements") return elementsModel(item, opts);
+  if (item.kind === "geo") return geoModel(item, opts);
+  if (item.kind === "builtin_missing") return new THREE.Group(); // builtin/entity without renderer draws nothing
+  return missingModel();
+}
+function place(obj, ps) { const w = new THREE.Group(); w.matrixAutoUpdate = false; w.matrix.copy(ps.m); w.add(obj); return w; }
+/* ItemRenderer.render: display transform, then translate(-0.5) */
+async function placedItem(item, ps, ctxKey, left, opts) {
+  const p = ps.copy();
+  applyDisplay(p, displayOf(item, ctxKey), left);
+  p.t(-0.5, -0.5, -0.5);
+  return place(await itemModel(item, opts), p);
+}
+
+/* ---------------- ModelPart (vanilla cube UV layout) ---------------- */
+function partCube(c, W, H) {
+  let [x, y, z, w, h, d] = c.box; const gr = c.grow || 0;
+  let x0 = x - gr, y0 = y - gr, z0 = z - gr, x1 = x + w + gr, y1 = y + h + gr, z1 = z + d + gr;
+  if (c.mirror) [x0, x1] = [x1, x0];
+  const A = [x0, y0, z0], B = [x1, y0, z0], C = [x1, y1, z0], D = [x0, y1, z0], E = [x0, y0, z1], F = [x1, y0, z1], G = [x1, y1, z1], Hh = [x0, y1, z1];
+  const [u, v] = c.uv;
+  const f4 = u, f5 = u + d, f6 = u + d + w, f7 = u + d + w + w, f8 = u + d + w + d, f9 = u + d + w + d + w;
+  const f10 = v, f11 = v + d, f12 = v + d + h;
+  const polys = [[[F, E, A, B], f5, f10, f6, f11], [[C, D, Hh, G], f6, f11, f7, f10], [[A, E, Hh, D], f4, f11, f5, f12],
+                 [[B, A, D, C], f5, f11, f6, f12], [[F, B, C, G], f6, f11, f8, f12], [[E, F, G, Hh], f8, f11, f9, f12]];
+  const quads = [];
+  for (const [vs, a1, b1, a2, b2] of polys) {
+    let verts = vs.map(p => p.map(n => n / 16));
+    let uv = [[a2, b1], [a1, b1], [a1, b2], [a2, b2]].map(([uu, vv]) => [uu / W, 1 - vv / H]);
+    if (c.mirror) { verts = verts.reverse(); uv = uv.reverse(); }
+    quads.push({ p: verts, uv });
+  }
+  return quads;
+}
+function partGroup(pose) {
+  const g = new THREE.Group(); g.matrixAutoUpdate = false;
+  const o = pose.offset || [0, 0, 0], r = pose.rot || [0, 0, 0];
+  g.matrix.makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2], "ZYX")).setPosition(o[0] / 16, o[1] / 16, o[2] / 16);
+  return g;
+}
+function humanoidMeshDef(grow, player) { // HumanoidModel.createMesh / PlayerModel.createMesh(wide)
+  const P = (name, uv, box, g, offset, extra = {}) => ({ name, pose: { offset, rot: [0, 0, 0] }, cubes: [{ uv, box, grow: g, mirror: !!extra.mirror }], children: [] });
+  const parts = {
+    head: P("head", [0, 0], [-4, -8, -4, 8, 8, 8], grow, [0, 0, 0]),
+    hat: P("hat", [32, 0], [-4, -8, -4, 8, 8, 8], grow + 0.5, [0, 0, 0]),
+    body: P("body", [16, 16], [-4, 0, -2, 8, 12, 4], grow, [0, 0, 0]),
+    right_arm: P("right_arm", [40, 16], [-3, -2, -2, 4, 12, 4], grow, [-5, 2, 0]),
+    left_arm: P("left_arm", [40, 16], [-1, -2, -2, 4, 12, 4], grow, [5, 2, 0], { mirror: true }),
+    right_leg: P("right_leg", [0, 16], [-2, 0, -2, 4, 12, 4], grow, [-1.9, 12, 0]),
+    left_leg: P("left_leg", [0, 16], [-2, 0, -2, 4, 12, 4], grow, [1.9, 12, 0], { mirror: true }),
+  };
+  if (player) {
+    parts.left_arm.cubes = [{ uv: [32, 48], box: [-1, -2, -2, 4, 12, 4], grow: 0 }, { uv: [48, 48], box: [-1, -2, -2, 4, 12, 4], grow: 0.25 }];
+    parts.left_leg.cubes = [{ uv: [16, 48], box: [-2, 0, -2, 4, 12, 4], grow: 0 }, { uv: [0, 48], box: [-2, 0, -2, 4, 12, 4], grow: 0.25 }];
+    parts.right_arm.cubes.push({ uv: [40, 32], box: [-3, -2, -2, 4, 12, 4], grow: 0.25 });
+    parts.right_leg.cubes.push({ uv: [0, 32], box: [-2, 0, -2, 4, 12, 4], grow: 0.25 });
+    parts.body.cubes.push({ uv: [16, 32], box: [-4, 0, -2, 8, 12, 4], grow: 0.25 });
+  }
+  return parts;
+}
+const ARM_POSE = { right_arm: [-Math.PI / 10, 0, 0], left_arm: [-Math.PI / 10, 0, 0] }; // HumanoidModel.ArmPose.ITEM
+function buildHumanoid(parts, tex, W, H, visible, poses, mat) {
+  const root = new THREE.Group(), map = {};
+  for (const [name, p] of Object.entries(parts)) {
+    const pose = { offset: p.pose.offset, rot: (poses && poses[name]) || p.pose.rot };
+    const g = partGroup(pose); map[name] = g;
+    if (visible && !visible.includes(name)) g.visible = false;
+    const quads = p.cubes.flatMap(c => partCube(c, W, H));
+    if (quads.length) g.add(new THREE.Mesh(mergeQuads(quads), mat));
+    for (const ch of p.children) {
+      const cg = partGroup(ch.pose);
+      cg.add(new THREE.Mesh(mergeQuads(ch.cubes.flatMap(c => partCube(c, W, H))), mat));
+      g.add(cg);
+    }
+    root.add(g);
+  }
+  return { root, map };
+}
+function partMatrix(name, poses) { // ModelPart.translateAndRotate for the standing player
+  const base = humanoidMeshDef(0, true)[name];
+  return partGroup({ offset: base.pose.offset, rot: (poses && poses[name]) || [0, 0, 0] }).matrix;
+}
+function entityStack() { // LivingEntityRenderer + PlayerRenderer.scale for a player with yaw 0 (facing +Z)
+  return new PS().ry(180).s(-1, -1, 1).s(0.9375).t(0, -1.501, 0);
+}
+async function steve(poses) {
+  const t = await loadTex(DATA.vanilla["entity/player/wide/steve"]);
+  const mat = makeMat(t.tex, { side: THREE.DoubleSide });
+  const h = buildHumanoid(humanoidMeshDef(0, true), t.tex, 64, 64, null, poses, mat);
+  return place(h.root, entityStack());
+}
+const SLOT_PARTS = { head: ["head", "hat"], chest: ["body", "right_arm", "left_arm"], legs: ["body", "right_leg", "left_leg"], feet: ["right_leg", "left_leg"] };
+async function armorOn(item, poses) {
+  const a = item.armor; if (!a) return null;
+  const t = await loadTex(a.texture);
+  const mat = makeMat(t.tex, { side: THREE.DoubleSide });
+  let parts, W = 64, H = 32;
+  if (a.model === "worn" && DATA.worn_models[a.model_key]) {
+    const wm = DATA.worn_models[a.model_key];
+    parts = humanoidMeshDef(wm.grow, false); [W, H] = wm.tex;
+    for (const ch of wm.children) parts[ch.parent[0]].children.push(ch);
+  } else {
+    parts = humanoidMeshDef(a.slot === "legs" ? 0.5 : 1.0, false);
+  }
+  const visible = a.model_key === "crown" ? SLOT_PARTS.head : SLOT_PARTS[a.slot];
+  const h = buildHumanoid(parts, t.tex, W, H, visible, poses, mat);
+  return place(h.root, entityStack());
+}
+
+/* ---------------- scenes per render context ---------------- */
+function floorMesh(size, color, y = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ color }));
+  m.rotation.x = -Math.PI / 2; m.position.y = y; return m;
+}
+async function scene(itemId, view, opts) {
+  const item = ITEMS[itemId];
+  const sc = new THREE.Scene();
+  const mopts = { glow: opts.glow !== false };
+  let cam, bg = 0x8fa6b8;
+  if (view === "gui") {
+    cam = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, -10, 10); cam.position.set(0, 0, 5);
+    setLights(lightsFor(item.gui_light === "front" ? GUIFLAT : GUI3D));
+    sc.add(await placedItem(item, new PS(), "gui", false, Object.assign({}, mopts, { glow: false })));
+    bg = opts.bg !== undefined ? opts.bg : 0x8b8b8b;
+  } else if (view === "third" || view === "third_side") {
+    const poses = Object.assign({}, ARM_POSE);
+    sc.add(await steve(poses));
+    const handStack = (arm, left) => {
+      const p = entityStack().mul(partMatrix(arm, poses));
+      p.rx(-90).ry(180).t((left ? -1 : 1) / 16, 0.125, -0.625);
+      return p;
+    };
+    sc.add(await placedItem(item, handStack("right_arm", false), "thirdperson_righthand", false, mopts));
+    if (opts.refsword !== false && ITEMS["minecraft:diamond_sword"])
+      sc.add(await placedItem(ITEMS["minecraft:diamond_sword"], handStack("left_arm", true), "thirdperson_lefthand", true, mopts));
+    // third: 3/4 view from Steve's right front; third_side: straight from his right (grip and blade direction)
+    cam = new THREE.PerspectiveCamera(opts.fov || 40, opts.aspect, 0.05, 50);
+    const ang = (opts.yaw !== undefined ? opts.yaw : view === "third" ? -50 : -90) * DEG, dist = opts.dist || 2.9;
+    cam.position.set(Math.sin(ang) * dist, 1.3, Math.cos(ang) * dist); cam.lookAt(-0.15, 0.95, 0.15);
+    sc.add(floorMesh(6, 0x6d8a4f));
+    setLights(lightsFor(cam.matrixWorldInverse));
+  } else if (view === "first") {
+    cam = new THREE.PerspectiveCamera(70, opts.aspect, 0.05, 50); cam.position.set(0, 0, 0); cam.lookAt(0, 0, -1);
+    const p = new PS().t(0.56, -0.52, -0.72);
+    sc.add(await placedItem(item, p, "firstperson_righthand", false, mopts));
+    if (opts.refsword !== false && ITEMS["minecraft:diamond_sword"])
+      sc.add(await placedItem(ITEMS["minecraft:diamond_sword"], new PS().t(-0.56, -0.52, -0.72), "firstperson_lefthand", true, mopts));
+    setLights(LIGHT_WORLD);
+    bg = 0x9cc3e6;
+  } else if (view === "ground") {
+    const gs = (displayOf(item, "ground") || {}).scale || [1, 1, 1];
+    const p = new PS().t(0, 0.1 + 0.25 * gs[1], 0).ry(opts.spin || 30);
+    sc.add(await placedItem(item, p, "ground", false, mopts));
+    const ref = ITEMS["minecraft:diamond_sword"];
+    if (opts.refsword !== false && ref) sc.add(await placedItem(ref, new PS().t(0.6, 0.1 + 0.25 * 0.5, -0.2).ry(30), "ground", false, mopts));
+    cam = new THREE.PerspectiveCamera(40, opts.aspect, 0.05, 50); cam.position.set(0.45, 1.5, 2.6); cam.lookAt(0.25, 0.4, 0);
+    sc.add(floorMesh(4, 0x6d8a4f));
+    setLights(lightsFor(cam.matrixWorldInverse));
+  } else if (view === "fixed") {
+    const ft = await loadTex(DATA.vanilla["block/birch_planks"]);
+    const pg = new THREE.PlaneGeometry(3, 3), puv = pg.attributes.uv;
+    for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 3, puv.getY(i) * 3);
+    ft.tex.wrapS = ft.tex.wrapT = THREE.RepeatWrapping; ft.tex.needsUpdate = true;
+    const wall = new THREE.Mesh(pg, makeMat(ft.tex, {})); wall.position.z = -0.502; sc.add(wall);
+    const fr = await loadTex(DATA.vanilla["block/item_frame"]);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(12 / 16, 12 / 16, 1 / 16), makeMat(fr.tex, {})); frame.position.z = -0.5 + 1 / 32; sc.add(frame);
+    const p = new PS().t(0, 0, -0.5 + 1 / 16 + 0.03).ry(180).s(0.5);
+    sc.add(await placedItem(item, p, "fixed", false, mopts));
+    cam = new THREE.PerspectiveCamera(30, opts.aspect, 0.05, 50); cam.position.set(0, 0, 1.6); cam.lookAt(0, 0, -0.5);
+    setLights(lightsFor(cam.matrixWorldInverse));
+  } else if (view === "head") {
+    sc.add(await steve({}));
+    const head = entityStack().mul(partMatrix("head", {}));
+    let p;
+    if (item.curio && item.curio.renderer) p = head.copy().rz(180).t(0, -0.385, 0); // KingSlimeCrownCurioRenderer
+    else p = head.copy().t(0, -0.25, 0).ry(180).s(0.625, -0.625, -0.625);         // CustomHeadLayer (vanilla head slot)
+    sc.add(await placedItem(item, p, "head", false, mopts));
+    cam = new THREE.PerspectiveCamera(35, opts.aspect, 0.05, 50);
+    const ang = (opts.yaw !== undefined ? opts.yaw : -30) * DEG;
+    cam.position.set(Math.sin(ang) * 1.9, 2.0, Math.cos(ang) * 1.9); cam.lookAt(0, 1.72, 0);
+    setLights(lightsFor(cam.matrixWorldInverse));
+  } else if (view.startsWith("armor")) {
+    const ids = opts.items || [itemId];
+    sc.add(await steve({}));
+    for (const id of ids) { const a = ITEMS[id] && await armorOn(ITEMS[id], {}); if (a) sc.add(a); }
+    const yaw = { armor_front: 0, armor_back: 180, armor_side: 90 }[view] ?? 0;
+    cam = new THREE.PerspectiveCamera(30, opts.aspect, 0.05, 50);
+    cam.position.set(Math.sin((yaw + (opts.yaw || 0)) * DEG) * 4.4, 1.05, Math.cos((yaw + (opts.yaw || 0)) * DEG) * 4.4); cam.lookAt(0, 1.0, 0);
+    sc.add(floorMesh(6, 0x6d8a4f));
+    setLights(lightsFor(cam.matrixWorldInverse));
+  }
+  cam.updateMatrixWorld();
+  if (view !== "gui" && view !== "first") setLights(lightsFor(cam.matrixWorldInverse));
+  return { sc, cam, bg };
+}
+
+/* ---------------- render API ---------------- */
+let busy = Promise.resolve();
+async function renderTo(itemId, view, w, h, opts = {}) {
+  renderer.setSize(w, h, false);
+  const { sc, cam, bg } = await scene(itemId, view, Object.assign({ aspect: w / h }, opts));
+  if (cam.isPerspectiveCamera) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  else if (w !== h) { const a = w / h; cam.left = -0.5 * a; cam.right = 0.5 * a; cam.updateProjectionMatrix(); }
+  renderer.setClearColor(bg, opts.transparent ? 0 : 1);
+  renderer.render(sc, cam);
+  sc.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+}
+function render({ item, view = "gui", w, h, ...opts }) {
+  const size = view === "gui" ? [w || 128, h || w || 128] : [w || 800, h || 500];
+  const job = busy.then(async () => { await renderTo(item, view, size[0], size[1], opts); return canvas.toDataURL("image/png"); });
+  busy = job.catch(() => {});
+  return job;
+}
+async function sheet({ ids, view = "gui", cell = 96, cols = 8, label = true, title = "", ...opts }) {
+  const lh = label ? 26 : 0, th = title ? 28 : 0;
+  const cw = view === "gui" ? cell : Math.round(cell * 1.6), ch = cell;
+  const rows = Math.ceil(ids.length / cols);
+  const c = document.createElement("canvas"); c.width = cols * cw; c.height = th + rows * (ch + lh);
+  const g = c.getContext("2d"); g.fillStyle = "#2b2f33"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
+  if (title) { g.fillStyle = "#fff"; g.font = "bold 16px Consolas, monospace"; g.fillText(title, 8, 20); }
+  for (let i = 0; i < ids.length; i++) {
+    const url = await render(Object.assign({ item: ids[i], view, w: cw, h: ch }, opts));
+    const img = new Image(); img.src = url; await img.decode();
+    const x = (i % cols) * cw, y = th + Math.floor(i / cols) * (ch + lh);
+    g.drawImage(img, x, y);
+    if (label) { g.fillStyle = "#e8e8e8"; g.font = "11px Consolas, monospace";
+      const name = ids[i].replace("minecraft:", "mc:"); g.fillText(name.length > cw / 6.3 ? name.slice(0, Math.floor(cw / 6.3) - 1) + "…" : name, x + 4, y + ch + 16); }
+  }
+  return c.toDataURL("image/png");
+}
+
+/* ---------------- UI ---------------- */
+let current = null, view = "gui";
+const viewsEl = document.getElementById("views");
+for (const v of VIEWS) {
+  const b = document.createElement("button"); b.textContent = v; b.dataset.view = v;
+  b.addEventListener("click", () => setView(v)); viewsEl.append(b);
+}
+function armorKey(it) { return it.armor.texture.replace(/_layer_\d$/, "").replace("_chestplate", ""); }
+function armorGroup(id) { // all armor pieces of the same set worn together (crowns alone)
+  const it = ITEMS[id]; if (!it || !it.armor) return [id];
+  if (it.armor.model_key === "crown") return [id];
+  return DATA.items.filter(o => o.armor && o.armor.model_key !== "crown" && armorKey(o) === armorKey(it)).map(o => o.id);
+}
+async function draw() {
+  if (!current) return;
+  const opts = { refsword: document.getElementById("refsword").checked, glow: document.getElementById("glow").checked };
+  if (view.startsWith("armor")) opts.items = armorGroup(current);
+  const r = canvas.getBoundingClientRect();
+  const w = view === "gui" ? 256 : Math.round(r.width || 960), h = view === "gui" ? 256 : Math.round(r.height || 600);
+  await (busy = busy.then(() => renderTo(current, view, w, h, opts)));
+  document.getElementById("tag").textContent = current + " · " + view;
+}
+function setView(v) { view = v; for (const b of viewsEl.children) b.setAttribute("aria-pressed", b.dataset.view === v); draw(); }
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
+function select(id) {
+  current = id;
+  for (const b of document.querySelectorAll(".it")) b.setAttribute("aria-current", b.dataset.id === id);
+  const it = ITEMS[id];
+  const tex = [...new Set([...(it.layers || []), ...Object.values(it.textures || {}), it.geo_texture].filter(Boolean))]
+    .map(k => { const t = DATA.textures[k] || {}; return `${k}  ${t.w || "?"}x${t.h || "?"}${t.frames ? " frames " + t.frames : ""}${t.missing ? "  MISSING" : ""}`; });
+  const disp = Object.entries(it.display || {}).map(([k, v]) => `${k}: r${JSON.stringify(v.rotation || [0, 0, 0])} t${JSON.stringify(v.translation || [0, 0, 0])} s${JSON.stringify(v.scale || [1, 1, 1])}  ← ${v.source}`);
+  document.getElementById("facts").innerHTML = `<h2>${esc(id)}</h2>
+    <div>${esc(it.set || "")} · kind <b>${esc(it.kind)}</b> · gui_light ${esc(it.gui_light)}${it.class ? " · " + esc(it.class) : ""}</div>
+    ${(it.flags || []).length ? "<h4>Flags</h4>" + it.flags.map(f => `<div class="flag">${esc(f)}</div>`).join("") : ""}
+    <h4>Parent chain</h4><pre>${esc((it.chain || []).join("\n→ "))}</pre>
+    <h4>Display transforms</h4><pre>${esc(disp.join("\n") || "none (identity)")}</pre>
+    <h4>Textures</h4><pre>${esc(tex.join("\n"))}</pre>
+    ${it.armor ? `<h4>Worn armor</h4><pre>${esc(JSON.stringify(it.armor, null, 1))}</pre>` : ""}
+    ${it.curio ? `<h4>Curios</h4><pre>${esc(JSON.stringify(it.curio))}</pre>` : ""}
+    <div><small>${esc(it.file || "")}</small></div>`;
+  draw();
+}
+function buildList(filter = "") {
+  const list = document.getElementById("list"); list.innerHTML = "";
+  const f = filter.toLowerCase();
+  for (const set of DATA.sets) {
+    const items = DATA.items.filter(i => i.set === set && !i.frame_of && (!f || i.id.includes(f)));
+    if (!items.length) continue;
+    const h = document.createElement("h3"); h.textContent = set; list.append(h);
+    for (const i of items) {
+      const b = document.createElement("button"); b.className = "it"; b.dataset.id = i.id;
+      b.innerHTML = `<span>${esc(i.id)}</span>${i.flags.length ? `<span class="warn">${i.flags.length}</span>` : ""}`;
+      b.addEventListener("click", () => select(i.id)); list.append(b);
+    }
+  }
+}
+document.getElementById("search").addEventListener("input", e => buildList(e.target.value));
+document.getElementById("refsword").addEventListener("change", draw);
+document.getElementById("glow").addEventListener("change", draw);
+buildList();
+
+window.gallery = {
+  data: DATA, items: ITEMS, views: VIEWS, select, setView, render, sheet, armorGroup,
+  ready: Promise.all(Object.keys(DATA.vanilla).map(k => loadTex(DATA.vanilla[k]))).then(() => true),
+};
+const params = new URLSearchParams(location.search);
+setView(params.get("view") || "gui");
+select(params.get("item") || DATA.items.find(i => i.id === "balance_axe")?.id || DATA.items[0].id);
+</script>
