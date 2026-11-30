@@ -118,6 +118,11 @@ minecraft {
             if (project.hasProperty('umrQaUi')) {
                 property 'umr.qa.ui', project.property('umrQaUi')
             }
+            // Release audit (ReleaseAuditQa): fresh survival world, Repath off (or on), data/lang/spawn/fight checks.
+            if (project.hasProperty('umrQaRelease')) {
+                property 'umr.qa.release', project.property('umrQaRelease')
+                property 'umr.qa.releaseRepath', project.findProperty('umrQaReleaseRepath') ?: 'false'
+            }
             if (project.hasProperty('umrQaExit')) {
                 property 'umr.qa.exit', project.property('umrQaExit')
             }
@@ -305,6 +310,11 @@ tasks.named('processResources', ProcessResources).configure {
                              mod_authors         : mod_authors, mod_description: mod_description,]
 
     inputs.properties replaceProperties
+
+    // Working notes and Blockbench sources next to assets are not game resources (Minecraft rejects
+    // the .md path, and neither belongs in the release JAR).
+    exclude '**/*.md'
+    exclude '**/*.bbmodel'
 
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
