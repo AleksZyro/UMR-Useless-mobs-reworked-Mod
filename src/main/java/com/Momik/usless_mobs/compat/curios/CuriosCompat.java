@@ -59,6 +59,11 @@ public final class CuriosCompat {
             CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.VOID_REAPER_KING.get(), KingSlimeCrownCurioRenderer::new);
             CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.GOD_KING.get(), KingSlimeCrownCurioRenderer::new);
             CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.LIVING_KING.get(), KingSlimeCrownCurioRenderer::new);
+            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.ROYAL_VOID_CROWN.get(), PathCrownCurioRenderer::new);
+            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.ROYAL_CELESTIAL_CROWN.get(), PathCrownCurioRenderer::new);
+            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.ROYAL_LIVING_CROWN.get(), PathCrownCurioRenderer::new);
+            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get(), BearclawNecklaceCurioRenderer::new);
+            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE.get(), BearclawNecklaceCurioRenderer::new);
         });
     }
 

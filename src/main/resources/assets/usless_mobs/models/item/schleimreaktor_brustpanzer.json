@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "usless_mobs:item/template/armor_icon",
   "textures": {
     "layer0": "usless_mobs:item/schleimreaktor_brustpanzer"
   }

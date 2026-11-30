@@ -148,10 +148,10 @@ def png_bytes(image: Image.Image) -> bytes:
 
 def main() -> None:
     WORN_PATH.parent.mkdir(parents=True, exist_ok=True)
-    ITEM_PATH.parent.mkdir(parents=True, exist_ok=True)
     WORN_PATH.write_bytes(png_bytes(build_worn_texture()))
-    ITEM_PATH.write_bytes(png_bytes(build_item_texture()))
-    print(f"ARMOR_ASSETS_PASS WORN={WORN_PATH} ITEM={ITEM_PATH}")
+    # The inventory icon (ITEM_PATH) is authored by build_armor_pixel_art.py since the
+    # items pass (30.11.2026) so the True Void set shares one icon style; not written here.
+    print(f"ARMOR_ASSETS_PASS WORN={WORN_PATH}")
 
 
 if __name__ == "__main__":

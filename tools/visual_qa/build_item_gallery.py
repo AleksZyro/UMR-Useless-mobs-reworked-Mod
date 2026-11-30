@@ -36,6 +36,7 @@ RES_ROOTS = [ROOT / p for p in ("src/main/resources", "src/main/common/resources
 JAVA_ROOTS = [ROOT / p for p in ("src/main/java", "src/main/common/java", "src/main/mobs/endermite/java",
                                  "src/main/mobs/slime/java")]
 WORN_MODEL_JAVA = ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
+KING_CROWN_JAVA = ROOT / "src/main/java/com/Momik/usless_mobs/client/KingCrownWornModel.java"
 
 # Vanilla parents used when the Minecraft jar is not available (values from 1.20.1 client-extra.jar).
 VANILLA_FALLBACK = {
@@ -321,6 +322,8 @@ def armor_defs(src: dict[str, str], regs: dict) -> dict[str, dict]:
             entry["model"], entry["model_key"] = "worn", "crown"
         elif "WornTruePathArmorModel.createBalanced(" in text:
             entry["model"], entry["model_key"] = "worn", f"balanced:{atype}"
+        elif "KingCrownWornModel.create(" in text:
+            entry["model"], entry["model_key"] = "worn", "king_crown"
         out[item] = entry
     return out
 
@@ -521,7 +524,9 @@ def worn_models(armor: dict) -> dict:
         key = a.get("model_key")
         if not key or key in out:
             continue
-        if key == "crown":
+        if key == "king_crown":
+            m = WornModelInterpreter(KING_CROWN_JAVA.read_text(encoding="utf-8")).run("create")
+        elif key == "crown":
             m = interp.run("createBalancedCrown")
         elif key.startswith("balanced:"):
             m = interp.run("createBalanced", type=key.split(":")[1])
@@ -701,11 +706,17 @@ def build(out: Path) -> dict:
         consts[m.group(1)] = m.group(2)
     curio_render = sorted({consts[c] for c in re.findall(
         r"CuriosRendererRegistry\.register\([\w.]*ModItems\.(\w+)\.get\(\)", all_java) if c in consts})
+    path_crown_render = {consts[c] for c in re.findall(
+        r"CuriosRendererRegistry\.register\([\w.]*ModItems\.(\w+)\.get\(\)\s*,\s*PathCrownCurioRenderer::new", all_java)
+        if c in consts}
     curio_items = sorted({consts[c] for c in re.findall(r"ModItems\.(\w+)\.get\(\)", src.get("CuriosCompat", ""))
                           if c in consts} | {r["id"] for r in items if r.get("class") == "PathCrownItem"})
     for rec in items:
         if rec["id"] in curio_items:
             rec["curio"] = {"renderer": rec["id"] in curio_render}
+            if rec["id"] in path_crown_render:  # PathCrownCurioRenderer: KingCrownWornModel + <id>_worn.png
+                rec["curio"]["worn"] = {"model": "worn", "model_key": "king_crown", "slot": "head",
+                                        "texture": store.add(f"{NS}:models/armor/{rec['id']}_worn")}
             if not rec["id"] in curio_render and rec["id"] not in armor:
                 rec["flags"].append("curio item without a CuriosRendererRegistry renderer: invisible when worn")
     vanilla = {}
