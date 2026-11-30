@@ -5,7 +5,7 @@ Run from the repo root: python tools/item_art/build_shields.py
 
 Geometry (item px): heater-shaped plate 14x22x1 at x 1..15, y -3..19, z 8..9, centred on the item pivot like the
 in-game tuned shields (display transforms SHIELD_DISPLAY / SHIELD_BLOCKING_DISPLAY from build_set_items.py);
-rim and emblem +1 px (z 9..10), boss, gems and rivets +2 px (z 10..11); handle 2x6x6 behind the plate.
+rim and emblem +0.5 px (z 9..9.5), boss, gems and rivets +1 px (z 9.5..10) - vanilla shield thickness with subtle\nrelief (owner feedback 2026-11-30: flatter); handle 2x6x6 behind the plate.
 Texture: front 14x22 at (0, 0), back 14x22 at (14, 0) drawn as seen from behind, handle texels at (28, 0).
 """
 import json
@@ -23,6 +23,7 @@ ASSETS = HERE.parents[1] / "src/main/resources/assets/usless_mobs"
 NS = "usless_mobs"
 K = 0.5  # 32 px texture -> 16 uv units
 X0, YTOP, Z_FRONT = 1, 19, 9
+RELIEF = 0.5  # z depth per relief level (rim/emblem level 1, boss/gems/rivets level 2)
 
 
 def r4(v):
@@ -105,7 +106,7 @@ def build(kind):
             x0, y0, x1, y1 = rc
             faces = {"south": {"uv": [r4(x0 * K), r4(y0 * K), r4(x1 * K), r4(y1 * K)], "texture": "#0"}}
             faces.update(side_faces(rc, cells))
-            els.append(element(rc, Z_FRONT + lv - 1, Z_FRONT + lv, faces))
+            els.append(element(rc, r4(Z_FRONT + (lv - 1) * RELIEF), r4(Z_FRONT + lv * RELIEF), faces))
     H1 = [r4(28 * K), 0, r4(29 * K), K]
     H2 = [r4(29 * K), 0, r4(30 * K), K]
     els.append({"from": [7, 5, 2], "to": [9, 11, 8],
