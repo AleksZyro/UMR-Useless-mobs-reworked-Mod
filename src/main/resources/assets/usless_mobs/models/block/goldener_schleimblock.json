@@ -1,7 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/slime_block",
   "render_type": "minecraft:translucent",
   "textures": {
-    "all": "usless_mobs:block/goldener_schleimblock"
+    "particle": "usless_mobs:block/goldener_schleimblock",
+    "texture": "usless_mobs:block/goldener_schleimblock"
   }
 }

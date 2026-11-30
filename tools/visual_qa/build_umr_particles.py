@@ -1,4 +1,4 @@
-"""Pixel sprites (8x8, 4 frames, vanilla particle scale) for the UMR material particles.
+"""Pixel sprites (8x8, 4 frames, vanilla particle scale, opaque pixels only) for the UMR material particles.
 
 Each shape is drawn per frame from simple rules, so the frames evolve like the material:
 splinters turn, spores pulse, ice shards glint, mist and wisps spread and thin out, the echo ring
@@ -47,7 +47,7 @@ def spore(x, y, i):  # a round moss spore with a pale core that pulses
     if r < 1.0:
         return hexc("#d6f08a")
     if r < 1.8 + 0.3 * (i % 2):
-        return hexc("#7a9e3c", 220)
+        return hexc("#7a9e3c")
     return None
 
 
@@ -56,15 +56,21 @@ def shard(x, y, i):  # a thin diamond of ice with a moving glint
         return None
     if (x + y + i) % 4 < 0.6:
         return hexc("#ffffff")
-    return hexc("#bfe9ff" if x < 0 else "#8fd3f4", 230)
+    return hexc("#bfe9ff" if x < 0 else "#8fd3f4")
 
 
-def mist(x, y, i):  # a soft cloud of cold air, thinning
-    r = math.hypot(x, y * 1.2)
-    if r > 3.4:
-        return None
-    a = int(150 * (1 - r / 3.4) * (1 - i / 5))
-    return hexc("#e6f6ff", max(a, 0)) if a > 8 else None
+MIST_FRAMES = (  # a puff of cold air that opens and breaks up (opaque pixels, the particle fades it)
+    ("........", "........", "...LL...", "..LWWL..", "..LWWL..", "...BB...", "........", "........"),
+    ("........", "..LL.L..", ".LWWLWL.", ".LWWWWL.", ".BLWWLB.", "..BBBB..", "........", "........"),
+    ("..L...L.", ".LWL.LWL", ".LWWLWWL", "..LWWWL.", ".BLL.LB.", "..B...B.", "........", "........"),
+    (".L....L.", "LW....WL", ".L.LL.L.", "...WL...", ".L....L.", "BW...LB.", "........", "........"),
+)
+MIST_COLOURS = {"W": "#f4fbff", "L": "#cfeaff", "B": "#a9d3ee"}
+
+
+def mist(x, y, i):
+    ch = MIST_FRAMES[i][int(3.5 - y)][int(x + 3.5)]
+    return hexc(MIST_COLOURS[ch]) if ch in MIST_COLOURS else None
 
 
 def mote(colour_core, colour_glow):
@@ -73,7 +79,7 @@ def mote(colour_core, colour_glow):
         if r < 0.8:
             return hexc(colour_core)
         if r < 2.0 - 0.3 * i:
-            return hexc(colour_glow, 200)
+            return hexc(colour_glow)
         return None
     return fn
 
@@ -83,7 +89,7 @@ def wisp(x, y, i):  # a curl of void smoke
     cx = 1.2 * math.sin(yy * 0.9)
     d = abs(x - cx)
     if d < 1.4 and abs(y) < 3.5:
-        return hexc("#5a1e8a" if d < 0.6 else "#2a1444", int(210 * (1 - abs(y) / 4)))
+        return hexc("#a35ad6" if d < 0.6 else "#5a2a8a" if abs(y) < 2.5 else "#3a1a5c")
     return None
 
 
@@ -100,14 +106,14 @@ def ring(x, y, i):  # the bat's echo: a thin circle that opens
     r = math.hypot(x, y)
     target = 1.5 + 0.6 * i  # always an open ring, never a filled blob
     if abs(r - target) < 0.45:
-        return hexc("#e8dcff", 200 - 40 * i)
+        return hexc("#e8dcff" if y > 0 else "#b8a8e0")  # the particle fades it
     return None
 
 
 def silk(x, y, i):  # a loose thread of silk
     yy = 0.8 * math.sin(x * 0.9 + i)
     if abs(y - yy) < 0.5 and abs(x) < 3.5:
-        return hexc("#f2f0ec", 230)
+        return hexc("#f2f0ec")
     return None
 
 
