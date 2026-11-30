@@ -114,6 +114,13 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         if (this.level().isClientSide) {
             return;
         }
+        if (this.isDeadOrDying()) {
+            // aiStep keeps running during the 20 death ticks: without this the "health <= 50 %" heart
+            // pulse (and the root pulse / summon roars) re-trigger "pulse"/"roar" on the action
+            // controller and replace the death clip, so the stag stayed standing.
+            this.bossEvent.setProgress(0.0F);
+            return;
+        }
 
         if (this.tickCount % 20 == 1) {
             syncDifficultyAttackDamage();
