@@ -96,6 +96,11 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         }
         if (telegraphTicks > 0) {
             telegraphTicks--;
+            if (telegraphTicks == 4 && pendingAttack == Attack.GRAB) {
+                // the tentacles shoot out at 1.1-1.3 s of the "grab" clip: the lash sounds with them
+                serverLevel.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_GRAB.get(),
+                        SoundSource.HOSTILE, 1.7F, 0.7F);
+            }
             if (telegraphTicks == 0) {
                 executePendingAttack(serverLevel, target);
             }
@@ -172,16 +177,14 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
         level.sendParticles(ParticleTypes.BUBBLE, getX(), getY(0.55D), getZ(),
                 70, 2.4D, 1.2D, 2.4D, 0.04D);
-        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_INK.get(),
-                SoundSource.HOSTILE, 2.0F, 0.45F);
+        // the ink sound is a jet burst: it plays in releaseInk, on the mantle contraction at 1.3 s of the clip
     }
 
     private void telegraphGrab(ServerLevel level, LivingEntity target) {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
         level.sendParticles(ParticleTypes.BUBBLE, target.getX(), target.getY(0.5D), target.getZ(),
                 32, 1.2D, 1.2D, 1.2D, 0.02D);
-        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_GRAB.get(),
-                SoundSource.HOSTILE, 1.7F, 0.7F);
+        // the grab sound plays 4 ticks before the pull, when the tentacles shoot (customServerAiStep)
     }
 
     private void telegraphCurrent(ServerLevel level) {
@@ -199,11 +202,12 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             level.sendParticles(ParticleTypes.BUBBLE, p.x, p.y + 1.0D, p.z,
                     4, 0.25D, 0.25D, 0.25D, 0.01D);
         }
-        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DASH.get(),
-                SoundSource.HOSTILE, 2.2F, 0.4F);
+        // the dash whoosh plays in dashAt, with the jet at 1.3 s of the "attack" clip
     }
 
     private void releaseInk(ServerLevel level) {
+        level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_INK.get(),
+                SoundSource.HOSTILE, 2.0F, 0.6F);
         AABB area = getBoundingBox().inflate(9.0D, 5.0D, 9.0D);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area,
                 player -> !player.isCreative() && !player.isSpectator())) {
@@ -245,6 +249,9 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         hurtMarked = true;
         dashTicks = 12; // the ram only hurts if the body actually reaches the player
         dashHit = false;
+        // pitch 0.55: about 1.8 s, the 12 tick ram plus the glide of the "attack" clip
+        level().playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_DASH.get(),
+                SoundSource.HOSTILE, 2.2F, 0.55F);
     }
 
     private void tickDash(LivingEntity target) {
@@ -504,6 +511,27 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     @Override
     public String[] umrAbilityClips() {
         return new String[] {"grab", "ink"};
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        // the grab pull and the ram deal mobAttack damage: an auto "attack" would cut the grab/attack clips
+        return false;
+    }
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        // cruising and fleeing: mantle first ("walk"); hunting: arm crown first ("hunt"), see SquidHeading
+        return moving ? (isAggressive() ? "hunt" : "walk") : "idle";
+    }
+
+    @Override
+    public void triggerAnim(@Nullable String controllerName, String animName) {
+        // a hit during a telegraph or the ram must not replace the attack clip with the short flinch
+        if ("hurt".equals(animName) && (telegraphTicks > 0 || dashTicks > 0)) {
+            return;
+        }
+        UmrBlockbenchMob.super.triggerAnim(controllerName, animName);
     }
 
     @Override

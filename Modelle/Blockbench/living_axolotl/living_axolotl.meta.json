@@ -18,6 +18,7 @@
     "death",
     "hurt",
     "idle",
+    "play_dead",
     "swim",
     "walk"
   ],

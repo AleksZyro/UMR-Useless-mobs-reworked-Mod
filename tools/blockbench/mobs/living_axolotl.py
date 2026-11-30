@@ -350,13 +350,29 @@ def clips() -> dict:
             swim[leg] = {"rotation": cycle(sp, 12, lambda ph, s=s: [0, s * (68 + 4 * wave(ph)), s * -6])}
             swim[f"{leg}_lower"] = {"rotation": cycle(sp, 12, lambda ph, s=s: [0, 0, s * -78])}
 
-    bite = strike((0.12, 0.22, 0.3, 0.5), {"head": ([-14, 0, 0], [10, 0, 0], [0, 0, 0]),
-                                           "jaw": ([30, 0, 0], [0, 0, 0], [6, 0, 0]),
-                                           "body": ([4, 0, 0], [-3, 0, 0], [0, 0, 0])})
-    bubble = {"head": {"rotation": kf({0: [0, 0, 0], 0.25: [-10, 0, 0], 0.4: [6, 0, 0], 0.7: [0, 0, 0]})},
-              "jaw": {"rotation": kf({0: [0, 0, 0], 0.2: [10, 0, 0], 0.35: [40, 0, 0], 0.5: [36, 0, 0], 0.7: [0, 0, 0]})},
-              "body": {"scale": kf({0: [1, 1, 1], 0.25: [1.08, 1.1, 1], 0.4: [0.95, 0.94, 1], 0.7: [1, 1, 1]})}}
-    bubble.update(_gills(0.35, 20))
+    # bite: the vanilla melee hit triggers "attack" when the damage lands, so the wind-up is a
+    # single tick, the snap lands at 0.1 s, then a salamander head-shake tug and a settle
+    from mobs._marine_motion import env, loop_track, track, venv
+    bite = {"head": {"rotation": track(0.5, venv([(0, [0, 0, 0]), (0.04, [-12, 0, 0], "out"), (0.1, [10, 0, 0], "snap"),
+                                                   (0.18, [2, 8, 0]), (0.26, [3, -7, 0]), (0.34, [1, 3, 0]), (0.5, [0, 0, 0])]))},
+            "jaw": {"rotation": track(0.5, venv([(0, [0, 0, 0]), (0.04, [30, 0, 0], "out"), (0.1, [0, 0, 0], "snap"),
+                                                  (0.36, [0, 0, 0]), (0.42, [6, 0, 0]), (0.5, [0, 0, 0])]))},
+            "body": {"rotation": track(0.5, venv([(0, [0, 0, 0]), (0.04, [3, 0, 0]), (0.1, [-3, 0, 0], "snap"), (0.26, [0, -3, 0]), (0.5, [0, 0, 0])])),
+                     "position": track(0.5, venv([(0, [0, 0, 0]), (0.1, [0, 0, -1.5], "snap"), (0.3, [0, 0, -0.5]), (0.5, [0, 0, 0])]))},
+            "tail": {"rotation": track(0.5, venv([(0, [0, 0, 0]), (0.14, [0, -8, 0]), (0.3, [0, 6, 0]), (0.5, [0, 0, 0])]))},
+            "tail_2": {"rotation": track(0.5, venv([(0, [0, 0, 0]), (0.18, [0, -12, 0]), (0.34, [0, 8, 0]), (0.5, [0, 0, 0])]))}}
+    # bubble shot: the water bolt leaves on the trigger tick, so the cheeks puff for one tick and
+    # the mouth pops open at 0.1 s with the gills flaring, then it gulps and settles
+    bubble = {"head": {"rotation": track(0.7, venv([(0, [0, 0, 0]), (0.05, [-8, 0, 0], "out"), (0.1, [6, 0, 0], "snap"), (0.3, [2, 0, 0]), (0.7, [0, 0, 0])]))},
+              "jaw": {"rotation": track(0.7, venv([(0, [0, 0, 0]), (0.05, [12, 0, 0]), (0.1, [40, 0, 0], "snap"), (0.3, [30, 0, 0]),
+                                                    (0.45, [4, 0, 0]), (0.52, [8, 0, 0]), (0.7, [0, 0, 0])]))},
+              "body": {"scale": track(0.7, venv([(0, [1, 1, 1]), (0.05, [1.08, 1.1, 1], "out"), (0.12, [0.95, 0.94, 1], "snap"), (0.4, [1.01, 1.01, 1]), (0.7, [1, 1, 1])])),
+                       "position": track(0.7, venv([(0, [0, 0, 0]), (0.12, [0, 0, 0.8], "snap"), (0.4, [0, 0, 0.2]), (0.7, [0, 0, 0])]))}}
+    flare_ = env([(0, 0), (0.1, 1, "snap"), (0.35, 0.6), (0.7, 0)])
+    for k in range(3):
+        for side, s in (("left", 1), ("right", -1)):
+            bubble[f"gill_{side}_{k}"] = {"rotation": track(0.7, lambda t, k=k, s=s: [
+                -6 * flare_(t), s * (14 + 4 * k) * flare_(t) + s * 4 * flare_(t) * math.sin(2 * math.pi * (t / 0.2 - 0.12 * k)), 0])}
     hurt = hurt_flinch("body", 12)
     death = death_topple("root", lift=0, roll=180, length=1.0)
     for name in GILL_NAMES:  # the rami go limp and lie back
@@ -365,8 +381,27 @@ def clips() -> dict:
     death["bones"]["tail"] = {"rotation": kf({0: [0, 0, 0], 0.5: [0, 18, 0], 1.0: [0, 10, 0]})}
     death["bones"]["tail_2"] = {"rotation": kf({0: [0, 0, 0], 0.5: [0, 24, 0], 1.0: [0, 16, 0]})}
     death["bones"]["jaw"] = {"rotation": kf({0: [0, 0, 0], 0.6: [14, 0, 0], 1.0: [10, 0, 0]})}
+    # play dead (vanilla Axolotl.isPlayingDead, about 10 s): it flops onto its side, the legs hang
+    # limp, the gills fold flat, the tail lies curled; only a slow shallow breath and the odd gill twitch
+    PD = 4.0
+    play_dead = {"root": {"rotation": loop_track(PD, lambda t: [0, 0, -84]),
+                          "position": loop_track(PD, lambda t: [0, 1.4, 0])},
+                 "body": {"scale": loop_track(PD, lambda t: [1 + 0.012 * math.sin(2 * math.pi * t / PD), 1 + 0.015 * math.sin(2 * math.pi * t / PD), 1])},
+                 "head": {"rotation": loop_track(PD, lambda t: [4, -6, 0])},
+                 "jaw": {"rotation": loop_track(PD, lambda t: [7, 0, 0])},
+                 "tail": {"rotation": loop_track(PD, lambda t: [0, 14, 0])},
+                 "tail_2": {"rotation": loop_track(PD, lambda t: [0, 20, 0])}}
+    twitch = env([(0, 0), (2.6, 0), (2.7, 1, "out"), (2.9, 0), (PD, 0)])
+    for k in range(3):
+        for side, s in (("left", 1), ("right", -1)):
+            play_dead[f"gill_{side}_{k}"] = {"rotation": loop_track(PD, lambda t, k=k, s=s: [
+                -10 - 4 * k, s * (-26 + (5 if k == 1 else 2) * twitch(t)), 0])}
+    for leg, s, back in (("front_left", 1, -1), ("front_right", -1, -1), ("back_left", 1, 1), ("back_right", -1, 1)):
+        play_dead[f"leg_{leg}"] = {"rotation": loop_track(PD, lambda t, s=s, b=back: [0, s * 18 * b, s * 10])}
+        play_dead[f"leg_{leg}_lower"] = {"rotation": loop_track(PD, lambda t, s=s: [0, 0, s * 12])}
     return {"idle": clip(4.8, idle, loop=True), "walk": clip(period, walk, loop=True), "swim": clip(sp, swim, loop=True),
-            "attack": clip(0.5, bite), "bubble": clip(0.7, bubble), "hurt": hurt, "death": death}
+            "attack": clip(0.5, bite), "bubble": clip(0.7, bubble), "hurt": hurt, "death": death,
+            "play_dead": clip(PD, play_dead, loop=True)}
 
 
 # vanilla texel density everywhere; the face (eyes with a highlight, smile), the gill filaments and

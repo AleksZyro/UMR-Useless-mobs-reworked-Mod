@@ -239,6 +239,8 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 90, 0));
             biteCooldown = 45;
             inkCloud();
+            // after inkCloud's "ink": the "attack" clip is bite + ink squirt in one (auto attack is off)
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
         } else if (inkCooldown <= 0 && this.level().random.nextFloat() < 0.05F) {
             inkCloud();
         }
@@ -507,6 +509,21 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
     @Override
     public String[] umrAbilityClips() {
         return new String[] {"grab", "ink", "squeeze"};
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        // the bite triggers "attack" itself; the grab's pull must keep its "squeeze" clip
+        return false;
+    }
+
+    @Override
+    public void triggerAnim(@javax.annotation.Nullable String controllerName, String animName) {
+        // a hit during the 22 tick grab warm-up must not cut the reaching arms with the short flinch
+        if ("hurt".equals(animName) && tentacleGrabWarmup > 0) {
+            return;
+        }
+        UmrBlockbenchMob.super.triggerAnim(controllerName, animName);
     }
 
     @Override

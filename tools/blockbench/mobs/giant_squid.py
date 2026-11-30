@@ -166,114 +166,286 @@ def arm_chain(i: int, base: float, wave_amp: float, period: float, phase: float,
 
 def clips(common: bool = False) -> dict:
     """All squid clips. ``common``: the eight-arm skeleton of the common squids (no feeding
-    tentacles; grab and attack then only open and close the arm crown)."""
+    tentacles). Timing follows GiantSquidEntity: every attack telegraphs 26 ticks (1.3 s) before it
+    fires, so grab/attack/ink put their release key at 1.3 s; death lasts the vanilla 20 ticks."""
+    from mobs._marine_motion import damped, env, loop_track, track, vadd, venv
+
+    SUF = ("", "_b", "_c", "_d")
+    TSUF = ("", "_b", "_c", "_club")
+    SIDES = () if common else (("left", 1), ("right", -1))
+
     def ur(bone, vec):
         return unrest(bone, vec, common)
 
-    def fins(period: float, amp: float) -> dict:
-        return {"fin_left": {"rotation": cycle(period, 12, lambda ph: [0, 0, -amp * wave(ph)])},
-                "fin_right": {"rotation": cycle(period, 12, lambda ph: [0, 0, amp * wave(ph)])}}
-
-    def tentacles(period: float, amp: float, trail: float = 0.0, cancel_rest: bool = False) -> dict:
-        out = {}
-        if common:
-            return out
-        for side, s in (("left", 1), ("right", -1)):
-            for k, suffix in enumerate(("", "_b", "_c", "_club")):
-                name = f"tentacle_{side}{suffix}"
-                def fn(ph, k=k, s=s, name=name):
-                    v = [trail + amp * (1 + 0.4 * k) * wave(ph, 0.15 * k), s * amp * 0.5 * wave(ph, 0.2 + 0.15 * k), 0]
-                    return ur(name, v) if cancel_rest else v
-                out[name] = {"rotation": cycle(period, 12, fn)}
-        return out
-
-    # idle: hovering, fins rippling, arms slowly curling, eyes "breathe" with the mantle
-    idle = {}
-    for i in range(ARMS):
-        idle.update(arm_chain(i, base=0, wave_amp=4, period=5.0, phase=0, curl=2, common=common))  # the rest pose already fans the crown
-    idle.update(fins(2.5, 12))
-    idle.update(tentacles(5.0, 4))
-    idle["mantle"] = {"scale": cycle(5.0, 12, lambda ph: [1 + 0.025 * wave(ph), 1 + 0.03 * wave(ph), 1])}
-    idle["root"] = {"position": cycle(5.0, 12, lambda ph: [0, 0.8 * wave(ph), 0])}
-    idle["siphon"] = {"rotation": cycle(5.0, 12, lambda ph: [4 * wave(ph, 0.5), 0, 0])}
-    for side in ("left", "right"):  # slow deep-sea blink and a breathing pupil
-        idle[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], 3.6: [0, 0, 0], 3.75: [0, -2.6, 0], 3.95: [0, 0, 0], 5.0: [0, 0, 0]})}
-        idle[f"eyelid_lower_{side}"] = {"position": kf({0: [0, 0, 0], 3.6: [0, 0, 0], 3.75: [0, 2.4, 0], 3.95: [0, 0, 0], 5.0: [0, 0, 0]})}
-        idle[f"pupil_{side}"] = {"scale": cycle(5.0, 12, lambda ph: [1, 0.92 + 0.08 * wave(ph), 0.92 + 0.08 * wave(ph)])}
-
-    # swim: arms bundled into a streamline, strong fin beat, mantle jet pulses
-    swim = {}
-    for i in range(ARMS):
-        swim.update(arm_chain(i, base=-8, wave_amp=3, period=1.4, phase=0.1, curl=-1, cancel_rest=True, common=common))
-    swim.update(fins(0.7, 30))
-    swim.update(tentacles(1.4, 3, trail=0, cancel_rest=True))
-    swim["mantle"] = {"scale": cycle(1.4, 12, lambda ph: [1 - 0.08 * max(0, wave(ph)), 1 - 0.08 * max(0, wave(ph)), 1 + 0.05 * max(0, wave(ph))])}
-    swim["body"] = {"rotation": cycle(1.4, 12, lambda ph: [2 * wave(ph, 0.25), 0, 0]),
-                    "position": cycle(1.4, 12, lambda ph: [0, 0, -0.8 * max(0, wave(ph, 0.1))])}
-
-    # attack / grab: flower open -> tentacles shoot out -> clubs snap -> arms close over prey
-    def strike(length: float, hold: float) -> dict:
-        t_open, t_shoot, t_snap, t_close = 0.3, 0.5, 0.62, 0.62 + hold
-        out = {}
+    def per_arm(out, length, fn, loop=False, tmap=lambda t: t):
+        """fn(t, i, k, name) -> relative rotation of arm i segment k; ``tmap`` retimes the clip."""
+        mk = loop_track if loop else track
         for i in range(ARMS):
-            for k, (suffix, _, _) in enumerate(SEGMENTS):
-                arm = f"arm_{i}{suffix}"  # the closing crown grips exactly as on the straight skeleton
-                out[arm] = {"rotation": kf({
-                    0: [0, 0, 0], t_open: flare(i, 38 if k == 0 else 6), t_shoot: flare(i, 42 if k == 0 else 4),
-                    t_snap: ur(arm, flare(i, 20 if k == 0 else -8)),
-                    t_close: ur(arm, flare(i, -18 if k == 0 else -14)), length: [0, 0, 0]})}
-        for side, s in (() if common else (("left", 1), ("right", -1))):
-            out[f"tentacle_{side}"] = {"rotation": kf({0: [0, 0, 0], t_open: [-6, s * -4, 0], t_shoot: ur(f"tentacle_{side}", [0, s * 3, 0]),
-                                                       length: [0, 0, 0]}),
-                                       "scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.35], t_snap: [1, 1, 1.3],
-                                                    t_close: [1, 1, 0.85], length: [1, 1, 1]})}
-            out[f"tentacle_{side}_b"] = {"scale": kf({0: [1, 1, 1], t_open: [1, 1, 0.9], t_shoot: [1, 1, 1.25], t_snap: [1, 1, 1.2],
-                                                      t_close: [1, 1, 0.8], length: [1, 1, 1]})}
-            # the club is a child of both stretched stalk segments: undo their stretch so the club keeps its shape
-            out[f"tentacle_{side}_club"] = {"rotation": kf({0: [0, 0, 0], t_open: [20, 0, 0], t_shoot: [25, 0, 0], t_snap: [-55, 0, 0],
-                                                           t_close: [-70, 0, 0], length: [0, 0, 0]}),
-                                            "scale": kf({0: [1, 1, 1], t_open: [1, 1, 1.23], t_shoot: [1, 1, 0.59], t_snap: [1, 1, 0.64],
-                                                         t_close: [1, 1, 1.47], length: [1, 1, 1]})}
-        out["body"] = {"position": kf({0: [0, 0, 0], t_open: [0, 0, 2], t_shoot: [0, 0, -3], t_close: [0, 0, -1], length: [0, 0, 0]}),
-                       "rotation": kf({0: [0, 0, 0], t_open: [-4, 0, 0], t_shoot: [3, 0, 0], length: [0, 0, 0]})}
-        out["beak"] = {"scale": kf({0: [1, 1, 1], t_snap: [1, 1, 1], t_snap + 0.08: [1.3, 1.3, 1.6], t_snap + 0.16: [1, 1, 1], length: [1, 1, 1]})}
-        out["mantle"] = {"scale": kf({0: [1, 1, 1], t_open: [1.05, 1.05, 1], t_shoot: [0.94, 0.94, 1.03], length: [1, 1, 1]})}
-        for side in ("left", "right"):  # the pupil blows wide as it locks on, narrows as it bites
-            out[f"pupil_{side}"] = {"scale": kf({0: [1, 1, 1], t_open: [1, 1.35, 1.35], t_shoot: [1, 1.45, 1.45],
-                                                  t_close: [1, 0.75, 0.75], length: [1, 1, 1]})}
-            out[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], t_open: [0, 0.6, 0], t_close: [0, -1.2, 0], length: [0, 0, 0]})}
-        return out
+            for k, suffix in enumerate(SUF):
+                name = f"arm_{i}{suffix}"
+                out.setdefault(name, {})["rotation"] = mk(length, lambda t, i=i, k=k, name=name: fn(tmap(t), i, k, name))
 
-    ink = {"mantle": {"scale": kf({0: [1, 1, 1], 0.25: [1.12, 1.12, 0.96], 0.4: [0.8, 0.8, 1.06], 0.8: [1, 1, 1]})},
-           "mantle_2": {"scale": kf({0: [1, 1, 1], 0.3: [1.08, 1.08, 0.97], 0.45: [0.85, 0.85, 1.05], 0.8: [1, 1, 1]})},
-           "siphon": {"rotation": kf({0: [0, 0, 0], 0.25: [-35, 0, 0], 0.5: [-35, 0, 0], 0.8: [0, 0, 0]})},
-           "root": {"position": kf({0: [0, 0, 0], 0.4: [0, 0, 0], 0.55: [0, 0, 6], 0.8: [0, 0, 7], 1.0: [0, 0, 0]})}}
-    for i in range(ARMS):
-        ink[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 0.35: ur(f"arm_{i}", flare(i, -14)),
-                                           0.8: ur(f"arm_{i}", flare(i, -10)), 1.0: [0, 0, 0]})}
-    ink.update(fins(0.5, 25))
+    def per_tentacle(out, length, fn, loop=False, channel="rotation", tmap=lambda t: t):
+        mk = loop_track if loop else track
+        for side, s in SIDES:
+            for k, suffix in enumerate(TSUF):
+                name = f"tentacle_{side}{suffix}"
+                out.setdefault(name, {})[channel] = mk(length, lambda t, s=s, k=k, name=name: fn(tmap(t), s, k, name))
+
+    def fins(out, length, f, loop=False, tmap=lambda t: t):
+        mk = loop_track if loop else track
+        out["fin_left"] = {"rotation": mk(length, lambda t: [0, 0, -f(tmap(t))])}
+        out["fin_right"] = {"rotation": mk(length, lambda t: [0, 0, f(tmap(t))])}
+
+    # ------------------------------------------------------------------ idle: hovering
+    L_IDLE = 5.0
+    idle: dict = {}
+    per_arm(idle, L_IDLE, lambda t, i, k, n: vadd(
+        flare(i, 2 * k + 4 * (1 + 0.35 * k) * math.sin(2 * math.pi * (t / L_IDLE + i / ARMS + 0.12 * k))),
+        tangent(i, 1.5 * (1 + 0.5 * k) * math.sin(2 * math.pi * (2 * t / L_IDLE + i / ARMS * 0.5 + 0.15 * k)))), loop=True)
+    per_tentacle(idle, L_IDLE, lambda t, s, k, n: [
+        4 * (1 + 0.4 * k) * math.sin(2 * math.pi * (t / L_IDLE - 0.15 * k)),
+        s * 2 * math.sin(2 * math.pi * (t / L_IDLE + 0.2 + 0.15 * k)), 0], loop=True)
+    fins(idle, L_IDLE, lambda t: 12 * math.sin(2 * math.pi * t / 2.5), loop=True)
+
+    def breathe(t):
+        return math.sin(2 * math.pi * t / L_IDLE)
+
+    idle["mantle"] = {"scale": loop_track(L_IDLE, lambda t: [1 + 0.025 * breathe(t), 1 + 0.03 * breathe(t), 1])}
+    idle["root"] = {"position": loop_track(L_IDLE, lambda t: [0, 0.8 * math.sin(2 * math.pi * (t / L_IDLE - 0.15)), 0])}
+    idle["siphon"] = {"rotation": loop_track(L_IDLE, lambda t: [4 * math.sin(2 * math.pi * (t / L_IDLE + 0.5)), 0, 0])}
+    for side in ("left", "right"):  # slow deep-sea blink and a breathing pupil
+        idle[f"eyelid_upper_{side}"] = {"position": track(L_IDLE, venv([(0, [0, 0, 0]), (3.6, [0, 0, 0]), (3.75, [0, -2.6, 0], "in"),
+                                                                         (3.95, [0, 0, 0], "out"), (L_IDLE, [0, 0, 0])]))}
+        idle[f"eyelid_lower_{side}"] = {"position": track(L_IDLE, venv([(0, [0, 0, 0]), (3.6, [0, 0, 0]), (3.75, [0, 2.4, 0], "in"),
+                                                                         (3.95, [0, 0, 0], "out"), (L_IDLE, [0, 0, 0])]))}
+        idle[f"pupil_{side}"] = {"scale": loop_track(L_IDLE, lambda t: [1, 0.92 + 0.08 * breathe(t), 0.92 + 0.08 * breathe(t)])}
+
+    # ------------------------------------------------------------------ swim: mantle first, jet pulses
+    # contract the mantle (jet) -> the body surges mantle first (+Z) -> the arms are dragged into a
+    # trailing bundle a few frames later, tips whipping -> glide -> the mantle slowly refills while
+    # the arms drift a little open and the fins give one stroke.
+    P = 1.6 if common else 2.0
+    C = env([(0, 0), (0.13 * P, 1, "snap"), (0.42 * P, 0.8), (0.92 * P, 0), (P, 0)], P)   # contraction
+    S = env([(0, 0), (0.1 * P, 1, "snap"), (0.55 * P, 0.15), (P, 0)], P)                   # surge
+    F = env([(0, 4), (0.12 * P, -26, "out"), (0.45 * P, -18), (0.66 * P, 20), (0.84 * P, -6), (P, 4)], P)
+    OPEN, TIGHT = (3, 2.5, 2.5, 3), (-4, -0.5, 0, 0)  # tighter would cross the tips
+    WHIP = (1.5, 5, 7, 9)
+    swim: dict = {}
+
+    def swim_arm(t, i, k, name):
+        b = C(t - (0.025 + 0.03 * k) * P)
+        whip = WHIP[k] * damped(((t / P - 0.06 - 0.04 * k) % 1.0) * P, 1.4, 2.6)
+        sway = tangent(i, 2 * (1 + 0.4 * k) * math.sin(2 * math.pi * (t / P + i / ARMS + 0.1 * k)))
+        return ur(name, vadd(flare(i, OPEN[k] + (TIGHT[k] - OPEN[k]) * b + whip), sway))
+
+    per_arm(swim, P, swim_arm, loop=True)
+    per_tentacle(swim, P, lambda t, s, k, n: ur(n, [
+        (2 + 3 * k) * damped(((t / P - 0.08 - 0.05 * k) % 1.0) * P, 1.2, 2.2),
+        s * (1.5 - 2.5 * C(t - 0.04 * k * P)), 0]), loop=True)
+    fins(swim, P, F, loop=True)
+    swim["mantle"] = {"scale": loop_track(P, lambda t: [1.03 - 0.13 * C(t), 1.03 - 0.13 * C(t), 1 + 0.04 * C(t)])}
+    swim["root"] = {"position": loop_track(P, lambda t: [0, 0.3 * S(t), 1.6 * S(t)])}
+    swim["body"] = {"rotation": loop_track(P, lambda t: [1.5 * S(t) - 0.8 * C(t - 0.3 * P), 0, 0])}
+    swim["siphon"] = {"rotation": loop_track(P, lambda t: [-20 * C(t), 0, 0])}
+
+    # ------------------------------------------------------------------ hunt: arm crown first (giant only)
+    # the arms close into a spear that leads, the fins row (two strokes per loop), small mantle
+    # pulses push through the funnel turned back towards the mantle; the eyes are locked on.
+    H = 1.6
+    hunt: dict = {}
+
+    def beat(t):
+        return math.sin(2 * math.pi * 2 * t / H)
+
+    per_arm(hunt, H, lambda t, i, k, n: ur(n, vadd(
+        flare(i, (-3.5, -0.5, 0, 0)[k] + (0.8 + 0.6 * k) * math.sin(2 * math.pi * (t / H - 0.12 * k))),
+        tangent(i, 1.6 * k * math.sin(2 * math.pi * (t / H + i / ARMS - 0.1 * k))))), loop=True)
+    per_tentacle(hunt, H, lambda t, s, k, n: ur(n, [(1 + k) * math.sin(2 * math.pi * (t / H - 0.12 * k)), -s * 1.0, 0]), loop=True)
+    fins(hunt, H, lambda t: 26 * beat(t - 0.04), loop=True)
+    hunt["mantle"] = {"scale": loop_track(H, lambda t: [1 - 0.035 * max(0.0, beat(t)), 1 - 0.035 * max(0.0, beat(t)), 1])}
+    hunt["root"] = {"position": loop_track(H, lambda t: [0, 0.25 * beat(t + 0.2), -0.6 * max(0.0, beat(t - 0.05))])}
+    hunt["body"] = {"rotation": loop_track(H, lambda t: [0.8 * beat(t + 0.25), 0, 0])}
+    hunt["siphon"] = {"rotation": loop_track(H, lambda t: [24, 0, 0])}
+    for side in ("left", "right"):
+        hunt[f"pupil_{side}"] = {"scale": loop_track(H, lambda t: [1, 1.3, 1.3])}
+        hunt[f"eyelid_upper_{side}"] = {"position": loop_track(H, lambda t: [0, -0.6, 0])}
+
+    # ------------------------------------------------------------------ attack: the dash (Java: 26 tick
+    # telegraph, then a 12 tick ram). Flower opens and builds tension, then the crown snaps shut
+    # into a spear, the tentacles shoot straight, the jet fires (1.3 s) and the beak bites on contact.
+    REL = 1.3
+
+    def petal(i, k, amount):
+        """The arm crown opening like a flower: the base fans out, every later segment curls further
+        back, alternate arms twist a little sideways."""
+        sgn = 1 if i % 2 == 0 else -1
+        return vadd(flare(i, amount * (26, 9, 11, 14)[k]), tangent(i, amount * sgn * (0, 3, 4, 5)[k]))
+
+    def lagged(keys, k, d=0.025):
+        """Shift the keys at or after the release by k * d (the snap travels down the arm)."""
+        return [(t + (k * d if REL - 0.11 <= t < 2.2 else 0), *rest) for t, *rest in keys]
+
+    def attack_arm(t, i, k, n):
+        return venv(lagged([(0, [0, 0, 0]), (0.45 + 0.04 * k, petal(i, k, 0.8)),
+                            (1.1 + 0.02 * k, petal(i, k, 0.95)), (1.2, petal(i, k, 1.05), "in"),
+                            (REL + 0.06, ur(n, flare(i, -5 if k == 0 else -0.5)), "snap"),
+                            (1.9, ur(n, flare(i, -4 if k == 0 else 0))), (2.2, [0, 0, 0])], k))(t)
+
+    attack: dict = {}
+    per_arm(attack, 2.2, attack_arm)
+    COIL = ([-14, -6, 0], [24, 0, 0], [-20, 0, 0], [30, 0, 0])
+
+    def attack_tentacle(t, s, k, n):
+        coil = [COIL[k][0], s * COIL[k][1], 0]
+        return venv(lagged([(0, [0, 0, 0]), (0.45, coil), (1.15, vadd(coil, [-4 if k == 0 else 4, 0, 0])),
+                            (REL + 0.06, ur(n, [10 if k == 3 else 0, s * 2 if k == 0 else 0, 0]), "snap"),
+                            (1.75, ur(n, [10 if k == 3 else 0, 0, 0])), (1.88, ur(n, [-45 if k == 3 else 0, 0, 0]), "io"),
+                            (2.2, [0, 0, 0])], k, 0.03))(t)
+
+    per_tentacle(attack, 2.2, attack_tentacle)
+    stretch = env([(0, 1), (1.2, 1), (REL + 0.06, 1.1, "snap"), (1.7, 1.0), (2.2, 1)])
+    for side, s in SIDES:  # a little elastic reach, never a laser: the club keeps its own length
+        attack[f"tentacle_{side}"]["scale"] = track(2.2, lambda t: [1, 1, stretch(t)])
+        attack[f"tentacle_{side}_b"]["scale"] = track(2.2, lambda t: [1, 1, stretch(t)])
+        attack[f"tentacle_{side}_club"]["scale"] = track(2.2, lambda t: [1, 1, 1 / stretch(t) ** 2])
+    attack["body"] = {"position": track(2.2, venv([(0, [0, 0, 0]), (0.45, [0, 0, 2.5]), (1.2, [0, 0, 3.5], "in"),
+                                                   (REL + 0.06, [0, 0, -3], "snap"), (1.9, [0, 0, -2]), (2.2, [0, 0, 0])])),
+                      "rotation": track(2.2, venv([(0, [0, 0, 0]), (0.45, [-4, 0, 0]), (1.2, [-5, 0, 0]),
+                                                   (REL + 0.08, [3, 0, 0], "snap"), (2.2, [0, 0, 0])]))}
+    attack["mantle"] = {"scale": track(2.2, venv([(0, [1, 1, 1]), (0.45, [1.06, 1.06, 0.98]), (1.2, [1.1, 1.1, 0.97], "in"),
+                                                  (REL + 0.04, [0.86, 0.86, 1.05], "snap"), (1.9, [0.95, 0.95, 1.01]), (2.2, [1, 1, 1])]))}
+    attack["siphon"] = {"rotation": track(2.2, venv([(0, [0, 0, 0]), (1.15, [-30, 0, 0]), (1.45, [-30, 0, 0]), (2.0, [0, 0, 0]), (2.2, [0, 0, 0])]))}
+    fins(attack, 2.2, env([(0, 0), (0.45, 10), (1.2, 12), (REL + 0.06, -30, "snap"), (1.9, -22), (2.2, 0)]))
+    attack["beak"] = {"scale": track(2.2, venv([(0, [1, 1, 1]), (1.8, [1, 1, 1]), (1.86, [1.35, 1.35, 1.6], "out"), (1.98, [1, 1, 1]), (2.2, [1, 1, 1])]))}
+    for side in ("left", "right"):  # the pupil blows wide as it locks on, narrows as it rams
+        attack[f"pupil_{side}"] = {"scale": track(2.2, venv([(0, [1, 1, 1]), (0.45, [1, 1.35, 1.35]), (REL, [1, 1.45, 1.45]),
+                                                              (1.9, [1, 0.8, 0.8]), (2.2, [1, 1, 1])]))}
+        attack[f"eyelid_upper_{side}"] = {"position": track(2.2, venv([(0, [0, 0, 0]), (0.45, [0, 0.6, 0]), (1.4, [0, -1.0, 0], "snap"),
+                                                                       (2.2, [0, 0, 0])]))}
+
+    # ------------------------------------------------------------------ grab: tentacle strike (fires at 1.3 s)
+    # lock on: the crown opens, the tentacles draw back into an S-coil -> they shoot straight
+    # (1.2-1.3 s), the clubs open and snap shut on the prey -> haul in: the stalks shorten and curl
+    # back to the beak while the arms close over the prey from base to tip -> beak bite -> settle.
+    GL = 2.4
+
+    def grab_arm(t, i, k, n):
+        return venv([(0, [0, 0, 0]), (0.45 + 0.04 * k, petal(i, k, 0.85)), (1.1 + 0.02 * k, petal(i, k, 1.0)),
+                     (1.45, petal(i, k, 0.85)),
+                     (1.85 + 0.05 * k, ur(n, flare(i, -16 if k == 0 else -12))), (2.1 + 0.03 * k, ur(n, flare(i, -14 if k == 0 else -10))),
+                     (GL, [0, 0, 0])])(t)
+
+    grab: dict = {}
+    per_arm(grab, GL, grab_arm)
+    HAUL = ([-8, 6, 0], [30, 0, 0], [35, 0, 0], [-70, 0, 0])
+
+    def grab_tentacle(t, s, k, n):
+        coil = [COIL[k][0], s * COIL[k][1], 0]
+        d = 0.03 * k
+        return venv([(0, [0, 0, 0]), (0.45, coil), (1.1 + d * 0.5, vadd(coil, [-4 if k == 0 else 5, 0, 0])),
+                     (REL + d, ur(n, [15 if k == 3 else 0, s * 3 if k == 0 else 0, 0]), "snap"),
+                     (REL + 0.12 + d, ur(n, [-55 if k == 3 else 0, s * 3 if k == 0 else 0, 0]), "io"),
+                     (REL + 0.2 + d, ur(n, [-55 if k == 3 else 0, s * 3 if k == 0 else 0, 0])),
+                     (1.95 + d, [HAUL[k][0], s * HAUL[k][1], 0]), (GL, [0, 0, 0])])(t)
+
+    per_tentacle(grab, GL, grab_tentacle)
+    g_base = env([(0, 1), (0.45, 0.92), (1.1, 0.9), (REL, 1.12, "snap"), (REL + 0.2, 1.1), (1.95, 0.85), (GL, 1)])
+    g_b = env([(0, 1), (0.45, 0.94), (1.1, 0.92), (REL + 0.03, 1.1, "snap"), (REL + 0.23, 1.08), (1.98, 0.9), (GL, 1)])
+    for side, s in SIDES:
+        grab[f"tentacle_{side}"]["scale"] = track(GL, lambda t: [1, 1, g_base(t)])
+        grab[f"tentacle_{side}_b"]["scale"] = track(GL, lambda t: [1, 1, g_b(t)])
+        grab[f"tentacle_{side}_club"]["scale"] = track(GL, lambda t: [1, 1, 1 / (g_base(t) * g_b(t))])
+    grab["body"] = {"position": track(GL, venv([(0, [0, 0, 0]), (0.45, [0, 0, 2]), (1.15, [0, 0, 2.5], "in"), (REL, [0, 0, -2.5], "snap"),
+                                                (1.5, [0, 0, -2.5]), (1.95, [0, 0, 2]), (GL, [0, 0, 0])])),
+                    "rotation": track(GL, venv([(0, [0, 0, 0]), (0.45, [-3, 0, 0]), (REL, [3, 0, 0], "snap"), (1.95, [-2, 0, 0]), (GL, [0, 0, 0])]))}
+    grab["beak"] = {"scale": track(GL, venv([(0, [1, 1, 1]), (1.95, [1, 1, 1]), (2.02, [1.35, 1.35, 1.6], "out"), (2.14, [1, 1, 1]), (GL, [1, 1, 1])]))}
+    grab["mantle"] = {"scale": track(GL, venv([(0, [1, 1, 1]), (0.45, [1.05, 1.05, 1]), (1.15, [1.06, 1.06, 0.99]),
+                                               (REL, [0.93, 0.93, 1.03], "snap"), (1.9, [0.98, 0.98, 1]), (GL, [1, 1, 1])]))}
+    fins(grab, GL, env([(0, 0), (0.45, 10), (0.8, -8), (1.15, 10), (REL, -16, "snap"), (1.7, 8), (2.05, -6), (GL, 0)]))
+    for side in ("left", "right"):
+        grab[f"pupil_{side}"] = {"scale": track(GL, venv([(0, [1, 1, 1]), (0.45, [1, 1.4, 1.4]), (REL, [1, 1.45, 1.45]),
+                                                          (1.95, [1, 0.75, 0.75]), (GL, [1, 1, 1])]))}
+
+    # ------------------------------------------------------------------ ink: fill, aim, jet (fires at 1.3 s)
+    # The common squids ink as a reflex when hit (vanilla spawnInk with the squirt sound): the same
+    # motion retimed so the jet fires at 0.12 s after a one-tick fill, then a 0.9 s glide.
+    IL = 2.0
+    IOUT = 1.0 if common else IL
+    if common:
+        def tm(t):
+            for (a0, b0), (a1, b1) in zip(((0, 0), (0.06, 1.22), (0.12, REL), (IOUT, IL)), ((0.06, 1.22), (0.12, REL), (IOUT, IL))):
+                if t <= a1:
+                    return b0 + (b1 - b0) * (t - a0) / (a1 - a0)
+            return IL
+    else:
+        def tm(t):
+            return t
+    ink: dict = {}
+
+    def ink_arm(t, i, k, n):
+        whip = (2 + 2.5 * k) * damped(t - (REL + 0.1 + 0.04 * k), 1.6, 3.0)
+        return vadd(venv([(0, [0, 0, 0]), (0.9, flare(i, -4)), (1.22, flare(i, 6 if k == 0 else 2), "in"),
+                          (REL + 0.1 + 0.035 * k, ur(n, flare(i, -5 if k == 0 else -0.5)), "snap"),
+                          (1.75, ur(n, flare(i, -4 if k == 0 else 0))), (IL, [0, 0, 0])])(t),
+                    flare(i, whip * env([(0, 1), (1.8, 1), (IL, 0)])(t)))
+
+    per_arm(ink, IOUT, ink_arm, tmap=tm)
+    per_tentacle(ink, IOUT, lambda t, s, k, n: vadd(
+        venv([(0, [0, 0, 0]), (1.22, [-6, s * -4, 0], "in"), (REL + 0.12 + 0.04 * k, ur(n, [0, s, 0]), "snap"),
+              (1.75, ur(n, [0, 0, 0])), (IL, [0, 0, 0])])(t),
+        [(3 + 3 * k) * damped(t - (REL + 0.12 + 0.05 * k), 1.4, 2.6) * env([(0, 1), (1.8, 1), (IL, 0)])(t), 0, 0]), tmap=tm)
+    ink["mantle"] = {"scale": track(IOUT, lambda t, f=venv([(0, [1, 1, 1]), (1.05, [1.16, 1.16, 0.95]), (1.22, [1.18, 1.18, 0.94], "in"),
+                                              (REL + 0.04, [0.8, 0.8, 1.07], "snap"), (1.75, [0.95, 0.95, 1.01]), (IL, [1, 1, 1])]): f(tm(t)))}
+    ink["mantle_2"] = {"scale": track(IOUT, lambda t, f=venv([(0, [1, 1, 1]), (1.22, [1.03, 1.03, 1]), (REL + 0.08, [0.94, 0.94, 1.02], "snap"),
+                                                (1.8, [1, 1, 1]), (IL, [1, 1, 1])]): f(tm(t)))}
+    ink["siphon"] = {"rotation": track(IOUT, lambda t, f=venv([(0, [0, 0, 0]), (0.6, [-20, 0, 0]), (1.1, [-38, 0, 0]), (1.45, [-38, 0, 0]), (1.9, [0, 0, 0]), (IL, [0, 0, 0])]): f(tm(t)))}
+    ink["root"] = {"position": track(IOUT, lambda t, f=venv([(0, [0, 0, 0]), (1.22, [0, 0, -1], "in"), (REL + 0.15, [0, 0.6, 5], "snap"),
+                                               (1.7, [0, 0.4, 5.5]), (IL, [0, 0, 0])]): f(tm(t)))}
+    fins(ink, IOUT, tmap=tm, f=env([(0, 0), (0.5, 8), (1.0, -6), (1.22, 8), (REL + 0.06, -32, "snap"), (1.75, -20), (IL, 0)]))
     for side in ("left", "right"):  # squint while jetting away
-        ink[f"eyelid_upper_{side}"] = {"position": kf({0: [0, 0, 0], 0.3: [0, -1.8, 0], 0.8: [0, -1.5, 0], 1.0: [0, 0, 0]})}
-        ink[f"eyelid_lower_{side}"] = {"position": kf({0: [0, 0, 0], 0.3: [0, 1.6, 0], 0.8: [0, 1.4, 0], 1.0: [0, 0, 0]})}
+        ink[f"eyelid_upper_{side}"] = {"position": track(IOUT, lambda t, f=venv([(0, [0, 0, 0]), (REL, [0, 0, 0]), (REL + 0.1, [0, -1.8, 0], "snap"),
+                                                                    (1.8, [0, -1.2, 0]), (IL, [0, 0, 0])]): f(tm(t)))}
+        ink[f"eyelid_lower_{side}"] = {"position": track(IOUT, lambda t, f=venv([(0, [0, 0, 0]), (REL, [0, 0, 0]), (REL + 0.1, [0, 1.6, 0], "snap"),
+                                                                    (1.8, [0, 1.1, 0]), (IL, [0, 0, 0])]): f(tm(t)))}
 
-    hurt = {"mantle": {"scale": kf({0: [1, 1, 1], 0.1: [0.9, 0.9, 1.04], 0.4: [1, 1, 1]})},
-            "body": {"rotation": kf({0: [0, 0, 0], 0.1: [6, 8, 0], 0.25: [-3, -4, 0], 0.4: [0, 0, 0]})}}
-    for i in range(ARMS):
-        hurt[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 0.1: flare(i, 18), 0.4: [0, 0, 0]})}
+    # ------------------------------------------------------------------ hurt: flinch, the crown spasms
+    HL = 0.45
+    hurt: dict = {"mantle": {"scale": track(HL, venv([(0, [1, 1, 1]), (0.06, [0.9, 0.9, 1.04], "snap"), (0.25, [1.02, 1.02, 1]), (HL, [1, 1, 1])]))},
+                  "body": {"rotation": track(HL, venv([(0, [0, 0, 0]), (0.07, [6, 8, 0], "snap"), (0.22, [-3, -4, 0]), (0.35, [1, 1, 0]), (HL, [0, 0, 0])]))}}
+    per_arm(hurt, HL, lambda t, i, k, n: venv([(0, [0, 0, 0]), (0.07 + 0.03 * k, flare(i, 14 if k == 0 else 6), "snap"),
+                                               (0.24 + 0.03 * k, flare(i, -3 if k == 0 else -2)), (HL, [0, 0, 0])])(t))
+    per_tentacle(hurt, HL, lambda t, s, k, n: venv([(0, [0, 0, 0]), (0.08 + 0.03 * k, [-8 - 3 * k, s * 4, 0], "snap"),
+                                                    (0.26 + 0.03 * k, [3, 0, 0]), (HL, [0, 0, 0])])(t))
+    for side in ("left", "right"):
+        hurt[f"eyelid_upper_{side}"] = {"position": track(HL, venv([(0, [0, 0, 0]), (0.05, [0, -2.6, 0], "snap"), (0.2, [0, -2.2, 0]), (0.32, [0, 0, 0]), (HL, [0, 0, 0])]))}
+        hurt[f"eyelid_lower_{side}"] = {"position": track(HL, venv([(0, [0, 0, 0]), (0.05, [0, 2.4, 0], "snap"), (0.2, [0, 2.0, 0]), (0.32, [0, 0, 0]), (HL, [0, 0, 0])]))}
 
-    death = {"root": {"rotation": kf({0: [0, 0, 0], 0.8: [0, 0, 120], 1.4: [0, 0, 180], 2.0: [0, 0, 180]}),
-                      "position": kf({0: [0, 0, 0], 0.8: [0, 10, 0], 1.4: [0, 16, 0], 2.0: [0, 15, 0]})},
-             "fin_left": {"rotation": kf({0: [0, 0, 0], 1.4: [0, 0, 25], 2.0: [0, 0, 25]})},
-             "fin_right": {"rotation": kf({0: [0, 0, 0], 1.4: [0, 0, -25], 2.0: [0, 0, -25]})}}
-    for i in range(ARMS):
-        death[f"arm_{i}"] = {"rotation": kf({0: [0, 0, 0], 1.4: flare(i, 14), 2.0: flare(i, 16)})}
+    # ------------------------------------------------------------------ death: 20 ticks, then removed
+    # last spasm (the crown clenches), then it rolls belly up and drifts upwards while the arms go
+    # limp and fan open, the fins droop and the eye clouds over.
+    DL = 1.0
+    roll = env([(0, 0), (0.12, -10, "out"), (0.8, 172), (DL, 180)])
+    rise = env([(0, 0), (DL, 2)])
+    death: dict = {"root": {"rotation": track(DL, lambda t: [0, 0, roll(t)]),
+                            # a roll about the root (y 0) would sink the body: keep the mantle axis (y 10), float up a little
+                            "position": track(DL, lambda t: [0, 10 - 10 * math.cos(math.radians(roll(t))) + rise(t), 0])},
+                   "mantle": {"scale": track(DL, venv([(0, [1, 1, 1]), (0.1, [0.9, 0.9, 1.04], "snap"), (0.5, [1.02, 1.02, 1]), (DL, [0.95, 0.95, 1])]))}}
+    fins(death, DL, env([(0, 0), (0.1, -20, "snap"), (0.7, 22), (DL, 25)]))
+    per_arm(death, DL, lambda t, i, k, n: venv([(0, [0, 0, 0]), (0.1 + 0.02 * k, flare(i, -10 if k == 0 else -6), "snap"),
+                                                (0.75 + 0.05 * k, flare(i, 14 if k == 0 else 5)), (DL, flare(i, 16 if k == 0 else 6))])(t))
+    per_tentacle(death, DL, lambda t, s, k, n: venv([(0, [0, 0, 0]), (0.12 + 0.03 * k, [-10, 0, 0], "snap"),
+                                                     (0.8 + 0.04 * k, [6 + 3 * k, s * 6, 0]), (DL, [8 + 3 * k, s * 7, 0])])(t))
     for side in ("left", "right"):  # the eye clouds over
-        death[f"pupil_{side}"] = {"scale": kf({0: [1, 1, 1], 1.4: [1, 1.5, 1.5], 2.0: [1, 1.5, 1.5]})}
-        death[f"glint_{side}"] = {"scale": kf({0: [1, 1, 1], 1.0: [1, 1, 1], 1.4: [0.01, 0.01, 0.01], 2.0: [0.01, 0.01, 0.01]})}
+        death[f"pupil_{side}"] = {"scale": track(DL, venv([(0, [1, 1, 1]), (0.7, [1, 1.5, 1.5]), (DL, [1, 1.5, 1.5])]))}
+        death[f"glint_{side}"] = {"scale": track(DL, venv([(0, [1, 1, 1]), (0.5, [1, 1, 1]), (0.75, [0.01, 0.01, 0.01], "in"), (DL, [0.01, 0.01, 0.01])]))}
 
-    return {"idle": clip(5.0, idle, loop=True), "walk": clip(1.4, swim, loop=True),
-            "attack": clip(1.2, strike(1.2, 0.3)), "grab": clip(1.9, strike(1.9, 0.9)),
-            "ink": clip(1.0, ink), "hurt": clip(0.4, hurt), "death": clip(2.0, death, loop="hold_on_last_frame")}
+    out = {"idle": clip(L_IDLE, idle, loop=True), "walk": clip(P, swim, loop=True),
+           "attack": clip(2.2, attack), "grab": clip(GL, grab), "ink": clip(IOUT, ink), "hurt": clip(HL, hurt),
+           "death": clip(DL, death, loop="hold_on_last_frame")}
+    if not common:
+        out["hunt"] = clip(H, hunt, loop=True)
+    return out
 
 
 SPEC = {
