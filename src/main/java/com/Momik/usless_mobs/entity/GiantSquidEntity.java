@@ -147,6 +147,12 @@ public final class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             telegraphDash(level, target);
         }
         telegraphTicks = phase == Phase.DESPERATION ? 16 : 26;
+        if (pendingAttack != Attack.CURRENT) {
+            // ink, grab and dash sound only at their action moment: a low wet gurgle warns at telegraph start
+            // (the current pull has its own long swell from the first telegraph tick)
+            level.playSound(null, blockPosition(), com.Momik.usless_mobs.registry.ModSounds.GIANT_SQUID_TELEGRAPH.get(),
+                    SoundSource.HOSTILE, 1.8F, 1.0F);
+        }
     }
 
     private void executePendingAttack(ServerLevel level, ServerPlayer target) {

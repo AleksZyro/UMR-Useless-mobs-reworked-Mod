@@ -58,6 +58,13 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private int huntCooldown = 200;
     private int huntTicks;
     private UUID huntTargetId;
+    /**
+     * Ticks until the gulp of the life brew. The "brew" clip (1.2 s, after the action controller's 2-tick
+     * blend) lifts the flask to the mouth by 0.5 s and drinks until 0.9 s; the drink sound starts at tick 11
+     * (clip 0.45 s), so its first swallow lands as the flask reaches the lips and the last one before 0.9 s.
+     */
+    private static final int DRINK_SOUND_DELAY = 11;
+    private int drinkSoundTicks;
 
     public WitchBossEntity(EntityType<? extends Witch> entityType, Level level) {
         super(entityType, level);
@@ -91,6 +98,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
 
         bossEvent.setProgress(Math.max(0.0F, this.getHealth() / this.getMaxHealth()));
         tickCooldowns();
+        tickDrinkSound();
         tickRabbitHunt();
         if (this.tickCount % 16 == 0 && this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
@@ -163,6 +171,14 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (huntCooldown > 0) {
             huntCooldown--;
         }
+    }
+
+    private void tickDrinkSound() {
+        if (drinkSoundTicks <= 0 || --drinkSoundTicks > 0 || !this.isAlive()) {
+            return;
+        }
+        this.level().playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_DRINK.get(),
+                SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
     private void syncDifficultyAttackDamage() {
@@ -331,7 +347,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
                 this.getX(), this.getY(0.45D), this.getZ(),
                 36, 1.0D, 0.25D, 1.0D, 0.035D);
-        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.WITCH_BOSS_CAST.get(), SoundSource.HOSTILE, 1.1F, 0.8F);
+        drinkSoundTicks = DRINK_SOUND_DELAY; // she gulps the brew down when the flask reaches her mouth
     }
 
     private void summonRootSpirits(LivingEntity target) {
