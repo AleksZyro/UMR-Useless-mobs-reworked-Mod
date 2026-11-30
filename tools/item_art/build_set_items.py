@@ -243,10 +243,7 @@ def main():
         tool(item, getattr(S, item)(), S.LIVING)
     for item in ("voidbound_axe", "voidbound_pickaxe", "voidbound_shovel", "voidbound_hoe"):
         tool(item, getattr(S, item)(), S.VOIDB)
-    handheld_2d("void_slime_core_sword", S.void_slime_core_sword(), S.SWORD_VOID)
-    handheld_2d("true_void_sword", S.true_void_sword(), S.SWORD_VOID)
-    handheld_2d("netherite_slime_core_sword", S.netherite_slime_core_sword(), S.SWORD_NETHERITE)
-    handheld_2d("schleimkern_schwert", S.schleimkern_schwert(), S.SWORD_SLIME)
+    # swords moved to tools/item_art/build_swords.py (32x32 art in sword_art.py)
     handheld_2d("true_living_axe", S.true_living_axe(), S.LIVING)
     talisman_item("living_talisman", "living", S.LIVING_TALISMAN_PAL)
     talisman_item("void_talisman", "void", S.VOID_TALISMAN_PAL)
