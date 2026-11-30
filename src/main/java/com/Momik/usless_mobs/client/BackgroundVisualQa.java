@@ -48,7 +48,9 @@ import java.util.concurrent.atomic.AtomicInteger;
         bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BackgroundVisualQa {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String SCENE = System.getProperty("umr.qa.scene", "");
+    // Dev-only: a production jar never runs a QA scene, even if umr.qa.scene is set by hand.
+    private static final String SCENE = net.minecraftforge.fml.loading.FMLEnvironment.production
+            ? "" : System.getProperty("umr.qa.scene", "");
     private static final boolean EXIT_AFTER_CAPTURE = Boolean.getBoolean("umr.qa.exit");
     private static final boolean COMBAT_QA = Boolean.getBoolean("umr.qa.combat");
     private static final boolean CLEAR_WEATHER_QA = Boolean.getBoolean("umr.qa.clearWeather");
