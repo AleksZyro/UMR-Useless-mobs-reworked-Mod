@@ -19,10 +19,36 @@ def test_pack_metadata_is_present():
     assert meta["pack"]["pack_format"] == 15
 
 
+CORE_RECIPE_DIRS = (MAIN / "usless_mobs/recipes", ROOT / "src/main/mobs/endermite/resources/data/usless_mobs/recipes")
+
+
+def _ingredient_ids(value):
+    if isinstance(value, dict):
+        if isinstance(value.get("item"), str):
+            yield value["item"]
+        for nested in value.values():
+            if isinstance(nested, (dict, list)):
+                yield from _ingredient_ids(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            yield from _ingredient_ids(nested)
+
+
 def test_no_main_recipe_crafts_repath_content():
-    leaks = [f.name for f in (MAIN / "usless_mobs/recipes").rglob("*.json")
+    leaks = [f.name for d in CORE_RECIPE_DIRS for f in d.rglob("*.json")
              if split.is_repath(split.recipe_result(json.loads(f.read_text(encoding="utf-8"))) or "")]
     assert not leaks
+
+
+def test_no_core_recipe_needs_a_repath_ingredient():
+    """Without Repath its items are never dropped, so a core recipe must not depend on them."""
+    blocked = []
+    for d in CORE_RECIPE_DIRS:
+        for f in d.rglob("*.json"):
+            recipe = json.loads(f.read_text(encoding="utf-8"))
+            inputs = {k: v for k, v in recipe.items() if k not in ("result", "type")}
+            blocked += [f"{f.name}:{i}" for i in _ingredient_ids(inputs) if split.is_repath(i)]
+    assert not blocked
 
 
 def test_main_advancements_never_depend_on_pack_advancements():
