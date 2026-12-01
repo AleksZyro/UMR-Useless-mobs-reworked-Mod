@@ -81,6 +81,6 @@ def test_current_king_slime_is_auditable_without_changing_files():
     with Image.open(crown_texture) as image:
         crown_report = audit.inspect({**crown, "description": {**crown["description"],
                                       "texture_width": image.width, "texture_height": image.height}}, image)
-    assert set(body_report["bones"]) | set(crown_report["bones"]) == {"body", "crown"}
+    assert set(body_report["bones"]) | set(crown_report["bones"]) == {"body", "eyes", "mouth", "crown"}
     assert body_report["visual_approval"] is False and crown_report["visual_approval"] is False
     assert before == (geo.read_bytes(), texture.read_bytes(), crown_texture.read_bytes())

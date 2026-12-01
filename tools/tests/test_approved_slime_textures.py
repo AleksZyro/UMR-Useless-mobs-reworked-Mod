@@ -21,7 +21,7 @@ EXPECTED_RUNTIME_SIZES = {
     "blauer_schleim.png": (64, 32),
     "goldener_schleim.png": (64, 32),
     "ender_schleim.png": (64, 32),
-    "king_slime_geo.png": (64, 64),
+    "king_slime_geo.png": (128, 128),  # round-2 K1 rework, approved 2026-12-01
 }
 
 
@@ -51,7 +51,7 @@ def test_king_slime_texture_matches_every_declared_geo_uv():
     description = geometry["description"]
     atlas_size = (description["texture_width"], description["texture_height"])
     with Image.open(RUNTIME / "king_slime_geo.png") as image:
-        assert image.size == atlas_size == (64, 64)
+        assert image.size == atlas_size == (128, 128)
 
     for bone in geometry["bones"]:
         if bone["name"] == "crown":
