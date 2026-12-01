@@ -110,6 +110,11 @@ minecraft {
                 property 'umr.qa.bbcasesfile', project.findProperty('umrQaBbCasesFile') ?: 'umr-bbqa-cases.txt'
             }
             // Worldgen QA (WorldgenStructureQa): fresh world per seed, locate + screenshot ocean structures.
+            // Boss fight QA (BossFightQa): full-AI boss against the survival QA player, logged.
+            if (project.hasProperty('umrQaBoss')) {
+                property 'umr.qa.boss', project.property('umrQaBoss')
+                property 'umr.qa.bossTicks', project.findProperty('umrQaBossTicks') ?: '3600'
+            }
             if (project.hasProperty('umrQaWorldgen')) {
                 property 'umr.qa.worldgen', project.property('umrQaWorldgen')
                 property 'umr.qa.worldgenCount', project.findProperty('umrQaWorldgenCount') ?: '2'

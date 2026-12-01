@@ -388,6 +388,15 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     /** Vanilla squid swimming sets the velocity every tick: the boss's own steering, ram and breach win. */
     private void applyMotion() {
+        if (dashTicks > 0 && !isInWaterOrBubble()) {
+            // a ram that carries the body out of the water ends there: tickDash (which counts it down) does not
+            // run while stranded, so the dash velocity would otherwise be re-applied forever (fight QA 01.12.2026:
+            // the squid flew 200 blocks off in a straight line)
+            dashTicks = 0;
+        }
+        if (isInWaterOrBubble()) {
+            flopVelocity = Vec3.ZERO; // a later stranding must not inherit an old flop direction
+        }
         if (dashTicks > 0) {
             setDeltaMovement(dashVelocity);
         } else if (breachTicks > 0) {
