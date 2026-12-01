@@ -1,4 +1,10 @@
-"""Write the seven UMR swords (32x32 texture + voxel item model, vanilla handheld transforms).
+"""Write the seven UMR swords: 32x32 inventory sprite + pack-style 3D model (tools/item_art/sword_refpack.py).
+
+Since 01.12.2026 (owner approval of the reference-pack pilot) the installed model is a forge:separate_transforms
+model: gui = the hand-pixelled sprite below, every other view = the painted 3D model with <item>_3d.png.
+The voxel extrusion described below is kept as build_voxel() for comparisons only.
+
+Old notes (voxel model):
 
 Run from the repo root: python tools/item_art/build_swords.py
 Art lives in tools/item_art/sword_art.py (gear quality pass: legendary weapons at 2x vanilla density).
@@ -127,9 +133,19 @@ def display_for(f):
 
 
 def build(item):
+    """32x32 sprite (inventory icon, from sword_art.py) + pack-style 3D model (hands, ground, frame, head) from
+    sword_refpack.py, joined with forge:separate_transforms."""
+    import sword_refpack as R
     sp = A.SWORDS[item]()
     texture(sp).save(ASSETS / f"textures/item/{item}.png")
-    model = {
+    n, _ = R.build(item, ASSETS, gui_sprite=True)
+    return n
+
+
+def build_voxel(item):
+    """Previous 32x32 voxel extrusion (kept for comparison sheets; not installed)."""
+    sp = A.SWORDS[item]()
+    return {
         "credit": CREDIT,
         "texture_size": [N, N],
         "gui_light": "front",
@@ -137,8 +153,6 @@ def build(item):
         "elements": scaled(elements(sp), A.HAND_SCALE.get(item, 1.0)),
         "display": display_for(A.HAND_SCALE.get(item, 1.0)),
     }
-    (ASSETS / f"models/item/{item}.json").write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")
-    return len(model["elements"])
 
 
 def main():
