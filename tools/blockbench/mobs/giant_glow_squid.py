@@ -103,12 +103,15 @@ def details(painter, geo) -> None:
 SPEC = {
     "name": "Giant Glow Squid", "name_de": "Riesen-Leuchtkalmar", "faction": "Living", "boss": True, "density": 2,
     "summary": "Leuchtender Riesenkalmar der Tiefsee und der grossen Unterwasserhöhlen: dunkel blaugrün mit "
-               "türkisen Leuchtpunkten und Lockleuchten an den Armspitzen. Blendet Beute mit einem Lichtblitz, "
-               "packt mit den Fangtentakeln und rammt aus der Dunkelheit.",
-    "abilities": ["Lichtblitz: leuchtende Tinte, Leuchten, kurze Blindheit und Dunkelheit (Ankündigung)",
-                  "Fangschuss: Fangtentakel schnellen vor und packen", "Strömungssog und Rammstoss",
-                  "Pulsierende Photophoren und Lockleuchten an den Armspitzen"],
-    "sounds": [], "triggers": ["grab", "ink"],
+               "türkisen Leuchtpunkten und Lockleuchten an den Armspitzen. Gleicher Bosskampf in drei Phasen wie der "
+               "Riesenkalmar, aber mit Licht statt Tinte.",
+    "abilities": ["Boss-Bewegung und drei Phasen wie der Riesenkalmar; Phasenwechsel mit blendender Lichtschockwelle",
+                  "Lichtblitz: leuchtende Tinte, Leuchten, kurze Blindheit und Dunkelheit (Ankündigung)",
+                  "Lockleuchten: wer den Kalmar ansieht, wird verlangsamt und herangezogen (wegschauen hilft)",
+                  "Leuchtminen: leuchtende Kugeln, die bei Annäherung aufblitzen",
+                  "Fangschuss mit Schnabelbiss, Tentakelschlag, Tentakelfeger, Strudel, Durchbruch, Rammstoss",
+                  "Mahlstrom unter 12 % Leben; pulsierende Photophoren, in der Raserei flackernd"],
+    "sounds": [], "triggers": ["lure", "mines", "slam", "sweep", "vortex", "breach", "grab", "crush", "roar", "ink"],
     "bones": base.bones, "clips": base.clips, "scale": 1.6, "bounds": (12, 5),
     "materials": base.squid_materials("giant_glow_squid"),
     "details": details,

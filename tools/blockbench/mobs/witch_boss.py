@@ -494,7 +494,354 @@ def clips() -> dict:
         ease_clip_bones(c) for c in (strike, pulse, summon, brew, curse, hurt, death))
     return {"idle": clip(L, idle, loop=True), "walk": clip(P, walk, loop=True), "attack": clip(0.6, strike),
             "pulse": clip(0.9, pulse), "summon": clip(1.4, summon), "brew": clip(1.2, brew), "curse": clip(1.0, curse),
-            "hurt": clip(0.3, hurt), "death": clip(D, death, loop="hold_on_last_frame")}
+            "hurt": clip(0.3, hurt), "death": clip(D, death, loop="hold_on_last_frame"), **boss_clips()}
+
+
+# ============================================================================== boss fight clips (01.12.2026)
+# Every telegraphed ability is three clips, chained by WitchBossEntity.umrAbilityAnimation:
+#   <x>_intro  (one-shot, rest/potion hold -> the ability's charge pose; then GeckoLib loops)
+#   <x>_hold   (loop around the charge pose for as long as the Java telegraph lasts: the telegraph
+#               shortens with the phase, so the hold, not the clip, carries the variable wait)
+#   <x>_end    (one-shot release from the charge pose back to the potion hold; the hit key is
+#               documented per clip and the Java side triggers the clip that many ticks early).
+# Poses are offsets from the rest posture (GeckoLib adds the geo rotation). ``.pos`` = position channel.
+def _base(name: str) -> list:
+    if name.endswith(".pos"):
+        return [0, 0, 0]
+    return list(HOLD_KEYS.get(name, [0, 0, 0]))
+
+
+def _seq(points: dict) -> dict:
+    """{t: pose}: every bone named in any pose gets a key at every t (unnamed -> rest / potion hold)."""
+    names = set().union(*[set(p) for p in points.values()])
+    out: dict = {}
+    for n in sorted(names):
+        bone, ch = (n[:-4], "position") if n.endswith(".pos") else (n, "rotation")
+        out.setdefault(bone, {})[ch] = kf({t: list(p.get(n, _base(n))) for t, p in points.items()})
+    return out
+
+
+def _hold(pose: dict, period: float, mods: dict, steps: int = 12) -> dict:
+    """Loop around ``pose``; mods: bone -> fn(phase) -> offset (zero at phase 0 keeps the seam on the pose)."""
+    out: dict = {}
+    for n in sorted(set(pose) | set(mods)):
+        bone, ch = (n[:-4], "position") if n.endswith(".pos") else (n, "rotation")
+        p = list(pose.get(n, _base(n)))
+        fn = mods.get(n, lambda ph: [0, 0, 0])
+        out.setdefault(bone, {})[ch] = cycle(period, steps, lambda ph, p=p, fn=fn: [a + b for a, b in zip(p, fn(ph))])
+    return out
+
+
+def _w(ax: float = 0, ay: float = 0, az: float = 0, f: int = 1, off: float = 0.0):
+    return lambda ph: [ax * wave(f * ph, off), ay * wave(f * ph, off), az * wave(f * ph, off)]
+
+
+LOOSE = ("hat_", "hair_", "charm_", "sleeve_", "skirt_", "vial_", "pouch")
+
+
+def _finish(bones: dict, length: float) -> dict:
+    return ease_clip_bones(lag_bones(bones, LOOSE, 0.05, length))
+
+
+def _chain(name: str, pose: dict, intro_len: float, hold_len: float, mods: dict, release: dict, rel_len: float,
+           intro_mid: dict | None = None) -> dict:
+    """intro (rest -> pose), hold (loop on pose), end (pose -> release keys -> rest)."""
+    intro_pts = {0: {}, intro_len: pose}
+    if intro_mid:
+        intro_pts = {0: {}, intro_len * 0.55: {**pose, **intro_mid}, intro_len: pose}
+    # every bone of the chain is keyed in all three clips, so no bone snaps between them
+    names = set(pose) | set(mods) | set().union(*[set(p) for p in release.values()])
+    full = {n: list(pose.get(n, _base(n))) for n in names}
+    intro_pts = {t: ({n: list(p.get(n, _base(n))) for n in names} if t else {}) for t, p in intro_pts.items()}
+    intro_pts[intro_len] = full
+    rel = {0: full, **{t: {**{n: _base(n) for n in names}, **p} for t, p in release.items()}, rel_len: {}}
+    return {f"{name}_intro": clip(intro_len, _finish(_seq(intro_pts), intro_len)),
+            f"{name}_hold": clip(hold_len, _hold(full, hold_len, mods), loop=True),
+            f"{name}_end": clip(rel_len, _finish(_seq(rel), rel_len))}
+
+
+def boss_clips() -> dict:
+    out: dict = {}
+    jaw_chant = lambda ph: [6 * max(0.0, wave(4 * ph)), 0, 0]
+
+    # ---------------------------------------------------------------- barrage: a volley of 3-5 flasks
+    # charge: leaning back, the right fist cocked over the shoulder, the left hand at the belt vials.
+    # end: five alternating flings at 0.10 / 0.22 / 0.34 / 0.46 / 0.58 s (Java releases its 3-5 potions
+    # spread over 3..13 ticks after the trigger), then a 0.5 s settle.
+    pose = {"chest": [-6, 14, 0], "waist": [-3, 8, 0], "head": [4, -12, 0], "jaw": [10, 0, 0],
+            "arm_right": [-150, -10, 16], "arm_right_lower": [-60, 0, 0], "wrist_right": [-20, 0, 0],
+            "arm_left": [12, 0, -8], "arm_left_lower": [-52, 0, 0], "wrist_left": [10, 0, 0],
+            "fingers_left": [-40, 0, 0], "index_left": [-35, 0, 0], "thumb_left": [-30, 0, 0],
+            "leg_left": [-12, 0, 0], "leg_left_lower": [14, 0, 0], "leg_right": [8, 0, 0],
+            "hat_point": [-10, 0, 0], "sleeve_right": [18, 0, 0]}
+    rf, rc = {"arm_right": [-38, 14, -6], "arm_right_lower": [-8, 0, 0], "wrist_right": [15, 0, 0]}, \
+        {"arm_right": [-140, -10, 14], "arm_right_lower": [-58, 0, 0], "wrist_right": [-20, 0, 0]}
+    lf, lc = {"arm_left": [-104, -14, 4], "arm_left_lower": [-6, 0, 0], "fingers_left": [20, 0, 20]}, \
+        {"arm_left": [-150, 10, -12], "arm_left_lower": [-40, 0, 0], "fingers_left": [-50, 0, 0]}
+    twist_r = {"chest": [12, -14, 0], "waist": [6, -8, 0], "head": [2, 8, 0], "jaw": [20, 0, 0]}
+    twist_l = {"chest": [12, 14, 0], "waist": [6, 8, 0], "head": [2, -8, 0], "jaw": [8, 0, 0]}
+    keep = {k: v for k, v in pose.items() if k.startswith("leg")}
+    out.update(_chain("barrage", pose, 0.4, 1.0, {
+        "chest": _w(2, 0, 0, 2), "arm_right": _w(4, 0, 2, 2, 0.1), "fingers_left": _w(12, 0, 0, 4),
+        "index_left": _w(10, 0, 0, 4, 0.2), "hat_point": _w(6, 0, 4, 1)}, {
+        0.10: {**keep, **twist_r, **rf, **lc, "sleeve_right": [-25, 0, 0]},
+        0.22: {**keep, **twist_l, **rc, **lf, "sleeve_left": [-25, 0, 0]},
+        0.34: {**keep, **twist_r, **rf, **lc, "sleeve_right": [-25, 0, 0]},
+        0.46: {**keep, **twist_l, **rc, **lf, "sleeve_left": [-25, 0, 0]},
+        0.58: {**keep, **twist_r, **rf, "arm_left": [-20, 0, -10], "hat_point": [24, 0, 0]},
+        0.78: {"chest": [4, -4, 0], "arm_right": [-30, 8, -4], "hat_point": [-8, 0, 0]}}, 1.1))
+
+    # ---------------------------------------------------------------- cauldron rain: stirring the sky
+    # charge: up on her toes, both arms overhead round an invisible cauldron, head back, cackling;
+    # the hold stirs it in a circle. end: arms whip down and forward (pour) at 0.2 s = the potions drop.
+    pose = {"root.pos": [0, 1.2, 0], "foot_left": [20, 0, 0], "foot_right": [20, 0, 0],
+            "leg_left": [4, 0, 0], "leg_right": [4, 0, 0], "waist": [-8, 0, 0], "chest": [-12, 0, 0],
+            "head": [-6, 0, 0], "jaw": [16, 0, 0],
+            "arm_left": [-158, 0, 16], "arm_right": [-158, 0, -16], "arm_left_lower": [-22, 0, 0],
+            "arm_right_lower": [-22, 0, 0], "wrist_left": [14, 0, 0], "wrist_right": [14, 0, 0],
+            "index_left": [-15, 0, 20], "fingers_left": [-10, 0, 8], "thumb_left": [-15, 0, -14],
+            "sleeve_left": [-24, 0, 0], "sleeve_right": [-24, 0, 0], "hat_point": [16, 0, 0], "hat_tip": [8, 0, 0]}
+    stir = lambda a, off=0.0: (lambda ph: [a * wave(ph, off), a * 2.2 * wave(ph, off + 0.25), a * wave(ph, off + 0.25)])
+    out.update(_chain("rain", pose, 0.5, 1.2, {
+        "chest": stir(3), "waist": stir(2, -0.05), "arm_left": stir(5, 0.05), "arm_right": stir(5, 0.05),
+        "head": stir(2, -0.1), "jaw": jaw_chant, "hat_point": stir(8, 0.15), "hat_tip": stir(5, 0.1)}, {
+        0.10: {"root.pos": [0, 1.6, 0], "chest": [-16, 0, 0], "head": [-14, 0, 0], "jaw": [24, 0, 0],
+               "arm_left": [-170, 0, 10], "arm_right": [-170, 0, -10], "foot_left": [22, 0, 0], "foot_right": [22, 0, 0]},
+        0.20: {"root.pos": [0, -0.8, 0], "chest": [16, 0, 0], "waist": [8, 0, 0], "head": [4, 0, 0], "jaw": [20, 0, 0],
+               "arm_left": [-74, 0, -30], "arm_right": [-74, 0, 30], "arm_left_lower": [-6, 0, 0],
+               "arm_right_lower": [-6, 0, 0], "wrist_left": [-20, 0, 0], "wrist_right": [-20, 0, 0],
+               "leg_left": [-10, 0, 0], "leg_right": [-10, 0, 0], "sleeve_left": [30, 0, 0], "sleeve_right": [30, 0, 0],
+               "hat_point": [-20, 0, 0]},
+        0.45: {"chest": [10, 0, 0], "head": [2, 0, 0], "jaw": [10, 0, 0], "arm_left": [-60, 0, -20],
+               "arm_right": [-60, 0, 20], "hat_point": [14, 0, 0]}}, 1.0))
+
+    # ---------------------------------------------------------------- hex circle: tracing the rune ring
+    # charge: crouched, the left index traces a circle low over the ground, muttering.
+    # end: a palm slam on the ground at 0.25 s = the circle ignites.
+    pose = {"root.pos": [0, -1.8, 0], "waist": [14, 0, 0], "chest": [18, 0, 0], "head": [-24, 0, 0],
+            "jaw": [6, 0, 0], "leg_left": [-30, 0, 0], "leg_left_lower": [40, 0, 0], "foot_left": [-10, 0, 0],
+            "leg_right": [-22, 0, 0], "leg_right_lower": [34, 0, 0], "foot_right": [-10, 0, 0],
+            "arm_left": [-62, 0, -8], "arm_left_lower": [-10, 0, 0], "wrist_left": [20, 0, 0],
+            "index_left": [-10, 0, 0], "fingers_left": [-60, 0, 0], "thumb_left": [-40, 0, 0],
+            "arm_right": [8, 0, 12], "arm_right_lower": [-84, 0, 0], "skirt_back": [12, 0, 0],
+            "skirt_front_left": [-14, 0, 0], "skirt_front_right": [-12, 0, 0], "hat_point": [14, 0, 0]}
+    out.update(_chain("hex", pose, 0.45, 1.6, {
+        "arm_left": lambda ph: [10 * wave(ph), 18 * wave(ph, 0.25) - 18 * wave(0, 0.25), 6 * wave(ph)],
+        "wrist_left": _w(0, 10, 0, 1, 0.1), "jaw": jaw_chant, "chest": _w(2, 3, 0, 1, 0.1),
+        "head": _w(0, 4, 0, 1, 0.2), "hat_point": _w(6, 0, 4, 1, 0.3)}, {
+        0.12: {**{k: v for k, v in pose.items() if k.startswith(("leg", "foot", "skirt"))},
+               "root.pos": [0, -1.0, 0], "chest": [4, 0, 0], "head": [-10, 0, 0], "jaw": [18, 0, 0],
+               "arm_left": [-128, 0, -10], "arm_left_lower": [-20, 0, 0], "wrist_left": [-10, 0, 0],
+               "fingers_left": [20, 0, 26], "thumb_left": [30, 0, -30], "hat_point": [-12, 0, 0]},
+        0.25: {**{k: v for k, v in pose.items() if k.startswith(("leg", "foot", "skirt"))},
+               "root.pos": [0, -2.6, 0], "waist": [18, 0, 0], "chest": [26, 0, 0], "head": [-30, 0, 0], "jaw": [24, 0, 0],
+               "arm_left": [-36, 0, -6], "arm_left_lower": [0, 0, 0], "wrist_left": [-30, 0, 0],
+               "fingers_left": [20, 0, 26], "thumb_left": [30, 0, -30], "hat_point": [30, 0, 0], "hat_tip": [14, 0, 0]},
+        0.45: {"root.pos": [0, -1.2, 0], "chest": [12, 0, 0], "head": [-12, 0, 0], "leg_left": [-14, 0, 0],
+               "leg_left_lower": [18, 0, 0], "leg_right": [-10, 0, 0], "leg_right_lower": [14, 0, 0],
+               "arm_left": [-40, 0, -6], "hat_point": [-10, 0, 0]}}, 0.8))
+
+    # ---------------------------------------------------------------- polymorph: twirling the curse
+    # charge: the left hand up at her chin, index twirling, a sly grin. end: a flick at 0.1 s = the bolt.
+    pose = {"arm_left": [-84, -22, 0], "arm_left_lower": [-62, 0, 0], "wrist_left": [0, 0, 0],
+            "index_left": [-10, 0, 0], "fingers_left": [-50, 0, 0], "thumb_left": [-30, 0, 0],
+            "head": [2, -8, 10], "jaw": [8, 0, 0], "chest": [2, 6, 0], "sleeve_left": [24, 0, 0]}
+    out.update(_chain("polymorph", pose, 0.35, 0.8, {
+        "index_left": lambda ph: [15 * wave(ph), 0, 15 * wave(ph, 0.25) - 15],
+        "wrist_left": lambda ph: [8 * wave(ph, 0.1), 0, 0], "jaw": _w(5, 0, 0, 2),
+        "head": _w(0, 0, 3, 1, 0.3)}, {
+        0.10: {"arm_left": [-102, -6, 0], "arm_left_lower": [0, 0, 0], "wrist_left": [18, 0, 0],
+               "index_left": [-12, 0, 0], "fingers_left": [20, 0, 28], "thumb_left": [30, 0, -30],
+               "chest": [6, 10, 0], "head": [-4, -12, -4], "jaw": [22, 0, 0], "sleeve_left": [44, 0, 0]},
+        0.25: {"arm_left": [-92, -6, 0], "arm_left_lower": [-6, 0, 0], "wrist_left": [6, 0, 0],
+               "fingers_left": [22, 0, 30], "thumb_left": [32, 0, -32], "chest": [4, 8, 0], "jaw": [10, 0, 0],
+               "sleeve_left": [26, 0, 0]}}, 0.6))
+
+    # ---------------------------------------------------------------- life drain: the clawing pull
+    # charge: both hands clawed forward, mouth open, braced; the hold pulls twice a second (the Java
+    # drain pulses every 10 ticks). end: she pulls the stolen life to her chest at 0.2 s.
+    pose = {"arm_left": [-88, -10, -6], "arm_right": [-88, 10, 6], "arm_left_lower": [-12, 0, 0],
+            "arm_right_lower": [-12, 0, 0], "wrist_left": [22, 0, 0], "wrist_right": [22, 0, 0],
+            "fingers_left": [-50, 0, 0], "index_left": [-40, 0, 0], "thumb_left": [-30, 0, 0],
+            "chest": [16, 0, 0], "waist": [4, 0, 0], "head": [-6, 0, 0], "jaw": [20, 0, 0],
+            "leg_left": [-16, 0, 0], "leg_left_lower": [14, 0, 0], "leg_right": [10, 0, 0],
+            "sleeve_left": [20, 0, 0], "sleeve_right": [20, 0, 0], "hair_back_mid": [-6, 0, 0]}
+    pull = lambda a: (lambda ph: [a * max(0.0, wave(2 * ph)), 0, 0])
+    out.update(_chain("drain", pose, 0.4, 1.0, {
+        "arm_left": pull(14), "arm_right": pull(14), "arm_left_lower": pull(-12), "arm_right_lower": pull(-12),
+        "chest": pull(-5), "head": pull(-4), "fingers_left": _w(10, 0, 0, 6), "index_left": _w(10, 0, 0, 6, 0.3),
+        "jaw": _w(4, 0, 0, 4), "hair_back_mid": _w(6, 0, 0, 2, 0.15)}, {
+        0.20: {"arm_left": [-42, 0, 24], "arm_right": [-42, 0, -24], "arm_left_lower": [-100, 0, 0],
+               "arm_right_lower": [-100, 0, 0], "wrist_left": [0, 0, 0], "wrist_right": [0, 0, 0],
+               "fingers_left": [-80, 0, 0], "index_left": [-80, 0, 0], "chest": [-10, 0, 0], "waist": [-4, 0, 0],
+               "head": [-18, 0, 0], "jaw": [26, 0, 0], "hair_back_mid": [12, 0, 0]},
+        0.40: {"arm_left": [-30, 0, 16], "arm_right": [-30, 0, -16], "arm_left_lower": [-80, 0, 0],
+               "arm_right_lower": [-80, 0, 0], "chest": [-4, 0, 0], "head": [-6, 0, 0], "jaw": [6, 0, 0]}}, 0.7))
+
+    # ---------------------------------------------------------------- root prison: calling the thorns up
+    # charge: knees bent, both hands low with clawed palms up, glaring; the fingers flex. end: she
+    # yanks both fists up at 0.12 s = the roots snap shut.
+    pose = {"root.pos": [0, -1.0, 0], "leg_left": [-18, 0, -4], "leg_left_lower": [24, 0, 0],
+            "leg_right": [-14, 0, 4], "leg_right_lower": [20, 0, 0], "chest": [17, 0, 0], "waist": [10, 0, 0],
+            "head": [-10, 0, 0], "jaw": [4, 0, 0],
+            "arm_left": [-30, 0, -22], "arm_right": [-30, 0, 22], "arm_left_lower": [-42, 0, 0],
+            "arm_right_lower": [-42, 0, 0], "wrist_left": [-36, 0, 0], "wrist_right": [-36, 0, 0],
+            "fingers_left": [-60, 0, 0], "index_left": [-50, 0, 0], "thumb_left": [-40, 0, 0]}
+    out.update(_chain("roots", pose, 0.45, 1.2, {
+        "arm_left": _w(3, 0, 2, 3), "arm_right": _w(3, 0, -2, 3, 0.15), "fingers_left": _w(14, 0, 0, 2),
+        "index_left": _w(12, 0, 0, 2, 0.2), "thumb_left": _w(10, 0, 0, 2, 0.4), "chest": _w(1.5, 0, 0, 3),
+        "jaw": _w(4, 0, 0, 2)}, {
+        0.12: {"root.pos": [0, 1.0, 0], "leg_left": [-4, 0, 0], "leg_right": [-4, 0, 0], "chest": [-14, 0, 0],
+               "waist": [-6, 0, 0], "head": [-4, 0, 0], "jaw": [26, 0, 0],
+               "arm_left": [-132, 0, -18], "arm_right": [-132, 0, 18], "arm_left_lower": [-14, 0, 0],
+               "arm_right_lower": [-14, 0, 0], "wrist_left": [10, 0, 0], "wrist_right": [10, 0, 0],
+               "fingers_left": [-90, 0, 0], "index_left": [-90, 0, 0], "thumb_left": [-50, 0, 0],
+               "hat_point": [-18, 0, 0], "skirt_back": [-8, 0, 0]},
+        0.32: {"root.pos": [0, 0.2, 0], "chest": [-6, 0, 0], "head": [-8, 0, 0], "jaw": [12, 0, 0],
+               "arm_left": [-110, 0, -14], "arm_right": [-110, 0, 14], "fingers_left": [-90, 0, 0],
+               "index_left": [-90, 0, 0], "hat_point": [22, 0, 0], "skirt_back": [8, 0, 0]}}, 0.7))
+
+    # ---------------------------------------------------------------- desperation ritual (levitating)
+    # charge (0.8 s): the arms rise wide, palms up, head thrown back; the hold chants for as long as the
+    # ritual runs. end = the life nova: arms crossed at 0.25, flung wide at 0.45 s (Java nova tick 9).
+    # ritual_break_end: the ritual is broken: she clutches her chest and slumps, back to rest by 1.4 s.
+    pose = {"arm_left": [-24, 0, -118], "arm_right": [-24, 0, 118], "arm_left_lower": [-10, 0, 0],
+            "arm_right_lower": [-10, 0, 0], "wrist_left": [0, 0, -20], "wrist_right": [0, 0, 20],
+            "index_left": [-10, 0, 24], "fingers_left": [0, 0, 10], "thumb_left": [10, 0, 0],
+            "chest": [-14, 0, 0], "waist": [-8, 0, 0], "head": [-8, 0, 0], "jaw": [14, 0, 0],
+            "hair_back_mid": [-22, 0, 0], "hair_back_left": [-20, 0, -6], "hair_back_right": [-20, 0, 6],
+            "hair_left": [-10, 0, -14], "hair_right": [-10, 0, 14], "sleeve_left": [-30, 0, 0],
+            "sleeve_right": [-30, 0, 0], "hat_point": [-16, 0, 0], "hat_tip": [-8, 0, 0]}
+    out.update(_chain("ritual", pose, 0.8, 2.0, {
+        "arm_left": _w(0, 0, -6, 1), "arm_right": _w(0, 0, 6, 1), "chest": _w(-3, 0, 0, 1, 0.1),
+        "head": _w(-3, 0, 2, 1, 0.15), "jaw": jaw_chant, "hair_back_mid": _w(6, 0, 0, 2),
+        "hair_back_left": _w(6, 0, 3, 2, 0.1), "hair_back_right": _w(6, 0, -3, 2, 0.2),
+        "hair_left": _w(4, 0, -4, 2, 0.3), "hair_right": _w(4, 0, 4, 2, 0.4), "hat_point": _w(8, 0, 6, 1, 0.3),
+        "sleeve_left": _w(8, 0, 0, 2, 0.25), "sleeve_right": _w(8, 0, 0, 2, 0.35)}, {
+        0.25: {"arm_left": [-62, 0, 34], "arm_right": [-62, 0, -34], "arm_left_lower": [-70, 0, 0],
+               "arm_right_lower": [-70, 0, 0], "chest": [20, 0, 0], "waist": [10, 0, 0], "head": [10, 0, 0],
+               "jaw": [0, 0, 0], "hair_back_mid": [10, 0, 0], "hat_point": [20, 0, 0]},
+        0.45: {"arm_left": [-8, 0, -140], "arm_right": [-8, 0, 140], "arm_left_lower": [0, 0, 0],
+               "arm_right_lower": [0, 0, 0], "wrist_left": [0, 0, -30], "wrist_right": [0, 0, 30],
+               "index_left": [-10, 0, 30], "fingers_left": [20, 0, 28], "thumb_left": [30, 0, -30],
+               "chest": [-18, 0, 0], "waist": [-10, 0, 0], "head": [-22, 0, 0], "jaw": [30, 0, 0],
+               "hair_back_mid": [-34, 0, 0], "hair_back_left": [-30, 0, -10], "hair_back_right": [-30, 0, 10],
+               "sleeve_left": [-40, 0, 0], "sleeve_right": [-40, 0, 0], "hat_point": [-30, 0, 0]},
+        0.75: {"arm_left": [-10, 0, -70], "arm_right": [-10, 0, 70], "chest": [-6, 0, 0], "head": [-10, 0, 0],
+               "jaw": [8, 0, 0], "hat_point": [12, 0, 0]}}, 1.2))
+    names = set(pose) | {"wrist_left", "wrist_right"}
+    full = {n: list(pose.get(n, _base(n))) for n in names}
+    brk = {0: full,
+           0.10: {**{n: _base(n) for n in names}, "chest": [-20, 6, 0], "head": [-24, 0, 6], "jaw": [30, 0, 0],
+                  "arm_left": [-30, 0, -90], "arm_right": [-30, 0, 90], "hair_back_mid": [-30, 0, 0]},
+           0.40: {**{n: _base(n) for n in names}, "chest": [18, 0, 0], "waist": [8, 0, 0], "head": [4, 0, 8],
+                  "jaw": [24, 0, 0], "arm_left": [-56, 0, 38], "arm_right": [-56, 0, -38],
+                  "arm_left_lower": [-80, 0, 0], "arm_right_lower": [-80, 0, 0], "fingers_left": [-80, 0, 0],
+                  "hair_back_mid": [16, 0, 0], "hair_left": [10, 0, 0], "hair_right": [10, 0, 0], "hat_point": [30, 0, 0]},
+           0.90: {**{n: _base(n) for n in names}, "chest": [15, 0, 0], "waist": [7, 0, 0], "head": [2, 0, 6],
+                  "jaw": [14, 0, 0], "arm_left": [-50, 0, 34], "arm_right": [-50, 0, -34],
+                  "arm_left_lower": [-76, 0, 0], "arm_right_lower": [-76, 0, 0], "hair_back_mid": [10, 0, 0],
+                  "hat_point": [18, 0, 0]},
+           1.4: {}}
+    out["ritual_break_end"] = clip(1.4, _finish(_seq(brk), 1.4))
+
+    # ---------------------------------------------------------------- phase change: the big cackle
+    # gather (crouch, arms in) to 0.3, burst at 0.55 s (Java shockwave tick 11): arms flung up in a V,
+    # head back, the jaw chatters through the cackle while her shoulders shake; settle by 2.0 s.
+    burst = {"root.pos": [0, 1.6, 0], "foot_left": [18, 0, 0], "foot_right": [18, 0, 0], "chest": [-18, 0, 0],
+             "waist": [-8, 0, 0], "head": [-18, 0, 0], "arm_left": [-160, 0, 40], "arm_right": [-160, 0, -40],
+             "arm_left_lower": [-10, 0, 0], "arm_right_lower": [-10, 0, 0], "wrist_left": [16, 0, 0],
+             "wrist_right": [16, 0, 0], "index_left": [-15, 0, 24], "fingers_left": [-10, 0, 10],
+             "thumb_left": [-15, 0, -18], "hair_back_mid": [-24, 0, 0], "hair_back_left": [-20, 0, 0],
+             "hair_back_right": [-20, 0, 0], "skirt_back": [16, 0, 0], "skirt_front_left": [-16, 0, -4],
+             "skirt_front_right": [-16, 0, 4], "hat_point": [-26, 0, 0], "hat_tip": [-12, 0, 0]}
+    gather = {"root.pos": [0, -1.6, 0], "leg_left": [-20, 0, 0], "leg_right": [-20, 0, 0], "leg_left_lower": [34, 0, 0],
+              "leg_right_lower": [34, 0, 0], "foot_left": [-12, 0, 0], "foot_right": [-12, 0, 0],
+              "chest": [20, 0, 0], "waist": [10, 0, 0], "head": [10, 0, 0], "jaw": [4, 0, 0],
+              "arm_left": [-40, 0, 30], "arm_right": [-40, 0, -30], "arm_left_lower": [-90, 0, 0],
+              "arm_right_lower": [-90, 0, 0], "fingers_left": [-60, 0, 0], "hat_point": [20, 0, 0]}
+    pts = {0: {}, 0.3: gather, 0.55: {**burst, "jaw": [28, 0, 0]}}
+    for i, t in enumerate((0.65, 0.75, 0.85, 0.95, 1.05, 1.15, 1.25, 1.35)):
+        shake = 4 if i % 2 else -4
+        pts[t] = {**burst, "jaw": [26 if i % 2 == 0 else 10, 0, 0], "chest": [-18, 0, shake],
+                  "head": [-18, 0, -shake], "arm_left": [-160, 0, 40 + shake], "arm_right": [-160, 0, -40 + shake]}
+    pts[1.6] = {"root.pos": [0, 0.3, 0], "chest": [-4, 0, 0], "head": [-6, 0, 0], "jaw": [8, 0, 0],
+                "arm_left": [-60, 0, 20], "arm_right": [-60, 0, -20], "hat_point": [14, 0, 0]}
+    pts[2.0] = {}
+    out["phase"] = clip(2.0, _finish(_seq(pts), 2.0))
+
+    # ---------------------------------------------------------------- blink arrival: out of the smoke
+    crouch = {"root.pos": [0, -2.4, 0], "leg_left": [-30, 0, 0], "leg_right": [-30, 0, 0], "leg_left_lower": [46, 0, 0],
+              "leg_right_lower": [46, 0, 0], "foot_left": [-14, 0, 0], "foot_right": [-14, 0, 0],
+              "chest": [26, 0, 0], "waist": [12, 0, 0], "head": [-18, 0, 0], "jaw": [12, 0, 0],
+              "arm_left": [-30, 0, 30], "arm_right": [-30, 0, -30], "arm_left_lower": [-80, 0, 0],
+              "arm_right_lower": [-80, 0, 0], "skirt_back": [-10, 0, 0], "hat_point": [24, 0, 0]}
+    rise = {"root.pos": [0, 0.5, 0], "chest": [-6, 0, 0], "head": [-8, 0, 0], "jaw": [18, 0, 0],
+            "arm_left": [-20, 0, -30], "arm_right": [-20, 0, 30], "skirt_back": [14, 0, 0], "hat_point": [-18, 0, 0]}
+    out["blink"] = clip(0.5, _finish(_seq({0: {}, 0.06: crouch, 0.24: rise, 0.38: {"hat_point": [8, 0, 0]}, 0.5: {}}), 0.5))
+
+    # ---------------------------------------------------------------- mirror images: the cloak twirl
+    # arms wrap round her, a half twirl of the hips and the cape; at 0.5 s (Java tick 10) the arms fling
+    # out and the illusions burst from the smoke.
+    wrap = {"root": [0, 0, 0], "chest": [10, 0, 0], "arm_left": [-50, 0, 40], "arm_right": [-50, 0, -40],
+            "arm_left_lower": [-90, 0, 0], "arm_right_lower": [-90, 0, 0], "head": [6, 0, 0],
+            "skirt_side_left": [0, 0, -10], "skirt_side_right": [0, 0, 10]}
+    fling = {"chest": [-12, 0, 0], "head": [-16, 0, 0], "jaw": [24, 0, 0], "arm_left": [-20, 0, -110],
+             "arm_right": [-20, 0, 110], "wrist_left": [0, 0, -20], "wrist_right": [0, 0, 20],
+             "fingers_left": [20, 0, 28], "thumb_left": [30, 0, -30], "skirt_side_left": [0, 0, -28],
+             "skirt_side_right": [0, 0, 28], "skirt_back": [24, 0, 0], "skirt_front_left": [-20, 0, 0],
+             "skirt_front_right": [-20, 0, 0], "hat_point": [-24, 0, 0]}
+    out["mirror"] = clip(1.0, _finish(_seq({0: {}, 0.2: {**wrap, "root": [0, 70, 0]}, 0.38: {**wrap, "root": [0, 140, 0]},
+                                             0.5: {**fling, "root": [0, 40, 0]}, 0.7: {**fling, "root": [0, 0, 0], "jaw": [10, 0, 0]},
+                                             1.0: {}}), 1.0))
+
+    # ---------------------------------------------------------------- hover: levitating (phase 3, ritual)
+    # legs hang with the toes pointing down and sway out of phase, the skirt streams back and down, the
+    # hair lifts as if in water, the arms float a little out; the body bobs (visual only, Java holds
+    # the altitude).
+    H = 3.0
+    hover = {
+        "root": {"position": cycle(H, 12, lambda ph: [0, 0.6 * wave(ph), 0])},
+        "leg_left": {"rotation": cycle(H, 12, lambda ph: [8 + 4 * wave(ph, 0.1), 0, -3])},
+        "leg_right": {"rotation": cycle(H, 12, lambda ph: [6 + 4 * wave(ph, 0.6), 0, 3])},
+        "leg_left_lower": {"rotation": cycle(H, 12, lambda ph: [16 + 5 * wave(ph, 0.2), 0, 0])},
+        "leg_right_lower": {"rotation": cycle(H, 12, lambda ph: [17 + 4 * wave(ph, 0.7), 0, 0])},
+        "foot_left": {"rotation": cycle(H, 12, lambda ph: [32 + 4 * wave(ph, 0.3), 0, 0])},
+        "foot_right": {"rotation": cycle(H, 12, lambda ph: [30 + 4 * wave(ph, 0.8), 0, 0])},
+        "skirt_back": {"rotation": cycle(H, 12, lambda ph: [14 + 3 * wave(ph, 0.2), 0, 0])},
+        "skirt_front_left": {"rotation": cycle(H, 12, lambda ph: [-4 + 3 * wave(ph, 0.25), 0, -2])},
+        "skirt_front_right": {"rotation": cycle(H, 12, lambda ph: [-4 + 3 * wave(ph, 0.75), 0, 2])},
+        "skirt_side_left": {"rotation": cycle(H, 12, lambda ph: [4, 0, -6 + 2 * wave(ph, 0.3)])},
+        "skirt_side_right": {"rotation": cycle(H, 12, lambda ph: [4, 0, 6 - 2 * wave(ph, 0.8)])},
+        "skirt_under": {"rotation": cycle(H, 12, lambda ph: [4 + 2 * wave(ph, 0.3), 0, 0])},
+        "waist": {"rotation": cycle(H, 12, lambda ph: [-2 + 1 * wave(ph, 0.1), 0, 1 * wave(ph)])},
+        "chest": {"rotation": cycle(H, 12, lambda ph: [-4 + 1.6 * wave(2 * ph), 0, -0.8 * wave(ph, 0.1)])},
+        "head": {"rotation": cycle(H, 12, lambda ph: [-2 + 1.5 * wave(ph, 0.2), 4 * wave(ph, 0.4), 0])},
+        "jaw": {"rotation": cycle(H, 12, lambda ph: [3 + 3 * max(0.0, wave(2 * ph, 0.3)), 0, 0])},
+        "arm_left": {"rotation": cycle(H, 12, lambda ph: [-10 + 3 * wave(ph, 0.2), 0, -14 + 3 * wave(ph, 0.3)])},
+        "arm_left_lower": {"rotation": cycle(H, 12, lambda ph: [-20 + 4 * wave(ph, 0.35), 0, 0])},
+        "wrist_left": {"rotation": cycle(H, 12, lambda ph: [10 + 4 * wave(ph, 0.45), 0, -6])},
+        "index_left": {"rotation": cycle(H, 12, lambda ph: [-8 + 6 * wave(ph, 0.5), 0, 10])},
+        "fingers_left": {"rotation": cycle(H, 12, lambda ph: [-6 + 6 * wave(ph, 0.55), 0, 6])},
+        "sleeve_left": {"rotation": cycle(H, 12, lambda ph: [6 + 4 * wave(ph, 0.4), 0, 0])},
+        "sleeve_right": {"rotation": cycle(H, 12, lambda ph: [6 + 4 * wave(ph, 0.6), 0, 0])},
+        "hat_mid": {"rotation": cycle(H, 12, lambda ph: [2 * wave(ph, 0.3), 0, 2 * wave(ph)])},
+        "hat_tip": {"rotation": cycle(H, 12, lambda ph: [4 * wave(ph, 0.45), 0, 4 * wave(ph, 0.2)])},
+        "hat_point": {"rotation": cycle(H, 12, lambda ph: [7 * wave(ph, 0.6), 0, 6 * wave(ph, 0.3)])},
+        "vial_green": {"rotation": cycle(H, 12, lambda ph: [6 * wave(ph, 0.2), 0, 4 * wave(ph, 0.1)])},
+        "vial_red": {"rotation": cycle(H, 12, lambda ph: [6 * wave(ph, 0.4), 0, 4 * wave(ph, 0.3)])},
+        "vial_violet": {"rotation": cycle(H, 12, lambda ph: [0, 0, 5 * wave(ph, 0.15)])},
+        "pouch": {"rotation": cycle(H, 12, lambda ph: [4 * wave(ph, 0.3), 0, -3 * wave(ph, 0.25)])},
+    }
+    for name, off in (("hair_back_mid", 0.1), ("hair_back_left", 0.25), ("hair_back_right", 0.0),
+                      ("hair_left", 0.35), ("hair_right", 0.6)):
+        hover[name] = {"rotation": cycle(H, 12, lambda ph, off=off: [-10 + 4 * wave(ph, off), 0, 3 * wave(ph, off + 0.25)])}
+        hover[f"{name}_tip"] = {"rotation": cycle(H, 12, lambda ph, off=off: [-8 + 5 * wave(ph, off - 0.12), 0, 3 * wave(ph, off + 0.1)])}
+    for name, off in (("charm_left", 0.1), ("charm_right", 0.6), ("charm_back", 0.35)):
+        hover[name] = {"rotation": cycle(H, 12, lambda ph, off=off: [6 * wave(ph, off), 0, 5 * wave(ph, off + 0.3)])}
+    hover.update(_hold_cycle(H, 12, lambda ph: -4 + 1.6 * wave(2 * ph) - 2 + 1 * wave(ph, 0.1)))
+    out["hover"] = clip(H, hover, loop=True)
+    return out
 
 
 # ============================================================================== palette
@@ -518,6 +865,15 @@ CORK = ["#6b4a2a", "#a07848"]
 GLASS = ["#a8c0d8", "#e8f2ff"]
 LIQUID = {"vial_green": ["#1f6b1f", "#3cb03c", "#8af07a"], "vial_red": ["#6e1426", "#b8283f", "#f06a7e"],
           "vial_violet": ["#3c1a6e", "#7040c0", "#b890ff"]}
+VIAL_GLOW_ALL = False   # phase textures: every vial glows in the phase colour
+# Boss phases (WitchBossEntity.umrTextureVariant): her eyes, the brooch, the charm crystal and the
+# brews on her belt change colour with the phase - toxic green in phase 2, blood red in phase 3.
+PHASE_STYLES = {
+    "_p2": {"iris": ["#3cc81e", "#8cf05a", "#e8ffd8"],
+            "liquid": {k: ["#1e6a12", "#46c22a", "#a8ff7a"] for k in ("vial_green", "vial_red", "vial_violet")}},
+    "_p3": {"iris": ["#d0142c", "#ff5a5a", "#ffe0d8"],
+            "liquid": {k: ["#6a0814", "#c81c30", "#ff7080"] for k in ("vial_green", "vial_red", "vial_violet")}},
+}
 TOOTH = ["#8a7c50", "#d8cc98"]
 VOID = "#0b0510"
 
@@ -775,7 +1131,7 @@ def _buckle(c):
 
 def _vial(c):
     ramp = LIQUID[c.kind]
-    glow = c.kind == "vial_green"
+    glow = VIAL_GLOW_ALL or c.kind == "vial_green"
     if c.face == "up":
         return _r(ramp, 2), glow
     if c.face == "down":
@@ -1049,11 +1405,46 @@ def _material(p, cube, name):
             p.glow.putpixel((tx, ty), colour)
 
 
+def _phase_material(suffix: str):
+    style = PHASE_STYLES[suffix]
+
+    def material(p, cube, name):
+        global IRIS, LIQUID, VIAL_GLOW_ALL
+        saved = IRIS, LIQUID, VIAL_GLOW_ALL
+        IRIS, LIQUID, VIAL_GLOW_ALL = style["iris"], style["liquid"], True
+        try:
+            _material(p, cube, name)
+        finally:
+            IRIS, LIQUID, VIAL_GLOW_ALL = saved
+    return material
+
+
 SPEC = {
-    "name": "Witch Boss", "name_de": "Hexenmeisterin", "faction": "Living", "boss": True,
-    "summary": "Uralte, gebeugte Hexe mit fahlgrüner Haut, tief liegenden violett glühenden Augen, langer Hakennase mit Warze und spitzem Kinn, das beim Kichern auf- und zuklappt. Langes graues Haar in schwingenden Strähnen, ein hoher, krummer Hut mit schlaffer Spitze, knochige Schultern, Glockenärmel und lange Finger. Ihr Rock schwingt in einzelnen Bahnen, am Gürtel baumeln Phiolen und ein Beutel. Stösst eine Schreckwelle aus, ruft Wurzelgeister, trinkt Lebenstränke und verflucht Spieler mit ausgestrecktem Finger.",
-    "abilities": ["Schreckpuls", "Wurzelgeister beschwören", "Lebensgebräu (Heilung)", "Hasenfluch-Jagd"],
-    "sounds": [], "triggers": ["pulse", "summon", "brew", "curse"],
+    "name": "Witch Boss", "name_de": "Hexe des Lebens", "faction": "Living", "boss": True,
+    "summary": ("Uralte, gebeugte Hexe mit fahlgrüner Haut, violett glühenden Augen, Hakennase mit Warze, langem grauem "
+                "Haar und krummem Hut; am Gürtel baumeln Phiolen. UMR-Repath-Boss (240 LP) in drei Phasen: "
+                "Kräuterhexe (über 66 %), Wurzelzorn (66–33 %, Augen und Tränke werden giftgrün, Bossleiste grün) und "
+                "Hexensabbat (unter 33 %, blutrot, sie schwebt). Jeder Phasenwechsel ist ein kreischendes Lachen mit "
+                "Schockwelle (2 s unverwundbar). Sie hält 7–14 Blöcke Abstand, umkreist ihr Ziel, weicht zum Trinken "
+                "zurück und blinzelt in einer Rauchwolke weg, wenn man sie in die Ecke drängt oder sie feststeckt. "
+                "Bei 15 % beginnt das Lebensritual: 6 s schwebend, zieht allen Spielern in Sicht Leben ab; wer genug "
+                "Schaden macht, bricht es (sie stürzt ab und ist 3 s betäubt), sonst heilt sie 15 % und entlädt eine "
+                "Lebenswelle (Deckung schützt)."),
+    "abilities": ["Trank-Salve: 3–5 Wurftränke im Fächer (Gift, Langsamkeit, Schwäche, ab Phase 2 ein Schadenstrank)",
+                  "Kesselregen (ab Phase 2): markierter Kreis, dann fallen 6–9 Tränke vom Himmel; in Phase 3 auf mehrere Spieler",
+                  "Hexenkreis: Runenring am Boden, 6 s Langsamkeit II, Schwäche und Magieschaden im Kreis",
+                  "Verwandlungsfluch: langsamer, lenkender Fluchblitz; Treffer = 3–5 s Hasenform (Deckung blockt)",
+                  "Lebensentzug (ab Phase 2): 2,5 s Strahl, 5 × 2 Schaden, heilt sie; Sichtlinie brechen oder 10 Schaden unterbricht",
+                  "Dornenkerker (ab Phase 2): Wurzelring schliesst sich, wer drinsteht, ist 2,5–3 s gefesselt",
+                  "Spiegelbilder (ab Phase 2): 2–4 durchscheinende Trugbilder ohne Aura, sie tauscht den Platz mit einem",
+                  "Schreckpuls, Fluchtrank, Faulgebräu, Lebensgebräu, Wurzelgeister, Hasenfluch-Jagd mit Hexenhunden",
+                  "Lebensritual bei 15 % (brechbar) und Lebenswelle"],
+    "sounds": ["witch_boss/phase", "witch_boss/barrage", "witch_boss/cauldron", "witch_boss/hex", "witch_boss/polymorph",
+               "witch_boss/drain", "witch_boss/roots", "witch_boss/roots_snap", "witch_boss/mirror", "witch_boss/ritual",
+               "witch_boss/nova", "witch_boss/shriek"],
+    "triggers": ["pulse", "summon", "brew", "curse", "phase", "blink", "mirror", "barrage_end", "rain_end", "hex_end",
+                 "polymorph_end", "drain_end", "roots_end", "ritual_end", "ritual_break_end"],
     "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3.5),
     "materials": [("*", _material)],
+    "texture_variants": {suffix: [("*", _phase_material(suffix))] for suffix in PHASE_STYLES},
 }

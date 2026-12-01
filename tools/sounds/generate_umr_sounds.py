@@ -1279,6 +1279,207 @@ def glow_squid_flash(v):  # a burst of light: a soft underwater whoomph and a br
     return reverb(underwater(whoomph, 3912 + v) + fizz, 0.5, 0.32, 3913 + v, 6000)
 
 
+# ---------------------------------------------------------------- witch boss fight (01.12.2026): phases and new abilities
+def witch_phase(v):  # phase change: a gathering hiss, then a frantic rising cackle over a cauldron boiling over
+    dur = 2.2
+    out = np.zeros(n_samples(dur))
+    out += place(dur, breath(0.55, 4000 + v, 900, 800, inhale=True) * 0.7, 0.0)
+    for i in range(9):
+        f0 = (380 + 22 * i) * jitter(v + i)
+        at = 0.55 + i * 0.13 - 0.004 * i * i
+        out += place(dur, cackle_syllable(0.11, f0, 4010 + 10 * v + i, 760 + 20 * i), at, 1.0 - 0.05 * i)
+    boil = gurgle(dur, 4002 + v, 26, 220, 700) * curve([(0, 0), (0.25, 0.2), (0.32, 1.0), (0.8, 0.5), (1, 0)], dur) * 0.55
+    burst = place(dur, whoosh(0.7, 4003 + v, 300, 1500, 0.2), 0.5, 0.6)
+    return reverb(out + boil + burst, 0.7, 0.32, 4004 + v, 5000)
+
+
+def witch_barrage(v):  # telegraph of the volley: flasks sloshing in her fists, robes rustle, a hissed breath in
+    dur = 0.9
+    slosh = lowpass(gurgle(dur, 4020 + v, 18, 300, 900), 1500) * curve([(0, 0.2), (0.6, 1), (1, 0.2)], dur) * 0.6
+    cloth = swish(dur, 4021 + v, 2600, 0.5) * 0.35
+    hiss_in = place(dur, breath(0.5, 4022 + v, 2600, 1500, inhale=True), 0.35, 0.6)
+    snicker = place(dur, cackle_syllable(0.08, 470 * jitter(v), 4023 + v), 0.12, 0.35)
+    return reverb(slosh + cloth + hiss_in + snicker, 0.35, 0.25, 4024 + v, 5000)
+
+
+def witch_cauldron(v):  # cauldron rain telegraph: a huge brew boiling up overhead, steam hissing
+    dur = 1.6
+    boil = gurgle(dur, 4030 + v, 30, 160, 520) * curve([(0, 0.1), (0.7, 1), (1, 0.6)], dur)
+    deep = moving_band(dur, curve([(0, 120), (1, 220)], dur), 160, 4031 + v) * curve([(0, 0), (0.5, 0.8), (1, 0.4)], dur)
+    steam = shaped(dur, [(4200, 2200, 1.0)], 4032 + v) * curve([(0, 0), (0.6, 0.15), (1, 0.45)], dur)
+    return reverb(boil * 0.7 + deep * 0.5 + steam * 0.4, 0.6, 0.3, 4033 + v, 4000)
+
+
+def witch_rain(v):  # the brews fall: an airy falling whoosh with sloshing flasks
+    dur = 0.9
+    fall = moving_band(dur, curve([(0, 2600), (0.7, 700), (1, 500)], dur), 900, 4040 + v) * curve([(0, 0), (0.25, 1), (1, 0)], dur)
+    slosh = lowpass(gurgle(dur, 4041 + v, 20, 300, 900), 1400) * 0.35
+    return reverb(fall * 0.7 + slosh, 0.4, 0.25, 4042 + v, 5000)
+
+
+def witch_hex(v):  # the hex circle: a whispered chant, dry runes burning into the ground
+    dur = 1.4
+    chant = whisper(dur, 4050 + v, ((650, 1100), (380, 2100), (700, 1300), (320, 1900)), 5.0, 2400) * env(dur, 0.08, 0.35)
+    burn = crackle(dur, 4051 + v, 500, 2600, 1400, curve([(0, 0.2), (0.7, 1), (1, 0.3)], dur)) \
+        * curve([(0, 0.1), (0.8, 0.6), (1, 0)], dur)
+    low = breath(dur, 4052 + v, 300, 200) * 0.4
+    return reverb(chant * 0.8 + burn * 0.25 + low, 0.6, 0.32, 4053 + v, 3500)
+
+
+def witch_polymorph(v):  # a nasal 'hm-hm' snicker and a swirl of fizzing sparkle
+    dur = 0.8
+    hm = place(dur, cackle_syllable(0.1, 360 * jitter(v), 4060 + v, 500), 0.05, 0.7) \
+        + place(dur, cackle_syllable(0.1, 340 * jitter(v), 4061 + v, 480), 0.2, 0.6)
+    swirl = moving_band(dur, curve([(0, 900), (0.5, 3200), (1, 1500)], dur), 1200, 4062 + v) * curve([(0, 0), (0.6, 1), (1, 0)], dur)
+    fizz = sparkle(dur, 4063 + v, 900, 5500) * 0.3
+    return reverb(hm + swirl * 0.4 + fizz, 0.4, 0.28, 4064 + v, 6000)
+
+
+def witch_drain(v):  # life drain: a long rasping inhale through teeth, wet sucking pulls twice a second
+    dur = 2.6
+    inhale = breath(dur, 4070 + v, 1600, 1400, inhale=True) * 0.8
+    rasp = shaped(dur, [(3200, 1800, 1.0)], 4071 + v) * (0.5 + 0.5 * np.clip(smooth_noise(dur, 4072 + v, 30.0), -1, 1.5)) * 0.25
+    pulls = sum(place(dur, squelch(0.2, 4073 + v + k, 600, 220, 0.8), 0.45 + 0.5 * k, 0.7) for k in range(4))
+    return reverb(inhale + rasp + pulls, 0.6, 0.3, 4074 + v, 3500)
+
+
+def witch_roots(v):  # root prison telegraph: earth cracking open, wood creaking up from below
+    dur = 1.2
+    earth = crackle(dur, 4080 + v, 600, 900, 600, curve([(0, 0.2), (1, 1)], dur)) * curve([(0, 0.2), (0.9, 1), (1, 0.6)], dur)
+    creaks = creak(dur, 4081 + v, curve([(0, 14), (1, 40)], dur), [(380, 200, 1.0), (900, 500, 0.5)]) \
+        * curve([(0, 0), (0.4, 0.6), (1, 1)], dur)
+    rumble = moving_band(dur, 110, 120, 4082 + v) * 0.5
+    return reverb(earth * 0.4 + creaks * 0.6 + rumble, 0.5, 0.3, 4083 + v, 2500)
+
+
+def witch_roots_snap(v):  # the thorns snap shut: a burst of wood cracks and a leafy rustle
+    dur = 0.7
+    cracks = wood_crack(dur, 4090 + v, 0.0, 1.3) + wood_crack(dur, 4091 + v, 0.06, 0.9) * 0.7
+    rustle = swish(dur, 4092 + v, 1800, 0.15) * 0.4
+    thump = place(dur, thud(0.4, 4093 + v, 140, 10, 0.4), 0.0, 0.8)
+    return reverb(cracks + rustle + thump, 0.4, 0.28, 4094 + v, 3000)
+
+
+def witch_mirror(v):  # mirror images: a smeared swirl of air and a doubled snicker
+    dur = 1.0
+    swirl = moving_band(dur, curve([(0, 500), (0.45, 2200), (1, 700)], dur), 900, 4100 + v) * curve([(0, 0), (0.5, 1), (1, 0)], dur)
+    a = place(dur, cackle_syllable(0.1, 450 * jitter(v), 4101 + v), 0.48, 0.6)
+    b = place(dur, cackle_syllable(0.1, 470 * jitter(v), 4102 + v), 0.52, 0.45)
+    c = place(dur, cackle_syllable(0.1, 430 * jitter(v), 4103 + v), 0.66, 0.4)
+    return reverb(swirl * 0.6 + a + b + c, 0.6, 0.35, 4104 + v, 5000)
+
+
+def witch_ritual(v):  # the ritual of life: a low breathy chant, slow heartbeat thumps, a rising wind
+    dur = 3.0
+    chant = whisper(dur, 4110 + v, ((500, 900), (350, 1700), (600, 1100)), 2.2, 1800) * env(dur, 0.3, 0.6)
+    beats = sum(place(dur, thud(0.35, 4111 + v + k, 120, 12, 0.3), at, 0.9)
+                for k, at in enumerate((0.1, 0.38, 1.1, 1.38, 2.1, 2.38)))
+    wind = moving_band(dur, curve([(0, 300), (1, 900)], dur), 500, 4112 + v) * curve([(0, 0), (1, 0.7)], dur)
+    return reverb(chant * 0.7 + beats * 0.8 + wind * 0.45, 0.9, 0.35, 4113 + v, 3000)
+
+
+def witch_nova(v):  # the life nova: a deep whoomph, a crackling burst of sap and a shriek of triumph
+    dur = 1.4
+    boom = thud(0.9, 4120 + v, 100, 5, 0.6)
+    blast = moving_band(dur, curve([(0, 300), (0.08, 2400), (1, 400)], dur), 1600, 4121 + v) * decay(dur, 4, 0.004)
+    sap = crackle(dur, 4122 + v, 900, 1500, 900, decay(dur, 5, 0.01)) * decay(dur, 5, 0.01) * 0.5
+    shriek = place(dur, cackle_syllable(0.3, 520 * jitter(v), 4123 + v, 900), 0.12, 0.6)
+    return reverb(place(dur, boom, 0.0, 1.2) + blast * 0.7 + sap + shriek, 0.9, 0.35, 4124 + v, 3000)
+
+
+def witch_shriek(v):  # ritual broken / channel interrupted: a shrill, breaking shriek
+    dur = 0.9
+    f0 = curve([(0, 560 * jitter(v)), (0.2, 720), (1, 300)], dur)
+    voc = voice(f0, [(curve([(0, 1100), (1, 700)], dur), 380, 1.0), (2300, 600, 0.6), (3300, 900, 0.3)], 4130 + v,
+                breath=0.6, fry=0.3, jitter=0.12, rough=0.35) * env(dur, 0.01, 0.5)
+    return reverb(voc, 0.5, 0.28, 4131 + v, 5000)
+
+
+# ---------------------------------------------------------------- giant squid boss fight (GiantSquidEntity)
+def giant_squid_roar(v):  # phase change: a huge wet throat bellows under water while the mantle swells
+    dur = 1.5
+    f0 = curve([(0, 58 * jitter(v)), (1, 38)], dur)
+    groan = voice(f0, [(260, 320, 1.0), (620, 420, 0.4)], 6800 + v, breath=0.9, fry=0.7, rough=0.85, jitter=0.2,
+                  wander=0.12, tilt=-6) * env(dur, 0.25, 0.45) * 0.7  # very rough and breathy: a roar, not a note
+    swell = deep_water(dur, 6801 + v, 85) * curve([(0, 0.2), (0.75, 1.0), (1, 0.1)], dur)
+    churn = lowpass(gurgle(dur, 6802 + v, 9, 110, 320, 0.6), 700) * curve([(0, 0), (0.5, 0.5), (1, 0.2)], dur)
+    return reverb(underwater(groan + swell * 0.8 + churn * 0.5, 6803 + v), 0.9, 0.45, 6804 + v, 800)
+
+
+def giant_squid_slam(v):  # the tentacles crash down: a deep body blow, a burst of water and sinking bubbles
+    dur = 1.0
+    blow = place(dur, thud(0.45, 6810 + v, 140, 8, 0.4), 0.0, 1.2)
+    burst = splash(dur, 6811 + v, 2.8) * decay(dur, 5) * 0.8
+    g = rng(6812 + v)
+    pops = bubbles(dur, list(np.sort(g.uniform(0.1, 0.8, 10))), 6812 + v, 200, 600) * 0.5
+    return reverb(underwater(blow + burst + pops, 6813 + v), 0.8, 0.4, 6814 + v, 800)
+
+
+def giant_squid_vortex(v):  # a whirlpool winds up: deep water swirling round, a rushing churn that swells
+    dur = 3.0
+    swirl = deep_water(dur, 6820 + v, 110) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * timeline(dur)) ** 2)
+    rush = whoosh(dur, 6821 + v, 180, 700, 0.5) * 0.7
+    churn = gurgle(dur, 6822 + v, 12, 180, 520) * curve([(0, 0), (0.3, 0.6), (1, 0.2)], dur) * 0.5
+    return reverb(underwater((swirl + rush + churn) * env(dur, 0.6, 0.8), 6823 + v), 1.0, 0.45, 6824 + v, 800)
+
+
+def giant_squid_crush(v):  # the beak crunches: a hard wet crack and a squeeze
+    dur = 0.6
+    crack = crackle(0.18, 6830 + v, 2200, 1800, 1200) * decay(0.18, 20, 0.001)
+    snap = thud(0.25, 6831 + v, 260, 16, 0.6)
+    squeeze = squelch(0.35, 6832 + v, 600, 180, 1.0)
+    return reverb(underwater(place(dur, crack, 0.0, 0.9) + place(dur, snap, 0.0, 1.0) + place(dur, squeeze, 0.06, 0.7), 6833 + v),
+                  0.4, 0.3, 6834 + v, 1200)
+
+
+def giant_squid_sweep(v):  # the whole arm crown lashes sideways through the water
+    dur = 0.85
+    lash = whoosh(dur, 6840 + v, 220, 1000 * jitter(v), 0.3)
+    drag = moving_band(dur, curve([(0, 180), (0.3, 600), (1, 220)], dur), 260, 6841 + v) * env(dur, 0.04, 0.5) * 0.6
+    pops = sucker_pops(dur, list(np.linspace(0.25, 0.55, 5) + 0.01 * v), 6842 + v) * 0.6
+    return reverb(underwater(lash + drag + pops, 6843 + v), 0.6, 0.32, 6844 + v, 1000)
+
+
+def giant_squid_abyss(v):  # ink pumped out in heavy jets, then a murky cloud that hangs and gurgles
+    dur = 1.8
+    jets = sum(place(dur, moving_band(0.5, curve([(0, 220), (0.3, 620), (1, 260)], 0.5), 300, 6850 + v + k)
+                     * env(0.5, 0.01, 0.35), at, g) for k, (at, g) in enumerate(((0.0, 1.0), (0.42, 0.8))))
+    murk = deep_water(dur, 6853 + v, 70) * curve([(0, 0), (0.3, 0.8), (1, 0)], dur)
+    gulp = lowpass(gurgle(dur, 6854 + v, 6, 100, 280, 0.5), 600) * curve([(0, 0), (0.5, 0.6), (1, 0)], dur)
+    return reverb(underwater(jets + murk * 0.8 + gulp * 0.5, 6855 + v), 1.0, 0.45, 6856 + v, 700)
+
+
+def giant_squid_breach(v):  # a body rockets up through the water and bursts through the surface
+    dur = 1.2
+    rise = whoosh(0.6, 6860 + v, 200, 900, 0.8)
+    burst = splash(0.7, 6861 + v, 3.0) * decay(0.7, 4)
+    g = rng(6862 + v)
+    pops = bubbles(dur, list(np.sort(g.uniform(0.0, 0.5, 8))), 6862 + v, 250, 800) * 0.4
+    return reverb(underwater(place(dur, rise, 0.0) + pops, 6863 + v) + place(dur, burst, 0.45, 0.8), 0.6, 0.3, 6864 + v, 2500)
+
+
+def giant_squid_flop(v):  # stranded: a heavy wet body slaps on the ground
+    dur = 0.45
+    slap = splash(dur, 6870 + v, 1.4) * decay(dur, 14, 0.002)
+    body = thud(0.3, 6871 + v, 200, 14, 0.3)
+    return reverb(slap * 0.7 + place(dur, body, 0.0, 0.9) + squelch(dur, 6872 + v, 500 * jitter(v), 200, 1.0) * 0.5, 0.3, 0.22, 6873 + v, 3000)
+
+
+def giant_glow_squid_lure(v):  # the arm-tip lights pulse: a soft breathing swell with a bright fizz
+    dur = 2.0
+    breath_ = moving_band(dur, curve([(0, 300), (0.5, 700), (1, 350)], dur), 400, 6880 + v)
+    pulse = 0.55 + 0.45 * np.sin(2 * np.pi * 1.6 * timeline(dur)) ** 2
+    fizz = glow_fizz(dur, 6881 + v, 900) * pulse * 0.5
+    return reverb(underwater(breath_ * pulse * env(dur, 0.4, 0.6), 6882 + v) + fizz, 0.8, 0.4, 6883 + v, 6000)
+
+
+def giant_glow_squid_mine(v):  # a light orb bursts: a muffled whoomph and a bright crackle of fizz
+    dur = 0.7
+    whoomph = moving_band(dur, curve([(0, 180), (0.08, 800), (1, 250)], dur), 380, 6890 + v) * decay(dur, 9, 0.004)
+    fizz = glow_fizz(dur, 6891 + v, 1800) * decay(dur, 5, 0.01) * 0.6
+    return reverb(underwater(whoomph, 6892 + v) + fizz, 0.45, 0.32, 6893 + v, 6000)
+
+
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
@@ -1354,14 +1555,27 @@ RECIPES = {
     "octopus_squirt": ("hostile", octopus_squirt, 2),
     "witch_boss_throw": ("hostile", witch_throw, 2), "witch_boss_brew_break": ("hostile", witch_brew_break, 2),
     "witch_boss_dodge": ("hostile", witch_dodge, 2), "witch_boss_drink": ("hostile", witch_drink, 2),
+    "witch_boss_phase": ("hostile", witch_phase, 2), "witch_boss_barrage": ("hostile", witch_barrage, 2),
+    "witch_boss_cauldron": ("hostile", witch_cauldron, 2), "witch_boss_rain": ("hostile", witch_rain, 2),
+    "witch_boss_hex": ("hostile", witch_hex, 2), "witch_boss_polymorph": ("hostile", witch_polymorph, 2),
+    "witch_boss_drain": ("hostile", witch_drain, 2), "witch_boss_roots": ("hostile", witch_roots, 2),
+    "witch_boss_roots_snap": ("hostile", witch_roots_snap, 2), "witch_boss_mirror": ("hostile", witch_mirror, 2),
+    "witch_boss_ritual": ("hostile", witch_ritual, 2), "witch_boss_nova": ("hostile", witch_nova, 2),
+    "witch_boss_shriek": ("hostile", witch_shriek, 2),
     "water_shot_splash": ("hostile", water_shot_splash, 3),
     "living_axolotl_heal": ("neutral", axolotl_heal, 2),
     "living_glow_squid_feed": ("neutral", glow_squid_feed, 2), "living_glow_squid_flash": ("neutral", glow_squid_flash, 2),
+    # giant squid boss fight: roar (phase change), new attacks, stranded flop; the glow squid's light attacks
+    "giant_squid_roar": ("hostile", giant_squid_roar, 2), "giant_squid_slam": ("hostile", giant_squid_slam, 2),
+    "giant_squid_vortex": ("hostile", giant_squid_vortex, 1), "giant_squid_crush": ("hostile", giant_squid_crush, 2),
+    "giant_squid_sweep": ("hostile", giant_squid_sweep, 2), "giant_squid_abyss": ("hostile", giant_squid_abyss, 1),
+    "giant_squid_breach": ("hostile", giant_squid_breach, 2), "giant_squid_flop": ("hostile", giant_squid_flop, 3),
+    "giant_glow_squid_lure": ("hostile", giant_glow_squid_lure, 1), "giant_glow_squid_mine": ("hostile", giant_glow_squid_mine, 2),
 }
 
 
 def folder_and_event(key: str) -> tuple[str, str]:
-    for mob in ("living_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
+    for mob in ("living_glow_squid", "giant_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
                 "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",
                 "ender_slime", "root_spirit", "witch_hound", "witch_decoy", "blue_slime", "octopus", "water_shot"):

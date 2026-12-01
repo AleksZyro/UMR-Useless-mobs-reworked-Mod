@@ -27,6 +27,6 @@ def test_each_registered_boss_has_boss_grade_health_damage_and_bossbar():
     assert ".add(Attributes.MAX_HEALTH, 220.0D)" in living
     assert ".add(Attributes.ATTACK_DAMAGE, 15.0D)" in living
     assert "ServerBossEvent bossEvent" in living
-    assert ".add(Attributes.MAX_HEALTH, 155.0D)" in witch
+    assert ".add(Attributes.MAX_HEALTH, 240.0D)" in witch  # three-phase fight with ritual (01.12.2026)
     assert ".add(Attributes.ATTACK_DAMAGE, 6.0D)" in witch
     assert "ServerBossEvent bossEvent" in witch

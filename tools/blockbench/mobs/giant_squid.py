@@ -445,16 +445,318 @@ def clips(common: bool = False) -> dict:
            "death": clip(DL, death, loop="hold_on_last_frame")}
     if not common:
         out["hunt"] = clip(H, hunt, loop=True)
+        out.update(boss_clips(per_arm, per_tentacle, fins, petal, ur))
+        # frenzy: the same strikes with the telegraph squeezed from 1.3 s to 0.7 s (GiantSquidEntity.TELEGRAPH_FAST)
+        for name in ("attack", "grab", "ink", "slam", "sweep"):
+            out[f"{name}_fast"] = retime(out[name], REL, FAST_REL)
     return out
 
 
+FAST_REL = 0.7
+
+
+def retime(c: dict, rel: float, new_rel: float) -> dict:
+    """Copy of a clip whose anticipation [0, rel] is compressed to [0, new_rel]; everything after the
+    release key keeps its timing (shifted earlier). Keys stay sorted and both clip ends stay keyed."""
+    shift = rel - new_rel
+
+    def mt(t: float) -> float:
+        return t * new_rel / rel if t <= rel else t - shift
+
+    bones = {}
+    for bone, channels in c["bones"].items():
+        bones[bone] = {ch: {f"{mt(float(t)):.4g}": v for t, v in keys.items()} for ch, keys in channels.items()}
+    out = dict(c)
+    out["bones"] = bones
+    out["animation_length"] = round(c["animation_length"] - shift, 4)
+    return out
+
+
+def boss_clips(per_arm, per_tentacle, fins, petal, ur) -> dict:
+    """Boss-fight clips of the giant squids (GiantSquidEntity). Every strike holds its anticipation to
+    the release key at 1.3 s (the Java telegraph), hits with a snap and settles with damped
+    follow-through that travels down the arms (later segments lag 1-3 frames)."""
+    from mobs._marine_motion import damped, env, loop_track, track, vadd, venv
+
+    REL = 1.3
+    SIDES = (("left", 1), ("right", -1))
+    clips_out: dict = {}
+
+    # ------------------------------------------------------------------ slam: rear up, crown and tentacles
+    # high over the head (1.15 s, trembling), then everything crashes down on the ring (1.3 s), the body
+    # shudders on impact and the tips whip before settling.
+    SL = 2.4
+    slam: dict = {}
+    tremble = lambda t: 0.0 if t < 0.5 or t > 1.2 else math.sin(2 * math.pi * 9 * t) * (t - 0.5) / 0.7
+
+    def slam_arm(t, i, k, n):
+        whip = (3 + 3 * k) * damped(t - (REL + 0.05 + 0.03 * k), 2.2, 3.5)
+        return vadd(venv([(0, [0, 0, 0]), (0.5 + 0.03 * k, vadd([-30 if k == 0 else -8, 0, 0], petal(i, k, 0.5)), "out"),
+                          (1.15 + 0.02 * k, vadd([-38 if k == 0 else -12, 0, 0], petal(i, k, 0.65)), "in"),
+                          (REL + 0.03 * k, [34 if k == 0 else 10, 0, 0], "snap"),
+                          (1.85, [10 if k == 0 else 3, 0, 0]), (SL, [0, 0, 0])])(t),
+                    [whip + 1.5 * tremble(t), 0, 0], tangent(i, 1.2 * tremble(t + 0.03 * k)))
+
+    per_arm(slam, SL, slam_arm)
+
+    def slam_tentacle(t, s, k, n):
+        whip = (4 + 4 * k) * damped(t - (REL + 0.06 + 0.04 * k), 2.0, 3.2)
+        return vadd(venv([(0, [0, 0, 0]), (0.5 + 0.04 * k, [-55 if k == 0 else -18, s * 10 if k == 0 else 0, 0], "out"),
+                          (1.15 + 0.03 * k, [-62 if k == 0 else -24, s * 12 if k == 0 else 0, 0], "in"),
+                          (REL + 0.04 * k, [50 if k == 0 else 14, s * 4 if k == 0 else 0, 0], "snap"),
+                          (1.9, [12 if k == 0 else 4, 0, 0]), (SL, [0, 0, 0])])(t), [whip, 0, 0])
+
+    per_tentacle(slam, SL, slam_tentacle)
+    shake = lambda t: 2.5 * damped(t - REL, 4.0, 5.0)
+    slam["body"] = {"rotation": track(SL, lambda t: vadd(venv([(0, [0, 0, 0]), (0.5, [-18, 0, 0], "out"), (1.15, [-24, 0, 0], "in"),
+                                                               (REL + 0.03, [16, 0, 0], "snap"), (1.9, [4, 0, 0]), (SL, [0, 0, 0])])(t),
+                                                         [shake(t), 0, shake(t + 0.05)]))}
+    slam["root"] = {"position": track(SL, venv([(0, [0, 0, 0]), (0.5, [0, 3, 1], "out"), (1.15, [0, 4, 1.5], "in"),
+                                                (REL + 0.03, [0, -1.5, -2], "snap"), (1.9, [0, -0.5, 0]), (SL, [0, 0, 0])]))}
+    slam["mantle"] = {"scale": track(SL, venv([(0, [1, 1, 1]), (1.15, [1.08, 1.08, 0.97], "in"), (REL + 0.03, [0.9, 0.88, 1.05], "snap"),
+                                               (1.7, [1.02, 1.02, 1]), (SL, [1, 1, 1])]))}
+    fins(slam, SL, env([(0, 0), (0.5, 14), (1.15, 18), (REL, -28, "snap"), (1.8, -10), (SL, 0)]))
+    for side in ("left", "right"):
+        slam[f"pupil_{side}"] = {"scale": track(SL, venv([(0, [1, 1, 1]), (0.5, [1, 1.4, 1.4]), (REL, [1, 1.5, 1.5]), (1.6, [1, 0.8, 0.8]), (SL, [1, 1, 1])]))}
+        slam[f"eyelid_upper_{side}"] = {"position": track(SL, venv([(0, [0, 0, 0]), (REL, [0, 0.4, 0]), (REL + 0.05, [0, -1.6, 0], "snap"), (1.8, [0, 0, 0]), (SL, [0, 0, 0])]))}
+    clips_out["slam"] = clip(SL, slam)
+
+    # ------------------------------------------------------------------ sweep: wind the whole crown to its
+    # left (+X), hold, then lash it across to the right (-X) at 1.3 s, the tentacles trailing 2-3 frames.
+    WL = 2.2
+    sweep: dict = {}
+
+    def sweep_arm(t, i, k, n):
+        whip = (3 + 2.5 * k) * damped(t - (REL + 0.08 + 0.04 * k), 1.8, 3.2)
+        return vadd(venv([(0, [0, 0, 0]), (0.55 + 0.03 * k, vadd([0, -26 if k == 0 else -8, 0], flare(i, 6 if k == 0 else 2)), "out"),
+                          (1.15 + 0.03 * k, vadd([0, -32 if k == 0 else -10, 0], flare(i, 8 if k == 0 else 3)), "in"),
+                          (REL + 0.04 * k, vadd([0, 40 if k == 0 else 12, 0], flare(i, 4 if k == 0 else 1)), "snap"),
+                          (1.8, [0, 8 if k == 0 else 2, 0]), (WL, [0, 0, 0])])(t), [0, whip, 0])
+
+    per_arm(sweep, WL, sweep_arm)
+
+    def sweep_tentacle(t, s, k, n):
+        whip = (5 + 4 * k) * damped(t - (REL + 0.1 + 0.05 * k), 1.6, 3.0)
+        return vadd(venv([(0, [0, 0, 0]), (0.55 + 0.04 * k, [-6, -30 if k == 0 else -10, 0], "out"),
+                          (1.15 + 0.04 * k, [-8, -38 if k == 0 else -14, 0], "in"),
+                          (REL + 0.03 + 0.05 * k, [4, 46 if k == 0 else 16, 0], "snap"),
+                          (1.85, [0, 10 if k == 0 else 3, 0]), (WL, [0, 0, 0])])(t), [0, whip, 0])
+
+    per_tentacle(sweep, WL, sweep_tentacle)
+    sweep["body"] = {"rotation": track(WL, venv([(0, [0, 0, 0]), (0.55, [0, -14, 4], "out"), (1.15, [-3, -18, 6], "in"),
+                                                 (REL + 0.05, [2, 22, -6], "snap"), (1.8, [0, 5, -1]), (WL, [0, 0, 0])]))}
+    sweep["root"] = {"position": track(WL, venv([(0, [0, 0, 0]), (1.15, [1.5, 0, 1], "in"), (REL + 0.05, [-2, 0, -1.5], "snap"), (WL, [0, 0, 0])]))}
+    sweep["mantle"] = {"scale": track(WL, venv([(0, [1, 1, 1]), (1.15, [1.05, 1.05, 0.98]), (REL + 0.04, [0.92, 0.92, 1.03], "snap"), (WL, [1, 1, 1])]))}
+    fins(sweep, WL, env([(0, 0), (0.55, 10), (1.15, 14), (REL, -24, "snap"), (1.8, -6), (WL, 0)]))
+    clips_out["sweep"] = clip(WL, sweep)
+
+    # ------------------------------------------------------------------ vortex: counter-wind, then the whole
+    # squid spins three times (accelerating, easing out), the arms flared like a pinwheel and trailing.
+    VL = 5.0
+    churn_on = env([(0, 0), (1.1, 0), (1.6, 1, "in"), (4.3, 1), (VL, 0)])
+    spin = lambda t: env([(0, 0), (1.1, -30, "out"), (1.6, 0), (VL, 0)])(t) + churn_on(t) * 28 * math.sin(2 * math.pi * 1.3 * (t - 1.3))
+    spin_rate = lambda t: churn_on(t) * (0.6 + 0.4 * math.cos(2 * math.pi * 1.3 * (t - 1.3)))
+    # the whirl is carried by a wave that runs round the arm crown (a pinwheel), the body churns and rolls
+    vortex: dict = {"root": {"rotation": track(VL, lambda t: [0, spin(t), churn_on(t) * 6 * math.sin(2 * math.pi * 0.9 * (t - 1.3))])}}
+
+    def vortex_arm(t, i, k, n):
+        open_ = env([(0, 0), (1.1, 1.0, "out"), (REL, 1.0), (4.4, 1.0), (VL, 0)])(t)
+        drag = max(0.0, min(1.2, spin_rate(t)))
+        wob = math.sin(2 * math.pi * (t * 1.6 - i / ARMS + 0.12 * k)) * (1 + 1.5 * churn_on(t))
+        return vadd(flare(i, open_ * (16 if k == 0 else 5) + 3 * k * wob * open_), tangent(i, -drag * (4 + 6 * k)))
+
+    per_arm(vortex, VL, vortex_arm)
+    per_tentacle(vortex, VL, lambda t, s, k, n: vadd(
+        [env([(0, 0), (1.1, -10), (4.4, -10), (VL, 0)])(t), s * env([(0, 0), (1.1, 22), (4.4, 22), (VL, 0)])(t) if k == 0 else 0, 0],
+        [0, -s * max(0.0, min(1.2, spin_rate(t))) * (6 + 6 * k), 0]))
+    vortex["mantle"] = {"scale": track(VL, lambda t: [1 + 0.05 * math.sin(2 * math.pi * t * 1.5) * env([(0, 0), (REL, 1), (4.4, 1), (VL, 0)])(t),
+                                                      1 + 0.05 * math.sin(2 * math.pi * t * 1.5) * env([(0, 0), (REL, 1), (4.4, 1), (VL, 0)])(t), 1])}
+    vortex["siphon"] = {"rotation": track(VL, venv([(0, [0, 0, 0]), (1.1, [-30, 0, 0]), (4.4, [-30, 0, 0]), (VL, [0, 0, 0])]))}
+    fins(vortex, VL, lambda t: env([(0, 0), (REL, 1), (4.4, 1), (VL, 0)])(t) * 20 * math.sin(2 * math.pi * t * 2.5))
+    clips_out["vortex"] = clip(VL, vortex)
+
+    # ------------------------------------------------------------------ abyss: three ink pumps (the middle one
+    # at 1.3 s is the big plume), the arms bundle, the eyes squint, the body is kicked back with each jet.
+    AL = 2.6
+    pumps = (0.85, REL, 1.75)
+    pump = env([(0, 0), (0.7, 1), (0.85, -0.6, "snap"), (1.15, 1.2, "in"), (REL, -1.0, "snap"), (1.6, 0.8), (1.75, -0.6, "snap"), (2.2, 0), (AL, 0)])
+    abyss: dict = {"mantle": {"scale": track(AL, lambda t: [1 + 0.15 * pump(t), 1 + 0.15 * pump(t), 1 - 0.05 * pump(t)])},
+                   "siphon": {"rotation": track(AL, venv([(0, [0, 0, 0]), (0.6, [-34, 0, 0]), (2.0, [-34, 0, 0]), (AL, [0, 0, 0])]))},
+                   "root": {"position": track(AL, venv([(0, [0, 0, 0]), (0.85, [0, 0.3, 1.5], "snap"), (1.15, [0, 0.2, 1]),
+                                                       (REL, [0, 0.6, 4], "snap"), (1.75, [0, 0.8, 5.5], "snap"), (AL, [0, 0, 0])]))}}
+
+    def abyss_arm(t, i, k, n):
+        kick = sum((2 + 2 * k) * damped(t - (p + 0.06 + 0.03 * k), 1.6, 3.5) for p in pumps)
+        return vadd(venv([(0, [0, 0, 0]), (0.6, flare(i, -6 if k == 0 else -1)), (2.1, flare(i, -6 if k == 0 else -1)), (AL, [0, 0, 0])])(t),
+                    flare(i, kick))
+
+    per_arm(abyss, AL, abyss_arm)
+    per_tentacle(abyss, AL, lambda t, s, k, n: [sum((3 + 3 * k) * damped(t - (p + 0.08 + 0.04 * k), 1.4, 3.0) for p in pumps), s * -2, 0])
+    fins(abyss, AL, env([(0, 0), (0.85, -18, "snap"), (1.15, 8), (REL, -30, "snap"), (1.75, -20, "snap"), (2.2, 0), (AL, 0)]))
+    for side in ("left", "right"):
+        abyss[f"eyelid_upper_{side}"] = {"position": track(AL, venv([(0, [0, 0, 0]), (0.8, [0, -1.4, 0], "snap"), (2.1, [0, -1.4, 0]), (AL, [0, 0, 0])]))}
+        abyss[f"eyelid_lower_{side}"] = {"position": track(AL, venv([(0, [0, 0, 0]), (0.8, [0, 1.2, 0], "snap"), (2.1, [0, 1.2, 0]), (AL, [0, 0, 0])]))}
+    clips_out["abyss"] = clip(AL, abyss)
+
+    # ------------------------------------------------------------------ breach: the crown tilts up and the
+    # arms close into a spear (crouch), the jet fires at 1.0 s and the squid rockets up, the arms flare
+    # open at the top to seize, then it settles.
+    BR, BL = 1.0, 2.0
+    breach: dict = {"body": {"rotation": track(BL, venv([(0, [0, 0, 0]), (0.85, [-42, 0, 0], "io"), (BR, [-48, 0, 0]),
+                                                         (1.45, [-40, 0, 0]), (BL, [0, 0, 0])]))},
+                    "root": {"position": track(BL, venv([(0, [0, 0, 0]), (0.85, [0, -1.5, 0.5], "io"), (BR + 0.05, [0, 3.5, -1], "snap"),
+                                                         (1.5, [0, 2, 0]), (BL, [0, 0, 0])]))},
+                    "mantle": {"scale": track(BL, venv([(0, [1, 1, 1]), (0.85, [1.12, 1.12, 0.96], "in"), (BR + 0.03, [0.84, 0.84, 1.07], "snap"),
+                                                        (1.5, [0.98, 0.98, 1]), (BL, [1, 1, 1])]))},
+                    "siphon": {"rotation": track(BL, venv([(0, [0, 0, 0]), (0.7, [24, 0, 0]), (1.2, [24, 0, 0]), (BL, [0, 0, 0])]))}}
+
+    def breach_arm(t, i, k, n):
+        return venv([(0, [0, 0, 0]), (0.8 + 0.02 * k, ur(n, flare(i, -6 if k == 0 else -0.5))),
+                     (BR + 0.08 + 0.03 * k, ur(n, flare(i, -5 if k == 0 else 0)), "snap"),
+                     (1.4 + 0.04 * k, petal(i, k, 0.9), "out"), (1.65 + 0.03 * k, petal(i, k, 0.75)), (BL, [0, 0, 0])])(t)
+
+    per_arm(breach, BL, breach_arm)
+    per_tentacle(breach, BL, lambda t, s, k, n: vadd(venv([(0, [0, 0, 0]), (0.8, ur(n, [0, 0, 0])), (1.45, [-14 if k == 0 else 6, s * 14 if k == 0 else 0, 0], "out"),
+                                                           (BL, [0, 0, 0])])(t), [(3 + 3 * k) * damped(t - (BR + 0.1 + 0.04 * k), 1.6, 3.0), 0, 0]))
+    fins(breach, BL, env([(0, 0), (0.85, 12), (BR, -32, "snap"), (1.5, -12), (BL, 0)]))
+    clips_out["breach"] = clip(BL, breach)
+
+    # ------------------------------------------------------------------ crush: the arms hold the prey to the
+    # beak; the body lunges to chew at 0.5 s and 1.0 s, the final crunch at 1.5 s (Java: 30 ticks), then the
+    # arms fling the prey away and open.
+    CL = 1.9
+    crush: dict = {}
+    chew = lambda t: sum(damped(t - c, 3.0, 6.0) * a for c, a in ((0.5, 1), (1.0, 1), (1.5, 2.0)))
+
+    def crush_arm(t, i, k, n):
+        return vadd(venv([(0, [0, 0, 0]), (0.15 + 0.02 * k, ur(n, flare(i, -14 if k == 0 else -10)), "snap"), (1.45, ur(n, flare(i, -16 if k == 0 else -12))),
+                          (1.6 + 0.03 * k, petal(i, k, 0.6), "snap"), (CL, [0, 0, 0])])(t), flare(i, -2 * chew(t - 0.03 * k)))
+
+    per_arm(crush, CL, crush_arm)
+    per_tentacle(crush, CL, lambda t, s, k, n: venv([(0, [0, 0, 0]), (0.18 + 0.02 * k, [(-8, 30, 35, -70)[k], s * (6 if k == 0 else 0), 0], "snap"), (1.45, [(-10, 34, 38, -74)[k], s * (6 if k == 0 else 0), 0]),
+                                                     (1.62 + 0.04 * k, [6 + 4 * k, s * 10 if k == 0 else 0, 0], "snap"), (CL, [0, 0, 0])])(t))
+    crush["body"] = {"rotation": track(CL, lambda t: [6 * chew(t), 0, 0]),
+                     "position": track(CL, lambda t: [0, 0, -1.2 * chew(t)])}
+    crush["beak"] = {"scale": track(CL, lambda t: [1 + 0.25 * max(0.0, chew(t + 0.03)), 1 + 0.25 * max(0.0, chew(t + 0.03)), 1 + 0.4 * max(0.0, chew(t + 0.03))])}
+    crush["mantle"] = {"scale": track(CL, lambda t: [1 - 0.04 * max(0.0, chew(t)), 1 - 0.04 * max(0.0, chew(t)), 1])}
+    for side in ("left", "right"):
+        crush[f"pupil_{side}"] = {"scale": track(CL, venv([(0, [1, 1, 1]), (0.15, [1, 0.8, 0.8]), (1.45, [1, 0.75, 0.75]), (1.55, [1, 1.4, 1.4], "snap"), (CL, [1, 1, 1])]))}
+    clips_out["crush"] = clip(CL, crush)
+
+    # ------------------------------------------------------------------ roar (phase change, 2.5 s, burst 1.4 s):
+    # it rears up, the crown opens wide and trembles harder and harder, the mantle swells; a short squeeze,
+    # then the ink burst: everything snaps open, the body shudders and settles.
+    RL, RB = 2.5, 1.4
+    roar: dict = {}
+    quake = lambda t: (math.sin(2 * math.pi * 11 * t) * env([(0, 0), (0.4, 0.3), (1.25, 1.0), (RB, 0.2), (RL, 0)])(t)
+                       + 3 * damped(t - RB, 5.0, 4.0))
+
+    def roar_arm(t, i, k, n):
+        return vadd(venv([(0, [0, 0, 0]), (0.9 + 0.03 * k, vadd([-14 if k == 0 else -4, 0, 0], petal(i, k, 1.1)), "out"),
+                          (1.3, petal(i, k, 0.95), "in"), (RB + 0.03 * k, petal(i, k, 1.35), "snap"),
+                          (2.0, petal(i, k, 0.4)), (RL, [0, 0, 0])])(t), flare(i, 1.5 * (1 + 0.4 * k) * quake(t - 0.02 * k)))
+
+    per_arm(roar, RL, roar_arm)
+    per_tentacle(roar, RL, lambda t, s, k, n: vadd(venv([(0, [0, 0, 0]), (0.9 + 0.04 * k, [-45 if k == 0 else -10, s * 26 if k == 0 else s * 4, 0], "out"),
+                                                         (RB + 0.04 * k, [-55 if k == 0 else -14, s * 34 if k == 0 else s * 6, 0], "snap"),
+                                                         (2.05, [-10 if k == 0 else 0, s * 6 if k == 0 else 0, 0]), (RL, [0, 0, 0])])(t),
+                                                   [1.5 * quake(t - 0.03 * k), 0, 0]))
+    roar["body"] = {"rotation": track(RL, lambda t: vadd(venv([(0, [0, 0, 0]), (0.9, [-26, 0, 0], "out"), (1.3, [-22, 0, 0]),
+                                                               (RB + 0.04, [-34, 0, 0], "snap"), (2.0, [-8, 0, 0]), (RL, [0, 0, 0])])(t),
+                                                         [0.8 * quake(t), 0, 0.8 * quake(t + 0.04)]))}
+    roar["root"] = {"position": track(RL, venv([(0, [0, 0, 0]), (0.9, [0, 2.5, 1], "out"), (RB + 0.04, [0, 3.5, 2.5], "snap"), (RL, [0, 0, 0])]))}
+    roar["mantle"] = {"scale": track(RL, venv([(0, [1, 1, 1]), (0.9, [1.14, 1.14, 0.97], "out"), (1.3, [1.2, 1.2, 0.95], "in"),
+                                               (RB + 0.03, [0.82, 0.82, 1.08], "snap"), (2.0, [1.02, 1.02, 1]), (RL, [1, 1, 1])]))}
+    roar["siphon"] = {"rotation": track(RL, venv([(0, [0, 0, 0]), (1.2, [-36, 0, 0]), (1.8, [-36, 0, 0]), (RL, [0, 0, 0])]))}
+    roar["beak"] = {"scale": track(RL, venv([(0, [1, 1, 1]), (0.9, [1.3, 1.3, 1.5], "out"), (RB, [1.45, 1.45, 1.7]), (2.0, [1, 1, 1]), (RL, [1, 1, 1])]))}
+    fins(roar, RL, lambda t: env([(0, 0), (0.9, 22, "out"), (RB, 30), (RB + 0.06, -30, "snap"), (2.0, -6), (RL, 0)])(t) + 4 * quake(t))
+    for side in ("left", "right"):
+        roar[f"pupil_{side}"] = {"scale": track(RL, venv([(0, [1, 1, 1]), (0.9, [1, 1.55, 1.55]), (RB, [1, 1.6, 1.6]), (2.1, [1, 1, 1]), (RL, [1, 1, 1])]))}
+        roar[f"eyelid_upper_{side}"] = {"position": track(RL, venv([(0, [0, 0, 0]), (0.9, [0, 0.7, 0]), (RB, [0, 0.7, 0]), (RB + 0.06, [0, -1.8, 0], "snap"), (2.1, [0, 0, 0]), (RL, [0, 0, 0])]))}
+    clips_out["roar"] = clip(RL, roar)
+
+    # ------------------------------------------------------------------ flop: stranded on land (loop). The body
+    # rolls and heaves, the arms drag limp on the ground with a delayed slap.
+    FL = 1.2
+    heave = lambda t: math.sin(2 * math.pi * t / FL)
+    flop: dict = {"root": {"rotation": loop_track(FL, lambda t: [0, 0, 10 * heave(t)]),
+                           "position": loop_track(FL, lambda t: [0, 10 - 10 * math.cos(math.radians(10 * heave(t))) + 0.6 * abs(heave(t)), 0])},
+                  "mantle": {"scale": loop_track(FL, lambda t: [1 + 0.06 * heave(2 * t), 1 - 0.05 * heave(2 * t), 1])}}
+    per_arm(flop, FL, lambda t, i, k, n: vadd(flare(i, 3 if k == 0 else 2), [12 + 4 * k + (6 if k == 3 else 0) + 6 * (1 + 0.5 * k) * math.sin(2 * math.pi * (t / FL - 0.1 * k)), 0, 0],
+                                             tangent(i, 4 * (1 + 0.5 * k) * math.sin(2 * math.pi * (t / FL + 0.25 - 0.1 * k)))), loop=True)
+    per_tentacle(flop, FL, lambda t, s, k, n: [10 + 4 * k + 8 * math.sin(2 * math.pi * (t / FL - 0.12 * k)), s * 6, 0], loop=True)
+    fins(flop, FL, lambda t: -14 + 10 * math.sin(2 * math.pi * (2 * t / FL)), loop=True)
+    for side in ("left", "right"):
+        flop[f"eyelid_upper_{side}"] = {"position": loop_track(FL, lambda t: [0, -1.2, 0])}
+    clips_out["flop"] = clip(FL, flop, loop=True)
+
+    # ------------------------------------------------------------------ glow squid: lure (lift the glowing arm
+    # tips into a raised fan by 1.3 s, then a slow hypnotic sway for the 3.5 s lure) and mines (the arms flick
+    # open one after another at 1.3 s, seeding the light orbs, with a mantle pulse).
+    LL = 5.0
+    lure_on = env([(0, 0), (1.2, 1, "out"), (4.6, 1), (LL, 0)])
+    lure: dict = {}
+    per_arm(lure, LL, lambda t, i, k, n: vadd(
+        [lure_on(t) * (-26 if k == 0 else -4), 0, 0], flare(i, lure_on(t) * (10 if k == 0 else -2)),
+        tangent(i, lure_on(t) * (3 + 3 * k) * math.sin(2 * math.pi * (t / 1.25 + i / ARMS - 0.1 * k))),
+        flare(i, lure_on(t) * 2 * k * math.sin(2 * math.pi * (t / 1.25 + 0.25 + i / ARMS - 0.1 * k)))))
+    per_tentacle(lure, LL, lambda t, s, k, n: [lure_on(t) * ((-40 if k == 0 else -10) + 6 * math.sin(2 * math.pi * (t / 1.6 - 0.15 * k))),
+                                               s * lure_on(t) * (18 if k == 0 else 4 * math.sin(2 * math.pi * (t / 1.6 + 0.2 - 0.1 * k))), 0])
+    lure["body"] = {"rotation": track(LL, lambda t: [lure_on(t) * (-10 + 2 * math.sin(2 * math.pi * t / 2.5)), 0, lure_on(t) * 3 * math.sin(2 * math.pi * t / 2.5)])}
+    lure["root"] = {"position": track(LL, lambda t: [0, lure_on(t) * (1.5 + 0.6 * math.sin(2 * math.pi * t / 2.5)), 0])}
+    fins(lure, LL, lambda t: lure_on(t) * 10 * math.sin(2 * math.pi * t / 1.25))
+    for side in ("left", "right"):
+        lure[f"pupil_{side}"] = {"scale": track(LL, lambda t: [1, 1 + 0.4 * lure_on(t), 1 + 0.4 * lure_on(t)])}
+    clips_out["lure"] = clip(LL, lure)
+
+    ML = 2.2
+    mines: dict = {"mantle": {"scale": track(ML, venv([(0, [1, 1, 1]), (1.15, [1.12, 1.12, 0.97], "in"), (REL + 0.03, [0.86, 0.86, 1.05], "snap"),
+                                                       (1.8, [1.01, 1.01, 1]), (ML, [1, 1, 1])]))},
+                   "body": {"rotation": track(ML, venv([(0, [0, 0, 0]), (1.15, [-6, 0, 0]), (REL + 0.05, [4, 0, 0], "snap"), (ML, [0, 0, 0])]))}}
+
+    def mines_arm(t, i, k, n):
+        at = REL + 0.045 * i + 0.025 * k
+        return vadd(venv([(0, [0, 0, 0]), (1.15, flare(i, -8 if k == 0 else -2), "in"), (at, flare(i, 20 if k == 0 else 8), "snap"),
+                          (1.9, flare(i, 4 if k == 0 else 1)), (ML, [0, 0, 0])])(t), flare(i, (2 + 2 * k) * damped(t - at - 0.05, 2.0, 3.5)))
+
+    per_arm(mines, ML, mines_arm)
+    per_tentacle(mines, ML, lambda t, s, k, n: vadd(venv([(0, [0, 0, 0]), (1.15, [-6, s * -4, 0]), (REL + 0.4 + 0.03 * k, [4, s * 14 if k == 0 else s * 3, 0], "snap"),
+                                                          (ML, [0, 0, 0])])(t), [(2 + 2 * k) * damped(t - REL - 0.45, 1.8, 5.0), 0, 0]))
+    fins(mines, ML, env([(0, 0), (1.15, 10), (REL, -22, "snap"), (1.8, -6), (ML, 0)]))
+    clips_out["mines"] = clip(ML, mines)
+    for name, c in clips_out.items():
+        if c.get("loop"):
+            continue
+        for bone, chans in c["bones"].items():
+            for ch, keys in chans.items():
+                ts = sorted(keys, key=float)
+                first, last = keys[ts[0]], keys[ts[-1]]
+                residual = max(abs(a - b) for a, b in zip(first, last))
+                assert residual < 2.0, (name, bone, ch, first, last)
+                keys[ts[-1]] = list(first)
+    return clips_out
+
+
+GLOW_ONLY_CLIPS = ("lure", "mines")
+
 SPEC = {
     "name": "Giant Squid", "name_de": "Riesenkalmar", "faction": "Living", "boss": True, "density": 2,
-    "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang: öffnet die Armkrone, schiesst die Hakententakel vor, zieht die Beute zum Schnabel und flieht in einer Tintenwolke.",
-    "abilities": ["Fangschuss: Fangtentakel schnellen vor und packen (Ankündigung)", "Armkrone schliesst sich, Schnabelbiss",
-                  "Tintenstoss mit Blindheit und Rückstoss-Flucht", "Riesige leuchtende Augen in der Tiefe"],
-    "sounds": [], "triggers": ["grab", "ink"],
-    "bones": bones, "clips": clips, "scale": 1.6, "bounds": (12, 5),
+    "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang. Bosskampf in drei Phasen (Lauern, Jagd, "
+               "Raserei): kreist um die Beute, taucht in die Tiefe ab und schiesst wieder hervor, brüllt bei jedem "
+               "Phasenwechsel eine Tintenschockwelle und entfesselt unter 12 % Leben einen Mahlstrom.",
+    "abilities": ["Boss-Bewegung: kreist, taucht ab, greift aus der Tiefe an, flieht gestrandet ins Wasser zurück",
+                  "Drei Phasen mit Brüllen, Tintenschockwelle und neuer Bossleiste; Raserei mit schnelleren Angriffen und Kombos",
+                  "Fangschuss: Fangtentakel packen; ab Phase 2 Schnabelbiss (Befreiung durch Schaden)",
+                  "Tentakelschlag von oben auf einen markierten Ring",
+                  "Tentakelfeger: wischt alles im Halbkreis vor sich weg",
+                  "Strudel: zieht Schwimmende in einen Wirbel, im Zentrum mahlt der Schnabel",
+                  "Tintenabgrund: Dunkelfeld, aus dem der Kalmar zurammt",
+                  "Durchbruch: schiesst unter Beute an der Oberfläche empor",
+                  "Mahlstrom (Verzweiflung unter 12 %): Riesenstrudel mit Schlägen, danach erschöpft",
+                  "Tintenstoss, Strömungssog und Rammstoss"],
+    "sounds": [], "triggers": ["slam", "sweep", "vortex", "abyss", "breach", "grab", "crush", "roar", "ink"],
+    "bones": bones, "clips": lambda: {k: v for k, v in clips().items() if k not in GLOW_ONLY_CLIPS},
+    "scale": 1.6, "bounds": (12, 5),
     "materials": squid_materials("giant_squid"),
     # Leuchtender Riesenkalmar: 25 % of giant squids spawn as this bioluminescent variant
     "texture_variants": {"_glow": squid_materials("giant_squid_glow")},
