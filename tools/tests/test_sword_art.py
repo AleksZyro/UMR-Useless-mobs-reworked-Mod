@@ -70,12 +70,36 @@ def test_installed_textures_and_models_match_the_art():
                 else:
                     assert p[3] == 0, (name, x, y)
         model = json.loads((ASSETS / f"models/item/{name}.json").read_text(encoding="utf-8"))
-        assert model["textures"]["main"] == f"usless_mobs:item/{name}"
-        n = len(model["elements"])
-        assert 25 <= n <= 80, (name, n)
-        for view in ("thirdperson_righthand", "firstperson_righthand", "gui", "ground", "fixed", "head"):
-            assert view in model["display"], (name, view)
-        hand = model["display"]["thirdperson_righthand"]
-        assert hand["rotation"] == [0, -90, 55] and hand["scale"] == [0.85, 0.85, 0.85]
+        assert model["loader"] == "forge:separate_transforms", name
+        assert model["perspectives"]["gui"]["textures"]["layer0"] == f"usless_mobs:item/{name}"
+        base = model["base"]
+        assert base["textures"]["main"] == f"usless_mobs:item/{name}_3d"
+        atlas = Image.open(ASSETS / f"textures/item/{name}_3d.png")
+        assert atlas.size[0] == atlas.size[1] and atlas.size[0] in (32, 64, 128)
+        n = len(base["elements"])
+        assert 15 <= n <= 60, (name, n)
+        for view in ("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand",
+                     "firstperson_lefthand", "gui", "ground", "fixed", "head"):
+            assert view in base["display"], (name, view)
+        for el in base["elements"]:
+            r = el.get("rotation")
+            if r:
+                assert r["angle"] in (-45, -22.5, 0, 22.5, 45), (name, el["name"], r)
+            for c in el["from"] + el["to"]:
+                assert -16 <= c <= 32, (name, el["name"])
+        hand = base["display"]["thirdperson_righthand"]["scale"][0]
+        assert hand >= 0.85 * 1.15 - 1e-3, (name, hand)          # in-hand size approved 1.15x .. 1.35x
         if name.startswith("true_"):
-            assert model["display"]["gui"]["scale"][0] < 1, name   # 1.2x geometry, slot-size icon
+            assert hand >= 0.85 * 1.35 - 1e-3, name
+
+
+def test_installed_sword_models_match_the_generator(tmp_path):
+    """The installed 3D models and atlases are exactly what tools/item_art/sword_refpack.py produces."""
+    import sword_refpack as R
+    for name in SWORDS:
+        R.build(name, tmp_path, gui_sprite=True)
+        new = (tmp_path / f"models/item/{name}.json").read_text(encoding="utf-8")
+        assert new == (ASSETS / f"models/item/{name}.json").read_text(encoding="utf-8"), name
+        a = Image.open(tmp_path / f"textures/item/{name}_3d.png").convert("RGBA")
+        b = Image.open(ASSETS / f"textures/item/{name}_3d.png").convert("RGBA")
+        assert a.size == b.size and a.tobytes() == b.tobytes(), name
