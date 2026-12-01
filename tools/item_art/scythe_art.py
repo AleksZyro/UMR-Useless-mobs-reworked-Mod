@@ -303,6 +303,7 @@ def paint(kind, final_pass=True):
             tone = body_tone - 1          # hammered marks (sparse; isolated ones are cleaned below)
         return (metal, tone, "blade")
     cv.paint(blade_fn, (min(xs) - 1, min(ys) - 1, max(xs) + 1, max(ys) + 1))
+    spikes = []
 
     # back spikes (outward, leaning back towards the head)
     n_sp = G["spikes"]
@@ -318,6 +319,7 @@ def paint(kind, final_pass=True):
         size = G["spike_len"] * (1.0 - 0.55 * frac)
         bw = 1.7 - 0.6 * frac
         fr = Frame((q[0] - out[0] * 0.8, q[1] - out[1] * 0.8), lean)
+        spikes.append((fr, size, bw))
         fr.shape(cv, lambda u, v, s=size, b=bw: 0 <= u <= s and abs(v) <= b * (1 - u / s) + 0.2,
                  lambda u, v, s=size: (spike, 5 if (u > s * 0.6 and v <= 0.3) else (4 if v < 0 else 2), "spike"))
 
@@ -383,6 +385,10 @@ def paint(kind, final_pass=True):
     fb.shape(cv, lambda u, v: 2.8 <= u <= 5.0 and abs(v) <= 1.0 * (1 - (u - 2.8) / 2.2) + 0.15,
              lambda u, v: (spike, 4 if v < 0 else 2, "spike"))
     cv.outline()
+    # construction data for the layered-plate GeckoLib builder (build_scythes.py); does not change the sprite
+    cv.geom = dict(back=back, T=T, D=D, NIN=NIN, width=width, edge_px=edge_px, bevel_px=bevel_px, blade_fn=blade_fn,
+                   spikes=spikes, staff=fr_s, staff_len=staff_len, staff_w=sw, staff_fn=staff_fn, head=fh, butt=fb,
+                   pal=p, edge_tone=edge_tone, body_tone=body_tone, motif=motif, final_pass=final_pass)
     grip = (headp[0] + (butt[0] - headp[0]) * GRIP_T, headp[1] + (butt[1] - headp[1]) * GRIP_T)
     return cv, grip
 
@@ -464,7 +470,8 @@ def build(kind, final_pass=True):
         merged = len(counts) - len(set(m.values()))
         colour = [[m[c] if c else None for c in row] for row in colour]
     ncol = len({c for row in colour for c in row if c})
-    return dict(size=N, colour=colour, depth=depth, glow=glow, grip=grip,
+    return dict(size=N, colour=colour, depth=depth, glow=glow, grip=grip, geom=cv.geom, canvas=cv,
+                colour_map=(m if merged else None),
                 stats=dict(orphans=orphans, merged=merged, colours=ncol))
 
 
