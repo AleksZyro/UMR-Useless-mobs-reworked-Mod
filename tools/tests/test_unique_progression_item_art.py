@@ -53,6 +53,8 @@ def test_major_progression_items_have_unique_named_textures():
     for item_id in UNIQUE_ICON_ITEMS:
         model_path = ASSETS / f"models/item/{item_id}.json"
         model = json.loads(model_path.read_text(encoding="utf-8"))
+        if model.get("loader") == "forge:separate_transforms":   # GUI sprite + 3D hand model
+            model = model["perspectives"]["gui"]
         textures = model["textures"]
         primary_texture = textures.get("layer0", textures.get("main"))
         assert primary_texture == f"usless_mobs:item/{item_id}"
