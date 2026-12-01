@@ -142,6 +142,15 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return false;
     }
 
+    /**
+     * Animation a triggered ability plays; default: the clip {@code <ability>} once. Override for
+     * chained abilities, e.g. a charge that plays {@code <x>_intro} and then loops {@code <x>_hold}
+     * for as long as the entity's telegraph lasts.
+     */
+    default RawAnimation umrAbilityAnimation(String ability) {
+        return umrClip(ability, false);
+    }
+
     private RawAnimation umrClip(String clip, boolean loop) {
         String name = "animation." + umrAssetId() + "." + clip;
         return loop ? RawAnimation.begin().thenLoop(name) : RawAnimation.begin().thenPlay(name);
@@ -180,7 +189,7 @@ public interface UmrBlockbenchMob extends GeoEntity {
                 .triggerableAnim("hurt", umrClip("hurt", false))
                 .triggerableAnim("death", death);
         for (String ability : umrAbilityClips()) {
-            action.triggerableAnim(ability, umrClip(ability, false));
+            action.triggerableAnim(ability, umrAbilityAnimation(ability));
         }
         controllers.add(movement);
         if (!merged) {

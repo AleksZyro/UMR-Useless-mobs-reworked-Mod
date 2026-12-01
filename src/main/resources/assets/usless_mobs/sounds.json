@@ -2177,5 +2177,386 @@
         "name": "usless_mobs:entity/witch_boss/drink_2"
       }
     ]
+  },
+  "witch_boss_phase": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_phase",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/phase_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/phase_2"
+      }
+    ]
+  },
+  "witch_boss_barrage": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_barrage",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/barrage_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/barrage_2"
+      }
+    ]
+  },
+  "witch_boss_cauldron": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_cauldron",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/cauldron_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/cauldron_2"
+      }
+    ]
+  },
+  "witch_boss_rain": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_rain",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/rain_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/rain_2"
+      }
+    ]
+  },
+  "witch_boss_hex": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_hex",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/hex_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/hex_2"
+      }
+    ]
+  },
+  "witch_boss_polymorph": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_polymorph",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/polymorph_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/polymorph_2"
+      }
+    ]
+  },
+  "witch_boss_drain": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_drain",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/drain_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/drain_2"
+      }
+    ]
+  },
+  "witch_boss_roots": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_roots",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_2"
+      }
+    ]
+  },
+  "witch_boss_roots_snap": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_roots_snap",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_snap_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_snap_2"
+      }
+    ]
+  },
+  "witch_boss_mirror": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_mirror",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/mirror_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/mirror_2"
+      }
+    ]
+  },
+  "witch_boss_ritual": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_ritual",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/ritual_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/ritual_2"
+      }
+    ]
+  },
+  "witch_boss_nova": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_nova",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/nova_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/nova_2"
+      }
+    ]
+  },
+  "witch_boss_shriek": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.witch_boss_shriek",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/shriek_1"
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/shriek_2"
+      }
+    ]
+  },
+  "giant_squid_roar": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_roar",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/roar_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/roar_2"
+      }
+    ]
+  },
+  "giant_squid_slam": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_slam",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/slam_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/slam_2"
+      }
+    ]
+  },
+  "giant_squid_vortex": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_vortex",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/vortex_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/vortex_2"
+      }
+    ]
+  },
+  "giant_squid_crush": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_crush",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/crush_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/crush_2"
+      }
+    ]
+  },
+  "giant_squid_sweep": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_sweep",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/sweep_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/sweep_2"
+      }
+    ]
+  },
+  "giant_squid_abyss": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_abyss",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/abyss_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/abyss_2"
+      }
+    ]
+  },
+  "giant_squid_breach": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_breach",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/breach_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/breach_2"
+      }
+    ]
+  },
+  "giant_squid_flop": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_squid_flop",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/flop_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/flop_2"
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/flop_3"
+      }
+    ]
+  },
+  "giant_glow_squid_lure": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_lure",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_glow_squid/lure_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_glow_squid/lure_2"
+      }
+    ]
+  },
+  "giant_glow_squid_mine": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_mine",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_glow_squid/mine_1"
+      },
+      {
+        "name": "usless_mobs:entity/giant_glow_squid/mine_2"
+      }
+    ]
+  },
+  "giant_glow_squid_roar": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_roar",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/roar_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/roar_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_slam": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_slam",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/slam_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/slam_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_vortex": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_vortex",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/vortex_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/vortex_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_crush": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_crush",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/crush_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/crush_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_sweep": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_sweep",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/sweep_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/sweep_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_breach": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_breach",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/breach_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/breach_2",
+        "pitch": 1.12
+      }
+    ]
+  },
+  "giant_glow_squid_flop": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.giant_glow_squid_flop",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/giant_squid/flop_1",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/flop_2",
+        "pitch": 1.12
+      },
+      {
+        "name": "usless_mobs:entity/giant_squid/flop_3",
+        "pitch": 1.12
+      }
+    ]
   }
 }

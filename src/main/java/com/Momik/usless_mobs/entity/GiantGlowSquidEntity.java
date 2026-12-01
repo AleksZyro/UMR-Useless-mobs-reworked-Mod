@@ -27,6 +27,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -38,12 +39,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Riesen-Leuchtkalmar (Giant Glow Squid): the bioluminescent deep-sea sibling of {@link GiantSquidEntity}.
- * It keeps the giant squid's boss fight (telegraphed grab, current pull, ram, phases) and replaces the ink
- * cloud with a glow flash modelled on Taningia danae, which blinds prey with its arm-tip photophores:
- * luminous ink, Glowing (the prey stays marked), a short Blindness and Darkness. UMR core, no Repath needed.
+ * It inherits the whole giant squid boss fight (movement, three phases, desperation, grab/crush, slam, sweep,
+ * vortex, breach, ram) and replaces the ink with light, modelled on Taningia danae, which blinds prey with its
+ * arm-tip photophores: the glow flash (luminous ink, Glowing, a short Blindness and Darkness), a flash
+ * shockwave at every phase change, the luminous lure (whoever LOOKS at the squid is slowed and drawn in,
+ * looking away breaks it) and bioluminescent mines instead of the ink abyss (glowing orbs that burst when
+ * prey comes close). UMR core, no Repath needed.
  *
  * <p>Spawning: rare natural spawns in deep oceans and {@code usless_mobs:big_underwater_cave}
  * (biome modifier {@code giant_glow_squid_spawns}, rules in {@link #checkGiantGlowSquidSpawnRules});
@@ -60,6 +65,21 @@ public class GiantGlowSquidEntity extends GiantSquidEntity {
 
     private int chargeTicks;
     private int flashTicks;
+    private int lureTicks;
+    private final java.util.List<Mine> mines = new java.util.ArrayList<>();
+    private static final int LURE_TICKS = 70;
+    private static final int MINE_FUSE = 220;
+    private static final int MINE_ARM = 20;
+    private static final double MINE_TRIGGER = 1.8D;
+
+    private static final class Mine {
+        final Vec3 pos;
+        int age;
+
+        Mine(Vec3 pos) {
+            this.pos = pos;
+        }
+    }
 
     public GiantGlowSquidEntity(EntityType<? extends Squid> type, Level level) {
         super(type, level);
@@ -253,12 +273,213 @@ public class GiantGlowSquidEntity extends GiantSquidEntity {
         if (flashTicks > 0) {
             return 1.0F;
         }
+        if (phase() == Phase.FRENZY) {
+            return 0.75F + 0.25F * Mth.sin(t * 0.9F); // frenzy: the photophores flicker hard
+        }
         if (chargeTicks > 0) {
             float build = 1.0F - chargeTicks / (float) CHARGE_TICKS;
             return 0.55F + 0.45F * (0.5F + 0.5F * Mth.sin(t * (0.5F + 1.3F * build)));
         }
         float breathe = 0.5F + 0.5F * Mth.sin(t * 0.12F);
         return (isAggressive() ? 0.6F : 0.4F) + 0.4F * breathe;
+    }
+
+    // ------------------------------------------------------------------ boss hooks: light instead of ink
+    @Override
+    protected BossEvent.BossBarColor phaseColor(Phase phase) {
+        return switch (phase) {
+            case STALKING -> BossEvent.BossBarColor.BLUE;
+            case HUNT -> BossEvent.BossBarColor.GREEN;
+            case FRENZY -> BossEvent.BossBarColor.WHITE;
+        };
+    }
+
+    @Override
+    protected void phaseBurst(ServerLevel level) {
+        // the roar ends in a blinding flash shockwave instead of an ink burst
+        level.broadcastEntityEvent(this, FLASH_EVENT);
+        level.playSound(null, blockPosition(), ModSounds.GIANT_GLOW_SQUID_FLASH.get(), SoundSource.HOSTILE, 2.8F, 0.8F);
+        shockwave(level, 10.0D, 1.4D);
+        level.sendParticles(ParticleTypes.FLASH, getX(), getY(0.6D), getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.GLOW_SQUID_INK, getX(), getY(0.5D), getZ(), 220, 5.0D, 2.5D, 5.0D, 0.1D);
+        level.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getY(0.5D), getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        for (LivingEntity victim : victims(getBoundingBox().inflate(10.0D, 6.0D, 10.0D))) {
+            victim.addEffect(new MobEffectInstance(MobEffects.GLOWING, 160, 0));
+            victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0));
+        }
+    }
+
+    @Override
+    protected void fillAttackPool(Phase phase, Map<Attack, Integer> pool) {
+        super.fillAttackPool(phase, pool);
+        if (pool.remove(Attack.ABYSS) != null) {
+            pool.put(Attack.MINES, 2);
+        }
+        pool.put(Attack.LURE, phase == Phase.STALKING ? 1 : 2);
+    }
+
+    @Override
+    protected boolean inRange(Attack attack, LivingEntity target) {
+        return switch (attack) {
+            case LURE -> distanceTo(target) <= 18.0D && hasLineOfSight(target) && lureTicks <= 0;
+            case MINES -> distanceTo(target) <= 16.0D && mines.isEmpty();
+            default -> super.inRange(attack, target);
+        };
+    }
+
+    @Override
+    protected void telegraphSpecial(ServerLevel level, Attack attack, LivingEntity target) {
+        if (attack == Attack.LURE) {
+            triggerAnim(UmrBlockbenchMob.ACTION, "lure");
+            level.broadcastEntityEvent(this, CHARGE_EVENT);
+            level.playSound(null, blockPosition(), ModSounds.GIANT_GLOW_SQUID_LURE.get(), SoundSource.HOSTILE, 2.4F, 1.0F);
+        } else if (attack == Attack.MINES) {
+            triggerAnim(UmrBlockbenchMob.ACTION, "mines");
+            level.broadcastEntityEvent(this, CHARGE_EVENT);
+        }
+    }
+
+    @Override
+    protected void tickSpecialTelegraph(ServerLevel level, Attack attack, int ticksLeft) {
+        if (ticksLeft % 3 == 0) {
+            level.sendParticles(ParticleTypes.GLOW, getX(), getY(0.5D), getZ(), attack == Attack.LURE ? 10 : 6,
+                    2.5D, 1.2D, 2.5D, 0.01D);
+        }
+    }
+
+    @Override
+    protected void executeSpecial(ServerLevel level, Attack attack, LivingEntity target) {
+        if (attack == Attack.LURE) {
+            lureTicks = LURE_TICKS;
+            level.broadcastEntityEvent(this, FLASH_EVENT);
+        } else if (attack == Attack.MINES) {
+            level.playSound(null, blockPosition(), ModSounds.GIANT_GLOW_SQUID_SQUIRT.get(), SoundSource.HOSTILE, 2.0F, 0.9F);
+            int count = phase() == Phase.FRENZY ? 6 : 4;
+            for (int i = 0; i < count; i++) {
+                double a = 2 * Math.PI * i / count + random.nextDouble() * 0.6D;
+                double r = 3.0D + random.nextDouble() * 3.5D;
+                Vec3 p = target.position().add(Math.cos(a) * r, 0.5D + (random.nextDouble() - 0.5D) * 3.0D, Math.sin(a) * r);
+                BlockPos at = BlockPos.containing(p);
+                if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
+                    p = target.position().add(Math.cos(a) * r * 0.5D, 0.5D, Math.sin(a) * r * 0.5D);
+                }
+                mines.add(new Mine(p));
+                level.sendParticles(ParticleTypes.GLOW_SQUID_INK, p.x, p.y, p.z, 12, 0.2D, 0.2D, 0.2D, 0.05D);
+            }
+        }
+    }
+
+    @Override
+    protected void tickSpecial(ServerLevel level) {
+        if (lureTicks > 0) {
+            lureTicks--;
+            Vec3 lure = new Vec3(getX(), getY(0.5D), getZ());
+            for (LivingEntity victim : victims(getBoundingBox().inflate(18.0D, 8.0D, 18.0D))) {
+                Vec3 toSquid = lure.subtract(victim.getEyePosition());
+                // hypnosis needs the eyes: only prey looking at the lights is drawn in
+                boolean looking = victim instanceof Player ? victim.getLookAngle().dot(toSquid.normalize()) >= 0.55D : true;
+                if (toSquid.lengthSqr() < 1.0D || !looking || !hasLineOfSight(victim)) {
+                    continue;
+                }
+                victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 15, 1));
+                victim.setDeltaMovement(victim.getDeltaMovement().add(toSquid.normalize().scale(0.05D)));
+                victim.hurtMarked = true;
+                if (lureTicks % 3 == 0) {
+                    for (int k = 1; k <= 4; k++) {
+                        Vec3 dot = victim.getEyePosition().add(toSquid.scale(k / 5.0D));
+                        level.sendParticles(ParticleTypes.GLOW, dot.x, dot.y, dot.z, 1, 0.05D, 0.05D, 0.05D, 0.0D);
+                    }
+                }
+            }
+            if (lureTicks % 5 == 0) {
+                level.sendParticles(ParticleTypes.END_ROD, getX(), getY(0.5D), getZ(), 6, 2.5D, 1.0D, 2.5D, 0.01D);
+            }
+        }
+        if (mines.isEmpty()) {
+            return;
+        }
+        java.util.Iterator<Mine> iterator = mines.iterator();
+        while (iterator.hasNext()) {
+            Mine mine = iterator.next();
+            mine.age++;
+            if (mine.age % 4 == 0) {
+                level.sendParticles(mine.age >= MINE_ARM ? ParticleTypes.END_ROD : ParticleTypes.GLOW,
+                        mine.pos.x, mine.pos.y, mine.pos.z, 2, 0.1D, 0.1D, 0.1D, 0.0D);
+                level.sendParticles(ParticleTypes.GLOW, mine.pos.x, mine.pos.y, mine.pos.z, 2, 0.3D, 0.3D, 0.3D, 0.0D);
+            }
+            if (mine.age >= MINE_FUSE) {
+                level.sendParticles(ParticleTypes.GLOW, mine.pos.x, mine.pos.y, mine.pos.z, 8, 0.3D, 0.3D, 0.3D, 0.02D);
+                iterator.remove();
+                continue;
+            }
+            if (mine.age < MINE_ARM || victims(new AABB(mine.pos, mine.pos).inflate(MINE_TRIGGER)).isEmpty()) {
+                continue;
+            }
+            level.playSound(null, BlockPos.containing(mine.pos), ModSounds.GIANT_GLOW_SQUID_MINE.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
+            level.sendParticles(ParticleTypes.FLASH, mine.pos.x, mine.pos.y, mine.pos.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            level.sendParticles(ParticleTypes.GLOW_SQUID_INK, mine.pos.x, mine.pos.y, mine.pos.z, 40, 1.0D, 1.0D, 1.0D, 0.1D);
+            for (LivingEntity victim : victims(new AABB(mine.pos, mine.pos).inflate(2.8D))) {
+                strike(victim, 7.0F);
+                victim.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+                victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 25, 0));
+                Vec3 push = victim.position().subtract(mine.pos);
+                if (push.lengthSqr() > 0.01D) {
+                    victim.setDeltaMovement(victim.getDeltaMovement().add(push.normalize().scale(0.6D)));
+                    victim.hurtMarked = true;
+                }
+            }
+            iterator.remove();
+        }
+    }
+
+    @Override
+    protected void qaResetSpecial() {
+        lureTicks = 0;
+        mines.clear();
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        String[] base = super.umrAbilityClips();
+        String[] out = java.util.Arrays.copyOf(base, base.length + 2);
+        out[base.length] = "lure";
+        out[base.length + 1] = "mines";
+        return out;
+    }
+
+    @Override
+    protected SoundEvent roarSound() {
+        return ModSounds.GIANT_GLOW_SQUID_ROAR.get();
+    }
+
+    @Override
+    protected SoundEvent slamSound() {
+        return ModSounds.GIANT_GLOW_SQUID_SLAM.get();
+    }
+
+    @Override
+    protected SoundEvent vortexSound() {
+        return ModSounds.GIANT_GLOW_SQUID_VORTEX.get();
+    }
+
+    @Override
+    protected SoundEvent crushSound() {
+        return ModSounds.GIANT_GLOW_SQUID_CRUSH.get();
+    }
+
+    @Override
+    protected SoundEvent sweepSound() {
+        return ModSounds.GIANT_GLOW_SQUID_SWEEP.get();
+    }
+
+    @Override
+    protected SoundEvent breachSound() {
+        return ModSounds.GIANT_GLOW_SQUID_BREACH.get();
+    }
+
+    @Override
+    protected SoundEvent flopSound() {
+        return ModSounds.GIANT_GLOW_SQUID_FLOP.get();
     }
 
     // ------------------------------------------------------------------ identity, sounds, loot
