@@ -134,6 +134,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private int throwCooldown = 50;
     private int transitionTicks;
     private int pendingPhase;
+    /** Life brews drunk in the current phase: capped so a steady melee player is not out-healed (fight QA 01.12.2026). */
+    private int lifeBrewsThisPhase;
+    static final int LIFE_BREWS_PER_PHASE = 2;
     private boolean ritualDone;
     private float channelDamage;
     private int stunTicks;
@@ -234,6 +237,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (this.level().isClientSide) {
             return;
         }
+        blockVanillaHealingDrink();
         if (isIllusion()) {
             tickIllusion();
             return;
@@ -292,6 +296,29 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         }
     }
 
+    /** Vanilla Witch speed modifier while drinking (Witch.SPEED_MODIFIER_DRINKING_UUID is private). */
+    private static final java.util.UUID VANILLA_DRINK_SPEED = java.util.UUID.fromString("5CD17E52-A79A-43D3-A529-90FDE04B181E");
+
+    /**
+     * The vanilla witch AI drinks a plain healing potion every ~2.5 s while hurt (about 1.5 HP/s). Fight QA
+     * (01.12.2026) measured that this out-healed everything else she does and stalled the fight; her healing is
+     * the telegraphed life brew (and curse / ritual) instead, so the vanilla healing drink is stopped as it starts.
+     * Fire resistance, water breathing and the swiftness drink stay vanilla.
+     */
+    private void blockVanillaHealingDrink() {
+        if (!this.isDrinkingPotion()
+                || net.minecraft.world.item.alchemy.PotionUtils.getPotion(this.getMainHandItem()) != net.minecraft.world.item.alchemy.Potions.HEALING) {
+            return;
+        }
+        this.setUsingItem(false);
+        this.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.EMPTY);
+        net.minecraft.world.entity.ai.attributes.AttributeInstance speed =
+                this.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(VANILLA_DRINK_SPEED);
+        }
+    }
+
     private void tickCooldowns() {
         cooldowns.replaceAll((key, value) -> Math.max(0, value - 1));
         if (dodgeCooldown > 0) dodgeCooldown--;
@@ -330,7 +357,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (sight && distance < 20) offer.accept(Ability.POLYMORPH, 2);
         if (sight && distance < 12) offer.accept(Ability.CURSE, 2);
         if (distance < 16) offer.accept(Ability.ROTTEN, 2);
-        if (this.getHealth() < this.getMaxHealth() * 0.82F) offer.accept(Ability.LIFE_BREW, 2);
+        if (this.getHealth() < this.getMaxHealth() * 0.82F && lifeBrewsThisPhase < LIFE_BREWS_PER_PHASE) offer.accept(Ability.LIFE_BREW, 2);
         if (phase >= 2) {
             if (distance < 24) offer.accept(Ability.RAIN, 3);
             if (sight && distance < 15) offer.accept(Ability.DRAIN, 2);
@@ -1081,6 +1108,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (t == 11) {
             // the burst at 0.55 s of the "phase" clip: new colours, a shockwave that buys her space
             this.entityData.set(DATA_PHASE, pendingPhase);
+            lifeBrewsThisPhase = 0;
             setFlag(FLAG_LEVITATING, pendingPhase >= 3);
             updateBossBar();
             ring(level, position().add(0, 0.2D, 0), 3.0D, 40, dust(2.0F), 1.0F);
@@ -1355,9 +1383,10 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
+        lifeBrewsThisPhase++;
         this.heal(6.0F + difficultyProfile().rewardTier() * 3.0F);
         this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 110, 1));
-        this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140, 1));
+        this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140, 0));
         AABB area = this.getBoundingBox().inflate(5.0D);
         for (Vex spirit : this.level().getEntitiesOfClass(Vex.class, area,
                 spirit -> spirit.isAlive() && spirit.getPersistentData().getBoolean(ROOT_SPIRIT_KEY))) {
@@ -1402,13 +1431,28 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        Vec3 away = this.position().subtract(target.position()).normalize();
+        Vec3 away = this.position().subtract(target.position()).multiply(1, 0, 1);
         if (away.lengthSqr() < 0.01D) {
-            away = new Vec3(this.random.nextDouble() - 0.5D, 0.0D, this.random.nextDouble() - 0.5D).normalize();
+            away = new Vec3(this.random.nextDouble() - 0.5D, 0.0D, this.random.nextDouble() - 0.5D);
         }
-        double x = this.getX() + away.x * 4.0D;
-        double z = this.getZ() + away.z * 4.0D;
-        this.teleportTo(x, this.getY(), z);
+        away = away.normalize();
+        // only to a free spot she could have stepped to: never through a wall or glass, never off a ledge
+        // (fight QA 01.12.2026: an unchecked 4-block hop carried her through the arena wall and off the edge)
+        Vec3 dest = null;
+        Vec3[] directions = {away, away.yRot(0.8F), away.yRot(-0.8F)};
+        search:
+        for (double distance = 4.0D; distance >= 1.5D; distance -= 1.25D) {
+            for (Vec3 direction : directions) {
+                Vec3 candidate = this.position().add(direction.scale(distance));
+                if (safeDodgeSpot(candidate)) {
+                    dest = candidate;
+                    break search;
+                }
+            }
+        }
+        if (dest != null) {
+            this.teleportTo(dest.x, dest.y, dest.z);
+        }
         this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 55, 0));
         this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 2));
 
@@ -1424,6 +1468,21 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         serverLevel.playSound(null, this.blockPosition(), ModSounds.WITCH_BOSS_DODGE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
+    private boolean safeDodgeSpot(Vec3 candidate) {
+        net.minecraft.world.phys.AABB box = this.getBoundingBox().move(candidate.subtract(this.position()));
+        if (!this.level().noCollision(this, box)) {
+            return false;
+        }
+        if (this.level().noCollision(this, box.expandTowards(0.0D, -3.0D, 0.0D))) {
+            return false; // no ground within three blocks: a ledge
+        }
+        Vec3 eye = this.getEyePosition();
+        Vec3 destEye = candidate.add(0.0D, this.getEyeHeight(), 0.0D);
+        return this.level().clip(new net.minecraft.world.level.ClipContext(eye, destEye,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
+                .getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
     /** Blink: out of a corner (or when stuck) in a puff of smoke, to a spot 9-13 blocks from the target. */
     private boolean blink(@Nullable LivingEntity target) {
         if (!(this.level() instanceof ServerLevel level)) {
@@ -1435,7 +1494,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             double a = this.random.nextDouble() * Math.PI * 2.0D;
             double r = 9.0D + this.random.nextDouble() * 4.0D;
             if (this.randomTeleport(anchor.x + Math.cos(a) * r, anchor.y + 3.0D, anchor.z + Math.sin(a) * r, false)) {
-                if (target != null && !this.hasLineOfSight(target) && attempt < 12) {
+                // stay in the fight: in sight of the target and on (about) its level, never down a cliff or into a cave
+                if (target != null && (!this.hasLineOfSight(target) || Math.abs(this.getY() - anchor.y) > 4.0D)) {
                     this.teleportTo(from.x, from.y, from.z);
                     continue;
                 }
