@@ -109,7 +109,9 @@ public class EnderSlimeEntity extends Slime {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide && this.isAlive() && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
+        // /kill and the void bypass invulnerability: they must not be dodged by the warp (the Celestial Slime inherits this)
+        if (!this.level().isClientSide && this.isAlive() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
             if (this.tryRandomTeleport()) {
                 this.playSound(com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
                 return false;
