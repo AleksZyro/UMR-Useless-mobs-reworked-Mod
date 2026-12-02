@@ -1,0 +1,599 @@
+<meta charset="utf-8">
+<title>UMR Arsenal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: same field-guide frame as the Bestiarium. Rail (left), 3D stage (centre), dossier (right). */
+:root {
+  --bg: #eef0f2; --panel: #f9fafb; --line: #d3d8de; --fg: #1c2229; --muted: #5c6672;
+  --stage: #d8dee5; --stage-floor: #c2cad3;
+  --Leben: #3f8f1f; --Leere: #7a45d1; --Himmel: #b98a12; --Schleim: #16809a; --Balance: #a8742a; --Verderbnis: #9a3d5c; --Andere: #5c6672;
+  --accent: var(--Balance);
+  --display: "Pixelify Sans", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111418; --panel: #171b21; --line: #2a313a; --fg: #e3e8ee; --muted: #94a0ad;
+  --stage: #0c0f13; --stage-floor: #1b2129;
+  --Leben: #8fdc5a; --Leere: #b48aff; --Himmel: #f2cf5b; --Schleim: #4fd0e6; --Balance: #e9b766; --Verderbnis: #f07fa6; --Andere: #94a0ad; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111418; --panel: #171b21; --line: #2a313a; --fg: #e3e8ee; --muted: #94a0ad;
+  --stage: #0c0f13; --stage-floor: #1b2129;
+  --Leben: #8fdc5a; --Leere: #b48aff; --Himmel: #f2cf5b; --Schleim: #4fd0e6; --Balance: #e9b766; --Verderbnis: #f07fa6; --Andere: #94a0ad; color-scheme: dark }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); margin: 0; }
+.wrap { padding-inline: 16px; padding-block: 16px 28px; max-width: 1480px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+h1 { font: 700 clamp(28px, 4vw, 40px)/1 var(--display); margin: 0; letter-spacing: .5px; }
+header p { margin: 0; color: var(--muted); max-width: 72ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { font: 700 15px var(--display); letter-spacing: .3px; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.tab small { font: 600 11px var(--mono); color: var(--muted); margin-left: 4px; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tab[aria-selected="true"] small { color: inherit; opacity: .7; }
+.app { display: grid; grid-template-columns: 260px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .app { grid-template-columns: 230px minmax(0, 1fr); } .dossier { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .app { grid-template-columns: minmax(0, 1fr); } }
+
+.rail { display: grid; gap: 10px; min-width: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px var(--mono); border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip:focus-visible, .entry:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#search { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.list { display: grid; gap: 2px; max-height: 68vh; overflow-y: auto; padding-right: 2px; }
+@media (max-width: 720px) { .list { grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); max-height: none; overflow-x: auto; } }
+.entry { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left;
+  font: inherit; color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 8px; cursor: pointer; }
+.entry:hover { background: var(--panel); }
+.entry[aria-current="true"] { background: var(--panel); border-color: var(--line); }
+.entry .ico { width: 36px; height: 36px; image-rendering: pixelated; border-radius: 6px; background: color-mix(in srgb, var(--fg) 6%, transparent); object-fit: contain; }
+.entry b { display: block; font-weight: 700; line-height: 1.2; }
+.entry small { color: var(--muted); font: 12px var(--mono); }
+.group { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 8px 8px 2px; }
+
+.stage { position: relative; background: var(--stage); border-radius: 12px; overflow: hidden; min-width: 0; aspect-ratio: 4 / 3; max-width: 100%; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.stage .tag { position: absolute; left: 12px; top: 10px; font: 600 12px var(--mono); color: var(--muted); }
+.stage .hint { position: absolute; right: 12px; bottom: 10px; font: 12px var(--mono); color: var(--muted); }
+.controls { display: grid; gap: 10px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.row > span { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); min-width: 72px; }
+.btn { font: 600 13px var(--mono); padding: 6px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.toggle { font: 13px var(--body); display: inline-flex; gap: 6px; align-items: center; color: var(--fg); }
+
+.dossier { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.dossier h2 { font: 700 28px/1.05 var(--display); margin: 0; text-wrap: balance; color: var(--accent); }
+.dossier .en { margin: 2px 0 0; color: var(--muted); font-style: italic; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { display: inline-block; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; padding: 3px 8px;
+  border-radius: 4px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.pill.r-EPIC { background: color-mix(in srgb, #b24fe0 20%, transparent); color: #b24fe0; }
+.pill.r-RARE { background: color-mix(in srgb, #2aa9c9 20%, transparent); color: #2aa9c9; }
+.pill.r-UNCOMMON { background: color-mix(in srgb, #c9a227 22%, transparent); color: #a8861a; }
+.pill.plain { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 0; }
+.stat { border-top: 2px solid var(--accent); padding-top: 6px; min-width: 0; }
+.stat dt { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.stat dd { margin: 0; font: 600 17px var(--mono); font-variant-numeric: tabular-nums; }
+.dossier h3 { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 6px; }
+.dossier ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+footer { color: var(--muted); font-size: 13px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>UMR Arsenal</h1>
+    <p>Waffen, Werkzeuge, Rüstungen und Blöcke aus <i>Useless Mobs Reworked</i>. Der Viewer lädt dieselben Modell- und Texturdateien wie der Mod. Die Werte hat das Spiel selbst ausgegeben (Minecraft 1.20.1).</p>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Kategorie"></nav>
+
+  <div class="app">
+    <aside class="rail">
+      <input id="search" type="search" placeholder="Suchen" aria-label="Gegenstand suchen">
+      <div class="filters" id="filters" role="group" aria-label="Set filtern"></div>
+      <nav class="list" id="list" aria-label="Gegenstände"></nav>
+    </aside>
+
+    <section class="controls">
+      <div class="stage" id="stage">
+        <canvas id="view" aria-label="3D-Ansicht des gewählten Gegenstands"></canvas>
+        <div class="tag" id="viewTag"></div>
+        <div class="hint">Ziehen zum Drehen · Mausrad zoomt</div>
+      </div>
+      <div class="row" id="modeRow" hidden><span>Ansicht</span>
+        <button class="btn" id="modeWorn" aria-pressed="true">Getragen</button>
+        <button class="btn" id="modeItem" aria-pressed="false">Gegenstand</button>
+        <button class="btn" id="modeSet" aria-pressed="false" hidden>Ganzes Set</button>
+      </div>
+      <div class="row">
+        <span>Optionen</span>
+        <label class="toggle"><input type="checkbox" id="night"> Nacht (Leuchten)</label>
+        <label class="toggle"><input type="checkbox" id="spin" checked> Drehen</label>
+        <label class="toggle" id="dummyWrap" hidden><input type="checkbox" id="dummy" checked> Puppe</label>
+      </div>
+    </section>
+
+    <article class="dossier" id="dossier" aria-live="polite"></article>
+  </div>
+  <footer>Angriffsschaden und Angriffstempo wie im Tooltip des Spiels (Basis 1 bzw. 4 eingerechnet). Rückstossresistenz in Zehnteln wie bei Netherit. Getragene Rüstung: Modell aus <code>WornTruePathArmorModel</code>, <code>KingCrownWornModel</code> oder dem Vanilla-Rüstungsmodell, auf einer grauen Puppe statt einer Spielerhaut.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const D = Math.PI / 180;
+// Faces sample a hair inside their texel rectangle: exactly on the edge, nearest filtering picks the neighbouring
+// atlas column and paints stray dotted lines (e.g. the handle strips next to the scythe blade card).
+const UV_INSET = 0.2;
+const CATS = [["waffen", "Waffen"], ["werkzeuge", "Werkzeuge"], ["ruestung", "Rüstung & Schmuck"], ["bloecke", "Blöcke"]];
+const SETS = ["Schleim", "Balance", "Leere", "Himmel", "Leben", "Verderbnis", "Andere"];
+const RARITY_DE = { COMMON: "Gewöhnlich", UNCOMMON: "Ungewöhnlich", RARE: "Selten", EPIC: "Episch" };
+let items = [], current = null, cat = "waffen", setFilter = "Alle", mode = "worn";
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- stage ---------- */
+const canvas = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 4 / 3, 0.01, 200);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x445566, 0.95);
+const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(3, 6, -4);
+scene.add(hemi, sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x888888 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const grid = new THREE.GridHelper(40, 40, 0x000000, 0x000000); grid.material.transparent = true; grid.material.opacity = .12; scene.add(grid);
+let shown = null;
+const orbit = { theta: -0.6, phi: 1.2, radius: 3, target: new THREE.Vector3(0, .5, 0) };
+function themeStage() { floor.material.color.set(cssVar("--stage-floor")); }
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas);
+let dragging = null;
+canvas.addEventListener("pointerdown", e => { dragging = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); spin.checked = false; });
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  orbit.theta -= (e.clientX - dragging.x) * 0.01;
+  orbit.phi = Math.min(2.6, Math.max(0.15, orbit.phi - (e.clientY - dragging.y) * 0.01));
+  dragging = { x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener("pointerup", () => dragging = null);
+canvas.addEventListener("wheel", e => { e.preventDefault(); orbit.radius = Math.min(40, Math.max(0.2, orbit.radius * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
+
+/* ---------- textures and materials ---------- */
+const texCache = {};
+function loadTex(src) {
+  if (!texCache[src]) texCache[src] = new Promise(res => {
+    new THREE.TextureLoader().load(src, t => {
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; res(t);
+    }, undefined, () => res(null));
+  });
+  return texCache[src];
+}
+function litMat(map, translucent) {
+  return new THREE.MeshLambertMaterial({ map, transparent: !!translucent, opacity: 1, alphaTest: translucent ? 0.02 : 0.1,
+    side: THREE.DoubleSide, depthWrite: !translucent });
+}
+const glowMats = [];
+function glowMat(map) {
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  glowMats.push(m); return m;
+}
+function imageData(img) {
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height).data;
+}
+
+/* quad helper: corners TL,TR,BR,BL (Vector3) + uv corners [[u,v] x4] -> two triangles */
+function Quads() { this.pos = []; this.uv = []; this.nrm = []; }
+Quads.prototype.add = function (c, uv) {
+  const n = new THREE.Vector3().subVectors(c[1], c[0]).cross(new THREE.Vector3().subVectors(c[3], c[0])).normalize();
+  for (const i of [0, 3, 1, 1, 3, 2]) { this.pos.push(c[i].x, c[i].y, c[i].z); this.uv.push(uv[i][0], uv[i][1]); this.nrm.push(n.x, n.y, n.z); }
+};
+Quads.prototype.geometry = function () {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nrm, 3));
+  return g;
+};
+
+/* ---------- Java JSON item/block models (elements) ---------- */
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function faceCorners(f, a, b) { // a=from, b=to; corners TL,TR,BR,BL as seen from outside (vanilla FaceBakery)
+  const [x0, y0, z0] = a, [x1, y1, z1] = b;
+  switch (f) {
+    case "north": return [V(x1, y1, z0), V(x0, y1, z0), V(x0, y0, z0), V(x1, y0, z0)];
+    case "south": return [V(x0, y1, z1), V(x1, y1, z1), V(x1, y0, z1), V(x0, y0, z1)];
+    case "east": return [V(x1, y1, z1), V(x1, y1, z0), V(x1, y0, z0), V(x1, y0, z1)];
+    case "west": return [V(x0, y1, z0), V(x0, y1, z1), V(x0, y0, z1), V(x0, y0, z0)];
+    case "up": return [V(x0, y1, z0), V(x1, y1, z0), V(x1, y1, z1), V(x0, y1, z1)];
+    case "down": return [V(x0, y0, z1), V(x1, y0, z1), V(x1, y0, z0), V(x0, y0, z0)];
+  }
+}
+function defaultUV(f, a, b) {
+  const [x0, y0, z0] = a, [x1, y1, z1] = b;
+  return { north: [16 - x1, 16 - y1, 16 - x0, 16 - y0], south: [x0, 16 - y1, x1, 16 - y0], east: [16 - z1, 16 - y1, 16 - z0, 16 - y0],
+    west: [z0, 16 - y1, z1, 16 - y0], up: [x0, z0, x1, z1], down: [x0, 16 - z1, x1, 16 - z0] }[f];
+}
+function rotateEl(v, r) {
+  if (!r || !r.angle) return v;
+  const o = V(...r.origin), p = v.clone().sub(o), ang = r.angle * D, axis = { x: V(1, 0, 0), y: V(0, 1, 0), z: V(0, 0, 1) }[r.axis];
+  p.applyAxisAngle(axis, ang);
+  if (r.rescale) {
+    const s = 1 / Math.cos(Math.abs(ang) > Math.PI / 4 ? Math.PI / 4 : ang);
+    if (r.axis !== "x") p.x *= s; if (r.axis !== "y") p.y *= s; if (r.axis !== "z") p.z *= s;
+  }
+  return p.add(o);
+}
+async function buildElements(m) {
+  const root = new THREE.Group(), byTex = {};
+  for (const el of m.elements) {
+    for (const [f, face] of Object.entries(el.faces || {})) {
+      const key = face.texture; const t = m.textures[key];
+      if (!byTex[key]) byTex[key] = new Quads();
+      let [u0, v0, u1, v1] = face.uv || defaultUV(f, el.from, el.to);
+      if (t) { // inset by UV_INSET texels (model UVs are in 0..16 regardless of the texture size)
+        const ex = Math.sign(u1 - u0) * UV_INSET * 16 / t.w, ey = Math.sign(v1 - v0) * UV_INSET * 16 / (t.h / t.frames);
+        u0 += ex; u1 -= ex; v0 += ey; v1 -= ey;
+      }
+      const fr = t ? t.frames : 1;
+      const uvc = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [u / 16, 1 - (v / 16) / fr]);
+      const k = ((face.rotation || 0) / 90) | 0, rot = uvc.map((_, i) => uvc[(i - k + 4) % 4]);
+      byTex[key].add(faceCorners(f, el.from, el.to).map(c => rotateEl(c, el.rotation)), rot);
+    }
+  }
+  for (const [key, q] of Object.entries(byTex)) {
+    const t = m.textures[key];
+    const map = t ? await loadTex(t.src) : null;
+    const mat = map ? litMat(map, m.translucent) : new THREE.MeshLambertMaterial({ color: 0x8a8f96, side: THREE.DoubleSide });
+    root.add(new THREE.Mesh(q.geometry(), mat));
+  }
+  root.scale.setScalar(1 / 16); root.position.set(-.5, 0, -.5);
+  const holder = new THREE.Group(); holder.add(root); return holder;
+}
+
+/* ---------- item/generated: extrude the sprite like the vanilla ItemModelGenerator ---------- */
+async function buildGenerated(m) {
+  const holder = new THREE.Group();
+  for (const [li, layer] of m.layers.entries()) {
+    const map = await loadTex(layer.src); if (!map) continue;
+    const W = map.image.width, H = map.image.height / (layer.frames || 1), data = imageData(map.image);
+    const a = (x, y) => x >= 0 && y >= 0 && x < W && y < H && data[(y * W + x) * 4 + 3] > 8;
+    const q = new Quads(), s = 16 / W, z0 = 7.5 - li * .01, z1 = 8.5 + li * .01, vH = map.image.height;
+    const U = (x) => x / W, Vv = (y) => 1 - y / vH;
+    q.add([V(0, 16, z1), V(16, 16, z1), V(16, 0, z1), V(0, 0, z1)], [[0, Vv(0)], [1, Vv(0)], [1, Vv(H)], [0, Vv(H)]]);
+    q.add([V(16, 16, z0), V(0, 16, z0), V(0, 0, z0), V(16, 0, z0)], [[1, Vv(0)], [0, Vv(0)], [0, Vv(H)], [1, Vv(H)]]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!a(x, y)) continue;
+      const X0 = x * s, X1 = (x + 1) * s, Y1 = 16 - y * s, Y0 = 16 - (y + 1) * s;
+      const cu = U(x + .5), cv = Vv(y + .5), px = [[cu, cv], [cu, cv], [cu, cv], [cu, cv]];
+      if (!a(x, y - 1)) q.add([V(X0, Y1, z0), V(X1, Y1, z0), V(X1, Y1, z1), V(X0, Y1, z1)], px);
+      if (!a(x, y + 1)) q.add([V(X0, Y0, z1), V(X1, Y0, z1), V(X1, Y0, z0), V(X0, Y0, z0)], px);
+      if (!a(x - 1, y)) q.add([V(X0, Y1, z0), V(X0, Y1, z1), V(X0, Y0, z1), V(X0, Y0, z0)], px);
+      if (!a(x + 1, y)) q.add([V(X1, Y1, z1), V(X1, Y1, z0), V(X1, Y0, z0), V(X1, Y0, z1)], px);
+    }
+    const mesh = new THREE.Mesh(q.geometry(), litMat(map, false));
+    mesh.scale.setScalar(1 / 16); mesh.position.set(-.5, 0, -.5); holder.add(mesh);
+  }
+  return holder;
+}
+
+/* ---------- GeckoLib geo (scythes, talismans): same conventions as the Bestiarium ---------- */
+function boxRects(c) {
+  const [x, y, z] = c.size, [u, v] = c.uv;
+  return { east: [u, v + z, z, y], west: [u + z + x, v + z, z, y], up: [u + z, v, x, z], down: [u + z + x, v, x, z],
+           south: [u + 2 * z + x, v + z, x, y], north: [u + z, v + z, x, y] };
+}
+function setUV(geom, c, W, H) {
+  const order = ["east", "west", "up", "down", "south", "north"];
+  let rects;
+  if (Array.isArray(c.uv)) rects = boxRects(c);
+  else { rects = {}; for (const f of order) { const fu = c.uv[f]; rects[f] = fu ? [fu.uv[0], fu.uv[1], fu.uv_size[0], fu.uv_size[1]] : [0, 0, 0, 0]; } }
+  const uv = geom.attributes.uv;
+  order.forEach((f, i) => {
+    const [x, y, w, h] = rects[f];
+    const ex = Math.sign(w) * UV_INSET, ey = Math.sign(h) * UV_INSET;
+    const u0 = (x + ex) / W, u1 = (x + w - ex) / W, vt = 1 - (y + ey) / H, vb = 1 - (y + h - ey) / H;
+    const quad = f === "down" ? [[u0, vb], [u1, vb], [u0, vt], [u1, vt]] : [[u0, vt], [u1, vt], [u0, vb], [u1, vb]];
+    quad.forEach(([a, b], k) => uv.setXY(i * 4 + k, a, b));
+  });
+  uv.needsUpdate = true;
+}
+function euler(r) { return new THREE.Euler(-(r[0] || 0) * D, -(r[1] || 0) * D, (r[2] || 0) * D, "ZYX"); }
+async function buildGeo(m) {
+  const geo = await (await fetch(m.geo)).json();
+  const base = litMat(await loadTex(m.texture), false), glow = m.glow ? glowMat(await loadTex(m.glow)) : null;
+  const g = geo["minecraft:geometry"][0], W = g.description.texture_width, H = g.description.texture_height;
+  const root = new THREE.Group(), bones = {};
+  for (const b of g.bones) {
+    const grp = new THREE.Group(); grp.rotation.order = "ZYX";
+    const p = b.pivot || [0, 0, 0];
+    bones[b.name] = { grp, pv: new THREE.Vector3(-p[0], p[1], p[2]) };
+    grp.rotation.copy(euler(b.rotation || [0, 0, 0]));
+  }
+  for (const b of g.bones) {
+    const bo = bones[b.name], par = b.parent && bones[b.parent];
+    bo.grp.position.copy(bo.pv).sub(par ? par.pv : new THREE.Vector3());
+    (par ? par.grp : root).add(bo.grp);
+    for (const c of b.cubes || []) {
+      const s = c.size, o = c.origin;
+      let holder = bo.grp, basePv = bo.pv;
+      if (c.rotation) {
+        const cp = c.pivot || [0, 0, 0], cpv = new THREE.Vector3(-cp[0], cp[1], cp[2]);
+        const sub = new THREE.Group(); sub.rotation.copy(euler(c.rotation)); sub.position.copy(cpv).sub(bo.pv);
+        bo.grp.add(sub); holder = sub; basePv = cpv;
+      }
+      const inf = c.inflate || 0;
+      const center = new THREE.Vector3(-(o[0] + s[0]) + s[0] / 2, o[1] + s[1] / 2, o[2] + s[2] / 2).sub(basePv);
+      const geom = new THREE.BoxGeometry(Math.max(s[0] + 2 * inf, .01), Math.max(s[1] + 2 * inf, .01), Math.max(s[2] + 2 * inf, .01));
+      setUV(geom, c, W, H);
+      const mesh = new THREE.Mesh(geom, base); mesh.position.copy(center); holder.add(mesh);
+      if (glow) { const gm = new THREE.Mesh(geom, glow); gm.position.copy(center); gm.renderOrder = 2; holder.add(gm); }
+    }
+  }
+  root.scale.setScalar(1 / 16);
+  const holder = new THREE.Group(); holder.add(root); return holder;
+}
+
+/* ---------- worn armour: Java ModelPart cubes on a humanoid ---------- */
+// Java model space: x = entity left, y down, z back. Render space = (-x, -y, z) / 16, lifted 1.5 blocks (24 px).
+const PART_POSE = { head: [0, 0, 0], hat: [0, 0, 0], body: [0, 0, 0], right_arm: [-5, 2, 0], left_arm: [5, 2, 0], right_leg: [-1.9, 12, 0], left_leg: [1.9, 12, 0] };
+function javaCube(q, c, W, H) {
+  const [bx, by, bz, w, h, d] = c.box, i = c.inflate || 0;
+  const x0 = bx - i, y0 = by - i, z0 = bz - i, x1 = bx + w + i, y1 = by + h + i, z1 = bz + d + i;
+  const [u, v] = c.uv;
+  // skin layout: right side (-x), front (-z), left side (+x), back (+z), top, bottom
+  const R = { right: [u, v + d, d, h], front: [u + d, v + d, w, h], left: [u + d + w, v + d, d, h], back: [u + 2 * d + w, v + d, w, h],
+              top: [u + d, v, w, d], bottom: [u + d + w, v, w, d] };
+  const P = (x, y, z) => V(-x, -y, z);
+  const faces = {
+    front: [P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0)],
+    right: [P(x0, y0, z1), P(x0, y0, z0), P(x0, y1, z0), P(x0, y1, z1)],
+    left: [P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0)],
+    back: [P(x1, y0, z1), P(x0, y0, z1), P(x0, y1, z1), P(x1, y1, z1)],
+    top: [P(x0, y0, z1), P(x1, y0, z1), P(x1, y0, z0), P(x0, y0, z0)],
+    bottom: [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)],
+  };
+  for (const [f, corners] of Object.entries(faces)) {
+    let src = f;
+    if (c.mirror && f === "right") src = "left"; else if (c.mirror && f === "left") src = "right";
+    const [x, y, ww, hh] = R[src];
+    let a = (x + UV_INSET) / W, b = (x + ww - UV_INSET) / W; if (c.mirror) [a, b] = [b, a];
+    const t = 1 - (y + UV_INSET) / H, bt = 1 - (y + hh - UV_INSET) / H;
+    // mirror(): the opposite side's region, flipped horizontally (ModelPart.Cube swaps minX/maxX)
+    q.add(corners, [[a, t], [b, t], [b, bt], [a, bt]]);
+  }
+}
+function javaEuler(p) { return new THREE.Euler(-p[3], -p[4], p[5], "ZYX"); }
+async function buildWorn(worn, groupsVisible = worn.visible) {
+  const holder = new THREE.Group(), W = worn.texture.w, H = worn.texture.h;
+  const map = await loadTex(worn.texture.src), mat = litMat(map, false), glow = worn.glow ? glowMat(await loadTex(worn.glow)) : null;
+  const parts = {};
+  for (const [name, p] of Object.entries(PART_POSE)) {
+    const g = new THREE.Group(); g.position.set(-p[0] / 16, -p[1] / 16 + 1.5, p[2] / 16); g.visible = groupsVisible.includes(name);
+    g.scale.setScalar(worn.scale || 1);
+    parts[name] = g; holder.add(g);
+  }
+  for (const grp of worn.groups) {
+    const q = new Quads(); for (const c of grp.cubes) javaCube(q, c, W, H);
+    const sub = new THREE.Group(); sub.rotation.copy(javaEuler(grp.pose)); sub.position.set(-grp.pose[0] / 16, -grp.pose[1] / 16, grp.pose[2] / 16);
+    const geom = q.geometry(), mesh = new THREE.Mesh(geom, mat); mesh.scale.setScalar(1 / 16); sub.add(mesh);
+    if (glow) { const gm = new THREE.Mesh(geom, glow); gm.scale.setScalar(1 / 16); gm.renderOrder = 2; sub.add(gm); }
+    parts[grp.part].add(sub);
+  }
+  return holder;
+}
+let dummyGroup = null;
+function buildDummy() {
+  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0x9aa3ad });
+  const box = (pose, b) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b[3] - .1, b[4] - .1, b[5] - .1), mat);
+    m.position.set(-(pose[0] + b[0] + b[3] / 2) / 16, -(pose[1] + b[1] + b[4] / 2) / 16 + 1.5, (pose[2] + b[2] + b[5] / 2) / 16);
+    m.scale.setScalar(1 / 16); g.add(m);
+  };
+  box([0, 0, 0], [-4, -8, -4, 8, 8, 8]); box([0, 0, 0], [-4, 0, -2, 8, 12, 4]);
+  box(PART_POSE.right_arm, [-3, -2, -2, 4, 12, 4]); box(PART_POSE.left_arm, [-1, -2, -2, 4, 12, 4]);
+  box(PART_POSE.right_leg, [-2, 0, -2, 4, 12, 4]); box(PART_POSE.left_leg, [-2, 0, -2, 4, 12, 4]);
+  return g;
+}
+
+/* ---------- show ---------- */
+async function buildItemModel(it) {
+  const m = it.model;
+  if (m.kind === "elements") return buildElements(m);
+  if (m.kind === "generated") return buildGenerated(m);
+  return buildGeo(m);
+}
+function setKey(it) { return it.id.replace(/_(helmet|chestplate|leggings|boots)$/, ""); }
+function setPieces(it) { return items.filter(x => x.worn && x.slot && setKey(x) === setKey(it) && x.id !== setKey(x)); }
+let showToken = 0;
+async function show(it) {
+  const token = ++showToken;
+  current = it;
+  document.documentElement.style.setProperty("--accent", `var(--${it.set})`);
+  const hasWorn = !!it.worn;
+  document.getElementById("modeRow").hidden = !hasWorn;
+  const pieces = hasWorn ? setPieces(it) : [];
+  document.getElementById("modeSet").hidden = pieces.length < 2;
+  if (!hasWorn) mode = "item"; else if (mode === "item" && !it._userItem) mode = "worn";
+  if (mode === "set" && pieces.length < 2) mode = "worn";
+  for (const [id, mm] of [["modeWorn", "worn"], ["modeItem", "item"], ["modeSet", "set"]]) document.getElementById(id).setAttribute("aria-pressed", mode === mm);
+  document.getElementById("dummyWrap").hidden = mode === "item";
+  renderDossier(it); markCurrent();
+
+  const g = new THREE.Group();
+  if (mode === "item") g.add(await buildItemModel(it));
+  else {
+    const list = mode === "set" ? pieces.sort((a, b) => ({ legs: 0, feet: 1, chest: 2, head: 3 }[a.slot] - { legs: 0, feet: 1, chest: 2, head: 3 }[b.slot])) : [it];
+    for (const p of list) g.add(await buildWorn(p.worn));
+    if (document.getElementById("dummy").checked) { dummyGroup = buildDummy(); g.add(dummyGroup); } else dummyGroup = null;
+  }
+  if (token !== showToken) return;
+  if (shown) scene.remove(shown);
+  shown = g; scene.add(g);
+  frameModel(mode !== "item");
+  document.getElementById("viewTag").textContent = mode === "item" ? modelLabel(it) : (mode === "set" ? "Ganzes Set" : it.worn.model);
+  applyNight();
+}
+function modelLabel(it) {
+  const m = it.model;
+  if (m.kind === "elements") return `${m.elements.length} Elemente · Java-Modell`;
+  if (m.kind === "generated") return "Sprite, wie im Spiel extrudiert";
+  return "GeckoLib-Modell";
+}
+function frameModel(onFloor) {
+  const box = new THREE.Box3().setFromObject(shown), size = box.getSize(new THREE.Vector3());
+  if (!onFloor) { shown.position.y -= box.min.y; box.setFromObject(shown); }
+  const c = box.getCenter(new THREE.Vector3());
+  orbit.target.copy(c);
+  orbit.radius = Math.max(size.x, size.y, size.z) * 1.9 + .2;
+  orbit.theta = onFloor ? Math.PI + 0.55 : -0.6; // worn armour: start from the front (model faces -z)
+  orbit.phi = 1.25;
+  floor.position.y = 0; grid.position.y = 0;
+}
+function applyNight() {
+  const night = document.getElementById("night").checked;
+  hemi.intensity = night ? .12 : .95; sun.intensity = night ? .05 : .7;
+  renderer.setClearColor(0x000000, 0);
+  document.getElementById("stage").style.background = night ? "#05070a" : "";
+  floor.visible = !night;
+}
+
+/* ---------- dossier and list ---------- */
+function renderDossier(it) {
+  const stats = it.stats.map(([k, v]) => `<div class="stat"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+  const tips = it.tooltip.length ? `<section><h3>Im Spiel</h3><ul>${it.tooltip.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : "";
+  const pieces = it.worn ? setPieces(it) : [];
+  const set = pieces.length > 1 ? `<p class="note">Teil eines Sets mit ${pieces.length} Teilen: ${pieces.map(p => esc(p.name_de)).join(", ")}.</p>` : "";
+  const worn = it.category === "ruestung" && !it.worn ? `<p class="note">Kein eigenes Trage-Modell: wird nur als Gegenstand gezeigt.</p>` : "";
+  document.getElementById("dossier").innerHTML = `
+    <div><h2>${esc(it.name_de)}</h2>${it.name_en !== it.name_de ? `<p class="en">${esc(it.name_en)}</p>` : ""}</div>
+    <div class="pills"><span class="pill">${esc(it.type)}</span><span class="pill">${esc(it.set)}</span>
+      ${it.rarity !== "COMMON" ? `<span class="pill r-${it.rarity}">${RARITY_DE[it.rarity] || it.rarity}</span>` : ""}
+      ${it.fireResistant ? `<span class="pill plain">Feuerfest</span>` : ""}</div>
+    ${stats ? `<dl class="stats">${stats}</dl>` : `<p class="note">Keine Attributwerte.</p>`}
+    ${tips}${set}${worn}
+    <p class="note"><code>usless_mobs:${esc(it.id)}</code></p>`;
+}
+function markCurrent() { document.querySelectorAll(".entry").forEach(b => b.setAttribute("aria-current", current && b.dataset.id === current.id)); }
+function renderTabs() {
+  const t = document.getElementById("tabs"); t.innerHTML = "";
+  for (const [k, label] of CATS) {
+    const n = items.filter(i => i.category === k).length;
+    const b = document.createElement("button"); b.className = "tab"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", k === cat);
+    b.innerHTML = `${label}<small>${n}</small>`;
+    b.addEventListener("click", () => { cat = k; setFilter = "Alle"; renderTabs(); renderFilters(); renderList(); const first = visible()[0]; if (first) select(first); });
+    t.append(b);
+  }
+}
+function visible() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  return items.filter(i => i.category === cat && (setFilter === "Alle" || i.set === setFilter)
+    && (!q || `${i.name_de} ${i.name_en} ${i.id} ${i.type}`.toLowerCase().includes(q)));
+}
+function renderFilters() {
+  const f = document.getElementById("filters"); f.innerHTML = "";
+  const present = SETS.filter(s => items.some(i => i.category === cat && i.set === s));
+  for (const name of ["Alle", ...present]) {
+    const c = document.createElement("button"); c.className = "chip"; c.textContent = name;
+    c.setAttribute("aria-pressed", name === setFilter);
+    c.addEventListener("click", () => { setFilter = name; renderFilters(); renderList(); });
+    f.append(c);
+  }
+}
+const thumbs = {};
+function renderList() {
+  const list = document.getElementById("list"); list.innerHTML = "";
+  let lastSet = null;
+  for (const it of visible()) {
+    if (it.set !== lastSet) { const h = document.createElement("div"); h.className = "group"; h.textContent = it.set; list.append(h); lastSet = it.set; }
+    const b = document.createElement("button"); b.className = "entry"; b.dataset.id = it.id;
+    const img = document.createElement("img"); img.className = "ico"; img.alt = "";
+    const sprite = it.sprite || (it.model.kind === "generated" ? it.model.layers[0] : null);
+    if (sprite) img.src = sprite.src; else if (thumbs[it.id]) img.src = thumbs[it.id]; else queueThumb(it, img);
+    const t = document.createElement("div"); t.innerHTML = `<b>${esc(it.name_de)}</b><small>${esc(it.type)}</small>`;
+    b.append(img, t); b.addEventListener("click", () => select(it));
+    list.append(b);
+  }
+  markCurrent();
+}
+function select(it) { it._userItem = false; show(it); history.replaceState(null, "", "#" + it.id); }
+
+/* thumbnails for 3D-only entries: render each once with a small offscreen renderer */
+const thumbQueue = []; let thumbBusy = false, thumbR = null;
+function queueThumb(it, img) { thumbQueue.push([it, img]); pumpThumbs(); }
+async function pumpThumbs() {
+  if (thumbBusy) return; thumbBusy = true;
+  if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(72, 72); }
+  while (thumbQueue.length) {
+    const [it, img] = thumbQueue.shift();
+    if (!thumbs[it.id]) {
+      const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.1));
+      const d = new THREE.DirectionalLight(0xffffff, .5); d.position.set(2, 4, 3); s.add(d);
+      const m = await buildItemModel(it); s.add(m);
+      const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() * .62;
+      const cam = new THREE.OrthographicCamera(-r, r, r, -r, -50, 50);
+      const iso = it.category === "bloecke" ? V(1, .8, 1) : V(.35, .15, 1);
+      cam.position.copy(c.clone().add(iso.normalize())); cam.lookAt(c);
+      thumbR.render(s, cam); thumbs[it.id] = thumbR.domElement.toDataURL();
+    }
+    document.querySelectorAll(`.entry[data-id="${it.id}"] .ico`).forEach(x => x.src = thumbs[it.id]);
+    if (img && img.isConnected) img.src = thumbs[it.id];
+  }
+  thumbBusy = false;
+}
+
+document.getElementById("search").addEventListener("input", renderList);
+document.getElementById("night").addEventListener("change", applyNight);
+document.getElementById("dummy").addEventListener("change", () => current && show(current));
+document.getElementById("modeWorn").addEventListener("click", () => { mode = "worn"; current && show(current); });
+document.getElementById("modeItem").addEventListener("click", () => { mode = "item"; if (current) { current._userItem = true; show(current); } });
+document.getElementById("modeSet").addEventListener("click", () => { mode = "set"; current && show(current); });
+const spin = document.getElementById("spin");
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeStage);
+new MutationObserver(themeStage).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) spin.checked = false;
+
+// QA hook: umrInspect(theta, phi, radiusFactor) shows the stage full-window with a fixed camera.
+window.umrInspect = (theta, phi, k = 1) => {
+  const st = renderer.domElement.parentElement;
+  st.style.cssText = "position:fixed;inset:0;z-index:9999;width:100vw;height:100vh;aspect-ratio:auto";
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  orbit.theta = theta; orbit.phi = phi; orbit.radius *= k; spin.checked = false; return "inspect";
+};
+window.umrShow = async (id, m) => { const it = items.find(i => i.id === id); if (m) mode = m; it._userItem = m === "item"; await show(it); return id; };
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (spin.checked && !dragging) orbit.theta += dt * 0.4;
+  camera.position.set(orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+    orbit.target.y + orbit.radius * Math.cos(orbit.phi), orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+  camera.lookAt(orbit.target);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+(async () => {
+  themeStage(); resize();
+  items = await (await fetch("data/items.json")).json();
+  const start = items.find(i => "#" + i.id === location.hash) || items.find(i => i.id === "true_void_sword") || items[0];
+  cat = start.category;
+  renderTabs(); renderFilters(); renderList();
+  show(start);
+  requestAnimationFrame(frame);
+})();
+</script>

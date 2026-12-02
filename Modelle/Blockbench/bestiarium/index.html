@@ -191,7 +191,9 @@ function setUV(geom, c, W, H) {
   const uv = geom.attributes.uv;
   order.forEach((f, i) => {
     const [x, y, w, h] = rects[f];
-    const u0 = x / W, u1 = (x + w) / W, vt = 1 - y / H, vb = 1 - (y + h) / H;
+    // sample 0.2 texel inside the rectangle: exactly on the edge, nearest filtering paints the neighbouring atlas column
+    const ex = Math.sign(w) * 0.2, ey = Math.sign(h) * 0.2;
+    const u0 = (x + ex) / W, u1 = (x + w - ex) / W, vt = 1 - (y + ey) / H, vb = 1 - (y + h - ey) / H;
     const quad = f === "down" ? [[u0, vb], [u1, vb], [u0, vt], [u1, vt]] : [[u0, vt], [u1, vt], [u0, vb], [u1, vb]];
     quad.forEach(([a, b], k) => uv.setXY(i * 4 + k, a, b));
   });
