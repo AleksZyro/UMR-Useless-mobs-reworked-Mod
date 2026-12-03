@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 D = 3  # texels per item pixel
+SIDE_GRAIN = True  # random grain on side strips; generators that run material_kit afterwards switch it off
 
 
 def hx(s):
@@ -131,6 +132,7 @@ class El:
     side_tone: dict = field(default_factory=dict)  # face -> rgb override for side strips
     name: str = ""
     off: tuple = (0, 0)         # placement offset: world (x, y) = canvas (x, y) + off
+    portal: bool = False        # drawn with the vanilla end portal shader (separate composite child)
 
 
 class Atlas:
@@ -162,6 +164,19 @@ class Atlas:
 
 def r4(v):
     return round(float(v), 4)
+
+
+def material_noise(arr, seed):
+    """Vanilla-style material grain on a side strip (like the bosses' per-face textures): sparse darker and lighter
+    texels plus a darker line where the face meets the front, instead of one flat colour per row."""
+    h, w = arr.shape[:2]
+    J, I = np.mgrid[0:h, 0:w]
+    n = np.sin(I * 12.9898 + J * 78.233 + seed * 3.7) * 43758.5453
+    n = n - np.floor(n)
+    rgb = arr[..., :3].astype(np.float32)
+    rgb = np.where((n < 0.20)[..., None], rgb * 0.84, rgb)
+    rgb = np.where((n > 0.86)[..., None], np.minimum(255, rgb * 1.12 + 6), rgb)
+    return np.clip(rgb, 0, 255).astype(arr.dtype)
 
 
 def build_elements(els, atlas, tex="#main"):
@@ -216,6 +231,8 @@ def build_elements(els, atlas, tex="#main"):
                 arr = np.repeat(col[:, None, :], th, axis=1).copy()
                 if f in e.side_tone:
                     arr[..., :3] = e.side_tone[f]
+                if SIDE_GRAIN:
+                    arr[..., :3] = material_noise(arr, (sum(map(ord, e.part.name + f)) * 31 + c0 * 7 + rr0) % 997)
                 arr[..., 3] = 255
                 u, v = atlas.put(arr, key=(e.part.name, f, c0, c1, rr0, rr1, th, str(e.side_tone.get(f))))
                 faces[f] = {"uv": uv(u, v, u + th, v + (rr1 - rr0)), "texture": tex}
@@ -226,6 +243,8 @@ def build_elements(els, atlas, tex="#main"):
                 arr = np.repeat(row[None, :, :], th, axis=0).copy()
                 if f in e.side_tone:
                     arr[..., :3] = e.side_tone[f]
+                if SIDE_GRAIN:
+                    arr[..., :3] = material_noise(arr, (sum(map(ord, e.part.name + f)) * 31 + c0 * 7 + rr0) % 997 + 1)
                 arr[..., 3] = 255
                 u, v = atlas.put(arr, key=(e.part.name, f, c0, c1, rr0, rr1, th, str(e.side_tone.get(f))))
                 faces[f] = {"uv": uv(u, v, u + (c1 - c0), v + th), "texture": tex}
@@ -377,7 +396,7 @@ def rim(m, d):
 
 
 def lit_solid(cv, m, r, theta=0.0, base=0.5, contrast=0.35, along=0.0, rim_hi=1, rim_lo=1, lo=1, hi=None,
-              mottle=0.0, seed=0, ridge=0.0):
+              mottle=0.16, seed=0, ridge=0.0):
     """Light-direction shading for a part (no outline): gradient towards the light, lit rim +, shadow rim -."""
     if not m.any():
         return
@@ -403,6 +422,13 @@ def lit_solid(cv, m, r, theta=0.0, base=0.5, contrast=0.35, along=0.0, rim_hi=1,
     if rim_lo:
         f = np.where(rim(m, -L), f - rim_lo / max(1, n), f)
     shade_ramp(cv, m, r, np.clip(f, 0, 1), outline=False, lo=lo, hi=hi)
+    # specular point: the lit-rim texel furthest towards the light gets the brightest tone (crisp metal read)
+    lr = rim(m, L)
+    if lr.sum() >= 3 and m.sum() >= 24:   # only on larger parts: on small steps the side strips turned white
+        ys, xs = np.nonzero(lr)
+        d = (X[ys, xs] - cx) * L[0] + (Y[ys, xs] - cy) * L[1]
+        k = int(np.argmax(d))
+        cv.rgb[ys[k], xs[k]] = r[hi]
 
 
 def seg(part_name, canvas_painter, p0, ang, length, width, zh, ramp_, **paint):
