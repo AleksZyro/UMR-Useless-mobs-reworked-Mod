@@ -81,13 +81,10 @@ SHEETS = {
     ),
 }
 
-SINGLE_ICONS = {
-    "corrupted_crystal_leggings_transparent_v1.png": (
-        "corrupted_crystal_leggings",
-        ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs/textures/item",
-        128,
-    ),
-}
+# Single-master icons. corrupted_crystal_leggings is no longer exported from a generated master: since the items
+# pass (30.11.2026) its 16x16 icon is hand-authored in tools/armor_graphics/build_armor_pixel_art.py (ICON_PATHS),
+# and the old 128 px master no longer exists; exporting it would overwrite the authored icon.
+SINGLE_ICONS: dict = {}
 
 SINGLE_CHROMA_ICONS = {
     "bat_wing_master_v1.png": (
