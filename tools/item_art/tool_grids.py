@@ -161,8 +161,61 @@ def pickaxe(kind, arm, tip, tip_m, hub, tone, lit="1", extra=()):
     return compose(kind, 3, head, mirror=True, arm_max_x=11, axis=16, tone=mt)
 
 
+# ============================================================================================== axes
+# Axe: the role plan of the vanilla 1.20 axes (all six vanilla axes share it pixel for pixel; studied 2026-12-02,
+# only the structure is used, every colour is the set's own): compact head at the top-right end of the haft, the
+# haft runs through the head and pokes out top-right, a bright glint one pixel inside the cutting edge, a lighter
+# outline on the lit top-left and the darkest outline bottom-left, a small poll bottom-right.
+# Head roles: O outline (lit), o outline (shadow), m mid, l light, L lighter, h glint.
+# Haft roles: d left (dark), f core, j core grain (light), k right (darkest).
+AXE_PLAN = [
+    "................",
+    ".........OO.....",
+    "........OhhO....",
+    ".......OhlLO....",
+    "......OhlllDf...",
+    "......ohLlmlk...",
+    ".......oodlmlo..",
+    "........dfkllo..",
+    ".......djk.oo...",
+    "......dfk.......",
+    ".....dfk........",
+    "....djk.........",
+    "...dfk..........",
+    "..djk...........",
+    "..kk............",
+    "................",
+]
+AXE_HEAD = {   # role -> palette letter of the set (5-6 tone head ramp, hue-shifted palettes from PAL)
+    "balance": dict(o="0", O="1", m="2", l="3", L="4", h="5"),
+    "celestial": dict(o="A", O="B", m="B", l="C", L="D", h="E"),
+    "living": dict(o="A", O="B", m="B", l="C", L="D", h="E"),
+    "voidbound": dict(o="0", O="2", m="2", l="3", L="4", h="D"),
+}
+AXE_HAFT = dict(d="e", D="e", f="f", j="j", k="k")
+AXE_MARKS = {k: () for k in ("balance", "celestial", "living", "voidbound")}   # clean: the set reads by colour
+SHADE = {"h": "l", "L": "m", "l": "m", "m": "m", "O": "o", "o": "o"}   # mirrored bit: calm shadow, soft edge
+
+
+def vanilla_axe(kind, double=False):
+    plan = [list(r) for r in AXE_PLAN]
+    if double:   # battle axe: mirror the bit across the haft axis x + y = 16 into the shadowed lower right
+        for y in range(16):
+            for x in range(16):
+                ch = AXE_PLAN[y][x]
+                if ch in SHADE and x + y < 15:
+                    mx, my = 16 - y, 16 - x
+                    if 0 <= mx < 16 and 0 <= my < 16 and plan[my][mx] == ".":
+                        plan[my][mx] = SHADE[ch]
+    head, haft = AXE_HEAD[kind], AXE_HAFT
+    rows = [[head.get(ch) or haft.get(ch) or "." for ch in r] for r in plan]
+    for x, y, ch in AXE_MARKS[kind]:
+        rows[y][x] = ch
+    return ["".join(r) for r in rows]
+
+
 # ============================================================================================== Balance
-BALANCE_AXE = compose("balance", 7, [
+BALANCE_AXE_OLD = compose("balance", 7, [
     E(),
     R((3, "00"), (11, "000")),
     R((2, "0w50"), (10, "04430")),
@@ -190,7 +243,7 @@ BALANCE_SHOVEL = compose("balance", 8, [
 ])
 
 # ============================================================================================== Celestial
-CELESTIAL_AXE = compose("celestial", 7, [
+CELESTIAL_AXE_OLD = compose("celestial", 7, [
     R((3, "AAAA")),
     R((2, "AEDDDA"), (14, "t")),
     R((1, "AEDDCA"), (10, "000"), (13, "t5t")),
@@ -218,7 +271,7 @@ CELESTIAL_SHOVEL = compose("celestial", 8, [
 ])
 
 # ============================================================================================== Living
-LIVING_AXE = compose("living", 7, [
+LIVING_AXE_OLD = compose("living", 7, [
     R((6, "AA"), (12, "gi")),
     R((4, "ADEBA"), (11, "ghg")),
     R((3, "ADECBA"), (10, "0g00")),
@@ -245,7 +298,7 @@ LIVING_SHOVEL = compose("living", 8, [
 ])
 
 # ============================================================================================== Voidbound
-VOIDBOUND_AXE = compose("voidbound", 7, [
+VOIDBOUND_AXE_OLD = compose("voidbound", 7, [
     R((3, "0")),
     R((2, "0D0"), (11, "0000")),
     R((2, "0D50"), (10, "044320")),
@@ -337,8 +390,15 @@ VOIDBOUND_HOE = vanilla_hoe("voidbound", {
 }, [(7, 1, "r"), (8, 1, "r"), (9, 1, "r"),
     (6, 2, "C"), (7, 3, "D"), (8, 3, "C"), (9, 4, "B"), (13, 5, "B"), (12, 6, "A")])
 
+BALANCE_AXE = vanilla_axe("balance")
+CELESTIAL_AXE = vanilla_axe("celestial")
+LIVING_AXE = vanilla_axe("living")
+VOIDBOUND_AXE = vanilla_axe("voidbound")
+
 # ============================================================================================== specials
-TRUE_LIVING_AXE = compose("living", 7, [
+# Kampfaxt: double-bitted battle axe (inventory icon; in the hand it is the 3D model from sword_refpack.py)
+TRUE_LIVING_AXE = vanilla_axe("living", double=True)
+TRUE_LIVING_AXE_OLD = compose("living", 7, [
     R((5, "AAA"), (12, "gi")),
     R((3, "ADDCEA"), (11, "ghg")),
     R((2, "ADCDECA"), (10, "0g00")),

@@ -28,6 +28,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import shield_art as A_  # noqa: E402
+import material_kit as MK  # noqa: E402
 from build_set_items import SHIELD_BLOCKING_DISPLAY, SHIELD_DISPLAY  # noqa: E402
 
 ASSETS = HERE.parents[1] / "src/main/resources/assets/usless_mobs"
@@ -167,6 +168,21 @@ class Living(Kind):
         return c if lit else mix(c, a, 0.45)
 
     def field(self, u, v, i, j):
+        # personality: the forest takes the shield back. Moss creeps up from the foot, vines climb both flanks.
+        moss_line = 15.2 + 1.6 * math.sin(u * 1.3) + 0.8 * math.sin(u * 3.1 + 1.0)
+        if v > moss_line:
+            hh = (i * 73856093 ^ j * 19349663) % 100
+            return self.p("H") if hh < 6 else (self.p("L") if hh < 40 else (self.p("l") if hh < 80 else self.p("o")))
+        if moss_line - 0.6 < v <= moss_line:
+            return self.p("o")
+        for side in (-1, 1):
+            cx = 7.0 + side * (4.6 + 0.7 * math.sin(v * 0.95))
+            if 2.5 < v < moss_line and abs(u - cx) < 0.45:
+                return self.p("w") if u < cx else self.p("l")
+            if 3 < v < moss_line - 1 and int(v) % 3 == 0:
+                lx = cx + side * 0.9
+                if abs(u - lx) < 0.55 and (v % 1.0) < 0.7:
+                    return self.p("L") if v % 1.0 < 0.35 else self.p("l")
         col = i % 8
         if col == 7:
             return self.p("d")
@@ -221,6 +237,15 @@ class Void(Kind):
             for a, b in zip(pts, pts[1:]):
                 if seg_dist((u, v), (a[0] + 0.5, a[1] + 0.5), (b[0] + 0.5, b[1] + 0.5)) < 0.36:
                     return self.p("E")
+        # personality: the eye is watching. Glowing veins run from it to the rim, star dust drifts in the dark.
+        dx, dy = u - 7.0, v - 10.0
+        r = math.hypot(dx, dy)
+        for ang in (200, 245, 295, 340, 25, 70, 110, 155):
+            a = math.radians(ang + 6 * math.sin(r * 0.9))
+            if 6.2 < r < 12 and abs(-dx * math.sin(a) + dy * math.cos(a)) < 0.3 and dx * math.cos(a) + dy * math.sin(a) > 0:
+                return self.p("L") if r < 8 else self.p("E")
+        if (i * 2654435761 ^ j * 40503) % 1000 < 22:
+            return self.p("h")
         if (u - v) % 9 >= 1 and (u - v) % 9 < 3 and u + v < 16:
             return self.p("F")
         if (u + v) % 9 < 0.5:
@@ -250,6 +275,18 @@ class Void(Kind):
 
 class Balance(Kind):
     def field(self, u, v, i, j):
+        # personality: harmony. Eight gold rays (a compass of the balance) and an inlaid gold border line.
+        dx, dy = u - 7.0, v - 10.0
+        r = math.hypot(dx, dy)
+        for k in range(8):
+            a = math.radians(k * 45 + 22.5)
+            if 6.3 < r < 9.6 and abs(-dx * math.sin(a) + dy * math.cos(a)) < 0.28 and dx * math.cos(a) + dy * math.sin(a) > 0:
+                return self.p("L") if r < 8 else self.p("l")
+        if RIM_W + 0.9 < edge_dist((u, v)) < RIM_W + 1.4:
+            return self.p("L") if u < 7 else self.p("l")
+        return self._field(u, v, i, j)
+
+    def _field(self, u, v, i, j):
         if u < 7:
             return self.p("f") if (i + 2 * j) % 14 == 0 else self.p("F")
         return self.p("D") if (i + 2 * j) % 14 == 0 else self.p("d")
@@ -285,9 +322,27 @@ class Balance(Kind):
 
 
 class Celestial(Kind):
-    STARS = ((3, 3), (10, 4), (2, 12), (11, 13), (4, 17), (9, 16))
+    STARS = ((3, 3), (10, 4), (2, 12), (11, 13), (4, 17), (9, 16), (1, 7), (12, 8), (6, 1))
+    CLOUDS = ((1.5, 19.0, 2.0), (4.6, 18.2, 2.2), (8.4, 18.5, 2.3), (12.0, 19.2, 2.0), (6.5, 20.4, 2.0))
 
     def field(self, u, v, i, j):
+        # personality: heaven itself. A cloud bank at the foot, sun rays streaming out behind the star.
+        for cx, cy, rr in self.CLOUDS:
+            d = math.hypot(u - cx, (v - cy) * 1.2)
+            if d < rr:
+                if d > rr - 0.5 and v > cy:
+                    return self.p("W")
+                return self.p("S") if (u - cx) + (v - cy) < -rr * 0.5 else self.p("w")
+        dx, dy = u - 7.0, v - 9.0
+        r = math.hypot(dx, dy)
+        for k in range(16):
+            a = math.radians(k * 22.5 + 11.25)
+            if 6.0 < r < (11.5 if k % 2 else 8.5) and abs(-dx * math.sin(a) + dy * math.cos(a)) < 0.26 \
+                    and dx * math.cos(a) + dy * math.sin(a) > 0:
+                return self.p("A") if r < 7.5 else self.p("L")
+        return self._field(u, v, i, j)
+
+    def _field(self, u, v, i, j):
         for sx, sy in self.STARS:
             cx, cy = sx + 0.5, sy + 0.5
             if abs(u - cx) < 0.3 and abs(v - cy) < 0.3:
@@ -555,10 +610,28 @@ def paint_atlas(kind, k: Kind, A_):
     return at.im
 
 
+# palette letters -> material ramps (dark .. light) for tools/item_art/material_kit.py; glowing colours stay painted
+MATERIAL_RAMPS = {
+    "living": [("udfFA", "bark")],   # the leaf emblem stays crisp (no moss pattern on it)
+    "voidbound": [("udfFA", "obsidian")],
+    "balance": [("ZdD", "stone"), ("fFY", "ivory"), ("ulLAH", "gold")],
+    "celestial": [("DaLAH", "gold"), ("Ww", "ivory")],
+}
+RIM_MATERIAL = {"living": "bark", "voidbound": "obsidian", "balance": "gold", "celestial": "gold"}
+
+
+def material_ramps(kind, pal):
+    out = [([pal[c] for c in letters], mat) for letters, mat in MATERIAL_RAMPS[kind]]
+    A, a = pal["A"], pal["a"]
+    out.append(([mix(a, (0, 0, 0), 0.25), a, mix(A, a, 0.65), mix(A, a, 0.5), A], RIM_MATERIAL[kind]))
+    return out
+
+
 def build(kind, out_assets: Path, A_, display, blocking):
     item = f"{kind}_shield"
     k = KINDS[kind](kind, A_.PALETTES[kind])
     tex = paint_atlas(kind, k, A_)
+    tex, _ = MK.apply(tex, material_ramps(kind, k.pal), seed=len(kind), skip_outline=False, micro=0.0)
     (out_assets / "textures/item").mkdir(parents=True, exist_ok=True)
     (out_assets / "models/item").mkdir(parents=True, exist_ok=True)
     tex.save(out_assets / f"textures/item/{item}.png")

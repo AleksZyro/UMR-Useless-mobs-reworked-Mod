@@ -56,8 +56,11 @@ def test_tool_models_keep_the_vanilla_handheld_grip():
             assert model["display"][key] == want, (name, key)
         for el in model["elements"]:
             assert all(0 <= c <= 16 for c in el["from"] + el["to"]), name
+    # Kampfaxt (Alpha 1): 3D double-bitted battle axe from sword_refpack.py, the 16x16 icon in the GUI
     axe = json.loads((ASSETS / "models/item/true_living_axe.json").read_text(encoding="utf-8"))
-    assert axe["parent"] == "minecraft:item/handheld"
+    assert axe["loader"] == "forge:separate_transforms"
+    assert axe["perspectives"]["gui"]["textures"]["layer0"] == "usless_mobs:item/true_living_axe"
+    assert axe["base"]["textures"]["main"] == "usless_mobs:item/true_living_axe_3d"
     rod = json.loads((ASSETS / "models/item/glowbait_fishing_rod.json").read_text(encoding="utf-8"))
     assert rod["parent"] == "minecraft:item/handheld_rod"
     assert rod["overrides"] == [{"predicate": {"cast": 1}, "model": "usless_mobs:item/glowbait_fishing_rod_cast"}]
