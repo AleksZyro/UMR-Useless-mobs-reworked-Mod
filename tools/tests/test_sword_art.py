@@ -73,15 +73,18 @@ def test_installed_textures_and_models_match_the_art():
         assert model["loader"] == "forge:separate_transforms", name
         assert model["perspectives"]["gui"]["textures"]["layer0"] == f"usless_mobs:item/{name}"
         base = model["base"]
-        assert base["textures"]["main"] == f"usless_mobs:item/{name}_3d"
+        # blades with End-portal panels are a forge:composite (textured blade child + end_portal child)
+        parts = list(base["children"].values()) if "children" in base else [base]
+        assert parts[0]["textures"]["main"] == f"usless_mobs:item/{name}_3d"
         atlas = Image.open(ASSETS / f"textures/item/{name}_3d.png")
-        assert atlas.size[0] == atlas.size[1] and atlas.size[0] in (32, 64, 128)
-        n = len(base["elements"])
-        assert 15 <= n <= 60, (name, n)
+        assert atlas.size[0] == atlas.size[1] and atlas.size[0] in (32, 64, 128, 256)   # 256: extruded silhouettes
+        elements = [el for part in parts for el in part["elements"]]
+        n = len(elements)
+        assert 15 <= n <= 120, (name, n)   # solid extrusion (Alpha 1) instead of thin cards
         for view in ("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand",
                      "firstperson_lefthand", "gui", "ground", "fixed", "head"):
             assert view in base["display"], (name, view)
-        for el in base["elements"]:
+        for el in elements:
             r = el.get("rotation")
             if r:
                 assert r["angle"] in (-45, -22.5, 0, 22.5, 45), (name, el["name"], r)

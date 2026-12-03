@@ -22,6 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import refpack_kit as K  # noqa: E402
+import material_kit as MK  # noqa: E402
 from refpack_kit import Canvas, El, Part, border, erode, lit_solid, ramp, seg, shift  # noqa: E402
 
 NS = "usless_mobs"
@@ -36,6 +37,42 @@ LEATHER = ramp("#2e1a0c", "#4a2c16", "#64401f", "#80552b", "#9c6c3a", "#b88650")
 OBSIDIAN = ramp("#120a1e", "#1e1430", "#2a1d44", "#382858", "#4a3670", "#5e4890", "#7a62b0", "#9c86d0")
 MAGENTA = ramp("#3a0a46", "#6a1478", "#9a24a8", "#d03cdc", "#f07cf6", "#ffb8ff", "#fff0ff")
 VIRON = ramp("#1c1824", "#2c2638", "#3e3650", "#544a6a", "#6e6486", "#9088a8", "#bcb4d0")
+PORTAL = ramp("#03080c", "#0b2a30", "#155a5c", "#2ea89c", "#7ee8d4", "#e6fff8")
+
+
+def starfield(cv, mask, seed=0.0, dark=None):
+    """End-portal look: near-black body with sparse magenta and teal sparks (deterministic)."""
+    X, Y = cv.X, cv.Y
+    h = np.sin(X * 12.9898 + Y * 78.233 + seed) * 43758.5453
+    h = h - np.floor(h)
+    if dark is not None:
+        cv.fill(mask & (h > 0.12), dark)
+    cv.fill(mask & (h < 0.05), MAGENTA[5])
+    cv.fill(mask & (h >= 0.05) & (h < 0.10), PORTAL[4])
+    cv.fill(mask & (h >= 0.10) & (h < 0.15), PORTAL[2])
+
+
+def marble(cv, mask, vein, spark, seed=0.0):
+    """Celestial look: clean diagonal light rays (glass sheen) and rare bright sparkles, no dirt specks."""
+    X, Y = cv.X, cv.Y
+    ray = ((Y - 1.2 * X + seed * 7) % 11.0) < 1.3
+    cv.fill(mask & ray, spark)
+    cv.fill(mask & (((Y - 1.2 * X + seed * 7) % 11.0) >= 1.3) & (((Y - 1.2 * X + seed * 7) % 11.0) < 2.0), vein)
+    h = np.sin(X * 39.3468 + Y * 11.135 + seed) * 24634.6345
+    cv.fill(mask & ~ray & ((h - np.floor(h)) < 0.018), spark)
+
+
+def portal_plate(els, name, x0, y0, x1, y1, zh, rot=None, off=None):
+    """Void panel: a painted End starfield (near-black with sparse magenta and teal sparks). Item models cannot use
+    the vanilla end portal shader under Forge (named render types need the NEW_ENTITY format), so the panel is a
+    normal textured card in front of the blade."""
+    cv = Canvas(int(np.floor(x0)) if off is None else 0, int(np.floor(y0)) if off is None else 0,
+                int(np.ceil(x1)) if off is None else int(np.ceil(x1 - x0)), int(np.ceil(y1)) if off is None else int(np.ceil(y1 - y0)))
+    mask = cv.poly([(cv.x0, cv.y0), (cv.x1, cv.y0), (cv.x1, cv.y1), (cv.x0, cv.y1)])
+    cv.fill(mask, OBSIDIAN[0])
+    starfield(cv, mask, seed=len(name) * 1.7, dark=OBSIDIAN[0])
+    els.append(El(Part(name, cv), (x0, y0, -zh), (x1, y1, zh), card=True, faces=("south", "north"), rot=rot,
+                  off=off if off is not None else (0, 0), name=name))
 
 
 def put(cv, x, y, col):
@@ -75,6 +112,19 @@ def wrap(cv, m, r, theta=0.0, period=3, thread=None):
         cv.fill(m & (phase == 0) & band & (X - x0 < w / 2), thread[2])
 
 
+def stepped_tip(els, name, p, a, length, width, zh, r, base=0.6):
+    """Pointed tip built from three solid steps that narrow towards the point (Minecraft-style): reads as a solid
+    claw / crystal from every side, unlike a flat card that turns into a line when seen edge-on."""
+    for i, (fl, fw) in enumerate(((0.42, 0.8), (0.34, 0.55), (0.24, 0.3))):
+        ln = max(1.0, length * fl)
+        w = max(1.0, float(round(width * fw)))
+        z = max(0.3, zh * (fw + 0.1))
+        _, el, _ = seg(f"{name}_tip{i}", lit_solid, p, a, ln + 0.4, w, z, r, base=base + 0.08 * i, contrast=0.35,
+                       hi=len(r) - 2)   # no near-white top faces on the steps
+        els.append(el)
+        p = K.tip_point(p, a, ln)
+
+
 def talon(name, p0, angs, lens, widths, zhs, r, tip_len=3, **paint):
     """Claw/horn: chain of tapering segments (22.5 deg steps) ending in a pointed card."""
     els = []
@@ -83,20 +133,8 @@ def talon(name, p0, angs, lens, widths, zhs, r, tip_len=3, **paint):
         _, el, _ = seg(f"{name}{i}", lit_solid, p, a, ln, w, zh, r, **paint)
         els.append(el)
         p = K.tip_point(p, a, ln - 0.5)
-    # pointed tip card along the last direction
-    a = angs[-1]
-    w = widths[-1]
-    part, el, theta = seg(f"{name}_tip", lambda cv, m, rr, theta=0.0: None, p, a, tip_len, w, 0.3, r)
-    cv = part.canvas
-    m = cv.poly([(0, 0), (cv.w, 0), (cv.w * 0.5, cv.h)] if -45 <= ((a + 180) % 360 - 180) <= 45 or abs(a) > 135
-                else ([(0, 0), (0, cv.h), (cv.w, cv.h * 0.5)] if ((a + 180) % 360 - 180) < 0
-                      else [(cv.w, 0), (cv.w, cv.h), (0, cv.h * 0.5)]))
-    if abs(((a + 180) % 360) - 180) > 135:  # pointing down: the point is at the bottom
-        m = cv.poly([(0, cv.h), (cv.w, cv.h), (cv.w * 0.5, 0)])
-    lit_solid(cv, m, r, theta=theta, base=0.62, contrast=0.4)
-    el.card = True
-    el.faces = ("south", "north")
-    els.append(el)
+    # pointed tip: solid narrowing steps along the last direction
+    stepped_tip(els, name, p, angs[-1], tip_len, widths[-1], zhs[-1], r)
     return els
 
 
@@ -106,10 +144,10 @@ def schleimkern():
     leaf thorns on the spine, compact bronze claw guard with a slime-core gem, leather grip, gem pommel."""
     els = []
     # ---- blade
-    ey = [16, 30, 44, 48, 51, 53.5, 55.5, 57]
-    exs = [5, 6, 8, 8, 6.5, 4, 0.5, -3]
+    ey = [16, 28, 40, 46, 50, 53, 55.5, 57]
+    exs = [5, 6.5, 9, 10, 9.5, 7, 3, -3]                  # dao belly: widest just below the clipped point
     poly = [(-3, 16)] + list(zip(exs, ey))
-    cv = Canvas(-3, 16, 8, 57)
+    cv = Canvas(-3, 16, 10, 57)
     m = cv.poly(poly)
     X, Y = cv.X, cv.Y
     ex = np.interp(Y, ey, exs)
@@ -127,18 +165,41 @@ def schleimkern():
     idx = np.where((Y < 18) & (de >= 1), idx - 1, idx)     # shadow under the guard
     for i in range(1, 8):
         cv.fill(m & (np.round(idx) == i), STEEL[i])
-    # slime vine inlay winding up the blade base (set motif), with two leaflets
-    for y in range(17, 33):
+    # slime vine inlay winding up the whole blade (set motif), leaflets every few texels
+    for y in range(17, 51):
         x = 2 + int(np.round(1.4 * np.sin((y - 17) / 2.2)))
-        put(cv, x, y, LEAF[3])
+        put(cv, x, y, LEAF[3] if y % 3 else LEAF[2])
         if y % 5 == 1:
             put(cv, x + 1, y + 1, LEAF[5])
+            put(cv, x + 2, y + 1, LEAF[4])
+    # personality: the blade is alive with slime. A gel coat clings to the cutting edge, runs down in drips and
+    # carries bubbles; the honed edge glints through it.
+    hh = np.sin(X * 12.9898 + Y * 78.233 + 4.1) * 43758.5453
+    hh = hh - np.floor(hh)
+    drip = np.zeros(X.shape, bool)
+    for dy, ln in ((24, 3.5), (31, 2.5), (37, 4.5), (44, 3.0), (49, 2.0)):
+        drip |= (Y > dy - ln) & (Y < dy + 1) & (de < 3.0 + 0.7 * (Y - (dy - ln)))
+    coat = m & (de >= 1.0) & ((de < 3.0) | drip) & (Y > 20) & (Y < 54)
+    cv.fill(coat, SLIME[3])
+    cv.fill(coat & (de < 1.8), SLIME[4])
+    cv.fill(coat & ~shift(coat, 1, 0), SLIME[2])
+    cv.fill(coat & (hh < 0.12), SLIME[6])
+    cv.fill(coat & (hh > 0.12) & (hh < 0.18), SLIME[5])
     blade = Part("blade", cv)
-    els += [El(blade, (-3, 16, -0.35), (8, 57, 0.35), card=True, faces=("south", "north"), name="blade_card"),
+    els += [El(blade, (-3, 16, -0.35), (10, 57, 0.35), card=True, faces=("south", "north"), name="blade_card"),
             El(blade, (-3, 16, -1.0), (5, 47, 1.0), faces=("north", "south", "east", "up"), name="blade_body",
                side_tone={"east": STEEL[5], "up": STEEL[5]}),
             El(blade, (-3, 47, -0.8), (4, 52, 0.8), faces=("north", "south", "east", "up"), name="blade_upper",
                side_tone={"east": STEEL[5], "up": STEEL[6]}),
+            # dao belly: stepped body blocks inside the widening edge (was card only = paper-thin from the side)
+            El(blade, (5, 20, -0.7), (6, 54, 0.7), faces=("north", "south", "east", "up"), name="belly_a",
+               side_tone={"east": STEEL[6], "up": STEEL[6]}),
+            El(blade, (6, 28, -0.6), (7, 53, 0.6), faces=("north", "south", "east", "up", "down"), name="belly_b",
+               side_tone={"east": STEEL[6], "up": STEEL[6], "down": STEEL[3]}),
+            El(blade, (7, 33, -0.5), (8, 52, 0.5), faces=("north", "south", "east", "up", "down"), name="belly_c",
+               side_tone={"east": STEEL[7], "up": STEEL[6], "down": STEEL[3]}),
+            El(blade, (8, 40, -0.4), (9, 50, 0.4), faces=("north", "south", "east", "up", "down"), name="belly_d",
+               side_tone={"east": STEEL[7], "up": STEEL[6], "down": STEEL[3]}),
             El(blade, (-3, 16, -1.5), (-1, 56, 1.5), name="blade_spine",
                side_tone={"up": STEEL[6], "west": STEEL[2], "east": STEEL[3], "down": STEEL[2]})]
 
@@ -169,49 +230,23 @@ def schleimkern():
         _, st, _ = seg(f"leafstem{i}", lit_solid, (-2, by - 2), 45, 4, 1, 0.5, LEAF, base=0.4)
         els.append(st)
 
-    # ---- guard: stepped bronze block, gem both sides, compact claws
-    cvg = Canvas(-5, 11, 5, 17)
-    mg = cvg.poly([(-5, 11), (5, 11), (5, 17), (-5, 17)])
-    lit_solid(cvg, mg, BRONZE, base=0.55, contrast=0.4)
-    for x in (-4, 3):
-        put(cvg, x, 14, BRONZE[6])
-        put(cvg, x + 1, 13, BRONZE[1])
-    guard = Part("guard", cvg)
-    els += [El(guard, (-5, 12, -2.4), (5, 16, 2.4), name="guard_core"),
-            El(guard, (-4, 16, -1.9), (4, 17, 1.9), name="guard_top", faces=("north", "south", "east", "west", "up")),
-            El(guard, (-4, 11, -1.9), (4, 12, 1.9), name="guard_bottom", faces=("north", "south", "east", "west", "down"))]
-    cvgem = Canvas(-2, 12, 2, 16)
-    gem(cvgem, cvgem.poly([(-2, 12), (2, 12), (2, 16), (-2, 16)]), SLIME, theta=45)
-    els.append(El(Part("guard_gem", cvgem), (-2, 12, -2.9), (2, 16, 2.9), rot=("z", 45, (0, 14, 0)), glow=True,
-                  name="guard_gem"))
-    els += talon("claw_b", (-4, 14), (67.5, 22.5, -22.5), (4, 5, 3), (3, 2, 2), (1.5, 1.2, 0.9), BRONZE,
-                 tip_len=4, base=0.5, contrast=0.3, ridge=0.35)
-    els += talon("claw_f", (4, 13.5), (-112.5, -157.5), (5, 4), (3, 3), (1.2, 1.2), BRONZE, tip_len=4,
-                 base=0.55, contrast=0.3, ridge=0.35)
+    # ---- guard: round bronze tsuba with a slime-core gem (the claws belong to the netherite sword)
+    disc(els, "guard_disc", 0.5, 14, 6, 1.6, BRONZE, base=0.62,
+         deco=lambda c: c.fill(c.a & (np.abs(np.hypot(c.X - 0.5, c.Y - 14) - 4.0) < 0.55), SLIME[3]))
+    gem45(els, "guard_gem", 0, 14, SLIME, half=2, zh=2.2)
 
     # ---- grip: leather wrap, vine collars
     cvw = Canvas(-2, 1, 2, 11)
     wrap(cvw, cvw.poly([(-2, 1), (2, 1), (2, 11), (-2, 11)]), LEATHER)
     els.append(El(Part("grip", cvw), (-2, 1, -2), (2, 11, 2), faces=("north", "south", "east", "west"), name="grip"))
     for y in (9, 1):
-        _, ring, _ = seg(f"vine_ring{y}", lit_solid, (0, y), 0, 2, 4, 2, LEAF, base=0.55)
-        ring.rot = ("y", 45, (0, y + 1, 0))
+        _, ring, _ = seg(f"vine_ring{y}", lit_solid, (0, y), 0, 2, 5, 2.5, LEAF, base=0.55)
         els.append(ring)
 
-    # ---- pommel: bronze collar with prongs, slime-core gem diamond, cap
-    cvp = Canvas(-3, -2, 3, 1)
-    lit_solid(cvp, cvp.poly([(-3, -2), (3, -2), (3, 1), (-3, 1)]), BRONZE, base=0.55)
-    els.append(El(Part("pommel_collar", cvp), (-3, -2, -3), (3, 1, 3), name="pommel_collar"))
-    cvq = Canvas(-2, -7, 2, -3)
-    gem(cvq, cvq.poly([(-2, -7), (2, -7), (2, -3), (-2, -3)]), SLIME, theta=45)
-    els.append(El(Part("pommel_gem", cvq), (-2, -7, -2), (2, -3, 2), rot=("z", 45, (0, -5, 0)), glow=True,
-                  name="pommel_gem"))
-    for sx in (-1, 1):
-        _, pr, _ = seg(f"pommel_prong{sx}", lit_solid, (sx * 2.5, -1), 180 - sx * 22.5, 3, 1, 0.6, BRONZE, base=0.6)
-        els.append(pr)
-    _, cap, _ = seg("pommel_cap", lit_solid, (0, -7.5), 180, 3, 2, 1, BRONZE, base=0.45)
-    cap.rot = ("y", 45, (0, -9, 0))
-    els.append(cap)
+    # ---- pommel: open bronze ring with a slime bead
+    block(els, "pommel_collar", -2, -1, 2, 1, 2.2, BRONZE, base=0.6)
+    disc(els, "pommel_ring", 0.5, -4.5, 4, 1.0, BRONZE, base=0.75, hole=2.0)
+    gem45(els, "pommel_bead", 0, -8, SLIME, half=1, zh=1.2)
     return els, 2.0, 1.15   # elements, grip centre y (px), in-hand scale
 
 
@@ -233,6 +268,7 @@ def true_void():
     idx = np.where((np.abs(X) < 2) & (np.abs(X) >= 1), idx + 1, idx)   # ridge flanks catch light
     for i in range(1, 8):
         cv.fill(m & (np.round(idx) == i), OBSIDIAN[min(7, i)])
+    starfield(cv, m & (X > -3.5) & (X < 3), seed=1.0, dark=OBSIDIAN[1])
     cv.fill(m & (X > 3), MAGENTA[3])                         # magenta edge
     cv.fill(m & (X > 4), MAGENTA[5])
     cv.fill(m & (X > 3) & (Y < 28), MAGENTA[2])
@@ -240,15 +276,33 @@ def true_void():
     cv.fill(top, MAGENTA[4])
     # void veins: thin magenta cracks from the fuller towards the edge
     for path in (((2, 31), (3, 33), (3, 34), (4, 36)), ((-2, 38), (-3, 40), (-3, 41), (-4, 43)),
-                 ((2, 45), (3, 47), (3, 48)), ((-2, 50), (-3, 51), (-3, 53))):
+                 ((2, 45), (3, 47), (3, 48), (4, 49)), ((-2, 50), (-3, 51), (-3, 53), (-4, 54)),
+                 ((1, 27), (2, 28), (3, 29)), ((-1, 34), (-2, 35), (-3, 36))):
         for k, (x, y) in enumerate(path):
-            put(cv, x, y, MAGENTA[3] if k == 0 else MAGENTA[2])
+            put(cv, x, y, MAGENTA[4] if k == 0 else (MAGENTA[3] if k < 3 else MAGENTA[2]))
+    # personality: a constellation drifting in the void of the blade (bright stars, faint connecting lines)
+    stars = ((-3, 29), (-2, 33), (-3, 37), (-2, 44), (-3, 48))
+    for (xa, ya), (xb, yb) in zip(stars, stars[1:]):
+        for k in range(1, 4):
+            put(cv, round(xa + (xb - xa) * k / 4), round(ya + (yb - ya) * k / 4), MAGENTA[1])
+    for x, y in stars:
+        put(cv, x, y, MAGENTA[6])
     blade = Part("blade", cv)
     els += [El(blade, (-5, 25, -0.4), (5, 62, 0.4), card=True, faces=("south", "north"), name="blade_card"),
-            El(blade, (-5, 25, -1.2), (4, 55, 1.2), faces=("north", "south", "east", "west", "up"),
-               name="blade_body", side_tone={"west": OBSIDIAN[5], "east": MAGENTA[3], "up": OBSIDIAN[5]}),
+            El(blade, (-5, 25, -1.2), (5, 55, 1.2), faces=("north", "south", "east", "west", "up"),
+               name="blade_body", side_tone={"west": OBSIDIAN[4], "east": MAGENTA[3], "up": OBSIDIAN[4]}),
+            El(blade, (-5, 55, -0.8), (5, 57, 0.8), faces=("north", "south", "east", "west", "up"),
+               name="blade_shoulder", side_tone={"west": OBSIDIAN[4], "east": MAGENTA[3], "up": MAGENTA[3]}),
             El(blade, (-2, 25, -2.3), (2, 57, 2.3), faces=("north", "south", "east", "west", "up"), name="blade_ridge",
-               side_tone={"west": OBSIDIAN[6], "east": OBSIDIAN[3], "up": OBSIDIAN[6]})]
+               side_tone={"west": OBSIDIAN[4], "east": OBSIDIAN[3], "up": OBSIDIAN[4]}),
+            El(blade, (-4, 55, -0.9), (4, 58, 0.9), faces=("north", "south", "east", "west", "up"), name="blade_taper",
+               side_tone={"west": OBSIDIAN[4], "east": MAGENTA[2], "up": OBSIDIAN[4]}),
+            El(blade, (-2, 58, -0.6), (2, 60, 0.6), faces=("north", "south", "east", "west", "up"), name="blade_point",
+               side_tone={"west": OBSIDIAN[4], "east": MAGENTA[2], "up": MAGENTA[3]})]
+    portal_plate(els, "portal_body_l", -4, 26, -2, 54, 1.25)
+    portal_plate(els, "portal_body_r", 2, 26, 3, 54, 1.25)
+    portal_plate(els, "portal_ridge_l", -2, 26, -1, 56, 2.35)
+    portal_plate(els, "portal_ridge_r", 1, 26, 2, 56, 2.35)
     cvf = Canvas(-1, 27, 1, 55)
     mf = cvf.poly([(-1, 27), (1, 27), (1, 55), (-1, 55)])
     cvf.fill(mf, MAGENTA[3])
@@ -262,15 +316,7 @@ def true_void():
                              contrast=0.55, lo=1, hi=4, ridge=0.3)
         els.append(base_el)
         p = K.tip_point((-4, by), ang, ln - 5.5)
-        part, tip, th = seg(f"splinter{i}_tip", lambda *a, **k: None, p, ang, 6, 4, 0.3, MAGENTA)
-        cvt = part.canvas
-        mt = cvt.poly([(0, 0), (4, 0), (2, 6)])
-        cvt.fill(mt, MAGENTA[3])
-        cvt.fill(mt & (cvt.X < 2), MAGENTA[5])
-        cvt.fill(mt & (cvt.X < 2) & (cvt.Y > 3.5), MAGENTA[6])
-        tip.card = True
-        tip.faces = ("south", "north")
-        els.append(tip)
+        stepped_tip(els, f"splinter{i}", p, ang, 6, 4, 1.1, MAGENTA, base=0.55)
 
     # ---- guard: void-iron block (chamfered), void eye, claws
     cvg = Canvas(-6, 11, 6, 25)
@@ -286,11 +332,13 @@ def true_void():
         put(cvg, sx * 5 - (1 if sx < 0 else 0), 18, VIRON[6])
     guard = Part("guard", cvg)
     els.append(El(guard, (-4, 12, -2.6), (4, 20, 2.6), name="guard_core", off=(0, 0)))
+    # throat: void-iron collar from the guard block up into the blade root (closes the see-through gap)
+    block(els, "guard_throat", -4, 20, 5, 26, 1.8, VIRON, base=0.55,
+          deco=lambda c: c.fill(c.poly([(-4, 24), (5, 24), (5, 25), (-4, 25)]), MAGENTA[3]))
     for sx in (-1, 1):  # crescent cup hugging the blade root, 45 deg cheek plates, no box silhouette
         _, cup, _ = seg(f"guard_cup{sx}", lit_solid, (0, 19), -sx * 67.5, 7, 3, 1.9, VIRON, base=0.6, ridge=0.3)
         els.append(cup)
         _, ch, _ = seg(f"guard_cheek{sx}", lit_solid, (sx * 4, 13), 0, 6, 2, 2.2, VIRON, base=0.45)
-        ch.rot = ("y", 45, (sx * 4, 16, 0))
         els.append(ch)
     els += talon("guard_chape", (0, 13), (180,), (3,), (4,), (1.8,), VIRON, tip_len=3, base=0.45, ridge=0.3)
     cve = Canvas(-3, 12, 3, 20)
@@ -314,8 +362,7 @@ def true_void():
     cvw = Canvas(-2, -4, 2, 11)
     wrap(cvw, cvw.poly([(-2, -4), (2, -4), (2, 11), (-2, 11)]), OBSIDIAN[:6], thread=MAGENTA)
     els.append(El(Part("grip", cvw), (-2, -4, -2), (2, 11, 2), faces=("north", "south", "east", "west"), name="grip"))
-    _, ring, _ = seg("grip_ring", lit_solid, (0, 3), 0, 2, 4, 2, VIRON, base=0.6)
-    ring.rot = ("y", 45, (0, 4, 0))
+    _, ring, _ = seg("grip_ring", lit_solid, (0, 3), 0, 2, 5, 2.5, VIRON, base=0.6)
     els.append(ring)
 
     # ---- pommel: void-iron collar, magenta gem, spike
@@ -327,7 +374,6 @@ def true_void():
     els.append(El(Part("pommel_gem", cvq), (-2, -12, -2), (2, -8, 2), rot=("z", 45, (0, -10, 0)), glow=True,
                   name="pommel_gem"))
     _, cap, _ = seg("pommel_spike", lit_solid, (0, -12.5), 180, 3, 2, 1, VIRON, base=0.45)
-    cap.rot = ("y", 45, (0, -14, 0))
     els.append(cap)
     return els, 2.0, 1.35
 
@@ -367,9 +413,19 @@ def straight_blade(els, r, xl, xr, y0, ys, tip_y, tip_x=0, core=None, core_glow=
     idx = np.where(dl < 1.0, edge_hi, idx)                          # honed edges
     idx = np.where(dr < 1.0, edge_hi - 1, idx)
     idx = np.where((dl >= 1) & (dl < 2.2) & (np.abs(Y - 1.3 * X - (y0 + 0.45 * (tip_y - y0))) < 1.2), len(r) - 1, idx)
+    idx = np.where((Y < y0 + 2.5) & (dl >= 1) & (dr >= 1), idx - 1, idx)          # occlusion under the guard
+    idx = np.where((k > 0.25) & (np.abs(X - c) < 1.5) & (dl >= 1) & (dr >= 1), idx + 1, idx)  # light on the point
+    idx = np.where((dl < 1.0) & (np.floor(Y) % 7 == 3), len(r) - 1, idx)        # glints along the lit edge
+    idx = np.where((dr < 1.0) & (np.floor(Y) % 9 == 5), len(r) - 2, idx)
+    if core is None and center_line is None:                                     # engraved fuller borders
+        idx = np.where((np.abs(np.abs(X - c) - 1.6) < 0.45) & (Y > y0 + 3) & (Y < ys - 4), idx - 1, idx)
     idx = np.clip(idx, 1, len(r) - 1)
     for i in range(1, len(r)):
         cv.fill(m & (np.round(idx) == i), r[i])
+    # material grain on the blade faces (away from the honed edges): sparse one-tone-darker texels, like forged metal
+    hgr = np.sin(X * 12.9898 + Y * 78.233 + 0.7) * 43758.5453
+    grain = m & ((hgr - np.floor(hgr)) < 0.12) & (dl >= 1.5) & (dr >= 1.5)
+    cv.rgb[grain] = cv.rgb[grain] * 0.88
     if center_line is not None:
         cv.fill(m & (np.abs(X - c) < 0.6) & (Y > y0 + 2) & (Y < ys - 2), center_line)
     if motif:
@@ -386,6 +442,10 @@ def straight_blade(els, r, xl, xr, y0, ys, tip_y, tip_x=0, core=None, core_glow=
         els.append(El(part, (xl + 2, ys, -body_z * 0.7), (xr - 2, int(ys + (tip_y - ys) * 0.45), body_z * 0.7),
                       faces=("north", "south", "east", "west", "up"), name=f"{name}_taper",
                       side_tone={"west": r[6], "east": r[4], "up": r[5]}))
+    # point plate: the last stretch to the tip keeps some volume instead of being only the paper-thin card
+    els.append(El(part, (ci - 1, int(ys + (tip_y - ys) * 0.45), -0.55), (ci + 1, int(ys + (tip_y - ys) * 0.8), 0.55),
+                  faces=("north", "south", "east", "west", "up"), name=f"{name}_point",
+                  side_tone={"west": r[6], "east": r[4], "up": r[6]}))
     if core is not None:
         cvf = Canvas(ci - 1, y0 + 2, ci + 1, ys - 2)
         mf = cvf.poly([(ci - 1, y0 + 2), (ci + 1, y0 + 2), (ci + 1, ys - 2), (ci - 1, ys - 2)])
@@ -404,8 +464,9 @@ def grip_post(els, y0, y1, r, thread=None, w=2):
 
 
 def ring45(els, name, y, r, w=2, h=2, base=0.55):
-    _, ring, _ = seg(name, lit_solid, (0, y), 0, h, 2 * w, w, r, base=base)
-    ring.rot = ("y", 45, (0, y + h / 2, 0))
+    """Collar ring around the grip: a plain box one pixel proud of the grip (no 45 deg turn: that read as
+    thin plates sticking out sideways)."""
+    _, ring, _ = seg(name, lit_solid, (0, y), 0, h, 2 * w + 1, w + 0.5, r, base=base)
     els.append(ring)
 
 
@@ -452,15 +513,7 @@ def shards(els, r, spots, x=-4, w=4, glow=False, name="shard", lo=1, hi=None):
         base_el.glow = glow
         els.append(base_el)
         p = K.tip_point((x, by), ang, ln - 5.5)
-        part, tip, _ = seg(f"{name}{i}_tip", lambda *a, **k: None, p, ang, 6, w, 0.3, r)
-        cvt = part.canvas
-        mt = cvt.poly([(0, 0), (w, 0), (w / 2, 6)])
-        cvt.fill(mt, r[hi - 1])
-        cvt.fill(mt & (cvt.X < w / 2), r[hi])
-        cvt.fill(mt & (cvt.X < w / 2) & (cvt.Y > 3.5), r[-1])
-        tip.card = True
-        tip.faces = ("south", "north")
-        els.append(tip)
+        stepped_tip(els, f"{name}{i}", p, ang, 6, w, 1.1, r, base=0.6)
 
 
 def hammered(r, step=1, seed=0.0):
@@ -473,8 +526,61 @@ def hammered(r, step=1, seed=0.0):
     return f
 
 
+def disc(els, name, cx, cy, rad, zh, r, base=0.55, hole=0.0, deco=None):
+    """Round plate (guard or pommel): painted disc on both faces, a smaller box gives it an edge in profile."""
+    x0, y0, x1, y1 = int(np.floor(cx - rad)), int(np.floor(cy - rad)), int(np.ceil(cx + rad)), int(np.ceil(cy + rad))
+    cv = Canvas(x0, y0, x1, y1)
+    d = np.hypot(cv.X - cx, cv.Y - cy)
+    m = (d <= rad) & (d >= hole)
+    lit_solid(cv, m, r, base=base, contrast=0.4)
+    cv.fill(m & (d > rad - 1), r[1])                                                   # dark rim
+    cv.fill(m & (d > rad - 1.8) & (d <= rad - 1) & (cv.Y > cy), r[min(len(r) - 1, 5)])   # lit upper bevel
+    if hole:
+        cv.fill(m & (d < hole + 0.9), r[1])
+    if deco:
+        deco(cv)
+    part = Part(name, cv)
+    els.append(El(part, (x0, y0, -zh), (x1, y1, zh), card=True, faces=("south", "north"), name=name))
+    k = rad * 0.62
+    if not hole:
+        els.append(El(part, (int(cx - k), int(cy - k), -zh + 0.15), (int(np.ceil(cx + k)), int(np.ceil(cy + k)), zh - 0.15),
+                      faces=("east", "west", "up", "down"), name=f"{name}_edge"))
+    return cv
+
+
+# ---------------------------------------------------------------- blade personalities (signature motifs)
+def ramp_index(cv, r):
+    """Per texel: index of its colour in ramp r, -1 where the texel is not a tone of r."""
+    out = np.full(cv.a.shape, -1, int)
+    for i, c in enumerate(r):
+        out[cv.a & np.all(np.abs(cv.rgb - c) < 0.5, axis=-1)] = i
+    return out
+
+
+def retone(cv, mask, r, delta, lo=1, hi=None):
+    """Shift the ramp-r texels inside mask by delta tones."""
+    hi = len(r) - 1 if hi is None else hi
+    idx = ramp_index(cv, r)
+    sel = mask & (idx >= 0)
+    new = np.clip(idx + delta, lo, hi)
+    for i in range(len(r)):
+        cv.rgb[sel & (new == i)] = r[i]
+
+
+def damascus(cv, r, body):
+    """Folded-steel waves: layered bands that ripple across the blade (each fold a light / mid / dark layer)."""
+    X, Y = cv.X, cv.Y
+    wave = Y * 0.85 + 2.4 * np.sin(X * 0.75 + Y * 0.13) + 1.2 * np.sin(X * 1.9 - Y * 0.21)
+    band = np.floor(wave) % 4
+    retone(cv, body & (band == 0), r, -3)
+    retone(cv, body & (band == 1), r, -1)
+    retone(cv, body & (band == 3), r, 2, hi=len(r) - 2)
+
+
 def netherite_motif(cv):
     hammered(NETHERITE)(cv)
+    idx = ramp_index(cv, NETHERITE)
+    damascus(cv, NETHERITE, cv.a & (np.abs(cv.X + 0.5) >= 1.2) & (idx >= 1) & (idx <= 5))
     for y in (21, 24, 27):          # slime-core runes beside the fuller
         put(cv, -2, y, SLIME[3])
         put(cv, 2, y + 1, SLIME[3])
@@ -482,7 +588,20 @@ def netherite_motif(cv):
 
 
 def balance_motif(cv):
+    """Yin and yang in one blade: ivory and onyx halves meeting on a gold S-seam, each half carrying a dot of the
+    opposite colour (the eyes of the taijitu), bright honed edges on both."""
     hammered(IVORY, seed=3.0)(cv)
+    X, Y = cv.X, cv.Y
+    seam = 0.9 * np.sin((Y - 18) / 4.5)
+    idx = ramp_index(cv, IVORY)
+    dark = cv.a & (X > seam + 0.5) & (idx >= 0) & (idx <= 5)
+    for i in range(len(IVORY)):
+        cv.rgb[dark & (idx == i)] = ONYX[min(4, max(1, round(i * 4 / 7)))]
+    zone = cv.a & (Y > 19) & (Y < 57) & (np.abs(X) < 2)
+    cv.rgb[zone & (np.abs(X - seam) < 0.5)] = GOLD[4]
+    cv.rgb[zone & (np.abs(X - seam - 0.6) < 0.5) & ~(np.abs(X - seam) < 0.5)] = GOLD[2]
+    for (x, y, col) in ((-2, 40, ONYX[1]), (-2, 41, ONYX[2]), (1, 46, IVORY[6]), (1, 47, IVORY[5])):
+        put(cv, x, y, col)
     for k, (x, y) in enumerate(((-2, 20), (-1, 21), (-2, 22), (-1, 23), (1, 21), (2, 22), (1, 23), (2, 24),
                                 (-2, 26), (-1, 27), (1, 27), (2, 28))):
         put(cv, x, y, GOLD[3] if k % 2 else GOLD[5])     # gold cloud-scroll inlay at the blade root
@@ -493,15 +612,27 @@ def netherite_core():
     """Klauen-Langschwert: long netherite blade with a glowing slime-core fuller, bronze claw guard with core gem,
     leather grip, netherite pommel with core gem."""
     els = []
-    straight_blade(els, NETHERITE, -5, 5, 18, 53, 61, core=SLIME, motif=netherite_motif)
+    straight_blade(els, NETHERITE, -6, 5, 18, 54, 63, core=SLIME, motif=netherite_motif)
+    # sawback: one painted card along the spine, hooked teeth leaning towards the tip, bronze-tipped
+    cvs = Canvas(-10, 21, -5, 51)
+    pts = [(-5, 21)]
+    for y in range(22, 50, 5):
+        pts += [(-6, y), (-10, y + 4), (-6, y + 2.5)]
+    pts += [(-5, 51)]
+    ms = cvs.poly(pts + [(-5, 51)])
+    lit_solid(cvs, ms, NETHERITE, base=0.5, contrast=0.4)
+    for y in range(22, 50, 5):
+        put(cvs, -10, y + 3, BRONZE[5])
+        put(cvs, -9, y + 3, BRONZE[3])
+    saw = Part("sawback", cvs)
+    els += [El(saw, (-10, 21, -0.6), (-5, 51, 0.6), card=True, faces=("south", "north"), name="sawback"),
+            El(saw, (-10, 21, -0.25), (-5, 51, 0.25), card=True, faces=("south", "north"), name="sawback_mid")]
     claw_guard(els, BRONZE, SLIME, y=12)
-    grip_post(els, 1, 12, LEATHER)
+    grip_post(els, 1, 12, NETHERITE[:6], thread=BRONZE)     # netherite bands with bronze wire (not leather)
     ring45(els, "grip_ring", 1, BRONZE)
     block(els, "pommel_collar", -3, -2, 3, 1, 3, NETHERITE, base=0.6)
-    gem45(els, "pommel_gem", 0, -5, SLIME)
-    _, cap, _ = seg("pommel_cap", lit_solid, (0, -7.5), 180, 3, 2, 1, NETHERITE, base=0.45)
-    cap.rot = ("y", 45, (0, -9, 0))
-    els.append(cap)
+    els.extend(talon("pommel_spike", (0, -2), (180, 180), (3, 3), (4, 3), (1.6, 1.2), NETHERITE, tip_len=4,
+                     base=0.45, contrast=0.35, ridge=0.35))
     return els, 2.0, 1.15
 
 
@@ -510,6 +641,7 @@ def _edge_painter(right):
     """Hook segment painter: obsidian body, magenta edge on the world-space side 'right' (outer curve)."""
     def paint(cvs, ms, r, theta=0.0):
         lit_solid(cvs, ms, r, theta=theta, base=0.45, contrast=0.35, mottle=0.25)
+        starfield(cvs, erode(ms), seed=theta, dark=OBSIDIAN[1])
         th = np.radians(-theta)
         lr = np.array([np.cos(th) * right[0] - np.sin(th) * right[1], np.sin(th) * right[0] + np.cos(th) * right[1]])
         e1 = K.rim(ms, lr)
@@ -528,11 +660,16 @@ def void_khopesh():
     _edge_painter(np.array([1.0, 0.0]))(cv, m, OBSIDIAN)
     els.append(El(Part("khopesh_shaft", cv), (-3, 15, -1.0), (3, 34, 1.0), faces=("north", "south", "east", "west"),
                   name="khopesh_shaft", side_tone={"east": MAGENTA[4], "west": OBSIDIAN[5]}))
+    portal_plate(els, "portal_shaft", -2, 16, 2, 33, 1.06)
     p = (0, 33)
     for i, (ang, ln, w) in enumerate(((22.5, 6, 6), (45, 5, 5), (67.5, 5, 5), (112.5, 5, 4), (157.5, 4, 3))):
         a = np.radians(ang)
         _, el, _ = seg(f"hook{i}", _edge_painter(np.array([np.cos(a), np.sin(a)])), p, ang, ln + 1, w, 1.0, OBSIDIAN)
         els.append(el)
+        (fx0, fy0, _), (fx1, fy1, _) = el.frm, el.to
+        if min(fx1 - fx0, fy1 - fy0) > 2.5:
+            portal_plate(els, f"portal_hook{i}", fx0 + 1, fy0 + 1, fx1 - 1, fy1 - 1, 1.06, rot=el.rot,
+                         off=(fx0 + 1, fy0 + 1))
         p = K.tip_point(p, ang, ln)
     els.extend(talon("hook_tip", p, (180,), (1,), (2,), (0.6,), MAGENTA, tip_len=4, base=0.6))
     shards(els, MAGENTA, ((20, 8, 45), (26, 9, 45)), x=-2, w=3, name="splinter", hi=5)
@@ -563,18 +700,25 @@ def balance_jian():
     """Klauen-Jian: slim ivory double-edged jian with an onyx centre line, gold claw guard with a yin-yang disc,
     onyx grip with gold bands, gold pommel and a red tassel."""
     els = []
-    straight_blade(els, IVORY, -4, 4, 18, 54, 61, center_line=ONYX[1], ridge_z=1.2, body_z=0.75,
+    straight_blade(els, IVORY, -3, 3, 18, 58, 63, center_line=ONYX[1], ridge_z=1.0, body_z=0.6,
                    motif=balance_motif)
-    claw_guard(els, GOLD, ONYX, y=12, w=5, with_gem=False)
-    cvy = Canvas(-3, 12, 3, 18)
-    yin_yang(cvy, 0, 15, 3)
-    els.append(El(Part("yin_yang", cvy), (-3, 12, -2.45), (3, 18, 2.45), card=True, faces=("south", "north"),
-                  name="yin_yang"))
+    # jian guard: small gold butterfly guard whose wings bend towards the blade (no claws)
+    cvg = Canvas(-9, 10, 9, 19)
+    mg = cvg.poly([(-9, 16), (-7, 12), (-3, 10), (3, 10), (7, 12), (9, 16), (8, 19), (4, 16), (0, 19), (-4, 16),
+                   (-8, 19)])
+    lit_solid(cvg, mg, GOLD, base=0.6, contrast=0.4)
+    cvg.fill(K.rim(mg, np.array([0.0, 1.0])), GOLD[6])
+    for x in (-6, 5):
+        put(cvg, x, 14, ONYX[1])
+        put(cvg, x, 15, ONYX[2])
+    guard = Part("guard_wings", cvg)
+    els += [El(guard, (-9, 10, -1.2), (9, 19, 1.2), card=True, faces=("south", "north"), name="guard_wings"),
+            El(guard, (-3, 12, -1.5), (3, 15, 1.5), faces=("east", "west", "up", "down"), name="guard_core")]
     grip_post(els, 1, 12, ONYX[:5], thread=GOLD)
     ring45(els, "grip_band", 10, GOLD, h=1)
     ring45(els, "grip_band_low", 1, GOLD, h=1)
-    block(els, "pommel", -2, -4, 2, 1, 2.2, GOLD, base=0.6)
-    gem45(els, "pommel_gem", 0, -4, ONYX, half=2, zh=2.4, glow=False)
+    block(els, "pommel_collar", -2, -1, 2, 1, 2.0, GOLD, base=0.6)
+    disc(els, "pommel_disc", 0.5, -4.5, 4, 1.2, GOLD, base=0.6, deco=lambda c: yin_yang(c, 0.5, -4.5, 3))
     cvt = Canvas(-2, -17, 3, -8)
     mt = cvt.poly([(-0.5, -8), (1.5, -8), (2.5, -16), (-1.5, -16)])
     cvt.fill(mt, RED[2])
@@ -594,7 +738,15 @@ def celestial_core():
     """Fluegel-Ritterschwert: silver-crystal knight blade with a sky core, white-gold feathered wing guard,
     sky grip, white-gold pommel with sky gem."""
     els = []
-    straight_blade(els, CRYSTAL, -5, 5, 18, 53, 61, core=SKY)
+    def feather_vane(c):
+        """The blade is a feather: barbs slant up and out from the glowing core (the quill) to the edges."""
+        marble(c, c.a & (np.abs(c.X) > 1), CRYSTAL[5], CRYSTAL[7])
+        X, Y = c.X, c.Y
+        body = c.a & (np.abs(X) >= 1.2) & (np.abs(X) < 3.0) & (Y > 20) & (Y < 52)
+        ph = (Y - 0.9 * np.abs(X)) % 3.0
+        c.fill(body & (ph < 0.9), CRYSTAL[6])
+        c.fill(body & (ph >= 0.9) & (ph < 1.6), CRYSTAL[3])
+    straight_blade(els, CRYSTAL, -4, 4, 18, 52, 59, core=SKY, motif=feather_vane)
     block(els, "guard_core", -5, 13, 5, 17, 2.4, WGOLD, base=0.6)
     block(els, "guard_top", -4, 17, 4, 18, 1.9, WGOLD, base=0.75, faces=("north", "south", "east", "west", "up"))
     gem45(els, "guard_gem", 0, 15, SKY, zh=2.9)
@@ -619,10 +771,13 @@ def celestial_core():
                          base=0.75, contrast=0.3, ridge=0.3))
     grip_post(els, 1, 13, SKY[:6], thread=WGOLD)
     block(els, "pommel_collar", -2, -2, 2, 1, 2.2, WGOLD, base=0.6)
-    gem45(els, "pommel_gem", 0, -5, SKY)
-    _, cap, _ = seg("pommel_star", lit_solid, (0, -7.5), 180, 3, 2, 1, WGOLD, base=0.7)
-    cap.rot = ("y", 45, (0, -9, 0))
-    els.append(cap)
+    cvs = Canvas(-5, -11, 6, -2)        # four-point star pommel with a sky spark
+    ms = cvs.poly([(0.5, -2), (1.8, -5.2), (6, -6.5), (1.8, -7.8), (0.5, -11), (-0.8, -7.8), (-5, -6.5), (-0.8, -5.2)])
+    lit_solid(cvs, ms, WGOLD, base=0.7, contrast=0.4)
+    cvs.fill(ms & (np.hypot(cvs.X - 0.5, cvs.Y + 6.5) < 1.3), SKY[6])
+    star = Part("pommel_star", cvs)
+    els += [El(star, (-5, -11, -1.0), (6, -2, 1.0), card=True, faces=("south", "north"), name="pommel_star"),
+            El(star, (-1, -8, -1.2), (2, -5, 1.2), faces=("east", "west", "up", "down"), name="pommel_star_core")]
     return els, 2.0, 1.15
 
 
@@ -636,40 +791,176 @@ def true_celestial():
         X, Y = cv.X, cv.Y
         band = (np.floor((Y + 0.8 * X) / 6) % 2 == 0) & (np.abs(X) < 3.5) & (np.abs(X) >= 1)
         cv.fill(cv.a & band, CRYSTAL[5])
-    straight_blade(els, CRYSTAL, -5, 5, 25, 55, 63, core=SKY, motif=facets, body_z=1.2, ridge_z=1.9)
-    shards(els, SKY, ((33, 9, 22.5), (42, 11, 22.5), (51, 9, 22.5)), x=-4, w=4, name="crystal", lo=2, hi=6)
+        marble(cv, cv.a & (np.abs(X) > 1.5), CRYSTAL[5], CRYSTAL[7], seed=1.3)
+        # personality: the sun rises from the hilt. Gold rays fan up the blade from the guard.
+        for ang in (-38, -20, 20, 38):
+            a = np.radians(ang)
+            d = np.abs(X * np.cos(a) + (Y - 25) * np.sin(a))
+            along = -X * np.sin(a) + (Y - 25) * np.cos(a)
+            ray = cv.a & (d < 0.55) & (along > 2) & (along < (13 if abs(ang) > 30 else 18)) & (np.abs(X) >= 1.5)
+            cv.fill(ray, WGOLD[5])
+            cv.fill(ray & (along > 9), WGOLD[4])
+    straight_blade(els, CRYSTAL, -7, 7, 25, 60, 69, core=SKY, motif=facets, body_z=1.3, ridge_z=2.0)
+    shards(els, SKY, ((34, 9, 22.5), (44, 11, 22.5), (54, 9, 22.5)), x=-6, w=4, name="crystal", lo=2, hi=6)
     block(els, "guard_core", -5, 16, 5, 22, 2.6, WGOLD, base=0.6)
     block(els, "guard_collar", -3, 22, 3, 25, 2.0, WGOLD, base=0.7)
     block(els, "guard_base", -3, 14, 3, 16, 2.0, WGOLD, base=0.4)
     gem45(els, "guard_gem", 0, 19, SKY, half=2, zh=3.0)
     for side in (-1, 1):
-        els.extend(talon(f"quillon{side}", (side * 5, 19), (-side * 67.5, -side * 45), (5, 6), (3, 3), (1.4, 1.2),
+        els.extend(talon(f"quillon{side}", (side * 5, 19), (-side * 90, -side * 67.5), (6, 7), (3, 3), (1.4, 1.2),
                          WGOLD, tip_len=1, base=0.6, contrast=0.3, ridge=0.35))
-        tp = K.tip_point(K.tip_point((side * 5, 19), -side * 67.5, 4.5), -side * 45, 6.5)
+        tp = K.tip_point(K.tip_point((side * 5, 19), -side * 90, 5.5), -side * 67.5, 7.5)
         gem45(els, f"quillon_gem{side}", int(round(tp[0])), int(round(tp[1])), SKY, half=2, zh=1.5)
-    grip_post(els, -6, 14, SKY[:6], thread=WGOLD)
+    grip_post(els, -6, 14, WGOLD[:6], thread=SKY)          # white-gold wrap with sky wire (the knight sword is sky)
     ring45(els, "grip_ring", 4, WGOLD)
     block(els, "pommel_collar", -3, -9, 3, -6, 2.6, WGOLD, base=0.6)
-    gem45(els, "pommel_gem", 0, -12, SKY, half=2, zh=2)
+    disc(els, "pommel_wheel", 0.5, -12.5, 5, 1.8, WGOLD, base=0.6,
+         deco=lambda c: (c.fill(c.a & ((np.abs(c.X - 0.5) < 0.6) | (np.abs(c.Y + 12.5) < 0.6)), WGOLD[2]),
+                         c.fill(np.hypot(c.X - 0.5, c.Y + 12.5) < 1.8, SKY[5])))
     return els, 2.0, 1.35
+
+
+# ============================================================================================== battle axe
+LCRYS = ramp("#052e1a", "#0b5631", "#17844b", "#2cba68", "#72e49a", "#b8f4cc", "#e4fff0")
+BARK = ramp("#1c1007", "#382210", "#55371b", "#71502b", "#8d6939", "#a8844c")
+
+
+def true_living_axe():
+    """Kampfaxt: double-bitted battle axe. Two crescent bits of living crystal grown out of a bark head, leaf
+    veins in the bits and a glowing honed edge, moss on the head, crystal spike on top, long bark haft with a vine
+    wrap, crystal pommel."""
+    els = []
+    for side in (1, -1):
+        # crescent bit: inner edge on the head, outer edge a wide arc (bearded towards the bottom)
+        pts = [(3, 41), (8, 40), (13, 38), (17, 41), (19, 46), (19.5, 51), (18, 56), (14, 60), (9, 60), (3, 59)]
+        pts = [(side * x, y) for x, y in pts]
+        x0, x1 = (3, 20) if side > 0 else (-20, -3)
+        cv = Canvas(x0, 37, x1, 61)
+        m = cv.poly(pts)
+        lit_solid(cv, m, LCRYS, base=0.45, contrast=0.4, lo=1, hi=4)
+        X, Y = cv.X * side, cv.Y
+        r_out = np.hypot((X - 7) / 12.5, (Y - 50) / 10.5)          # distance to the outer arc (1 = edge)
+        cv.fill(m & (r_out > 0.88), LCRYS[4])                         # bevel
+        cv.fill(m & (r_out > 0.96), LCRYS[6])                         # honed edge
+        vein = (np.abs(((Y - 50) * 0.55 + X * 0.0) % 3.2 - 1.6) < 0.35) & (X > 5) & (r_out < 0.8)
+        cv.fill(m & vein, LCRYS[4])                                   # leaf veins fanning to the edge
+        cv.fill(m & (np.abs(Y - 50) < 0.5) & (X > 4) & (r_out < 0.86), LCRYS[5])   # midrib
+        cv.fill(m & (X < 4.5), LCRYS[1])                               # root of the bit in the head
+        bit = Part(f"bit{side}", cv)
+        els.append(El(bit, (x0, 37, -1.0), (x1, 61, 1.0), card=True, faces=("south", "north"), name=f"bit{side}_card"))
+        els.append(El(bit, (x0, 41, -1.4) if side > 0 else (x0 + 12, 41, -1.4), (x1 - 12, 59, 1.4) if side > 0 else
+                      (x1, 59, 1.4), faces=("north", "south", "up", "down"), name=f"bit{side}_root"))
+    # bark head block with moss on top and a crystal gem in the middle
+    block(els, "head", -4, 39, 4, 61, 2.2, BARK, base=0.55,
+          deco=lambda c: (c.fill(c.a & (c.Y > 58), LEAF[3]), c.fill(c.a & (c.Y > 59.5), LEAF[5]),
+                          c.fill(c.a & (np.abs(c.X) < 1) & (np.floor(c.Y) % 4 == 1), BARK[1])))
+    gem45(els, "head_gem", 0, 50, LCRYS, half=2, zh=2.7)
+    stepped_tip(els, "spike", (0, 61), 0, 7, 4, 1.2, LCRYS, base=0.6)
+    grip_post(els, -4, 39, BARK[:6], thread=LEAF)
+    ring45(els, "collar", 37, LEAF, h=2)
+    ring45(els, "grip_band", 10, LEAF, h=1)
+    block(els, "pommel_collar", -2, -7, 2, -4, 2.2, BARK, base=0.6)
+    gem45(els, "pommel_gem", 0, -9, LCRYS)
+    return els, 2.0, 1.3
+
+
+# ramp -> surface pattern of tools/item_art/material_kit.py (replaces the random side-strip grain)
+K.SIDE_GRAIN = False
+
+
+def material_ramps():
+    return [(STEEL, "steel"), (BRONZE, "gold"), (LEAF, "moss"), (SLIME, "gel"), (LEATHER, "leather"),
+            (OBSIDIAN, "obsidian"), (MAGENTA, "crystal"), (VIRON, "netherite"), (PORTAL, None),
+            (NETHERITE, "netherite"), (GOLD, "gold"), (IVORY, "ivory"), (ONYX, "stone"), (RED, "leather"),
+            (CRYSTAL, "crystal"), (WGOLD, "gold"), (SKY, "crystal"), (LCRYS, "crystal"), (BARK, "bark")]
 
 
 DESIGNS = {"schleimkern_schwert": schleimkern, "netherite_slime_core_sword": netherite_core,
            "void_slime_core_sword": void_khopesh, "balance_slime_core_sword": balance_jian,
            "celestial_slime_core_sword": celestial_core, "true_void_sword": true_void,
-           "true_celestial_sword": true_celestial}
+           "true_celestial_sword": true_celestial, "true_living_axe": true_living_axe}
+
+
+def extrude_card(e, half):
+    """Replace a thin card by Minecraft-style extrusion: one solid box per run of opaque texels, rows with the same
+    runs merged. Same silhouette and front texture, but real thickness on every side (no lines / stairs edge-on)."""
+    cv = e.part.canvas
+    ox, oy = e.off
+    c0, c1 = int(round(e.frm[0] - ox - cv.x0)), int(round(e.to[0] - ox - cv.x0))
+    r0, r1 = int(round(cv.y1 - (e.to[1] - oy))), int(round(cv.y1 - (e.frm[1] - oy)))
+    rows = []
+    for r in range(r0, r1):
+        runs, c = [], c0
+        while c < c1:
+            if cv.a[r, c]:
+                s0 = c
+                while c < c1 and cv.a[r, c]:
+                    c += 1
+                runs.append((s0, c))
+            else:
+                c += 1
+        rows.append(tuple(runs))
+    out, r = [], 0
+    while r < len(rows):
+        r2 = r
+        while r2 + 1 < len(rows) and rows[r2 + 1] == rows[r]:
+            r2 += 1
+        for a, b in rows[r]:
+            x0, x1 = cv.x0 + a + ox, cv.x0 + b + ox
+            ytop, ybot = cv.y1 - (r0 + r) + oy, cv.y1 - (r0 + r2 + 1) + oy
+            out.append(El(e.part, (x0, ybot, -half), (x1, ytop, half), rot=e.rot, off=e.off,
+                          name=f"{e.name}_x{len(out)}", side_tone=e.side_tone))
+        r = r2 + 1
+    return out
+
+
+def solidify(els):
+    """Every opaque card that is not a surface decal (glow) or a portal panel becomes an extrusion. Blade cards take
+    the thickness of their blade body so blade and edge are one slab."""
+    by_name = {e.name: e for e in els}
+    out = []
+    for e in els:
+        if not e.card or e.glow or e.portal:
+            out.append(e)
+            continue
+        body = by_name.get(e.name.replace("_card", "_body")) if e.name.endswith("_card") else None
+        half = (body.to[2] - body.frm[2]) / 2 if body is not None else max(0.5, (e.to[2] - e.frm[2]) / 2)
+        out.extend(extrude_card(e, half))
+    return out
 
 
 def build(item, out_dir: Path, gui_sprite=False):
     els, grip_y, hand = DESIGNS[item]()
-    atlas = K.Atlas(128)
+    portal_els = [e for e in els if e.portal]
+    els = solidify([e for e in els if not e.portal])
+    atlas = K.Atlas(256)   # extruded silhouettes need more side strips than 128x128 holds
     elements = K.build_elements(els, atlas)
     (out_dir / "models/item").mkdir(parents=True, exist_ok=True)
     (out_dir / "textures/item").mkdir(parents=True, exist_ok=True)
     disp = K.tilted_display(grip_y, hand, points=K.element_points(elements))
-    size = K.write_model(out_dir / f"models/item/{item}.json", out_dir / f"textures/item/{item}_3d.png",
-                         f"{NS}:item/{item}_3d", elements, atlas, disp,
+    portal_elements = K.build_elements(portal_els, atlas) if portal_els else []
+    path = out_dir / f"models/item/{item}.json"
+    MK.apply(atlas.img, material_ramps(), seed=sum(map(ord, item)) % 97, micro=0.0)
+    size = K.write_model(path, out_dir / f"textures/item/{item}_3d.png",
+                         f"{NS}:item/{item}_3d", elements + portal_elements, atlas, disp,
                          gui_sprite_ref=f"{NS}:item/{item}" if gui_sprite else None, credit=CREDIT)
+    if portal_elements:   # forge:composite: textured blade + panels with the vanilla end portal shader
+        import json
+        model = json.loads(path.read_text(encoding="utf-8"))
+        base = model["base"] if "base" in model else model
+        n = len(elements)
+        main_els, portal_json = base["elements"][:n], base["elements"][n:]
+        child = {"texture_size": base["texture_size"], "textures": base["textures"]}
+        composite = {"loader": "forge:composite", "credit": base.get("credit", ""), "gui_light": base["gui_light"],
+                     "textures": {"particle": base["textures"]["particle"]},
+                     "children": {"blade": {**child, "elements": main_els},
+                                  "portal": {**child, "render_type": f"{NS}:end_portal", "elements": portal_json}},
+                     "display": base["display"]}
+        if "base" in model:
+            model["base"] = composite
+        else:
+            model = composite
+        path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")
     return len(elements), size
 
 
