@@ -5,9 +5,10 @@ def test_catalog_matches_both_gameplay_registries():
     catalog = load_catalog()
     registered = parse_registered_mobs()
     assert {entry["id"] for entry in catalog} == registered
-    assert len(registered) == 22
+    assert len(registered) == 26   # 22 in Aug. 2026; + root_spirit, witch_decoy, witch_hound, giant_glow_squid
     assert "slime_spike" not in registered
     assert "scythe_item" not in registered
+    assert "water_shot" not in registered   # octopus projectile, not a mob
 
 
 def test_every_entry_has_an_explicit_review_track():

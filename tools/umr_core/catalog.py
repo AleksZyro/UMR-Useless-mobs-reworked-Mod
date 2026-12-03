@@ -17,7 +17,7 @@ MAIN_PATTERN = re.compile(
     r'RegistryObject<EntityType<[^>]+>>\s+\w+\s*=\s*ENTITY_TYPES\.register\("([^"]+)"'
 )
 EMBEDDED_PATTERN = re.compile(r'ENTITIES\.register\("([^"]+)"')
-NON_GAMEPLAY = {"slime_spike", "scythe_item"}
+NON_GAMEPLAY = {"slime_spike", "scythe_item", "water_shot"}   # projectiles / item entities, not mobs
 REQUIRED_KEYS = {"id", "source_set", "track", "base_role", "base_drops"}
 TRACKS = {"slime", "land", "water", "utility", "endermite", "boss_candidate"}
 BASE_ROLES = {"hostile", "passive", "utility", "boss_candidate"}
