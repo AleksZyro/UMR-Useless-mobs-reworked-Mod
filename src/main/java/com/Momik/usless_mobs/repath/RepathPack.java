@@ -16,8 +16,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.nio.file.Path;
 
 /**
- * UMR Repath ships as a built-in, optional data pack. It shows up on the "Data Packs" page of the
- * Create World screen and is off by default, so a world chooses Repath once instead of per feature.
+ * UMR Repath ships as a built-in data pack. It is on by default: a new world (Create World screen, dedicated server)
+ * selects it automatically, and it can still be switched off on the "Data Packs" page or with /datapack disable.
  * Code asks {@link #isEnabled(MinecraftServer)}; data (special loot, boss structures, path recipes)
  * lives inside the pack itself under {@code repath/}.
  */
@@ -27,10 +27,12 @@ public final class RepathPack {
 
     public static final String PACK_ID = "usless_mobs_repath";
 
-    /** Not added automatically: the player opts in when creating the world (or via /datapack enable). */
+    /** Added automatically (MinecraftServer#configurePackRepository selects new packs whose source says so). */
+    public static final boolean ON_BY_DEFAULT = true;
+
     private static final PackSource SOURCE = PackSource.create(
             name -> Component.translatable("pack.nameAndSource", name,
-                    Component.translatable("pack.source.usless_mobs").withStyle(ChatFormatting.GOLD)), false);
+                    Component.translatable("pack.source.usless_mobs").withStyle(ChatFormatting.GOLD)), ON_BY_DEFAULT);
 
     @SubscribeEvent
     public static void addPackFinders(AddPackFindersEvent event) {

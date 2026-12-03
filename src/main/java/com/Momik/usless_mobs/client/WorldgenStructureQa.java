@@ -49,7 +49,7 @@ import org.slf4j.Logger;
 /**
  * Development-only worldgen QA. Inactive in production and unless {@code -Dumr.qa.worldgen=<seed>}
  * is set. From the title screen it creates a fresh normal world with that seed (only
- * automatically enabled packs, so UMR Repath stays off), locates the UMR deep-ocean structures,
+ * automatically enabled packs, UMR Repath included), locates the UMR deep-ocean structures,
  * flies a spectator camera to each and captures {@code run/screenshots/umr-wgqa-<seed>-*.png}.
  * It also logs simple placement checks ({@code WGQA_} lines).
  */
