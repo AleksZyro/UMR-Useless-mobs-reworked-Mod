@@ -30,6 +30,8 @@ public class LivingRaidHandler {
     private static final long RAID_CLEANUP_INTERVAL_TICKS = 40L;
     private static final Map<UUID, Integer> ACTIVE_RAIDS = new HashMap<>();
     private static final Map<UUID, Long> RAID_TIMEOUTS = new HashMap<>();
+    /** The player who started the raid; the reward falls back to it when the player list does not know the owner. */
+    private static final Map<UUID, ServerPlayer> RAID_STARTERS = new HashMap<>();
     private static long lastCleanupTick;
 
     private LivingRaidHandler() {
@@ -68,6 +70,7 @@ public class LivingRaidHandler {
         }
 
         ACTIVE_RAIDS.put(owner, spawnedCount);
+        RAID_STARTERS.put(owner, player);
         RAID_TIMEOUTS.put(owner, level.getGameTime() + RAID_TIMEOUT_TICKS);
         player.displayClientMessage(Component.translatable("item.usless_mobs.living_crystal.raid_started")
                 .withStyle(ChatFormatting.DARK_AQUA), false);
@@ -98,6 +101,7 @@ public class LivingRaidHandler {
             UUID owner = entry.getKey();
             iterator.remove();
             ACTIVE_RAIDS.remove(owner);
+            RAID_STARTERS.remove(owner);
             discardRaidMobs(server, owner);
 
             ServerPlayer player = server.getPlayerList().getPlayer(owner);
@@ -113,6 +117,7 @@ public class LivingRaidHandler {
         Entity dead = event.getEntity();
         if (dead instanceof ServerPlayer player) {
             if (ACTIVE_RAIDS.remove(player.getUUID()) != null) {
+                RAID_STARTERS.remove(player.getUUID());
                 RAID_TIMEOUTS.remove(player.getUUID());
                 discardRaidMobs(player.server, player.getUUID());
                 player.displayClientMessage(Component.translatable("item.usless_mobs.living_crystal.raid_failed")
@@ -140,12 +145,16 @@ public class LivingRaidHandler {
 
         ACTIVE_RAIDS.remove(owner);
         RAID_TIMEOUTS.remove(owner);
+        ServerPlayer starter = RAID_STARTERS.remove(owner);
         if (!(dead.level() instanceof ServerLevel serverLevel)) {
             return;
         }
 
         MinecraftServer server = serverLevel.getServer();
         ServerPlayer player = server.getPlayerList().getPlayer(owner);
+        if (player == null && starter != null && !starter.isRemoved()) {
+            player = starter;   // a player the list does not track (Forge FakePlayer); a logged-out player is removed
+        }
         if (player == null) {
             return;
         }

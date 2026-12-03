@@ -1997,6 +1997,9 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get(), 6 + this.random.nextInt(6 + safeLooting * 2)));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get(), 10 + this.random.nextInt(8 + safeLooting * 2)));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NETHERITE_SCHLEIMKERN.get()));
+        // The Balance path's smithing template: on every difficulty (it used to drop on Hard only, which left the
+        // Armor of Balance and with it all True armour out of reach on Easy and Normal). Duplicable by recipe.
+        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BALANCE_UPGRADE_TEMPLATE.get()));
 
         if (this.random.nextFloat() < Math.min(0.55F, 0.25F + (0.05F * safeLooting))) {
             this.spawnAtLocation(new ItemStack(Items.GOLD_BLOCK, 1 + this.random.nextInt(3)));
@@ -2029,7 +2032,6 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             trophyTag.put("BlockEntityTag", blockEntityTag);
 
             this.spawnAtLocation(trophy);
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BALANCE_UPGRADE_TEMPLATE.get()));
             // Rare: one random True-Path template
             int templateRoll = this.random.nextInt(3);
             net.minecraft.world.item.Item trueTemplate = switch (templateRoll) {

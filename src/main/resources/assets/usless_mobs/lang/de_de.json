@@ -257,7 +257,7 @@
   "item.usless_mobs.celestial_vitality_template": "Himmlische Vitalitäts-Schmiedevorlage",
   "item.usless_mobs.celestial_vitality_template.tooltip": "Droppt vom Celestial Slime. Nutzt Upgrades mit Erwecktem Celestial-Kristall.",
   "item.usless_mobs.balance_upgrade_template": "Balance-Schmiedevorlage",
-  "item.usless_mobs.balance_upgrade_template.tooltip": "Droppt vom finalen Hard-Boss. Vereint Void-, Celestial- und Nature-Ausrüstung zu Balance-Ausrüstung.",
+  "item.usless_mobs.balance_upgrade_template.tooltip": "Droppt vom King Slime (jede Schwierigkeit), lässt sich mit Diamanten und einem goldenen Schleimblock verdoppeln. Vereint Void-, Celestial- und Living-Ausrüstung zu Balance-Ausrüstung.",
   "item.usless_mobs.balance_catalyst": "Balance-Kristall",
   "item.usless_mobs.balance_catalyst.tooltip": "Ein balanciertes Kristallherz aus Void, Celestial, Leben, Korruption, Schleim und Seele.",
   "item.usless_mobs.void_crystal_helmet": "Void-Kristall-Helm",
