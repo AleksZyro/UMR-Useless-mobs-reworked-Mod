@@ -99,11 +99,10 @@ def build_tool(item):
 
 
 def build_true_living_axe():
+    """Kampfaxt: 3D double-bitted battle axe (sword_refpack.py design), 16x16 icon in the GUI."""
     save_png("true_living_axe")
-    write_json(ASSETS / "models/item/true_living_axe.json", {
-        "parent": "minecraft:item/handheld",
-        "textures": {"layer0": f"{NS}:item/true_living_axe"},
-    })
+    import sword_refpack as SR
+    SR.build("true_living_axe", ASSETS, gui_sprite=True)
 
 
 def build_glowbait_rod():
@@ -122,6 +121,11 @@ def build_glowbait_rod():
 
 
 def main():
+    global ASSETS
+    if "--assets" in sys.argv:   # proposal root (assets/usless_mobs layout); default: the mod assets
+        ASSETS = Path(sys.argv[sys.argv.index("--assets") + 1])
+        (ASSETS / "textures/item").mkdir(parents=True, exist_ok=True)
+        (ASSETS / "models/item").mkdir(parents=True, exist_ok=True)
     for kind in SETS:
         for tool in TOOLS:
             print(f"{kind}_{tool}: {build_tool(f'{kind}_{tool}')} elements")
