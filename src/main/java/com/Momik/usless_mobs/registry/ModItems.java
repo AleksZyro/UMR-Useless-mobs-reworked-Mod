@@ -180,6 +180,12 @@ public final class ModItems {
     public static final RegistryObject<Item> GIANT_INK_HEART = ITEMS.register("giant_ink_heart",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
+    // boss summoners for the two krakens (deep water, consumed on use)
+    public static final RegistryObject<Item> KRAKEN_CALL = ITEMS.register("kraken_call",
+            () -> new com.Momik.usless_mobs.item.KrakenCallItem(false, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> GLOW_KRAKEN_CALL = ITEMS.register("glow_kraken_call",
+            () -> new com.Momik.usless_mobs.item.KrakenCallItem(true, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> GIANT_SQUID_TROPHY = ITEMS.register("giant_squid_trophy",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
