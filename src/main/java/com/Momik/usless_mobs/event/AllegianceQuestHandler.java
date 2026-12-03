@@ -150,6 +150,18 @@ public final class AllegianceQuestHandler {
         }
     }
 
+    /** Talisman passive: the first path talisman in the inventory works (only on its own path). */
+    public static void applyTalismans(net.minecraft.world.entity.player.Player player) {
+        for (var talisman : new net.minecraftforge.registries.RegistryObject[]{
+                ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN}) {
+            if (player.getInventory().contains(new net.minecraft.world.item.ItemStack(
+                    (net.minecraft.world.item.Item) talisman.get()))) {
+                ((PathTalismanItem) talisman.get()).applyPassive(player);
+                break;
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -159,15 +171,7 @@ public final class AllegianceQuestHandler {
 
         AllegianceStage stage = AllegianceUtil.getStage(player);
 
-        // Apply talisman passive effect if in inventory
-        for (var talisman : new net.minecraftforge.registries.RegistryObject[]{
-                ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN}) {
-            if (player.getInventory().contains(new net.minecraft.world.item.ItemStack(
-                    (net.minecraft.world.item.Item) talisman.get()))) {
-                ((PathTalismanItem) talisman.get()).applyPassive(player);
-                break;
-            }
-        }
+        applyTalismans(player);
 
         if (stage == AllegianceStage.NONE || stage == AllegianceStage.MASTERED) return;
 
