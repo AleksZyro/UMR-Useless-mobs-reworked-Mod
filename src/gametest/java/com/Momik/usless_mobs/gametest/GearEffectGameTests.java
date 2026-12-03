@@ -27,7 +27,7 @@ import top.theillusivec4.curios.api.SlotContext;
 
 /**
  * Worn gear does what its tooltip says: the three True Path full sets (aura + their combat bonus: void life steal,
- * celestial fall damage -60 %, living thorns), the path crowns (aura only with the matching path), the bearclaw
+ * celestial fall damage -60 %, living thorns; both on a player that really takes damage), the path crowns (aura only with the matching path), the bearclaw
  * necklace berserk under 30 % health, and the mod's own potion effects (Elasticity, Golden Flow, Reaper's Mark).
  */
 @GameTestHolder("usless_mobs")
@@ -56,6 +56,15 @@ public final class GearEffectGameTests {
         return player;
     }
 
+    private static ServerPlayer vulnerable(GameTestHelper helper, Item helmet, Item chest, Item legs, Item boots) {
+        ServerPlayer player = TestPlayers.vulnerable(helper);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet));
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chest));
+        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(legs));
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        return player;
+    }
+
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
     public static void trueVoidSetGivesStrengthNightVisionAndLifeSteal(GameTestHelper helper) {
         ServerPlayer player = wearing(helper, ModItems.TRUE_VOID_HELMET.get(), ModItems.TRUE_VOID_CHESTPLATE.get(),
@@ -76,11 +85,13 @@ public final class GearEffectGameTests {
                 ModItems.TRUE_CELESTIAL_LEGGINGS.get(), ModItems.TRUE_CELESTIAL_BOOTS.get());
         effect(helper, player, MobEffects.MOVEMENT_SPEED, 0);
         effect(helper, player, MobEffects.JUMP, 0);
-        // FakePlayer is invulnerable by design: fire the hurt event exactly as LivingEntity#actuallyHurt does
-        net.minecraftforge.event.entity.living.LivingHurtEvent fall = new net.minecraftforge.event.entity.living.LivingHurtEvent(
-                player, helper.getLevel().damageSources().fall(), 10.0F);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(fall);
-        helper.assertTrue(Math.abs(fall.getAmount() - 4.0F) < 0.01F, "fall damage must drop by 60 %, is " + fall.getAmount());
+        // a real fall on a player that takes damage: 10 damage must arrive as 4 (60 % less; fall ignores armour)
+        ServerPlayer faller = vulnerable(helper, ModItems.TRUE_CELESTIAL_HELMET.get(), ModItems.TRUE_CELESTIAL_CHESTPLATE.get(),
+                ModItems.TRUE_CELESTIAL_LEGGINGS.get(), ModItems.TRUE_CELESTIAL_BOOTS.get());
+        float before = faller.getHealth();
+        helper.assertTrue(faller.hurt(helper.getLevel().damageSources().fall(), 10.0F), "the fall must hurt at all");
+        float lost = before - faller.getHealth();
+        helper.assertTrue(Math.abs(lost - 4.0F) < 0.01F, "fall damage must drop by 60 %, lost " + lost);
         helper.succeed();
     }
 
@@ -89,11 +100,14 @@ public final class GearEffectGameTests {
         ServerPlayer player = wearing(helper, ModItems.TRUE_LIVING_HELMET.get(), ModItems.TRUE_LIVING_CHESTPLATE.get(),
                 ModItems.TRUE_LIVING_LEGGINGS.get(), ModItems.TRUE_LIVING_BOOTS.get());
         effect(helper, player, MobEffects.DAMAGE_RESISTANCE, 0);
+        // a real zombie hit on a player that takes damage: 12 % of it goes back to the zombie
+        ServerPlayer target = vulnerable(helper, ModItems.TRUE_LIVING_HELMET.get(), ModItems.TRUE_LIVING_CHESTPLATE.get(),
+                ModItems.TRUE_LIVING_LEGGINGS.get(), ModItems.TRUE_LIVING_BOOTS.get());
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(4.5, 1, 4.5));
         zombie.setNoAi(true);
         float zombieBefore = zombie.getHealth();
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.LivingHurtEvent(
-                player, helper.getLevel().damageSources().mobAttack(zombie), 10.0F));
+        helper.assertTrue(target.hurt(helper.getLevel().damageSources().mobAttack(zombie), 10.0F),
+                "the zombie hit must land (difficulty " + helper.getLevel().getDifficulty() + ")");
         helper.assertTrue(zombie.getHealth() < zombieBefore, "12 % thorns must hurt the attacker");
         helper.succeed();
     }

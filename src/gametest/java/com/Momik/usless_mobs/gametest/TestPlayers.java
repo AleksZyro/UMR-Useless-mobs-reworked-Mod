@@ -20,7 +20,25 @@ final class TestPlayers {
     }
 
     static ServerPlayer survival(GameTestHelper helper) {
-        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "umr_test"));
+        return setUp(helper, FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "umr_test")));
+    }
+
+    /**
+     * A player that really takes damage: Forge's FakePlayer is invulnerable to every source and a fresh ServerPlayer
+     * has 60 ticks of spawn protection (ServerPlayer#spawnInvulnerableTime, SRG f_8921_); both are switched off.
+     */
+    static ServerPlayer vulnerable(GameTestHelper helper) {
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "umr_test_vulnerable")) {
+            @Override
+            public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+                return false;
+            }
+        };
+        net.minecraftforge.fml.util.ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "f_8921_");
+        return setUp(helper, player);
+    }
+
+    private static ServerPlayer setUp(GameTestHelper helper, FakePlayer player) {
         player.setGameMode(GameType.SURVIVAL);
         player.setHealth(player.getMaxHealth());
         player.removeAllEffects();
