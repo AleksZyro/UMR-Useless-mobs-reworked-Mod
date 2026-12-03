@@ -245,12 +245,5 @@
     "track": "utility",
     "base_role": "utility",
     "base_drops": []
-  },
-  {
-    "id": "water_shot",
-    "source_set": "main",
-    "track": "utility",
-    "base_role": "utility",
-    "base_drops": []
   }
 ]

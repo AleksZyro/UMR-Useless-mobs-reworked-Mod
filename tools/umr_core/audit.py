@@ -180,11 +180,31 @@ def _resource_candidates(entity_id: str) -> tuple[list[Path], list[Path], list[P
     return models, textures, animations
 
 
-def _dimensions(body: str) -> tuple[float, float] | None:
-    match = re.search(r"\.sized\(([0-9.]+)F?,\s*([0-9.]+)F?\)", body)
+def _resolve_float(token: str, root: Path) -> float | None:
+    """A literal (0.72F) or a constant of an entity class (CorruptedSilverfishEntity.BODY_WIDTH)."""
+    token = token.strip()
+    literal = re.fullmatch(r"([0-9]*\.?[0-9]+)[FfDd]?", token)
+    if literal:
+        return float(literal.group(1))
+    named = re.fullmatch(r"(\w+)\.(\w+)", token)
+    if not named:
+        return None
+    cls, const = named.groups()
+    for source in sorted((root / "src/main").rglob(f"{cls}.java")):
+        found = re.search(rf"\b{const}\s*=\s*([0-9]*\.?[0-9]+)[FfDd]?\s*;", source.read_text(encoding="utf-8"))
+        if found:
+            return float(found.group(1))
+    return None
+
+
+def _dimensions(body: str, root: Path = ROOT) -> tuple[float, float] | None:
+    match = re.search(r"\.sized\(([^,()]+),([^()]+)\)", body)
     if not match:
         return None
-    return float(match.group(1)), float(match.group(2))
+    width, height = _resolve_float(match.group(1), root), _resolve_float(match.group(2), root)
+    if width is None or height is None or width <= 0 or height <= 0:
+        return None
+    return width, height
 
 
 def _check_file_tokens(path: Path | None, source: str, tokens: tuple[str, ...], label: str) -> dict:
@@ -213,7 +233,7 @@ def _audit_mob(entry: dict[str, str], registry: dict[str, dict[str, str]], root:
     models = _existing(root, model_candidates)
     textures = _existing(root, texture_candidates)
     animations = _existing(root, animation_candidates)
-    dims = _dimensions(registered["body"])
+    dims = _dimensions(registered["body"], root)
 
     language_paths = [ASSETS / "lang/de_de.json", ASSETS / "lang/en_us.json"]
     localized = []
