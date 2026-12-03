@@ -257,7 +257,7 @@
   "item.usless_mobs.celestial_vitality_template": "Celestial Vitality Upgrade Template",
   "item.usless_mobs.celestial_vitality_template.tooltip": "Dropped by the Celestial Slime. Uses Awakened Celestial Crystal upgrades.",
   "item.usless_mobs.balance_upgrade_template": "Balance Upgrade Template",
-  "item.usless_mobs.balance_upgrade_template.tooltip": "Dropped by the final hard boss. Unifies Void, Celestial, and Nature gear into Balance gear.",
+  "item.usless_mobs.balance_upgrade_template.tooltip": "Dropped by the King Slime (every difficulty), duplicable with diamonds and a golden slime block. Merges Void, Celestial, and Living gear into Balance gear.",
   "item.usless_mobs.balance_catalyst": "Balance Crystal",
   "item.usless_mobs.balance_catalyst.tooltip": "A balanced crystal heart made from void, celestial, living, corruption, slime, and soul power.",
   "item.usless_mobs.void_crystal_helmet": "Void Crystal Helmet",

@@ -7,7 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public class TrueCrownTracker extends SavedData {
-    private static final String DATA_NAME = "usless_mobs_true_crown_tracker";
+    public static final String DATA_NAME = "usless_mobs_true_crown_tracker";
     private static final String CRAFTED_KEY = "Crafted";
     private static final String HOLDER_KEY = "Holder";
     private static final String HOLDER_NAME_KEY = "HolderName";

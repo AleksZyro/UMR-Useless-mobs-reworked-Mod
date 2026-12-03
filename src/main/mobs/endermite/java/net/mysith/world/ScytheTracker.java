@@ -8,7 +8,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 public class ScytheTracker extends SavedData {
 
-    private static final String DATA_NAME = "mysith_scythe_tracker";
+    public static final String DATA_NAME = "mysith_scythe_tracker";
 
     private int generation = 0;
     private UUID holderUuid;
