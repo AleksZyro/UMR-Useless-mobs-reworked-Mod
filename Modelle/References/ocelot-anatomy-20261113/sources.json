@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "path": "Modelle\\References\\ocelot-anatomy-20261113\\ModelSnowLeopard.java",
+      "url": "https://raw.githubusercontent.com/AlexModGuy/AlexsMobs/09755dade2cfbdf14839e026d3af446f9d3ff843/src/main/java/com/github/alexthe666/alexsmobs/client/model/ModelSnowLeopard.java",
+      "sha256": "cb772f93725f267b40ec49cc7f687c7721bdd19b4c31ee6e593fb46a32e54245"
+    },
+    {
+      "path": "Modelle\\References\\ocelot-anatomy-20261113\\snow_leopard-reference.png",
+      "url": "https://raw.githubusercontent.com/AlexModGuy/AlexsMobs/09755dade2cfbdf14839e026d3af446f9d3ff843/src/main/resources/assets/alexsmobs/textures/entity/snow_leopard.png",
+      "sha256": "5b63d37ace5ef4f53ca807e27fe022e9dfa41dd0b979c682d26f7fae4a4b08e8"
+    }
+  ],
+  "photo_credit": "Steve Sinclair/USFWS, Public Domain",
+  "third_party_model_and_atlas_scope": "Read-only style study. Original creature assets will be authored."
+}
