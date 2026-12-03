@@ -3,8 +3,58 @@
 Übersicht für Andrin: wie man jeden Pfad durchspielt, wie jeder Boss gerufen wird und welche Effekte belegt sind.
 Die Tabelle am Ende erzeugt `python tools/umr_core/path_progress.py`; `tools/umr_core/tests/test_path_progress.py`
 schlägt fehl, sobald ein Pfad-Item (oder eine Mod-Zutat seiner Rezepte) keinen Weg ins Spiel mehr hat.
-Boss-, Pfad- und Kronen-Inhalte liegen im eingebauten optionalen Datapack «UMR Repath»
-(`src/main/resources/repath`); ohne dieses Pack gibt es ihre Rezepte und Drops nicht.
+Boss-, Pfad- und Kronen-Inhalte liegen im eingebauten Datapack «UMR Repath» (`src/main/resources/repath`). Es ist
+**standardmässig aktiv**: Eine neue Welt (Welt-erstellen-Bildschirm oder Server) wählt es automatisch, abschalten geht
+auf der Datapack-Seite oder mit `/datapack disable "usless_mobs_repath"`. Welten, die vorher ohne Repath erstellt wurden,
+führen das Pack als «deaktiviert» und bleiben so; dort hilft `/datapack enable "usless_mobs_repath"`.
+
+## Welt-Features (Schleimhöhle, Lebenshain, Void-Schrein, Himmelsturm)
+
+Die vier Orte sind Welt-Features, keine Strukturen: `/locate` findet sie nicht. Belegt mit `FeatureQa` auf einem
+Dedicated Server in einer frischen Welt (`./gradlew runServer -PumrQaFeatures=<tag>`; erzeugt Chunks spiralförmig,
+sucht den Kennblock jedes Features und meldet `FQA_`-Zeilen). Lauf `a3` (Seed -7653619922609345180), Repath automatisch aktiv:
+
+| Feature | Wo | Seltenheit | Gemessen | Nächster Fund |
+|---|---|---|---|---|
+| Schleimhöhle (Hauptmod) | Overworld, unter Tage (y bis 48) | 1/220 Chunks | 6 Funde in 736 Chunks (Lauf a2: 6 in 1392) | 98 Blöcke vom Spawn |
+| Lebenshain | Dschungel, Oberfläche | 1/100 (vorher 1/200) | vor dem Fix 1 Fund in ~3000 Chunks, danach 2 in 359 Dschungel-Chunks | Dschungel lag in diesem Seed 2000 Blöcke weg |
+| Void-Schrein | End, Oberfläche | 1/320 | 6 Funde, ~1 pro 300 Land-Chunks | ~1000 Blöcke (äussere Inseln) |
+| Himmelsturm | End, Oberfläche | 1/400 (vorher 1/1500) | vorher 0 in 12'000 Chunks, danach 4 in 780 | ~1300 Blöcke (äussere Inseln) |
+
+Behoben: Der Lebenshain prüfte den Block unter dem Ursprung, das war im Dschungel fast immer die Baumkrone (Blätter),
+und brach ab; jetzt sucht er den Boden unter Blättern, Stämmen und Pflanzen. Der Himmelsturm war mit 1/1500 praktisch
+unauffindbar. Void-Schrein und Himmelsturm liegen im End, also erst nach dem Enderdrachen erreichbar; ihre True-Vorlagen
+gibt es zusätzlich in Schleimhöhlen und am Altar.
+
+## Pfad-Durchläufe (GameTest `PathRunGameTests`)
+
+Je ein Lauf pro Pfad, in einem GameTest, vom ersten Material bis zur True-Ausrüstung und Krone (`PathChain`):
+Vanilla-Material (Netherit, Diamanten, Netherstern, Echosplitter …) ist Startmaterial; alles aus der Mod kommt aus der
+echten Quelle: Crafting- und Schmiederezepte über den echten RecipeManager, Kills der echten Mobs und Bosse mit dem
+Spieler als Töter (die Drops, die in der Welt landen), Beschwörung mit den Beschwörungsitems (Void-Beschwörer auf weinendem
+Obsidian, Naturkristall für Hexe und Living Boss, King-Slime-Beschwörung (Rezept nur im Nether) auf dem goldenen
+Schleimblock), echte Truhen-Loottabellen der Welt-Features, die Blut-Erweckung des Void-Kristalls (25 Monster-Kills),
+der Lebens-Raid, die Ausbalancierte Krone (das Herstellen stellt die drei Altäre auf), ihre Königliche Form hin und zurück,
+die Altarwahl und die Königliche Pfadkrone hin und zurück.
+
+| Lauf | Ergebnis | Aufwand im Lauf (Kills / Truhen) |
+|---|---|---|
+| Void | Wahre Void-Klinge, Wahrer Void-Brustpanzer (aus Balance-Brustpanzer ← Schleimreaktor), Ausbalancierte Krone, Void-Altar → Kampfkrone + 4 Vorlagen, Königliche Void-Krone | 4 Void Reaper, 2 King Slime, 4 Living Boss, 454 Verderbte Silberfische, 100 Zombies (Erweckung), 16 Schleimhöhlen- und 15 Schrein-Truhen |
+| Celestial | Wahres Himmelsschwert, Wahrer Celestial-Helm (← Balance-Helm ← Void-Kristallhelm ← Lebens-Kristallhelm), Krone, Celestial-Altar, Königliche Celestial-Krone | 3 Void Reaper, 1 King Slime, 6 Living Boss, 1 Hexe, 18 Celestial Slimes, 316 Silberfische |
+| Living | Lebensaxt → Kampfaxt, Wahre Lebensstiefel (← Wurzelsturm-Stiefel) und -Beinschienen (← Verderbte Beinschienen), Krone, Living-Altar, Königliche Lebenskrone | 3 Void Reaper, 2 King Slime, 5 Living Boss, mehrere Lebens-Raids, 811 Silberfische |
+| Balance | Ausbalanciertes Excalibur, Sith-Sense → Voidbound-Sense → Balance-Sense, Verdoppeln der Balance-Vorlage | 3 Void Reaper, 3 King Slime, 3 Living Boss, 1 Hexe, 23 Celestial Slimes, 574 Silberfische |
+
+Im Lauf gefundene und behobene Lücken: Die **Balance-Vorlage** droppte nur auf «Schwer» (King Slime); auf Leicht und
+Normal waren Balance-Rüstung und damit jede True-Rüstung unerreichbar. Jetzt droppt der King Slime sie auf jeder
+Schwierigkeit, und `balance_upgrade_template_duplizieren` verdoppelt sie (7 Diamanten, goldener Schleimblock). Die
+Belohnung des **Lebens-Raids** ging verloren, wenn die Spielerliste den Raid-Starter nicht kannte (jetzt Rückfall auf den
+Starter, ein ausgeloggter Spieler bekommt weiterhin nichts).
+
+Hinweise zum Aufwand: Jedes Balance-Rüstungsteil braucht einen eigenen Balance-Katalysator (je drei erweckte Kristalle,
+Netherstern, Verderbter und Dunkler Kristall …) und jedes True-Teil einen erweckten Kristall. Der teuerste Schritt sind
+die Verderbten Splitter (5 % pro Verderbtem Silberfisch, 9 pro Kristall). Der GameTest-Server nutzt seit diesem Stand eine
+eigene Testwelt `run-gametest/world_repath` (die alte `world` führt Repath als deaktiviert und bleibt unangetastet); die
+Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt am Anfang zurück.
 
 ## Bosse und Beschwörung
 
@@ -201,7 +251,7 @@ verborgener Verderbnis durch die Beinschienen, und dass die Hexe die Hasenform t
 | Balance | `balance_shield` | Schmiedetisch (Repath): balance_shield_from_void_smithing; Schmiedetisch (Repath): balance_shield_smithing |
 | Balance | `balance_shovel` | Schmiedetisch (Repath): balance_shovel_from_void_smithing; Schmiedetisch (Repath): balance_shovel_smithing |
 | Balance | `balance_slime_core_sword` | Schmiedetisch (Repath): balance_slime_core_sword_from_void_smithing; Schmiedetisch (Repath): balance_slime_core_sword_smithing |
-| Balance | `balance_upgrade_template` | Code: KingSlimeEntity |
+| Balance | `balance_upgrade_template` | Code: KingSlimeEntity; Rezept (Repath): balance_upgrade_template_duplizieren |
 | Balance | `royal_balance_crown` | Rezept (Repath): royal_balance_crown |
 | Balance | `true_crown` | Rezept (Repath): royal_balance_crown_combat; Rezept (Repath): true_crown |
 
