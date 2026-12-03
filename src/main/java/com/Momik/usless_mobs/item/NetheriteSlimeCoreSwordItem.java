@@ -40,6 +40,9 @@ public class NetheriteSlimeCoreSwordItem extends SwordItem {
                 serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
                         target.getX(), target.getY(0.7D), target.getZ(),
                         14, 0.35D, 0.35D, 0.35D, 0.04D);
+                // folded netherite: a few forge sparks fly off the damascus blade
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME,
+                        target.getX(), target.getY(0.7D), target.getZ(), 5, 0.25D, 0.25D, 0.25D, 0.03D);
             }
         }
         return result;

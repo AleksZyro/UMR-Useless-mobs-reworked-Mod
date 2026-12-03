@@ -48,6 +48,11 @@ public class SlimeCoreSwordItem extends SwordItem {
             // Stronger debuff stack on hit — slowness II (was I) for longer, plus weakness.
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
+            // the blade is coated in living slime (Alpha 1 look): the hit splashes gel
+            if (attacker.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
+                        target.getX(), target.getY(0.7D), target.getZ(), 10, 0.3D, 0.3D, 0.3D, 0.04D);
+            }
         }
         return result;
     }
