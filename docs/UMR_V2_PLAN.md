@@ -8,7 +8,7 @@ UMR = **Useless Mobs Reworked**: Die Vanilla-Mobs aus der Mobliste werden besser
 
 ## 2. Aufteilung UMR / UMR Repath
 
-Ein einziges Mod-Jar. UMR Repath ist ein **eingebautes, optionales Datenpaket** (`usless_mobs:repath`, Forge `AddPackFindersEvent`, eigene `PackSource` ohne automatisches Aktivieren). Es erscheint beim Erstellen der Welt unter «Datenpakete» und ist standardmässig aus. Damit muss man nicht bei jedem Feature einzeln «ja» sagen.
+Ein einziges Mod-Jar. UMR Repath ist ein **eingebautes, optionales Datenpaket** (`usless_mobs:repath`, Forge `AddPackFindersEvent`, eigene `PackSource`). Es erscheint beim Erstellen der Welt unter «Datenpakete»; seit 03.12.2026 ist es in neuen Welten standardmässig an (`RepathPack.ON_BY_DEFAULT`) und dort abschaltbar. Damit muss man nicht bei jedem Feature einzeln «ja» sagen.
 
 - Code fragt den Zustand über eine zentrale Stelle ab (`RepathGate.isEnabled(server)` = Paket ausgewählt). Boss-Spawns, Pfad-Quests, Spezial-Drops und Rituale prüfen nur diese Stelle.
 - Datengetriebene Teile von Repath (Loot-Tabellen der Spezial-Drops, Biome-Modifier für Boss-Strukturen, Rezepte der Pfad-Ausrüstung, Fortschritte) liegen im Paket selbst und sind ohne Paket gar nicht aktiv.
