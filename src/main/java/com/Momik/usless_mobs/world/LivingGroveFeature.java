@@ -21,13 +21,34 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
+    /**
+     * The surface heightmap stands on the jungle canopy (the grove runs after the trees), so the old "solid block below
+     * the origin" check failed on leaves almost everywhere. Walk down through leaves, logs, plants and air to the ground.
+     */
+    static BlockPos groundBelow(WorldGenLevel level, BlockPos start) {
+        BlockPos pos = start;
+        for (int i = 0; i < 48 && pos.getY() > level.getMinBuildHeight() + 1; i++) {
+            BlockPos below = pos.below();
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(below);
+            boolean tree = state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.LOGS);
+            if (!tree && state.isSolidRender(level, below)) {
+                return pos;
+            }
+            if (!tree && !state.isAir() && !state.canBeReplaced()) {
+                return null;   // something odd (bamboo, a block entity): no grove here
+            }
+            pos = below;
+        }
+        return null;
+    }
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
-        BlockPos origin = ctx.origin();
+        BlockPos origin = groundBelow(level, ctx.origin());
         RandomSource rand = ctx.random();
 
-        if (!level.getBlockState(origin.below()).isSolidRender(level, origin.below())) {
+        if (origin == null || !level.getFluidState(origin).isEmpty()) {
             return false;
         }
 
