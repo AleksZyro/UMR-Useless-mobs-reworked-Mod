@@ -233,7 +233,7 @@ public final class ReleaseAuditQa {
         String name = "umr-rqa-" + TAG + "-" + SEED + "-" + (System.currentTimeMillis() / 1000L);
         DataPackConfig packs = REPATH
                 ? new DataPackConfig(List.of("vanilla", RepathPack.PACK_ID), List.of())
-                : DataPackConfig.DEFAULT;
+                : new DataPackConfig(List.of("vanilla"), List.of(RepathPack.PACK_ID));   // Repath is on by default: switch it off
         GameRules rules = new GameRules();
         LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.NORMAL, true,
                 rules, new WorldDataConfiguration(packs, FeatureFlags.DEFAULT_FLAGS));
