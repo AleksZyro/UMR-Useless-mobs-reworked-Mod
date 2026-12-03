@@ -85,6 +85,7 @@ header p { margin: 0; color: var(--muted); max-width: 72ch; }
 .dossier h3 { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 6px; }
 .dossier ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .note { color: var(--muted); font-size: 13px; margin: 0; }
+.new { color: #d23cdc; font-weight: 700; }
 footer { color: var(--muted); font-size: 13px; }
 </style>
 
@@ -107,6 +108,10 @@ footer { color: var(--muted); font-size: 13px; }
         <canvas id="view" aria-label="3D-Ansicht des gewählten Gegenstands"></canvas>
         <div class="tag" id="viewTag"></div>
         <div class="hint">Ziehen zum Drehen · Mausrad zoomt</div>
+      </div>
+      <div class="row" id="versionRow" hidden><span>Version</span>
+        <button class="btn" id="verNew" aria-pressed="true">Vorschlag</button>
+        <button class="btn" id="verGame" aria-pressed="false">Im Spiel</button>
       </div>
       <div class="row" id="modeRow" hidden><span>Ansicht</span>
         <button class="btn" id="modeWorn" aria-pressed="true">Getragen</button>
@@ -191,6 +196,37 @@ function glowMat(map) {
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   glowMats.push(m); return m;
 }
+/* End-portal look for parts the game draws with RenderType.endPortal(): a screen-space, layered, slowly drifting
+   starfield (own procedural stand-in, no Mojang texture). Like the block it ignores the surface: turning the item
+   does not move the stars, only the outline of the panel changes. */
+const portalUniforms = { uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } };
+const portalMat = new THREE.ShaderMaterial({
+  uniforms: portalUniforms, side: THREE.DoubleSide,
+  vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `
+    uniform float uTime; uniform vec2 uRes;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    vec3 pal(float i){
+      return 0.5 + 0.5 * cos(6.2831 * (vec3(0.42, 0.50, 0.58) + i * vec3(0.071, 0.053, 0.037)));
+    }
+    void main(){
+      vec2 uv = gl_FragCoord.xy / uRes.y;
+      vec3 col = vec3(0.020, 0.042, 0.050);
+      for (int i = 0; i < 14; i++) {
+        float fi = float(i);
+        float a = fi * 2.39996;
+        mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
+        float sc = 9.0 + fi * 4.5;
+        vec2 p = R * uv * sc + vec2(0.0, uTime * (0.35 + fi * 0.07));
+        vec2 cell = floor(p), f = fract(p);
+        float h = hash(cell + fi * 17.31);
+        float star = step(0.955, h) * step(max(abs(f.x - 0.5), abs(f.y - 0.5)), 0.26);
+        vec3 c = mix(vec3(0.10, 0.55, 0.50), pal(fi), 0.55) * (0.15 + 0.85 * fract(h * 13.7));
+        col += c * star * (1.0 - fi / 18.0);
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
 function imageData(img) {
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height).data;
@@ -242,7 +278,7 @@ async function buildElements(m) {
   const root = new THREE.Group(), byTex = {};
   for (const el of m.elements) {
     for (const [f, face] of Object.entries(el.faces || {})) {
-      const key = face.texture; const t = m.textures[key];
+      const key = el.portal ? "__portal" : face.texture; const t = el.portal ? null : m.textures[key];
       if (!byTex[key]) byTex[key] = new Quads();
       let [u0, v0, u1, v1] = face.uv || defaultUV(f, el.from, el.to);
       if (t) { // inset by UV_INSET texels (model UVs are in 0..16 regardless of the texture size)
@@ -256,6 +292,7 @@ async function buildElements(m) {
     }
   }
   for (const [key, q] of Object.entries(byTex)) {
+    if (key === "__portal") { root.add(new THREE.Mesh(q.geometry(), portalMat)); continue; }
     const t = m.textures[key];
     const map = t ? await loadTex(t.src) : null;
     const mat = map ? litMat(map, m.translucent) : new THREE.MeshLambertMaterial({ color: 0x8a8f96, side: THREE.DoubleSide });
@@ -340,8 +377,9 @@ async function buildGeo(m) {
       const center = new THREE.Vector3(-(o[0] + s[0]) + s[0] / 2, o[1] + s[1] / 2, o[2] + s[2] / 2).sub(basePv);
       const geom = new THREE.BoxGeometry(Math.max(s[0] + 2 * inf, .01), Math.max(s[1] + 2 * inf, .01), Math.max(s[2] + 2 * inf, .01));
       setUV(geom, c, W, H);
-      const mesh = new THREE.Mesh(geom, base); mesh.position.copy(center); holder.add(mesh);
-      if (glow) { const gm = new THREE.Mesh(geom, glow); gm.position.copy(center); gm.renderOrder = 2; holder.add(gm); }
+      const isPortal = b.name === "portal" || (b.parent && bones[b.parent] && bones[b.parent].def && bones[b.parent].def.name === "portal");
+      const mesh = new THREE.Mesh(geom, isPortal ? portalMat : base); mesh.position.copy(center); holder.add(mesh);
+      if (glow && !isPortal) { const gm = new THREE.Mesh(geom, glow); gm.position.copy(center); gm.renderOrder = 2; holder.add(gm); }
     }
   }
   root.scale.setScalar(1 / 16);
@@ -411,8 +449,12 @@ function buildDummy() {
 }
 
 /* ---------- show ---------- */
+let useProposal = true;   // show proposals (designs not yet in the game) where they exist
+const modelOf = it => (useProposal && it.proposal) || it.model;
+const wornOf = it => (useProposal && it.proposal_worn) || it.worn;
+const hasProposal = it => !!(it.proposal || it.proposal_worn);
 async function buildItemModel(it) {
-  const m = it.model;
+  const m = modelOf(it);
   if (m.kind === "elements") return buildElements(m);
   if (m.kind === "generated") return buildGenerated(m);
   return buildGeo(m);
@@ -432,24 +474,31 @@ async function show(it) {
   if (mode === "set" && pieces.length < 2) mode = "worn";
   for (const [id, mm] of [["modeWorn", "worn"], ["modeItem", "item"], ["modeSet", "set"]]) document.getElementById(id).setAttribute("aria-pressed", mode === mm);
   document.getElementById("dummyWrap").hidden = mode === "item";
+  document.getElementById("versionRow").hidden = !hasProposal(it);
+  document.getElementById("verNew").setAttribute("aria-pressed", useProposal);
+  document.getElementById("verGame").setAttribute("aria-pressed", !useProposal);
   renderDossier(it); markCurrent();
 
   const g = new THREE.Group();
   if (mode === "item") g.add(await buildItemModel(it));
   else {
     const list = mode === "set" ? pieces.sort((a, b) => ({ legs: 0, feet: 1, chest: 2, head: 3 }[a.slot] - { legs: 0, feet: 1, chest: 2, head: 3 }[b.slot])) : [it];
-    for (const p of list) g.add(await buildWorn(p.worn));
+    for (const p of list) g.add(await buildWorn(wornOf(p)));
     if (document.getElementById("dummy").checked) { dummyGroup = buildDummy(); g.add(dummyGroup); } else dummyGroup = null;
   }
   if (token !== showToken) return;
   if (shown) scene.remove(shown);
   shown = g; scene.add(g);
   frameModel(mode !== "item");
-  document.getElementById("viewTag").textContent = mode === "item" ? modelLabel(it) : (mode === "set" ? "Ganzes Set" : it.worn.model);
+  document.getElementById("viewTag").textContent = mode === "item" ? modelLabel(it) : (mode === "set" ? "Ganzes Set" : it.worn.model) + (it.proposal_worn ? (useProposal ? " · VORSCHLAG (noch nicht im Spiel)" : " · Im Spiel") : "");
   applyNight();
 }
 function modelLabel(it) {
-  const m = it.model;
+  const m = modelOf(it);
+  const pre = it.proposal ? (useProposal ? "VORSCHLAG (noch nicht im Spiel) · " : "Im Spiel · ") : "";
+  return pre + modelLabelOf(m);
+}
+function modelLabelOf(m) {
   if (m.kind === "elements") return `${m.elements.length} Elemente · Java-Modell`;
   if (m.kind === "generated") return "Sprite, wie im Spiel extrudiert";
   return "GeckoLib-Modell";
@@ -522,9 +571,11 @@ function renderList() {
     if (it.set !== lastSet) { const h = document.createElement("div"); h.className = "group"; h.textContent = it.set; list.append(h); lastSet = it.set; }
     const b = document.createElement("button"); b.className = "entry"; b.dataset.id = it.id;
     const img = document.createElement("img"); img.className = "ico"; img.alt = "";
-    const sprite = it.sprite || (it.model.kind === "generated" ? it.model.layers[0] : null);
-    if (sprite) img.src = sprite.src; else if (thumbs[it.id]) img.src = thumbs[it.id]; else queueThumb(it, img);
-    const t = document.createElement("div"); t.innerHTML = `<b>${esc(it.name_de)}</b><small>${esc(it.type)}</small>`;
+    const mm = modelOf(it);
+    const sprite = it.proposal && useProposal ? null : (it.sprite || (mm.kind === "generated" ? mm.layers[0] : null));
+    const tk = it.id + (it.proposal && useProposal ? "@p" : "");
+    if (sprite) img.src = sprite.src; else if (thumbs[tk]) img.src = thumbs[tk]; else queueThumb(it, img);
+    const t = document.createElement("div"); t.innerHTML = `<b>${esc(it.name_de)}</b><small>${esc(it.type)}${hasProposal(it) ? ' · <span class="new">Vorschlag</span>' : ""}</small>`;
     b.append(img, t); b.addEventListener("click", () => select(it));
     list.append(b);
   }
@@ -540,7 +591,8 @@ async function pumpThumbs() {
   if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(72, 72); }
   while (thumbQueue.length) {
     const [it, img] = thumbQueue.shift();
-    if (!thumbs[it.id]) {
+    const tkey = it.id + (it.proposal && useProposal ? "@p" : "");
+    if (!thumbs[tkey]) {
       const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.1));
       const d = new THREE.DirectionalLight(0xffffff, .5); d.position.set(2, 4, 3); s.add(d);
       const m = await buildItemModel(it); s.add(m);
@@ -548,10 +600,10 @@ async function pumpThumbs() {
       const cam = new THREE.OrthographicCamera(-r, r, r, -r, -50, 50);
       const iso = it.category === "bloecke" ? V(1, .8, 1) : V(.35, .15, 1);
       cam.position.copy(c.clone().add(iso.normalize())); cam.lookAt(c);
-      thumbR.render(s, cam); thumbs[it.id] = thumbR.domElement.toDataURL();
+      thumbR.render(s, cam); thumbs[tkey] = thumbR.domElement.toDataURL();
     }
-    document.querySelectorAll(`.entry[data-id="${it.id}"] .ico`).forEach(x => x.src = thumbs[it.id]);
-    if (img && img.isConnected) img.src = thumbs[it.id];
+    document.querySelectorAll(`.entry[data-id="${it.id}"] .ico`).forEach(x => x.src = thumbs[tkey]);
+    if (img && img.isConnected) img.src = thumbs[tkey];
   }
   thumbBusy = false;
 }
@@ -562,6 +614,9 @@ document.getElementById("dummy").addEventListener("change", () => current && sho
 document.getElementById("modeWorn").addEventListener("click", () => { mode = "worn"; current && show(current); });
 document.getElementById("modeItem").addEventListener("click", () => { mode = "item"; if (current) { current._userItem = true; show(current); } });
 document.getElementById("modeSet").addEventListener("click", () => { mode = "set"; current && show(current); });
+for (const [id, v] of [["verNew", true], ["verGame", false]]) document.getElementById(id).addEventListener("click", () => {
+  useProposal = v; renderList(); current && show(current);
+});
 const spin = document.getElementById("spin");
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeStage);
 new MutationObserver(themeStage).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -584,6 +639,8 @@ function frame(now) {
   camera.position.set(orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
     orbit.target.y + orbit.radius * Math.cos(orbit.phi), orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
   camera.lookAt(orbit.target);
+  portalUniforms.uTime.value = now / 1000;
+  renderer.getDrawingBufferSize(portalUniforms.uRes.value);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
