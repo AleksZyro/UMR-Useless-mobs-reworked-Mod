@@ -31,8 +31,10 @@ public final class LoreTomeClient {
             "living_roots.page1", "living_roots.page2",
             "living_wild.page1", "living_wild.page2",
             "ocean_court.page1", "ocean_court.page2",
+            "deep_call.page1",
             "void_reaper.page1", "void_reaper.page2",
             "true_crown.page1", "true_crown.page2",
+            "balance_path.page1", "balance_path.page2",
             "allegiance.page1",
             "tome.codex_header",
     };
