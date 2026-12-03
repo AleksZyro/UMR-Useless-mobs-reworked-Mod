@@ -57,22 +57,24 @@ def load_json(rel: str) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-copied: dict[str, str] = {}
+copied: dict[tuple, str] = {}
+PROPOSAL_JAVA = None  # WornTruePathArmorModel.java written by build_true_path_worn.py --out-dir beside the proposal
+PREFIX = ""   # "proposal__" while a proposal (candidate resources, not in the game yet) is being collected
 
 
 def asset(rel: str) -> str | None:
     """Copy a mod resource into the arsenal assets and return its page path (None if missing)."""
-    if rel in copied:
-        return copied[rel]
+    if (PREFIX, rel) in copied:
+        return copied[(PREFIX, rel)]
     src = find(rel)
     if src is None:
         return None
-    name = rel.replace("textures/", "").replace("/", "__")
+    name = PREFIX + rel.replace("textures/", "").replace("/", "__")
     dst = OUT / "assets" / name
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
-    copied[rel] = "assets/" + name
-    return copied[rel]
+    copied[(PREFIX, rel)] = "assets/" + name
+    return copied[(PREFIX, rel)]
 
 
 def texture(ref: str) -> dict | None:
@@ -94,6 +96,23 @@ def cube(frm, to, tex, faces=("north", "south", "east", "west", "up", "down")):
     return {"from": frm, "to": to, "faces": {f: {"texture": tex} for f in faces}}
 
 
+def flatten_composite(model: dict) -> dict:
+    """forge:composite -> one element list; children with render_type ...:end_portal are marked portal=True."""
+    if model.get("loader") != "forge:composite":
+        return model
+    out = {k: v for k, v in model.items() if k not in ("loader", "children")}
+    out["textures"] = dict(model.get("textures", {}))
+    out["elements"] = []
+    children = model["children"].values() if isinstance(model["children"], dict) else model["children"]
+    for child in children:
+        for k, v in child.get("textures", {}).items():
+            out["textures"].setdefault(k, v)
+        portal = str(child.get("render_type", "")).endswith("end_portal")
+        for el in child.get("elements", []):
+            out["elements"].append({**el, "portal": True} if portal else el)
+    return out
+
+
 def resolve_model(ref: str) -> dict:
     """Follow the parent chain; return {kind, elements?, textures, layers?, display, texture_size?}."""
     textures: dict[str, str] = {}
@@ -103,13 +122,13 @@ def resolve_model(ref: str) -> dict:
     while True:
         ns, path = ref.split(":", 1)
         if ns == NS:
-            data = load_json(f"models/{path}.json")
+            data = flatten_composite(load_json(f"models/{path}.json"))
             for k, v in data.get("textures", {}).items():
                 textures.setdefault(k, v)
             for k, v in data.get("display", {}).items():
                 display.setdefault(k, v)
             if data.get("loader") == "forge:separate_transforms":
-                base = data["base"]
+                base = flatten_composite(data["base"])
                 for k, v in base.get("textures", {}).items():
                     textures.setdefault(k, v)
                 for k, v in base.get("display", {}).items():
@@ -278,15 +297,25 @@ VANILLA_WORN = {"living_crystal_helmet": "living_crystal_layer_1", "void_crystal
 
 
 def worn_payload(item_id: str, slot: str | None) -> dict | None:
-    worn_src = (JAVA / "client/WornTruePathArmorModel.java").read_text(encoding="utf-8")
+    worn_java = JAVA / "client/WornTruePathArmorModel.java"
+    if PREFIX and PROPOSAL_JAVA is not None and PROPOSAL_JAVA.exists():   # proposal geometry from the armour generator
+        worn_java = PROPOSAL_JAVA
+    worn_src = worn_java.read_text(encoding="utf-8")
     crown_src = (JAVA / "client/KingCrownWornModel.java").read_text(encoding="utf-8")
 
-    def tex(name):
+    rels = []
+
+    def declared(src):   # UV size of the Java model; the PNG may be painted at a higher density (HD)
+        m = re.search(r"LayerDefinition\.create\(mesh, (\d+), (\d+)\)", src)
+        return (int(m.group(1)), int(m.group(2))) if m else None
+
+    def tex(name, uv=None):
         rel = f"textures/models/armor/{name}.png"
         glow = f"textures/models/armor/{name}_glow.png"
+        rels.extend([rel, glow])
         if find(rel) is None:
             return None, None
-        w, h = Image.open(find(rel)).size
+        w, h = uv or Image.open(find(rel)).size
         return {"src": asset(rel), "w": w, "h": h}, (asset(glow) if find(glow) else None)
 
     m = re.match(r"(true_void|true_celestial|true_living)_(helmet|chestplate|leggings|boots)$", item_id) or \
@@ -295,24 +324,24 @@ def worn_payload(item_id: str, slot: str | None) -> dict | None:
         key = "true_balance" if m.group(1) == "armor_of_balance" else m.group(1)
         layer = "_layer_2" if slot == "legs" else "_layer_1"
         name = "true_void_chestplate_layer_1" if item_id == "true_void_chestplate" else key + layer
-        t, glow = tex(name)
-        return {"texture": t, "glow": glow, "visible": VISIBLE[slot], "model": "WornTruePathArmorModel",
+        t, glow = tex(name, declared(worn_src))
+        return {"_rels": rels, "texture": t, "glow": glow, "visible": VISIBLE[slot], "model": "WornTruePathArmorModel",
                 "groups": humanoid_base(0.0) + parse_parts(worn_src, TRUE_METHODS[key][slot])}
     if item_id in ("true_crown", "royal_balance_crown"):
-        t, glow = tex("true_balance_layer_1")
-        return {"texture": t, "glow": glow, "visible": VISIBLE["crown_hat"], "model": "WornTruePathArmorModel (Krone)",
+        t, glow = tex("true_balance_layer_1", declared(worn_src))
+        return {"_rels": rels, "texture": t, "glow": glow, "visible": VISIBLE["crown_hat"], "model": "WornTruePathArmorModel (Krone)",
                 "groups": humanoid_base(0.0) + parse_parts(worn_src, "addBalancedCrown")}
     if item_id in ("king_slime_krone", "netherite_kings_krone", "royal_void_crown", "royal_celestial_crown", "royal_living_crown"):
-        t, glow = tex(item_id + "_worn")
+        t, glow = tex(item_id + "_worn", declared(crown_src))
         if t is None:
             return None
         how = "Curios-Kopfslot" if item_id.startswith("royal_") else "Helm"
-        return {"texture": t, "glow": glow, "visible": VISIBLE["crown"], "model": f"KingCrownWornModel ({how})",
+        return {"_rels": rels, "texture": t, "glow": glow, "visible": VISIBLE["crown"], "model": f"KingCrownWornModel ({how})",
                 "groups": parse_parts(crown_src, "addCrown")}
     if item_id in VANILLA_WORN:
-        t, glow = tex(VANILLA_WORN[item_id])
+        t, glow = tex(VANILLA_WORN[item_id], (64, 32))
         inner = slot == "legs"
-        return {"texture": t, "glow": glow, "visible": VISIBLE[slot], "model": "Vanilla-Rüstungsmodell",
+        return {"_rels": rels, "texture": t, "glow": glow, "visible": VISIBLE[slot], "model": "Vanilla-Rüstungsmodell",
                 "groups": humanoid_base(0.5 if inner else 1.0)}
     return None
 
@@ -405,7 +434,33 @@ def type_de(st: dict, item_id: str) -> str:
     return TYPE_DE.get(st["class"], st["class"])
 
 
+def item_payload(item_id: str, st: dict):
+    if item_id in GEO_ITEMS:
+        return geo_payload(item_id), None
+    ref = f"{NS}:{'block' if st['block'] else 'item'}/{item_id}"
+    if st["block"]:
+        state = load_json(f"blockstates/{item_id}.json")
+        ref = next(iter(state["variants"].values()))["model"]
+    resolved = resolve_model(ref)
+    return model_payload(resolved), (texture(resolved["gui"]) if resolved.get("gui") else None)
+
+
+def proposal_files(item_id: str) -> list[str]:
+    rels = [f"models/item/{item_id}.json"]
+    if item_id in GEO_ITEMS:
+        rels += list(GEO_ITEMS[item_id])
+    else:
+        rels.append(f"textures/item/{item_id}_3d.png")
+        rels.append(f"textures/item/{item_id}.png")   # shields, tools and icons paint straight from it
+    return rels
+
+
 def main() -> None:
+    global PREFIX, PROPOSAL_JAVA
+    proposal_root = None
+    if "--proposal" in sys.argv:   # candidate resources (same layout as assets/usless_mobs) shown as "Vorschlag"
+        proposal_root = Path(sys.argv[sys.argv.index("--proposal") + 1])
+        PROPOSAL_JAVA = proposal_root / "WornTruePathArmorModel.java"
     if not STATS.exists():
         sys.exit(f"{STATS} fehlt: zuerst ./gradlew runGameTestServer --offline ausführen (ItemStatsGameTests).")
     stats = json.loads(STATS.read_text(encoding="utf-8"))
@@ -420,17 +475,19 @@ def main() -> None:
         if cat is None:
             continue
         key = f"{'block' if st['block'] else 'item'}.{NS}.{item_id}"
-        if item_id in GEO_ITEMS:
-            model = geo_payload(item_id)
-            icon_model = None
-        else:
-            ref = f"{NS}:{'block' if st['block'] else 'item'}/{item_id}"
-            if st["block"]:
-                state = load_json(f"blockstates/{item_id}.json")
-                ref = next(iter(state["variants"].values()))["model"]
-            resolved = resolve_model(ref)
-            model = model_payload(resolved)
-            icon_model = texture(resolved["gui"]) if resolved.get("gui") else None
+        model, icon_model = item_payload(item_id, st)
+        proposal = None
+        if proposal_root is not None and not st["block"]:
+            changed = [r for r in proposal_files(item_id) if (proposal_root / r).exists() and find(r) is not None
+                       and (proposal_root / r).read_bytes() != find(r).read_bytes()]
+            if changed:
+                RES.insert(0, proposal_root)
+                PREFIX = "proposal__"
+                try:
+                    proposal, _ = item_payload(item_id, st)
+                finally:
+                    RES.pop(0)
+                    PREFIX = ""
         entry = {
             "id": item_id, "category": cat, "set": set_of(item_id), "type": type_de(st, item_id),
             "name_de": strip_codes(lang_de.get(key, item_id)), "name_en": strip_codes(lang_en.get(key, item_id)),
@@ -438,15 +495,33 @@ def main() -> None:
             "stats": stat_rows(st), "tooltip": tooltip_lines(lang_de, item_id, st["block"]), "model": model,
             "sprite": icon_model,
         }
+        if proposal:
+            entry["proposal"] = proposal
         if cat == "ruestung":
             entry["worn"] = worn_payload(item_id, st.get("armorSlot"))
+            worn_tex = [g for g in (entry["worn"] or {}).get("_rels", [])]
+            if proposal_root is not None and entry["worn"] and any(
+                    (proposal_root / r).exists() and find(r) is not None
+                    and (proposal_root / r).read_bytes() != find(r).read_bytes() for r in worn_tex):
+                RES.insert(0, proposal_root)
+                PREFIX = "proposal__"
+                try:
+                    entry["proposal_worn"] = worn_payload(item_id, st.get("armorSlot"))
+                finally:
+                    RES.pop(0)
+                    PREFIX = ""
+            if entry["worn"]:
+                entry["worn"].pop("_rels", None)
+                if entry.get("proposal_worn"):
+                    entry["proposal_worn"].pop("_rels", None)
         items.append(entry)
     order = {"waffen": 0, "werkzeuge": 1, "ruestung": 2, "bloecke": 3}
     set_order = ["Schleim", "Balance", "Leere", "Himmel", "Leben", "Verderbnis", "Andere"]
     items.sort(key=lambda e: (order[e["category"]], set_order.index(e["set"]), SLOT_ORDER.get(e["slot"] or "", 9), e["type"], e["name_de"]))
     (OUT / "data/items.json").write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
     counts = {c: sum(e["category"] == c for e in items) for c in order}
-    print(f"arsenal: {len(items)} entries {counts}, {len(copied)} asset files")
+    print(f"arsenal: {len(items)} entries {counts}, {len(copied)} asset files, "
+          f"{sum('proposal' in e for e in items)} proposals")
     for e in items:
         worn = e.get("worn")
         extra = f" worn={worn['model']} groups={len(worn['groups'])}" if worn else (" worn=-" if e["category"] == "ruestung" else "")
