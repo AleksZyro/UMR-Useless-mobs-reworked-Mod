@@ -10,7 +10,7 @@ param(
     [string]$Target = '',
     [string]$Health = '1',
     [string]$Floor = 'minecraft:smooth_stone',
-    [ValidateSet('open', 'water', 'ceiling', 'ocean')][string]$Stage = 'open',
+    [ValidateSet('open', 'water', 'ceiling', 'ocean', 'dark')][string]$Stage = 'open',
     [string]$Cases = '',
     [string]$OutDir = '',
     [string]$SourceWorld = 'New World (3)',
