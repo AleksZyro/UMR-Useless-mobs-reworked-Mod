@@ -1258,7 +1258,9 @@ class WornArmorContract(unittest.TestCase):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
-                self.assertEqual((256, 128), png_dimensions(path), f"{path} must match the 256x128 worn model atlas")
+                # Alpha 1: painted at density 2 (512 x 256) on the 256 x 128 UV atlas, like the boss textures
+                w, h = png_dimensions(path)
+                self.assertIn((w, h), ((256, 128), (512, 256)), f"{path} must be the 256x128 worn atlas or its HD x2")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:
@@ -1267,10 +1269,10 @@ class WornArmorContract(unittest.TestCase):
                 with Image.open(path) as image:
                     image.load()
                     self.assertEqual("RGBA", image.mode)
-                    self.assertEqual((64, 32), image.size)
+                    self.assertIn(image.size, ((64, 32), (128, 64)))   # vanilla layout, HD x2 since Alpha 1
                     pixels = list(image.getdata())
                 self.assertTrue(all(pixel[3] in (0, 255) for pixel in pixels))
-                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), 24)
+                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), 24 if image.size == (64, 32) else 128)
                 self.assertGreater(sum(1 for pixel in pixels if pixel[3]), 60)
         item_dir = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/item"
         for filename, layer in (
@@ -1291,7 +1293,13 @@ class WornArmorContract(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("build_armor_pixel_art", generator_path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        hd_spec = importlib.util.spec_from_file_location("build_hd_extras", REPO_ROOT / "tools/armor_graphics/build_hd_extras.py")
+        hd = importlib.util.module_from_spec(hd_spec)
+        hd_spec.loader.exec_module(hd)
+        hd_layers = hd.build()   # Alpha 1: the worn layers are installed at density 2 from the 1x authored art
         for relative_path, expected in module.build_all().items():
+            if "/models/armor/" in relative_path:
+                expected = hd_layers["textures/models/armor/" + relative_path.rsplit("/", 1)[1]]
             with self.subTest(path=relative_path), Image.open(REPO_ROOT / relative_path) as committed:
                 committed.load()
                 self.assertEqual(expected.convert("RGBA").tobytes(), committed.convert("RGBA").tobytes())
@@ -1335,9 +1343,10 @@ class WornArmorContract(unittest.TestCase):
                 self.assertEqual(expected.tobytes(), actual.tobytes(), f"{name} is stale")
                 pixels = list(actual.getdata())
                 self.assertTrue(all(pixel[3] in (0, 255) for pixel in pixels), "no soft alpha")
-                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), 24, "limited palette")
+                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), module.MAX_COLOURS, "limited palette")
                 # The uninflated vanilla humanoid cubes sample the 64 x 32 corner: it must stay empty.
-                self.assertFalse(any(actual.getpixel((x, y))[3] for y in range(32) for x in range(64)))
+                k = actual.width // 256
+                self.assertFalse(any(actual.getpixel((x, y))[3] for y in range(32 * k) for x in range(64 * k)))
         owners = {"HELMET": {"head"}, "CROWN": {"head"}, "CHESTPLATE": {"body", "right_arm", "left_arm"},
                   "LEGGINGS": {"body", "right_leg", "left_leg"}, "BOOTS": {"right_leg", "left_leg"}}
         for set_name, slots in build.slots.items():
@@ -1345,6 +1354,8 @@ class WornArmorContract(unittest.TestCase):
                 cubes = [c for slot, cs in slots.items() if module.LAYER_OF_SLOT[slot] == layer for c in cs]
                 with Image.open(module.ARMOR_DIR / f"true_{set_name}_layer_{layer}.png") as source:
                     atlas = source.convert("RGBA")
+                if atlas.width != 256:   # HD (density 2): check coverage on the 256 x 128 UV grid
+                    atlas = atlas.resize((256, 128), Image.NEAREST)
                 claimed = {}
                 for cube in cubes:
                     with self.subTest(set=set_name, part=cube.name):

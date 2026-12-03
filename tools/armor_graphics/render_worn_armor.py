@@ -100,6 +100,19 @@ def box_uv_faces(uv: tuple[float, float], dimensions: tuple[float, float, float]
     return faces
 
 
+def load_atlas(path: Path) -> Image.Image:
+    """The worn atlas at its 256 x 128 UV size. Since Alpha 1 the PNGs are painted at density 2 (512 x 256, like
+    the boss textures); the model UVs stay 256 x 128, so an HD atlas is sampled down one texel per UV texel."""
+    with Image.open(path) as source:
+        texture = source.convert("RGBA")
+    if texture.size == ATLAS:
+        return texture
+    k = texture.size[0] // ATLAS[0]
+    if k < 1 or texture.size != (ATLAS[0] * k, ATLAS[1] * k):
+        raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture (or a multiple), got {texture.size}")
+    return texture.resize(ATLAS, Image.NEAREST)
+
+
 def _texture_path(repo_root: Path, family: str, slot: str) -> Path:
     directory = repo_root / "src/main/resources/assets/usless_mobs/textures/models/armor"
     if family == "void" and slot == "chestplate":
@@ -134,10 +147,7 @@ def _combined_set_inputs(repo_root: Path, family: str):
     atlas = Image.new("RGBA", (ATLAS[0], ATLAS[1] * len(SLOTS)), (0, 0, 0, 0))
     combined = []
     for slot_index, slot in enumerate(SLOTS):
-        with Image.open(_texture_path(repo_root, family, slot)) as source:
-            texture = source.convert("RGBA")
-        if texture.size != ATLAS:
-            raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture, got {texture.size}")
+        texture = load_atlas(_texture_path(repo_root, family, slot))
         atlas_offset = slot_index * ATLAS[1]
         atlas.paste(texture, (0, atlas_offset))
         for cube, matrix in _render_inputs(repo_root, family, slot):
@@ -199,10 +209,7 @@ def render_piece(repo_root: Path, family: str, slot: str, view: str) -> Image.Im
     cubes = _render_inputs(repo_root, family, slot)
     camera = cube_renderer.camera_for(view)
     scale, center = _framing(cubes, camera)
-    with Image.open(_texture_path(repo_root, family, slot)) as source:
-        texture = source.convert("RGBA")
-    if texture.size != ATLAS:
-        raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture, got {texture.size}")
+    texture = load_atlas(_texture_path(repo_root, family, slot))
     mannequin = cube_renderer.render_cubes(
         _mannequin_inputs(slot), Image.new("RGBA", (1, 1), (50, 46, 58, 255)), camera,
         canvas_size=(512, 512), pixels_per_unit=scale, center_world=center,

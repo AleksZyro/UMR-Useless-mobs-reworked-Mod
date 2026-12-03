@@ -28,6 +28,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
 from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -495,8 +496,17 @@ def pair(bone: str, name: str, box, paint: Painter, grow: float = 0.0, offset=No
     return [right, left]
 
 
+# Shell inflations. Helm and sleeves sit a hair proud of the breastplate where they overlap (neck sides, shoulder
+# tops); the left leg's greave / sabaton a hair proud of the right one in the crotch overlap. Equal inflations put
+# two faces in one plane there and they flickered (Balance: light and dark greaves; Celestial: chest vs sleeves).
+HELM_GROW = 1.06
+SLEEVE_GROW = 1.12
+GREAVE_LIFT = 0.3   # also clears the belt (0.6) and the knee plates
+BOOT_LIFT = 0.1
+
+
 def helm(name: str, paint: Painter) -> Cube:
-    return Cube("head", name, (-4, -8, -4, 8, 8, 8), paint, 1.0)
+    return Cube("head", name, (-4, -8, -4, 8, 8, 8), paint, HELM_GROW)
 
 
 def breastplate(name: str, paint: Painter) -> Cube:
@@ -504,7 +514,7 @@ def breastplate(name: str, paint: Painter) -> Cube:
 
 
 def sleeves(name: str, paint: Painter) -> list[Cube]:
-    return pair("right_arm", name, (-3, -2, -2, 4, 12, 4), paint, 1.0)
+    return pair("right_arm", name, (-3, -2, -2, 4, 12, 4), paint, SLEEVE_GROW)
 
 
 # Pauldrons slope down and out from the shoulder (a layered, angled plate reads as armour, a flat box as a block).
@@ -521,12 +531,17 @@ def belt(name: str, paint: Painter) -> Cube:
     return Cube("body", name, (-4, 8, -2, 8, 4, 4), paint, 0.6)
 
 
+def _lift_left(cubes: list[Cube], lift: float) -> list[Cube]:
+    right, left = cubes
+    return [right, replace(left, grow=left.grow + lift)]
+
+
 def greaves(name: str, paint: Painter) -> list[Cube]:
-    return pair("right_leg", name, (-2, 0, -2, 4, 12, 4), paint, 0.5)
+    return _lift_left(pair("right_leg", name, (-2, 0, -2, 4, 12, 4), paint, 0.5), GREAVE_LIFT)
 
 
 def sabatons(name: str, paint: Painter) -> list[Cube]:
-    return pair("right_leg", name, (-2, 6, -2, 4, 6, 4), paint, 1.0)
+    return _lift_left(pair("right_leg", name, (-2, 6, -2, 4, 6, 4), paint, 1.0), BOOT_LIFT)
 
 
 def rays(name: str, pivot: tuple[float, float, float], lengths_angles, paint: Painter) -> list[Cube]:
@@ -785,10 +800,10 @@ def _bal() -> dict[str, list[Cube]]:
     helmet = [
         Cube("head", "balance_helm", (-4, -8, -4, 8, 8, 8),
              split(half(lg_l, open_top=False, front=helm_front, back=helm_back, side=HELM_SIDE),
-                   half(lg_d, open_top=False, front=helm_front, back=helm_back, side=HELM_SIDE), GOLD), 1.0),
+                   half(lg_d, open_top=False, front=helm_front, back=helm_back, side=HELM_SIDE), GOLD), HELM_GROW),
         # Justitia's blindfold: one gold band round the head at eye height (open top and bottom)
         Cube("head", "balance_blindfold", (-5, -5.6, -5, 10, 1, 10),
-             faces(gold, up=ring_only(GOLD), down=ring_only(GOLD)), 0.15),  # stands proud of the helm (no z-fight)
+             faces(gold, up=ring_only(GOLD), down=ring_only(GOLD)), HELM_GROW - 0.85),  # stands proud of the helm (no z-fight)
         *pair("head", "balance_blindfold_tail", (-0.5, 0, 0, 1, 3, 1), bar(GOLD), offset=(-1, -5, 5.2),
               rot=(0.3, 0.0, 0.3)),
         # the scales of judgement: post on the crown, beam, chains and two level pans (light | dark)
@@ -826,16 +841,16 @@ def _bal() -> dict[str, list[Cube]]:
         Cube("body", "balance_gorget", (-3, -1.5, -3.5, 6, 2, 7),
              faces(trim(lg_g, rivets=True), up=ring_only(GOLD), down=clear)),
         Cube("right_arm", "balance_sleeve_light", (-3, -2, -2, 4, 12, 4),
-             shell(lg_l, None, north=SLEEVE, south=SLEEVE, side=SLEEVE), 1.0),
+             shell(lg_l, None, north=SLEEVE, south=SLEEVE, side=SLEEVE), SLEEVE_GROW),
         Cube("left_arm", "balance_sleeve_dark", (-1, -2, -2, 4, 12, 4),
-             shell(lg_d, None, north=SLEEVE, south=SLEEVE, side=SLEEVE), 1.0, mirror=True),
+             shell(lg_d, None, north=SLEEVE, south=SLEEVE, side=SLEEVE), SLEEVE_GROW, mirror=True),
         Cube("right_arm", "balance_pauldron_light", pauldron_box(), pauldron_l, offset=(0, 0, 0), rot=PAULDRON_TILT),
         Cube("left_arm", "balance_pauldron_dark", (0.5, -3.5, -3.5, 6, 3, 7), pauldron_d, mirror=True, offset=(0, 0, 0),
              rot=PAULDRON_TILT_LEFT),
         Cube("right_arm", "balance_pauldron_light_rim", (-6.6, -4.5, -3, 5, 1, 6), faces(gold, down=clear),
-             offset=(0, 0, 0), rot=PAULDRON_TILT),
-        Cube("left_arm", "balance_pauldron_dark_rim", (1.6, -4.5, -3, 5, 1, 6), faces(gold, down=clear), mirror=True,
-             offset=(0, 0, 0), rot=PAULDRON_TILT_LEFT),
+             0.25, offset=(0, 0, 0), rot=PAULDRON_TILT),
+        Cube("left_arm", "balance_pauldron_dark_rim", (1.6, -4.5, -3, 5, 1, 6), faces(gold, down=clear), 0.25,
+             mirror=True, offset=(0, 0, 0), rot=PAULDRON_TILT_LEFT),
     ]
     legs = [
         Cube("body", "balance_belt", (-4, 8, -2, 8, 4, 4),
@@ -846,7 +861,7 @@ def _bal() -> dict[str, list[Cube]]:
         Cube("right_leg", "balance_greave_light", (-2, 0, -2, 4, 12, 4),
              shell(lg_l, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE_OUTER, clear_up=True), 0.5),
         Cube("left_leg", "balance_greave_dark", (-2, 0, -2, 4, 12, 4),
-             shell(lg_d, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE_OUTER, clear_up=True), 0.5,
+             shell(lg_d, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE_OUTER, clear_up=True), 0.5 + GREAVE_LIFT,
              mirror=True),
         *pair("right_leg", "balance_knee", (-2.5, 4.6, -3.3, 3, 3, 1),
               faces(gold, north=grid(["dec", "e4a", "aba"], {**lg_g, "4": BAL_IVORY[4]})), 0.1),
@@ -855,8 +870,8 @@ def _bal() -> dict[str, list[Cube]]:
         Cube("right_leg", "balance_sabaton_light", (-2, 6, -2, 4, 6, 4),
              shell(lg_l, None, north=SABATON, south=SABATON, side=SABATON, clear_up=True, clear_down=False), 1.0),
         Cube("left_leg", "balance_sabaton_dark", (-2, 6, -2, 4, 6, 4),
-             shell(lg_d, None, north=SABATON, south=SABATON, side=SABATON, clear_up=True, clear_down=False), 1.0,
-             mirror=True),
+             shell(lg_d, None, north=SABATON, south=SABATON, side=SABATON, clear_up=True, clear_down=False),
+             1.0 + BOOT_LIFT, mirror=True),
         *pair("right_leg", "balance_toe", (-1.8, 10, -4.3, 3, 2, 1),
               faces(gold, north=grid(["dSc", "aba"], lg_g)), 0.2),
     ]
@@ -1039,7 +1054,7 @@ def _living() -> dict[str, list[Cube]]:
         *branch("right_arm", "living_branch", (-4.5, -3.5, 0), 8, -26, stick, w=2)[0],
         *pair("right_arm", "living_branch_leaves", (-11, -14.5, -2.5, 6, 4, 5), leaves),
         *pair("right_arm", "living_branch_leaves_low", (-14, -10, -1.5, 4, 3, 4), leaves),
-        *pair("right_arm", "living_mushroom", (-6, -5.5, 0, 3, 2, 3), cap),
+        *pair("right_arm", "living_mushroom", (-6, -5.5, -0.2, 3, 2, 3), cap),
     ]
     legs = [
         belt("living_belt", shell(lg, None, north=["eddcdddc", "tststtsr", "rsrrsrrr", "abbabbba"],
@@ -1135,9 +1150,9 @@ def _void() -> dict[str, list[Cube]]:
     # bat wing: three finger bones and two membranes, rooted on the mount behind the shoulder blades
     root = (-1.5, 3.5, 8.0)
     for i, (ln, ang) in enumerate(((15, -28), (17, -52), (14, -72))):
-        chest += branch("body", f"void_wing_finger{i}", root, ln, ang, horn, w=1)[0]
+        chest += branch("body", f"void_wing_finger{i}", root, ln, ang, horn, w=1, z0=0.12 * i)[0]
     for i, (ln, ang, w) in enumerate(((14, -40, 6), (13, -62, 6))):
-        chest += branch("body", f"void_wing_membrane{i}", root, ln, ang, membrane, w=w, z0=-0.2)[0]
+        chest += branch("body", f"void_wing_membrane{i}", root, ln, ang, membrane, w=w, z0=-0.2 - 0.12 * i)[0]
     legs = [
         belt("void_belt", shell(lg, obs, north=["dddedddc", "32m22221", "22222m11", "abbbbbba"],
                                 south=["dddedddc", "3222m221", "22222211", "abbbbbba"],
@@ -1263,10 +1278,175 @@ def paint_atlas(cubes: list[Cube], emissive: set[str] = frozenset()) -> tuple[Im
 
 
 def palette_size(img: Image.Image) -> int:
-    return sum(1 for _, c in img.getcolors(TEX_W * TEX_H) if c[3])
+    return sum(1 for _, c in img.getcolors(img.width * img.height) if c[3])
 
 
-MAX_COLOURS = 24
+MAX_COLOURS = 200  # material surfaces (boss level, 67-97 colours) add in-between tones of every ramp
+
+
+def material_grain(img: Image.Image, keep: set) -> Image.Image:
+    """Vanilla-style material grain like the bosses' textures: sparse one-step darker and lighter texels on every
+    opaque texel, except the emissive colours (the glow layer must keep matching them)."""
+    keep_rgb = {tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in keep}
+    out = img.copy()
+    px = out.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if not a or (r, g, b) in keep_rgb:
+                continue
+            h = ((x * 73856093) ^ (y * 19349663)) % 100
+            if h < 16:
+                px[x, y] = (int(r * 0.86), int(g * 0.86), int(b * 0.86), a)
+            elif h > 89:
+                px[x, y] = (min(255, int(r * 1.1) + 6), min(255, int(g * 1.1) + 6), min(255, int(b * 1.1) + 6), a)
+    return out
+
+
+def material_ramps() -> list:
+    """Ramp -> surface pattern of tools/item_art/material_kit.py. Glowing ramps stay as painted."""
+    return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "stone"), (OBSIDIAN, "obsidian"), (AMETHYST, "crystal"),
+            (HOLY, "silver", 0.8), (OLDBARK, "bark"), (GREEN, "moss"), (FUNGUS, "ivory"), (HORN, "netherite"),
+            (TEETH, "ivory"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
+
+
+DENSITY = 2   # texels per model pixel, like the boss textures; the Java model keeps its 256 x 128 UV size
+
+
+def material_surface(img: Image.Image, keep: set) -> Image.Image:
+    """Per-material surface patterns (hammered gold, ivory pores, onyx veins, obsidian shards, crystal facets,
+    polished silver, bark with moss, leaves) on every ramp texel except the emissive colours, which the glow layer
+    must keep matching. Replaces the earlier uniform random grain."""
+    sys.path.insert(0, str(REPO_ROOT / "tools/item_art"))
+    import material_kit as MK
+    # glowing ramps map to no material, so emissive texels are only enlarged and the glow layer keeps matching
+    return MK.hd(img, material_ramps(), factor=DENSITY)
+
+
+# ----------------------------------------------------------------------------------------- HD motifs
+# Drawn on the density-2 atlas (coordinates in HD texels of the cube's front face; mirrored on left twins):
+# engraved and inlaid motifs like the bosses' painted details. Only ramp texels are touched, never glow colours.
+def _rays(E, cx, cy, r0, r1, n, inlay, ramp, skip=()):
+    for i in range(n):
+        if i in skip:
+            continue
+        a = 2 * math.pi * i / n - math.pi / 2
+        pts = E.line(cx + r0 * math.cos(a), cy + r0 * math.sin(a), cx + r1 * math.cos(a), cy + r1 * math.sin(a))
+        E.inlay(pts, ramp, 3.2) if (i % 2 == 0) == inlay else E.engrave(pts, 0.8)
+
+
+def _chevron(E, x0, x1, y, depth=2, inlay=None, depth_cut=0.9):
+    mid = (x0 + x1) // 2
+    pts = E.line(x0, y, mid, y + depth) + E.line(mid + (1 if (x1 - x0) % 2 else 0), y + depth, x1, y)
+    E.inlay(pts, inlay, 3.0) if inlay else E.engrave(pts, depth_cut)
+
+
+def _crack(E, x, y, steps, seed, w, h, glow_ramp=None):
+    pts = []
+    for i in range(steps):
+        pts.append((x, y))
+        k = ((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791) ^ (i * 2654435761)) & 0xFFFF
+        y += 1
+        x += (-1, 0, 1, 1, -1, 0)[k % 6]
+        if not (0 <= x < w and 0 <= y < h):
+            break
+    E.engrave(pts, 1.2)
+    if glow_ramp is not None:
+        for j, p in enumerate(pts):
+            if j % 3 != 2:
+                E.paint(p[0], p[1], glow_ramp, 2.6)
+
+
+def _cel_motif(kind, E, w, h):
+    if kind == "breastplate":   # radiant sun behind the coal: long gold rays, short engraved rays between
+        for i in range(8):
+            ang = 2 * math.pi * i / 8 - math.pi / 2
+            if i in (3, 4, 5):
+                continue
+            r1 = 8 if i % 2 == 0 else 6
+            pts = E.line(w // 2 + 3 * math.cos(ang), 8 + 3 * math.sin(ang), w // 2 + r1 * math.cos(ang),
+                         8 + r1 * math.sin(ang))
+            E.inlay(pts, GOLD, 3.3) if i % 2 == 0 else E.engrave(pts, 1.8)
+        for y in (16, 20):
+            _chevron(E, 2, w - 3, y, 2, depth_cut=1.8)
+    elif kind == "helm":
+        E.inlay(E.line(3, 2, 12, 2) + [(2, 3), (13, 3)], GOLD, 3.4)
+        _rays(E, w // 2, 1, 2, 4, 8, False, GOLD, skip=(0, 1, 2, 3, 7))
+    elif kind in ("sleeve", "greave"):   # feather chevrons
+        for y in range(2, h - 3, 5):
+            _chevron(E, 1, w - 2, y, 2, depth_cut=1.8)
+    elif kind == "sabaton":
+        _chevron(E, 1, w - 2, 5, 2, GOLD)
+
+
+def _bal_motif(kind, E, w, h):
+    if kind == "breastplate":
+        E.inlay(E.line(7, 15, 7, 21) + E.line(8, 15, 8, 21), GOLD, 3.0)
+        E.inlay(E.line(2, 17, 13, 17), GOLD, 3.4)
+        for cx in (3, 12):
+            E.inlay(E.line(cx - 2, 21, cx + 2, 21) + [(cx - 2, 20), (cx + 2, 20)], GOLD, 2.8)
+            E.engrave(E.line(cx, 18, cx, 19), 0.7)
+        E.inlay(E.line(5, 22, 10, 22), GOLD, 2.6)
+    elif kind in ("sleeve", "greave"):
+        E.engrave(E.line(w // 2 - 1, 2, w // 2 - 1, h - 3), 0.8)
+        for y in (5, h // 2 + 3):
+            E.stud(w // 2 - 1, y, GOLD, 3.0)
+    elif kind == "helm":
+        E.engrave(E.line(2, 3, 13, 3), 0.8)
+        E.stud(7, 0, GOLD, 3.0)
+    elif kind == "sabaton":
+        E.stud(w // 2 - 1, 5, GOLD, 3.0)
+
+
+def _void_motif(kind, E, w, h):
+    seeds = {"breastplate": ((3, 1, 14), (11, 2, 20), (7, 12, 11)), "helm": ((4, 0, 6), (12, 1, 7)),
+             "sleeve": ((2, 1, 10), (5, 13, 9)), "greave": ((5, 0, 11), (2, 12, 10)), "sabaton": ((3, 0, 6),),
+             "belt": ((4, 0, 7), (12, 0, 7))}.get(kind, ())
+    for i, (x, y, n) in enumerate(seeds):
+        _crack(E, x, y, n, i + len(kind), w, h, AMETHYST)
+
+
+def _living_motif(kind, E, w, h):
+    if kind == "breastplate":
+        cx, cy = w // 2, 11
+        ring = [(cx + round(4 * math.cos(a / 10)), cy + round(4 * math.sin(a / 10))) for a in range(0, 50)]
+        E.engrave(dict.fromkeys(ring), 1.0)
+        E.engrave(E.line(cx, cy - 2, cx, cy + 6), 0.9)
+        for x in (2, w - 3):
+            E.engrave([(x + (y // 3) % 2, y) for y in range(1, h - 1)], 0.8)
+        for x, y in ((3, 20), (12, 21), (6, 22)):
+            E.inlay([(x, y), (x + 1, y)], GREEN, 3.0, shadow=False)
+    elif kind in ("sleeve", "greave", "sabaton", "helm"):
+        for x in range(1, w - 1, 3):
+            E.engrave([(x + (y // 4) % 2, y) for y in range(1, h - 1) if (x * 7 + y) % 9 != 0], 0.7)
+        E.inlay([(1, h - 2), (2, h - 2), (w - 3, h - 3)], GREEN, 3.0, shadow=False)
+
+
+MOTIFS = {"celestial": _cel_motif, "balance": _bal_motif, "void": _void_motif, "living": _living_motif}
+
+
+def _motif_kind(name: str) -> str | None:
+    for k in ("breastplate", "helm", "sleeve", "greave", "sabaton", "belt"):
+        if name.split("_", 1)[1].startswith(k) or f"_{k}" in name and not name.endswith(("_rim", "_tail")):
+            return k
+    return None
+
+
+def paint_motifs(img: Image.Image, cubes: list, set_name: str) -> Image.Image:
+    sys.path.insert(0, str(REPO_ROOT / "tools/item_art"))
+    import material_kit as MK
+    arr = np.array(img)
+    E = MK.Engraver(arr, material_ramps())
+    done = set()
+    for c in cubes:
+        kind = _motif_kind(c.name)
+        if kind is None or c.key in done or "blindfold" in c.name or c.name.endswith("_maw"):
+            continue
+        done.add(c.key)
+        x, y, fw, fh = face_rects(*c.tex, *c.dims)["north"]
+        E.face((x * DENSITY, y * DENSITY, fw * DENSITY, fh * DENSITY), mirror=c.mirror)
+        MOTIFS[set_name](kind, E, fw * DENSITY, fh * DENSITY)
+    return Image.fromarray(arr, "RGBA")
 
 
 # ----------------------------------------------------------------------------------------- build
@@ -1287,6 +1467,17 @@ def build() -> Build:
             for c in cubes:
                 c.tex = origin[c.key]
             img, glow = paint_atlas(cubes, EMISSIVE[set_name])
+            raw = img
+            img = material_surface(img, EMISSIVE[set_name])
+            img = paint_motifs(img, cubes, set_name)
+            # the approved balanced crown is frozen: its atlas regions are only enlarged, never repainted
+            big = raw.resize((TEX_W * DENSITY, TEX_H * DENSITY), Image.NEAREST)
+            for c in per_slot.get("CROWN", []) if layer == 1 else []:
+                u, v = c.tex
+                rw, rh = region_size(*c.dims)
+                box = (u * DENSITY, v * DENSITY, (u + rw) * DENSITY, (v + rh) * DENSITY)
+                img.paste(big.crop(box), box[:2])
+            glow = glow.resize((TEX_W * DENSITY, TEX_H * DENSITY), Image.NEAREST)
             if palette_size(img) > MAX_COLOURS:
                 raise ValueError(f"true_{set_name}_layer_{layer}: {palette_size(img)} colours > {MAX_COLOURS}")
             textures[f"true_{set_name}_layer_{layer}.png"] = img
@@ -1474,7 +1665,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true", help="only verify that the committed outputs are current")
     ap.add_argument("--uv-debug", type=Path, help="also write an enlarged atlas sheet with part outlines here")
+    ap.add_argument("--out-dir", type=Path, help="write a proposal here (textures/models/armor/*, Java alongside) "
+                                                 "instead of into the mod")
     args = ap.parse_args(argv)
+    if args.out_dir:
+        b = build()
+        tex_dir = args.out_dir / "textures/models/armor"
+        tex_dir.mkdir(parents=True, exist_ok=True)
+        for name, img in b.textures.items():
+            (tex_dir / name).write_bytes(png_bytes(img))
+        (args.out_dir / "WornTruePathArmorModel.java").write_text(java_source(b), encoding="utf-8", newline="\n")
+        print(f"proposal: {len(b.textures)} atlases -> {args.out_dir}")
+        return 0
     b = build()
     java = java_source(b)
     stale = []
