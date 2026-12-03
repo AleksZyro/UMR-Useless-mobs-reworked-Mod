@@ -64,9 +64,9 @@ PAL = {
     "balance":   dict(staff="onyx", metal="gold", spine="onyx", edge="ivory", spike="gold", gem="gold", band="gold",
                       head="onyx", wrap="ivory", motif="yinyang", body_tone=3),
     "celestial": dict(staff="wgold", metal="holy", spine="wgold", edge="sky", spike="wgold", gem="sky", band="sky",
-                      head="holy", wrap="sky", motif="star"),
+                      head="holy", wrap="sky", motif="star", edge_tone=4),   # sky-blue glow, not white
     "living":    dict(staff="bark", metal="leaf", spine="bark", edge="lcrys", spike="bark", gem="lcrys", band="leaf",
-                      head="bark", wrap="leaf", motif="leaf", body_tone=2, edge_tone=5),
+                      head="bark", wrap="leaf", motif="leaf", body_tone=2, edge_tone=4),   # green glow, not white
 }
 KINDS = ("sith", "voidbound", "balance", "celestial", "living")
 
@@ -372,7 +372,7 @@ def paint(kind, final_pass=True):
                 return (metal, body_tone + 1, "blade")
         elif bs == "leafvein":            # living: the blade is a leaf. Glowing crystal midrib, light side veins
             if abs(g - 0.5) < 0.06 and t < 0.85:
-                return ("lcrys", 5, "motif")
+                return ("lcrys", 4, "motif")
             vein = (t * 9.0) % 1.0 - abs(g - 0.5) * 0.9
             if abs(vein) < 0.07 and 0.24 < g < 0.86 and t < 0.82:
                 return ("leaf", 5, "blade")
@@ -440,7 +440,7 @@ def paint(kind, final_pass=True):
                 if d2 < 5.6:
                     return ("bloom", 1, "motif")
         if kind == "living" and role == "blade" and h < 3:
-            return ("lcrys", 5, "motif")                                # dew drops of living crystal
+            return ("lcrys", 4, "motif")                                # dew drops of living crystal
         if kind == "living" and role == "spine":
             _, db = nearest(back, x, y)
             if hsh(int(x) // 2, int(y) // 2) < (62 if role == "spine" else 34) and db < 5.0:   # moss along the back
