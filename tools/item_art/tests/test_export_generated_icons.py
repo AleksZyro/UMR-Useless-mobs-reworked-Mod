@@ -5,15 +5,23 @@ from PIL import Image
 from tools.item_art import export_generated_icons as exporter
 
 
-def test_single_corrupted_leggings_master_is_registered_and_transparent():
-    item_id, output, size = exporter.SINGLE_ICONS["corrupted_crystal_leggings_transparent_v1.png"]
-    assert item_id == "corrupted_crystal_leggings"
-    assert "endermite" in output.parts
-    assert size == 128
-    with Image.open(exporter.GENERATED / "corrupted_crystal_leggings_transparent_v1.png") as image:
-        assert image.mode == "RGBA"
-        alpha = image.getchannel("A")
-        assert alpha.getextrema() == (0, 255)
+def test_corrupted_leggings_icon_is_the_authored_16x16_pixel_art_not_an_export():
+    """The leggings icon is owned by build_armor_pixel_art.py (hand-authored 16x16, binary alpha); the exporter
+    must not register a master for it, or a rerun would overwrite the authored icon."""
+    import importlib.util
+    root = Path(__file__).resolve().parents[3]
+    assert all(item != "corrupted_crystal_leggings" for item, *_ in exporter.SINGLE_ICONS.values())
+    spec = importlib.util.spec_from_file_location("build_armor_pixel_art",
+                                                  root / "tools/armor_graphics/build_armor_pixel_art.py")
+    art = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(art)
+    rel = art.ICON_PATHS["corrupted_crystal_leggings"]
+    assert "endermite" in Path(rel).parts
+    expected = art.build_icons()[rel]
+    with Image.open(root / rel) as image:
+        assert image.size == (16, 16) and image.mode == "RGBA"
+        assert image.getchannel("A").getextrema() == (0, 255)
+        assert image.tobytes() == expected.convert("RGBA").tobytes()
 
 
 def test_single_icon_export_is_64_square_and_keeps_transparency(tmp_path: Path):
