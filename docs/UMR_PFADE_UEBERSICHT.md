@@ -63,19 +63,36 @@ Lore-Tome: neue Kapitel «Ruf der Tiefe» und «Pfad der Balance» erklären die
 | Lebens-Sense | Heilung, Regeneration, Gift | `livingScytheHealsTheWielder` |
 | Reaper-Sensen | Kill heilt 0,5, Seelenstapel | `reaperScytheKillHealsAndStacksSouls` |
 | Wahre Void-Rüstung (Set) | Stärke, Nachtsicht, 10 % Lebensraub | `trueVoidSetGivesStrengthNightVisionAndLifeSteal` |
-| Wahre Celestial-Rüstung (Set) | Tempo, Sprungkraft, 60 % weniger Fallschaden | `trueCelestialSetGivesSpeedJumpAndSoftFalls` |
-| Wahre Lebensrüstung (Set) | Resistenz, 12 % Dornen | `trueLivingSetGivesResistanceAndThorns` |
+| Wahre Celestial-Rüstung (Set) | Tempo, Sprungkraft, 60 % weniger Fallschaden (echter Sturz, verwundbarer Testspieler) | `trueCelestialSetGivesSpeedJumpAndSoftFalls` |
+| Wahre Lebensrüstung (Set) | Resistenz, 12 % Dornen (echter Zombie-Treffer, verwundbarer Testspieler) | `trueLivingSetGivesResistanceAndThorns` |
 | Pfadkronen (Void, Celestial, Living) | Aura nur mit passendem Pfad | `pathCrownsGiveTheirAuraOnlyOnTheirPath` |
 | Bärenklauen-Halskette | Berserk unter 30 % Leben | `bearclawNecklaceBerserksUnderThirtyPercent` |
 | Elastizität, Goldener Fluss, Reaper-Mal | Tempo / weicher Fall, Glück / löscht Feuer, Schaden | `ownPotionEffectsWork` |
+| Void-Kristallhelm | Schutz unter 35 % (Absorption II, Resistenz), Abklingzeit | `voidCrystalHelmetGuardsBelow35Percent` |
+| Lebens-Kristallhelm | Schutz unter 40 % (Regeneration, Absorption), mit Wurzelsturm-Stiefeln Resistenz | `livingCrystalHelmetGuardsAndPairsWithRootBoots` |
+| Wurzelsturm-Stiefel | auf Naturblöcken Tempo und Sprungkraft, mit Helm Wurzelheilung, weicher Fall, taut Frost | `rootBootsOnNaturalBlocksFallsAndFrost` |
+| Schleimreaktor-Brustpanzer | Elastizität, Goldener Fluss, Feuerschutz, Notschutz unter 40 %, Set mit Krone (Eile, Resistenz, Stärke) | `slimeReactorElasticityGuardAndCrownSet` |
+| Verderbte Kristall-Beinschienen | unter Tage Tempo und Eile, Kristallschutz, Schwarm-Aura, Silberfische verlieren dich; Set mit Reaktor (Eile II, Resistenz, Heilung, stärkerer Schutz) | `corruptedLeggingsUndergroundGuardAndSwarmAura`, `corruptedLeggingsSetBonusWithReactor` |
+| King-Slime-Krone | Goldener Fluss, Tempo, Sprung, Schutz unter 30 %, Aura (Langsamkeit II, Schwäche), Schleime gehorchen | `kingSlimeCrownAuraGuardAndObedientSlimes` |
+| Netherit-Königskrone | Resistenz, Tempo, Sprung II, Schutz unter 40 %, Feuer aus, Verwelken weg | `netheriteKingsCrownIsStronger` |
+| Ausbalancierte Krone | Resistenz II, Tempo II, Eile II, Nachtsicht, Notschutz, Verwelken weg | `balancedCrownAuraAndGuard` |
+| Balance-Rüstung (Set) | Resistenz, Eile II, Tempo, alle 6 s ein Herz (Tooltip präzisiert) | `armorOfBalanceFullSetBonus` |
+| Pfad-Talismane | Stärke / Tempo / Regeneration nur auf dem eigenen Pfad, ohne Lücke | `talismansWorkOnTheirPathAndLastTheWholeInterval` |
+| Hasenform (Hexe) | klein, kann nicht angreifen und nichts benutzen, endet beim Tod | `rabbitFormShrinksAndDisarmsUntilDeath` |
+| Todesmal (Verzauberung) | markierte Feinde nehmen 10/20/30 % mehr Schaden | `deathMarkMakesMarkedEnemiesTakeMore` |
+| Braurezepte | Elastizität (+ lang), Goldener Fluss (+ stark) | `brewingRecipesMakeTheOwnPotions` |
 
 Behobene Fehler: «Kein Rückstoss» der Schleimkern-Schwerter war im Code nicht umgesetzt (jetzt
 `SlimeCoreKnockbackHandler`); der Tooltip des Wahren Himmelsschwerts versprach Rückstoss und Eile II, der Code gibt
 Schnelligkeit (Tooltip an den Code angepasst).
+Zweite Runde: Die Pfad-Talismane wirkten nur 30 von 100 Ticks (Handler alle 100 Ticks, Effekt 30 Ticks), jetzt
+120 Ticks. Das Todesmal gab den Bonus jedem Treffer der verzauberten Waffe, ob markiert oder nicht, und anderen
+Angreifern keinen; jetzt nehmen markierte Feinde von jedem Angreifer mehr Schaden, wie die Beschreibung sagt. Der
+Celestial-Talisman hiess auf Deutsch «Eile I», gibt aber Schnelligkeit; die Balance-Rüstung nennt ihren Set-Bonus jetzt.
 
-Noch nicht per GameTest belegt (Code vorhanden, Tooltip gelesen): Kristallhelme, Wurzelstiefel, Schleimreaktor und
-Verderbnis-Beinschienen (Set-Boni mit Krone), King-/Netherit-Krone, Ausbalancierte Krone und Balance-Rüstung,
-Talismane, Hasen-Form und Todesmal (Bosszauber), die Tränke als Braurezepte.
+Nicht per GameTest belegt: Nachtsicht der Helme und Beinschienen bei Dunkelheit (Lichtstufe im Testgelände nicht
+steuerbar), Sprint- und Schleich-Bewegungen, Partikel und Geräusche, die Item-Anziehung der Kronen, das Aufdecken
+verborgener Verderbnis durch die Beinschienen, und dass die Hexe die Hasenform tatsächlich zaubert.
 
 ## Pfad-Items und ihre Quellen
 
