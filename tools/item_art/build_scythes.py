@@ -30,6 +30,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scythe_art as A  # noqa: E402
+import material_kit as MK  # noqa: E402
 from build_set_items import HANDHELD_DISPLAY  # noqa: E402
 
 ASSETS = HERE.parents[1] / "src/main/resources/assets/usless_mobs"
@@ -112,13 +113,16 @@ class Atlas:
             self.cache[key] = rect
         return rect
 
-    def strip(self, mat, tones, length=6, across_rows=True):
+    def strip(self, mat, tones, length=16, across_rows=True):
         """Shared side strip: uniform along its length, tone profile across (rows if across_rows, else columns)."""
         key = ("strip", mat, tuple(tones), length, across_rows)
         n = len(tones)
+        def tone(t, i, j):   # material grain (bosses' per-face texture look): sparse darker / lighter texels
+            h = ((i * 73856093) ^ (j * 19349663) ^ (t * 83492791)) % 100
+            return max(0, min(5, t - 1)) if h < 18 else (min(5, t + 1) if h > 88 else t)
         if across_rows:
-            return self.face(length, n, lambda i, j: (self.rgb(mat, tones[j]), False), key)
-        return self.face(n, length, lambda i, j: (self.rgb(mat, tones[i]), False), key)
+            return self.face(length, n, lambda i, j: (self.rgb(mat, tone(tones[j], i, j)), False), key)
+        return self.face(n, length, lambda i, j: (self.rgb(mat, tone(tones[i], i, j)), False), key)
 
 
 # ------------------------------------------------------------------------------------------------ parts
@@ -128,11 +132,12 @@ class Builder:
         gx, gy = int(res["grip"][0]) + 0.5, int(res["grip"][1]) + 0.5
         self.gx, self.gy = gx, gy
         self.cubes = []
+        self.portal = []   # cubes of the "portal" bone: drawn with the vanilla end portal shader (ScythePortalLayer)
 
     def item(self, x, y):
         return (GRIP_PX[0] + (x - self.gx) * TEXEL, GRIP_PX[1] + (self.gy - y) * TEXEL)
 
-    def box(self, frame, u0, u1, v0, v1, depth, faces, rx=0.0, z0=None):
+    def box(self, frame, u0, u1, v0, v1, depth, faces, rx=0.0, z0=None, portal=False):
         """Box in a sprite Frame (u along frame.ax, v along frame.nv, sprite units) with depth in item px centred
         on the card plane. faces: {face: (u, v, w, h) | None}; north reuses the south rect mirrored."""
         ax = (frame.ax[0], -frame.ax[1])            # item frame (y up)
@@ -161,7 +166,7 @@ class Builder:
                 "rotation": [r4(rx), 0, r4(theta)], "uv": uv}
         if abs(theta) < 1e-6 and abs(rx) < 1e-6:
             del cube["pivot"], cube["rotation"]
-        self.cubes.append(cube)
+        (self.portal if portal else self.cubes).append(cube)
         return cube
 
 
@@ -193,8 +198,7 @@ def build_parts(kind, res, atlas):
         return atlas.rgb(mat, tone), glows(role, mat)
 
     # ---- centre card: the approved sprite, both sides, no side faces
-    card = A.Frame((0.0, 0.0), (1.0, 0.0))
-    B.box(card, 0, 64, 0, 64, 0.12, {"south": (0, 0, 64, 64)})
+    card = A.Frame((0.0, 0.0), (1.0, 0.0))   # sprite frame: u = x, v = y; the card is extruded at the end
 
     # ---- blade plates
     back, T, NIN, width = g["back"], g["T"], g["NIN"], g["width"]
@@ -215,10 +219,13 @@ def build_parts(kind, res, atlas):
     bevel_side = atlas.strip(p["edge"], [3, 4])
     end_spine = atlas.strip(p["spine"], [1, 3, 1], 4, across_rows=False)
     end_body = atlas.strip(p["metal"], [2, 3, 2], 4, across_rows=False)
-    layers = [  # (name, v_from, v_to(wmin), depth(t), side strip, end strip)
-        ("spine", 0.0, lambda w: min(2.4, 0.55 * w), lambda t: 1.6 - 0.6 * t, spine_side, end_spine),
-        ("body", 0.6, lambda w: w - g["bevel_px"], lambda t: 1.0 - 0.3 * t, body_side, end_body),
-        ("bevel", 0.6, lambda w: w - g["edge_px"], lambda t: 0.5, bevel_side, end_body),
+    # Layers sit side by side across the blade (no shared bands), so their end faces never share a plane;
+    # odd segments are a hair thicker, so the overlap at a joint is always buried in one of the two segments.
+    spine_v = lambda w: min(2.4, 0.55 * w)
+    layers = [  # (name, v_from(wmin), v_to(wmin), depth(t), side strip, end strip)
+        ("spine", lambda w: -0.06, spine_v, lambda t: 1.6 - 0.6 * t, spine_side, end_spine),
+        ("body", spine_v, lambda w: w - g["bevel_px"], lambda t: 1.05 - 0.25 * t, body_side, end_body),
+        ("bevel", lambda w: w - g["bevel_px"], lambda w: w - g["edge_px"], lambda t: 0.44, bevel_side, end_body),
     ]
     for k in range(SEGMENTS):
         ta, tb = k / SEGMENTS, (k + 1) / SEGMENTS
@@ -230,22 +237,28 @@ def build_parts(kind, res, atlas):
         seg = math.hypot(B_[0] - A_[0], B_[1] - A_[1])
         u0, u1 = -0.35, seg + 0.35
         wmin = width(tb)
-        for name, vf, vt, dep, side, end in layers:
-            vto = vt(wmin)
+        lift = 0.18 if k % 2 else 0.0
+        for name, vfn, vt, dep, side, end in layers:
+            vf, vto = vfn(wmin), vt(wmin)
             if vto - vf < 0.7:
                 continue
             v0, v1 = (vf, vto) if s > 0 else (-vto, -vf)
             w, h = tex_size(u1 - u0), tex_size(v1 - v0)
             rect = atlas.face(w, h, front_fn(atlas, fr, u0, u1, v0, v1, w, h, blade_sample))
-            B.box(fr, u0, u1, v0, v1, dep((ta + tb) / 2), {"south": rect, "up": side, "down": side,
-                                                          "east": end, "west": end})
+            B.box(fr, u0, u1, v0, v1, dep((ta + tb) / 2) + lift, {"south": rect, "up": side, "down": side,
+                                                                 "east": end, "west": end})
+            if kind == "voidbound" and name == "body":
+                pa, pb = min(2.4, 0.55 * wmin) + 0.3, wmin - g["bevel_px"] - 0.25
+                if pb - pa >= 0.6:
+                    q0, q1 = (pa, pb) if s > 0 else (-pb, -pa)
+                    B.box(fr, u0 + 0.35, u1 - 0.35, q0, q1, dep((ta + tb) / 2) + lift + 0.12, {"south": rect}, portal=True)
 
     # ---- back spikes (two stepped boxes inside each sprite triangle)
     spike_side = atlas.strip(p["spike"], [2, 4, 2])
     for fr, size, bw in g["spikes"]:
         def sp(x, y, u, v, s=size):
             return mt(p["spike"], 5 if (u > s * 0.6 and v <= 0.3) else (4 if v < 0 else 2), "spike")
-        for (ua, ub, hw, dep) in ((-0.6, 0.45 * size, bw * 0.55 + 0.05, 1.7), (0.45 * size, 0.8 * size, bw * 0.2 + 0.15, 1.0)):
+        for (ua, ub, hw, dep) in ((-0.6, 0.45 * size, bw * 0.55 + 0.05, 1.95), (0.45 * size, 0.8 * size, bw * 0.2 + 0.15, 1.2)):
             w, h = tex_size(ub - ua), tex_size(2 * hw)
             rect = atlas.face(w, h, front_fn(atlas, fr, ua, ub, -hw, hw, w, h, sp))
             B.box(fr, ua, ub, -hw, hw, dep, {"south": rect, "up": spike_side, "down": spike_side,
@@ -279,8 +292,36 @@ def build_parts(kind, res, atlas):
     post_side = atlas.strip(p["staff"], [1, 2, 3, 2, 1])
     post_end = atlas.strip(p["staff"], [1, 3, 2, 1], 5, across_rows=False)
     cut = []   # card areas replaced by staff volumes: (frame, u0, u1, v0, v1)
+    staff_fn, sw = g["staff_fn"], g["staff_w"]
+
+    def sprite_px(x, y, u, v):
+        """Staff / wrap front faces from the staff pattern in (u, v) across the whole post width (no outline rows:
+        the post is a round shaft in 3D, its silhouette comes from the geometry)."""
+        r = staff_fn(0, 0, u, max(-sw, min(sw, v * sw / hw_post)))
+        return mt(*r) if r else mt(p["band"], 3, "band")
+
+    def side_face(ua, ub, lit, rows=3):
+        """Side of a post / wrap: the same pattern as the front, continued round the shaft (lit top, shaded
+        bottom), so front and sides read as one turned shaft instead of a painted card on a plain stick."""
+        w = tex_size(ub - ua)
+
+        def fn(i, j):
+            u = ua + (i + 0.5) / w * (ub - ua)
+            v = -sw if lit else sw
+            r = staff_fn(0, 0, u, v)
+            if r is None:
+                return mt(p["band"], 3, "band")
+            mat, tone, role = r
+            return mt(mat, max(1, min(5, tone + (0 if lit else -1) - (1 if j == rows - 1 else 0))), role)
+        return atlas.face(w, rows, fn)
+
     for ua, ub in ((4.5, rings[0]), (rings[0], rings[1]), (rings[1], wa + 0.5), (wb - 0.5, L - 1.2)):
-        B.box(st, ua, ub, -hw_post, hw_post, 1.6, {"south": post_rect, "up": post_side, "down": post_side,
+        w, h = tex_size(ub - ua), 5
+        post_face = atlas.face(w, h, front_fn(atlas, st, ua, ub, -hw_post, hw_post, w, h, sprite_px))
+        if kind == "voidbound":
+            B.box(st, ua + 0.6, ub - 0.6, -hw_post + 0.9, hw_post - 0.9, 1.72, {"south": post_face}, portal=True)
+        B.box(st, ua, ub, -hw_post, hw_post, 1.6, {"south": post_face, "up": side_face(ua, ub, True),
+                                                   "down": side_face(ua, ub, False),
                                                    "east": post_end, "west": post_end})
         cut.append((st, ua, ub, -hw_post - 0.7, hw_post + 0.7))
 
@@ -290,14 +331,19 @@ def build_parts(kind, res, atlas):
         j = min(4, max(0, int((v + hw_post) / (2 * hw_post) * 5)))
         if j in (0, 4):
             return wrow[j], False
-        stripe = int((u + v + 40) / 1.6) % 2
-        return mt(p["wrap"], 4 if stripe else 2, "wrap")
+        return sprite_px(x, y, u, v)
     w, h = tex_size(wb - wa), 5
-    wrap_rect = atlas.face(w, h, front_fn(atlas, st, wa, wb, -hw_post, hw_post, w, h, wrap_sample))
-    wrap_side = atlas.face(w, 3, lambda i, j: mt(p["wrap"], 4 if (i + j) % 3 == 0 else 2, "wrap"))
-    B.box(st, wa, wb, -hw_post - 0.15, hw_post + 0.15, 1.9, {"south": wrap_rect, "up": wrap_side, "down": wrap_side,
+    wrap_rect = atlas.face(w, h, front_fn(atlas, st, wa, wb, -hw_post, hw_post, w, h, sprite_px))
+    B.box(st, wa, wb, -hw_post - 0.15, hw_post + 0.15, 1.9, {"south": wrap_rect, "up": side_face(wa, wb, True),
+                                                             "down": side_face(wa, wb, False),
                                                              "east": post_end, "west": post_end})
     cut.append((st, wa, wb, -hw_post - 0.7, hw_post + 0.7))
+    # finished grip: a metal collar at each end of the wrap (hides the wrap ends, frames the hand)
+    collar_f = atlas.face(2, 6, lambda i, j: mt(p["band"], (5, 4, 4, 3, 3, 2)[j], "band"), key="collar_f")
+    collar_s = atlas.strip(p["band"], [2, 4, 3], 2, across_rows=False)
+    for cu in (wa, wb):
+        B.box(st, cu - 0.55, cu + 0.55, -hw_post - 0.6, hw_post + 0.6, 2.2,
+              {"south": collar_f, "up": collar_s, "down": collar_s, "east": collar_s, "west": collar_s})
     ring_side = atlas.strip(p["band"], [2, 3, 5, 3, 2], 3, across_rows=False)
     diamond = atlas.face(3, 4, lambda i, j: mt(p["band"], (4, 5, 3, 2)[j], "band"), key="ring_d")
     for r in rings:
@@ -305,8 +351,6 @@ def build_parts(kind, res, atlas):
         ring_rect = atlas.face(2, 6, lambda i, j, rr=rrow: (rr[j], False))
         B.box(st, r - 1.05, r + 1.05, -3.15, 3.15, 2.0, {"south": ring_rect, "up": ring_side, "down": ring_side,
                                                       "east": ring_side, "west": ring_side})
-        B.box(st, r - 0.8, r + 0.8, -2.0, 2.0, 2.0, {"south": diamond, "up": diamond, "down": diamond,
-                                                    "east": ring_side, "west": ring_side}, rx=45.0)
         cut.append((st, r - 1.3, r + 1.3, -3.7, 3.7))
     for y in range(64):
         for x in range(64):
@@ -328,7 +372,7 @@ def build_parts(kind, res, atlas):
     band_side = atlas.strip(p["band"], [2, 4, 2])
     B.box(fh, 3.4, 5.4, -2.0, 2.0, 1.8, {"south": cap_rect, "up": band_side, "down": band_side,
                                          "east": band_side, "west": band_side})
-    B.box(fh, -5.0, -3.2, -2.2, 2.2, 1.9, {"south": neck_rect, "up": band_side, "down": band_side,
+    B.box(fh, -5.0, -3.2, -2.45, 2.45, 1.9, {"south": neck_rect, "up": band_side, "down": band_side,
                                            "east": band_side, "west": band_side})
     cx, cy = fh.o
     motif = gem_painter(kind, p, g)
@@ -337,7 +381,7 @@ def build_parts(kind, res, atlas):
         r = motif(x - cx, y - cy)
         return mt(*r)
     gem_side = atlas.strip(p["gem"], [1, 3, 1])
-    for rot, hw, dep in ((0.0, 2.1, 2.75), (45.0, 2.1, 2.6)):
+    for rot, hw, dep in ((0.0, 2.1, 2.95), (45.0, 2.1, 2.6)):
         fr = A.Frame(fh.o, rotate(fh.ax, rot))
         rect = atlas.face(9, 9, front_fn(atlas, fr, -hw, hw, -hw, hw, 9, 9, gem_sample))
         B.box(fr, -hw, hw, -hw, hw, dep, {"south": rect, "up": gem_side, "down": gem_side,
@@ -350,14 +394,39 @@ def build_parts(kind, res, atlas):
                                           "east": head_side, "west": head_side})
     orb = A.Frame(fb.xy(1.6, 0), rotate(fb.ax, 45.0))
     orb_rect = atlas.face(3, 3, lambda i, j: mt(p["gem"], (5, 4, 3)[min(2, (i + j) // 2)], "gem"))
-    B.box(orb, -1.05, 1.05, -1.05, 1.05, 1.6, {"south": orb_rect, "up": gem_side, "down": gem_side,
+    B.box(orb, -1.05, 1.05, -1.05, 1.05, 1.45, {"south": orb_rect, "up": gem_side, "down": gem_side,
                                                "east": gem_side, "west": gem_side})
     tip_rect = atlas.face(3, 2, lambda i, j: mt(p["spike"], 4 if j == 0 else 2, "spike"))
     B.box(fb, 2.6, 4.0, -0.8, 0.8, 1.0, {"south": tip_rect, "up": spike_side, "down": spike_side,
                                          "east": spike_side, "west": spike_side})
     B.box(fb, 3.8, 5.0, -0.4, 0.4, 0.55, {"south": tip_rect, "up": spike_side, "down": spike_side,
                                           "east": spike_side, "west": spike_side})
-    return B.cubes
+    # ---- extruded sprite: the approved pixel silhouette (outline, thin cutting edge, spikes) as solid boxes, one per
+    # run of opaque texels, equal rows merged. Replaces the 0.12 px centre card, which read as thin lines edge-on.
+    rows = []
+    for y in range(64):
+        runs, x = [], 0
+        while x < 64:
+            if atlas.img.getpixel((x, y))[3]:
+                x0 = x
+                while x < 64 and atlas.img.getpixel((x, y))[3]:
+                    x += 1
+                runs.append((x0, x))
+            else:
+                x += 1
+        rows.append(tuple(runs))
+    y = 0
+    while y < 64:
+        y2 = y
+        while y2 + 1 < 64 and rows[y2 + 1] == rows[y]:
+            y2 += 1
+        for x0, x1 in rows[y]:
+            h = y2 + 1 - y
+            B.box(card, x0, x1, y, y2 + 1, 0.34, {"south": (x0, y, x1 - x0, h), "up": (x0, y, x1 - x0, 1),
+                                                 "down": (x0, y2, x1 - x0, 1), "east": (x1 - 1, y, 1, h),
+                                                 "west": (x0, y, 1, h)})
+        y = y2 + 1
+    return B.cubes, B.portal
 
 
 def rotate(v, deg):
@@ -425,6 +494,28 @@ def gem_painter(kind, p, g):
 
 
 # ------------------------------------------------------------------------------------------------ build
+# ramp -> material pattern (tools/item_art/material_kit.py); portal sparks stay as painted
+MATERIALS = {"gold": "gold", "wgold": "polished", "ivory": "ivory", "onyx": "stone", "sky": "polished", "holy": "polished",
+             "bark": "bark", "leaf": "moss", "lcrys": "crystal", "obsid": "obsidian", "vmag": "crystal",
+             "crimson": "crystal", "bsteel": "netherite", "redcloth": "leather", "blood": "blood", "portal": None,
+             "bloom": None, "rose": "bark"}
+
+
+def apply_materials(atlas):
+    """Per-material surface pattern on every ramp texel of the atlas; the glowmask follows the new colours."""
+    ramps = []
+    for mat, cols in A.RGB.items():
+        ramps.append(([atlas.cmap.get(c, c) for c in cols], MATERIALS.get(mat)))
+    before = atlas.img.copy()
+    atlas.img, _ = MK.apply(atlas.img, ramps)
+    g = atlas.glow.load()
+    b, a = before.load(), atlas.img.load()
+    for y in range(ATLAS[1]):
+        for x in range(ATLAS[0]):
+            if g[x, y][3] and b[x, y][:3] == g[x, y][:3]:
+                g[x, y] = a[x, y]
+
+
 def build(kind, assets=ASSETS):
     item = f"{kind}_scythe"
     res = A.build(kind)
@@ -437,7 +528,8 @@ def build(kind, assets=ASSETS):
             if glowm[y][x]:
                 sglow.putpixel((x, y), colour[y][x] + (255,))
     atlas = Atlas(sprite, sglow, res.get("colour_map"))
-    cubes = build_parts(kind, res, atlas)
+    cubes, portal_cubes = build_parts(kind, res, atlas)
+    apply_materials(atlas)
     atlas.img.save(assets / f"textures/item/{item}.png")
     any_glow = atlas.glow.getbbox() is not None
     glow_path = assets / f"textures/item/{item}_glowmask.png"
@@ -452,7 +544,8 @@ def build(kind, assets=ASSETS):
         "minecraft:geometry": [{
             "description": {"identifier": f"geometry.{item}", "texture_width": ATLAS[0], "texture_height": ATLAS[1],
                             "visible_bounds_width": 4, "visible_bounds_height": 3.5, "visible_bounds_offset": [0, 1, 0]},
-            "bones": [{"name": "scythe", "pivot": pivot, "cubes": cubes}],
+            "bones": [{"name": "scythe", "pivot": pivot, "cubes": cubes}]
+                     + ([{"name": "portal", "parent": "scythe", "pivot": pivot, "cubes": portal_cubes}] if portal_cubes else []),
         }],
     })
 

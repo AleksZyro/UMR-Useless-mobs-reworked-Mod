@@ -34,10 +34,14 @@ RAMPS = {
     "leaf":     ["0c2409", "1e4a15", "347221", "509c31", "7ac446", "c0ea86"],
     "lcrys":    ["052e1a", "0b5631", "17844b", "2cba68", "72e49a", "d4ffe4"],
     "obsid":    ["040208", "120a1e", "1e1432", "2e1f48", "44306a", "6a52a0"],
-    "vmag":     ["2a0630", "5c0e68", "9a1aa8", "d03cdc", "f07cf6", "ffd8ff"],
+    "vmag":     ["2a0630", "5c0e68", "9a1aa8", "d03cdc", "f07cf6", "fba6fc"],   # top tone rose, not white
     "crimson":  ["1a0205", "3e060d", "6c0c19", "a01625", "d83034", "ff8a78"],
     "bsteel":   ["070709", "141419", "212128", "31313b", "474755", "70707f"],
     "redcloth": ["220307", "480a11", "76131f", "a2212b", "c63f3b", "e66f5a"],
+    "portal":   ["03080c", "0b2a30", "155a5c", "2ea89c", "7ee8d4", "e6fff8"],   # end-portal teal sparks
+    "blood":    ["140003", "2e0207", "520710", "7a0c18", "a81a22", "d23a34"],
+    "bloom":    ["4a1030", "8a2a5a", "c4568a", "ec8cb6", "fcc0da", "fff0f6"],   # wild-rose petals
+    "rose":     ["1a0608", "3a0e12", "5e1a1c", "84302a", "a8503c", "c87858"],   # rose-thorn tips
 }
 
 
@@ -56,28 +60,47 @@ PAL = {
     "sith":      dict(staff="bsteel", metal="bsteel", spine="bsteel", edge="crimson", spike="crimson", gem="crimson",
                       band="crimson", head="bsteel", wrap="redcloth", body_tone=4),
     "voidbound": dict(staff="obsid", metal="obsid", spine="obsid", edge="vmag", spike="vmag", gem="vmag", band="vmag",
-                      head="obsid", wrap="vmag", motif="eye"),
+                      head="obsid", wrap="vmag", motif="eye", edge_tone=3),
     "balance":   dict(staff="onyx", metal="gold", spine="onyx", edge="ivory", spike="gold", gem="gold", band="gold",
                       head="onyx", wrap="ivory", motif="yinyang", body_tone=3),
     "celestial": dict(staff="wgold", metal="holy", spine="wgold", edge="sky", spike="wgold", gem="sky", band="sky",
                       head="holy", wrap="sky", motif="star"),
-    "living":    dict(staff="bark", metal="lcrys", spine="bark", edge="lcrys", spike="bark", gem="lcrys", band="leaf",
+    "living":    dict(staff="bark", metal="leaf", spine="bark", edge="lcrys", spike="bark", gem="lcrys", band="leaf",
                       head="bark", wrap="leaf", motif="leaf", body_tone=2, edge_tone=5),
 }
 KINDS = ("sith", "voidbound", "balance", "celestial", "living")
 
 # glowmask: (role, material) pairs that glow per set (None = any material); balance does not glow
 GLOW = {
-    "sith":      {("edge-line", "crimson"), ("gem", "crimson")},
+    "sith":      {("edge-line", "crimson"), ("gem", "crimson"), ("motif", "crimson")},
     "voidbound": {("edge-line", "vmag"), ("motif", None)},
     "balance":   set(),
-    "celestial": {("motif", None)},
+    "celestial": {("motif", None), ("edge-line", "sky")},
     "living":    {("edge-line", "lcrys"), ("gem", "lcrys"), ("motif", "lcrys")},
 }
 
 # V1 "Klaue" geometry (64 units): butt bottom-left, head top-centre, blade back = cubic bezier P0..tip
 GEOM = dict(butt=(5.5, 59.5), head=(35.0, 10.0), P0=(37.5, 6.5), P1=(52.0, 3.5), P2=(61.5, 25.0), tip=(56.0, 51.0),
             heel=0.21, spikes=7, spike_len=6.0, rings=(0.36, 0.62), wrap=(0.06, 0.22))
+# per-set blade silhouettes (staff, grip and head stay shared so hands and swing animation carry over):
+#   sith = the V1 claw (reference), voidbound = hook sickle whose tip curls back in, balance = short broad
+#   crescent moon without spikes, celestial = long slim sweeping wing with few feather spikes,
+#   living = thorn scythe with a serrated inner edge and long thorns.
+BLADES = {
+    "sith": {},
+    "voidbound": dict(P1=(58.0, 2.0), P2=(63.5, 34.0), tip=(49.0, 50.5), heel=0.19, spikes=9, spike_len=3.6, taper=1.0),
+    "balance": dict(P1=(56.0, 4.0), P2=(62.5, 28.0), tip=(53.0, 50.5), heel=0.28, spikes=0, taper=0.8),
+    "celestial": dict(P1=(50.0, 2.0), P2=(63.0, 18.0), tip=(59.0, 51.0), heel=0.17, spikes=4, spike_len=8.5, taper=1.25),
+    "living": dict(P1=(54.0, 5.0), P2=(61.0, 30.0), tip=(53.5, 50.5), heel=0.25, spikes=5, spike_len=7.5, serrate=1.6),
+}
+# per-set surface and part styles: spikes, staff, grip wrap, blade pattern
+STYLE = {
+    "sith": dict(spikes="claw", staff="plain", wrap="diag", blade="hammer"),
+    "voidbound": dict(spikes="barbs", staff="segments", wrap="cross", blade="veins"),
+    "balance": dict(spikes="studs", staff="spiral2", wrap="bands", blade="split"),
+    "celestial": dict(spikes="feathers", staff="spiral", wrap="diamond", blade="feather"),
+    "living": dict(spikes="thorns", staff="bark", wrap="vine", blade="leafvein"),
+}
 GRIP_T = 0.86   # hand position along the staff (0 head .. 1 butt): middle of the grip wrap
 
 
@@ -220,7 +243,8 @@ def paint(kind, final_pass=True):
     edge_tone = p.get("edge_tone", 5)
     body_tone = p.get("body_tone", 3) if final_pass else (3 if kind == "sith" else p.get("body_tone", 3))
     staff_lit = 4
-    G = GEOM
+    G = {**GEOM, **BLADES.get(kind, {})}
+    style = STYLE[kind]
     cv = Canvas(N)
     butt, headp = G["butt"], G["head"]
     a = unit((butt[0] - headp[0], butt[1] - headp[1]))      # down the staff
@@ -246,8 +270,13 @@ def paint(kind, final_pass=True):
     sgn = 1 if (chord_mid[0] - back[mid][0]) * nin[0] + (chord_mid[1] - back[mid][1]) * nin[1] > 0 else -1
     NIN = [(-d[1] * sgn, d[0] * sgn) for d in D]
 
+    taper, serrate = G.get("taper", 1.15), G.get("serrate", 0.0)
+
     def width(t):
-        return hw if t < 0.10 else hw * ((1 - t) / 0.90) ** 1.15
+        w = hw if t < 0.10 else hw * ((1 - t) / 0.90) ** taper
+        if serrate and 0.08 < t < 0.62:   # thorny inner edge: a few saw-tooth bites, the point stays clean
+            w -= serrate * ((t * 7.0) % 1.0) * min(1.0, w / 4.0)
+        return max(0.0, w)
 
     edge_pts = [(back[i][0] + NIN[i][0] * width(T[i]), back[i][1] + NIN[i][1] * width(T[i])) for i in range(nS)]
     poly = back + edge_pts[::-1]
@@ -278,6 +307,18 @@ def paint(kind, final_pass=True):
     def hsh(x, y):
         return ((x * 73856093) ^ (y * 19349663)) % 97
 
+    studs = []
+    if style["spikes"] == "studs":
+        for i in range(6):
+            j = min(nS - 1, int((0.12 + i * 0.12) * (nS - 1)))
+            studs.append((back[j][0] + NIN[j][0] * 2.2, back[j][1] + NIN[j][1] * 2.2))
+
+    flowers = []
+    if kind == "living":
+        for ft in (0.22, 0.47, 0.70):
+            j = min(nS - 1, int(ft * (nS - 1)))
+            flowers.append((back[j][0] + NIN[j][0] * 3.2, back[j][1] + NIN[j][1] * 3.2))
+
     def blade_fn(x, y):
         if not inside(x, y):
             return None
@@ -288,40 +329,155 @@ def paint(kind, final_pass=True):
         g = min(1.0, db / w)              # 0 back .. 1 edge
         if de < edge_px:
             return (edge, edge_tone, "edge")
+        for sx, sy in studs:              # balance: gold studs set into the spine
+            if (x - sx) ** 2 + (y - sy) ** 2 < 2.1:
+                return ("gold", 5 if (x - sx) + (y - sy) < 0 else 3, "spike")
         if de < bevel_px:
-            return (edge, 3, "blade")
+            return ("leaf", 4, "blade") if kind == "living" else (edge, 3, "blade")
         if db < 1.3:
             return (spine, 4, "spine")    # lit spine rim
         if db < 2.4 and w > 3:
             return (spine, 2, "spine")
+        if style["blade"] in ("split", "leafvein", "veins", "feather") and db >= 2.4:
+            return pattern(g, t, x, y)
         if 0.42 < g < 0.52 and t < 0.8:   # fuller groove + light streak
             return (metal, body_tone - 1, "blade")
         if 0.30 < g <= 0.42 and t < 0.85:
             return (metal, body_tone + 1, "blade")
+        return pattern(g, t, x, y)
+
+    def pattern(g, t, x, y):
         tone = body_tone
-        if hsh(int(x), int(y)) < 5 and t < 0.75:
+        bs = style["blade"]
+        if bs == "veins":                 # void: a rift torn along the blade (bright lips, deep core)
+            rift = abs(g - 0.66 - 0.09 * math.sin(t * 22.0))
+            if rift < 0.05 and 0.08 < t < 0.8:
+                return ("obsid", 0, "blade")
+            if rift < 0.13 and t < 0.85:
+                return ("vmag", 3 if rift < 0.09 else 2, "motif")
+            if abs(g - 0.66 - (t * 30.0 % 3.0 - 1.5) * 0.12) < 0.06 and int(t * 10) % 3 == 0 and t < 0.8:
+                return ("vmag", 3, "motif")
+        elif bs == "split":               # balance: dark and light halves on a gold S-seam, each with the opposite dot
+            sg = 0.51 + 0.1 * math.sin(t * 13.0)
+            if abs(g - sg) < 0.045 and t < 0.9:
+                return ("gold", 5 if g < sg else 3, "blade")
+            for dt, dg, dark in ((0.36, 0.30, False), (0.52, 0.74, True)):
+                if (t - dt) ** 2 * 900 + (g - dg) ** 2 * 120 < 1.0:
+                    return ("onyx", 2, "blade") if dark else ("ivory", 5, "blade")
+            return ("onyx", 3 if g < 0.3 else 4, "blade") if g < sg else ("ivory", 4 if g < 0.7 else 3, "blade")
+        elif bs == "feather":             # celestial: a gold quill with feather barbs slanting to the edge
+            if abs(g - 0.34) < 0.05 and t < 0.85:
+                return ("wgold", 5 if int(t * 40) % 4 else 4, "blade")
+            if int(t * 34.0 + g * 3.0) % 2 == 0 and g > 0.38:
+                return (metal, body_tone + 1, "blade")
+        elif bs == "leafvein":            # living: the blade is a leaf. Glowing crystal midrib, light side veins
+            if abs(g - 0.5) < 0.06 and t < 0.85:
+                return ("lcrys", 5, "motif")
+            vein = (t * 9.0) % 1.0 - abs(g - 0.5) * 0.9
+            if abs(vein) < 0.07 and 0.24 < g < 0.86 and t < 0.82:
+                return ("leaf", 5, "blade")
+            return ("leaf", 2 if g < 0.38 else (3 if g < 0.7 else 4), "blade")
+        elif hsh(int(x), int(y)) < 5 and t < 0.75:
             tone = body_tone - 1          # hammered marks (sparse; isolated ones are cleaned below)
         return (metal, tone, "blade")
+    base_blade_fn = blade_fn
+
+    def blade_fn(x, y):
+        """Set texture on top of the blade bands: sith blood, void end-portal starfield, celestial marble, living moss."""
+        r = base_blade_fn(x, y)
+        if r is None or r[2] in ("edge", "motif"):
+            return r
+        mat, tone, role = r
+        # ---- shading pass (all sets): occlusion at the collar, light along the curve, spine glints, bright
+        # bevel towards the tip. Pixel art stays at the sprite resolution; only the tone choice gets richer.
+        bi, db = nearest(back, x, y)
+        t = T[bi]
+        if role == "blade" and kind != "balance":
+            w_ = max(0.01, width(t))
+            if 0.17 < db / w_ < 0.25 and 0.08 < t < 0.8:
+                tone -= 1                                          # etched groove parallel to the spine
+        if role in ("blade", "spine"):
+            if t < 0.07:
+                tone -= 1                                          # occlusion under the head collar
+            elif t > 0.55 and role == "blade" and (int(x) + int(y)) % 2 == 0 and t < 0.8:
+                tone += 1                                          # dithered light falling on the outer curve
+            if role == "spine" and db < 1.3 and int(t * 46) % 6 == 0:
+                tone = 5                                           # glints along the lit spine rim
+            if mat == edge and role == "blade":                    # bevel: brighter and dithered to the tip
+                tone = 4 if t > 0.45 else 3
+                if t > 0.75 and (int(x) + int(y)) % 2 == 0:
+                    tone = 5
+            tone = max(1, min(5, tone))
+            r = (mat, tone, role)
+        h = hsh(int(x), int(y))
+        if kind == "sith":
+            w_ = max(0.01, width(t))
+            g_ = db / w_
+            if role == "blade" and 0.36 < g_ < 0.56 and 0.10 < t < 0.82:   # glowing blood channel, runes cut in
+                k = int(t * 46)
+                glyph = (k % 5) in ((0, 1, 3), (0, 2, 3), (1, 2, 4))[(k // 5) % 3] and 0.40 < g_ < 0.52
+                if glyph:
+                    return ("bsteel", 0, "blade")
+                return ("crimson", 5 if 0.42 < g_ < 0.50 else 4, "motif")
+            _, de = nearest(edge_pts, x, y)
+            if de < 7.0 and hsh(int(x), int(y) // 3) < 58 - int(de * 4):          # blood run-off streaks from the edge
+                return ("blood", 4 if hsh(int(x), int(y) // 3) < 20 else 3, "blade")
+            if h < 8:                                               # spatter
+                return ("blood", 3 if h < 4 else 2, "blade")
+            return (mat, max(1, tone - 1), role)                    # darker, colder steel
+        if kind == "voidbound" and role == "blade":   # clean obsidian: no scattered sparkle pixels
+            return ("obsid", 1 if hsh(int(x) // 2, int(y) // 2) < 60 else 2, "blade")
+        if kind == "celestial" and role == "blade":
+            if h < 2:
+                return ("holy", 5, "motif")                          # a few clean sparkles
+        if kind == "living":
+            for fx, fy in flowers:                                      # wild roses blooming on the leaf
+                d2 = (x - fx) ** 2 + (y - fy) ** 2
+                if d2 < 1.1:
+                    return ("gold", 5 if (x - fx) + (y - fy) < 0 else 4, "motif")
+                if d2 < 4.2:
+                    return ("bloom", 5 if (x - fx) + (y - fy) < -0.5 else (4 if (x - fx) + (y - fy) < 1 else 3), "motif")
+                if d2 < 5.6:
+                    return ("bloom", 1, "motif")
+        if kind == "living" and role == "blade" and h < 3:
+            return ("lcrys", 5, "motif")                                # dew drops of living crystal
+        if kind == "living" and role == "spine":
+            _, db = nearest(back, x, y)
+            if hsh(int(x) // 2, int(y) // 2) < (62 if role == "spine" else 34) and db < 5.0:   # moss along the back
+                return ("leaf", 4 if h % 3 else 3, role)
+        return r
     cv.paint(blade_fn, (min(xs) - 1, min(ys) - 1, max(xs) + 1, max(ys) + 1))
     spikes = []
 
     # back spikes (outward, leaning back towards the head)
     n_sp = G["spikes"]
-    t0, t1 = 0.12, 0.66
+    sp_style = style["spikes"]
+    t0, t1 = (0.10, 0.80) if sp_style == "barbs" else ((0.14, 0.62) if sp_style == "feathers" else (0.12, 0.66))
     for i in range(n_sp):
         t = t0 + i * (t1 - t0) / max(1, n_sp - 1)
         j = min(nS - 1, int(t * (nS - 1)))
         q = back[j]
         out = (-NIN[j][0], -NIN[j][1])
         tg = D[j]
-        lean = unit((out[0] * 0.85 - tg[0] * 0.55, out[1] * 0.85 - tg[1] * 0.55))
         frac = i / max(1, n_sp - 1)
-        size = G["spike_len"] * (1.0 - 0.55 * frac)
-        bw = 1.7 - 0.6 * frac
+        if sp_style == "barbs":       # short even saw-barbs, hooked back hard
+            lean = unit((out[0] * 0.6 - tg[0] * 0.8, out[1] * 0.6 - tg[1] * 0.8))
+            size, bw = G["spike_len"], 1.25
+        elif sp_style == "feathers":  # long slim feathers lying back along the spine
+            lean = unit((out[0] * 0.5 - tg[0] * 0.87, out[1] * 0.5 - tg[1] * 0.87))
+            size, bw = G["spike_len"] * (1.0 - 0.3 * frac), 1.05
+        elif sp_style == "thorns":    # alternating long and short thorns standing upright
+            lean = unit((out[0] * 0.95 - tg[0] * 0.3, out[1] * 0.95 - tg[1] * 0.3))
+            size, bw = G["spike_len"] * (1.0 if i % 2 == 0 else 0.55), 1.8 if i % 2 == 0 else 1.3
+        else:
+            lean = unit((out[0] * 0.85 - tg[0] * 0.55, out[1] * 0.85 - tg[1] * 0.55))
+            size = G["spike_len"] * (1.0 - 0.55 * frac)
+            bw = 1.7 - 0.6 * frac
         fr = Frame((q[0] - out[0] * 0.8, q[1] - out[1] * 0.8), lean)
         spikes.append((fr, size, bw))
         fr.shape(cv, lambda u, v, s=size, b=bw: 0 <= u <= s and abs(v) <= b * (1 - u / s) + 0.2,
-                 lambda u, v, s=size: (spike, 5 if (u > s * 0.6 and v <= 0.3) else (4 if v < 0 else 2), "spike"))
+                 lambda u, v, s=size: (("rose" if sp_style == "thorns" and u > s * 0.62 else spike),
+                                       5 if (u > s * 0.6 and v <= 0.3) else (4 if v < 0 else 2), "spike"))
 
     # staff
     sw = 1.25
@@ -334,10 +490,51 @@ def paint(kind, final_pass=True):
         for r in rings:
             if abs(tt - r) * staff_len < 1.0:
                 return None             # rings drawn separately (wider)
+        lit = v < 0
         if 1 - w1 < tt < 1 - w0:
+            ws = style["wrap"]
+            if ws == "cross":         # criss-cross binding
+                on = int(u + v + 40) % 3 == 0 or int(u - v + 40) % 3 == 0
+                return (wrap, 4, "wrap") if on else (staff, 2, "wrap")
+            if ws == "bands":         # alternating ivory / gold rings
+                return ("gold", 4 if lit else 3, "wrap") if int(u / 1.5) % 2 else (wrap, 4 if lit else 3, "wrap")
+            if ws == "diamond":       # sky wrap with white-gold diamonds
+                if abs((u % 3.0) - 1.5) + abs(v) < 1.1:
+                    return ("wgold", 5, "wrap")
+                return (wrap, 3 if lit else 2, "wrap")
+            if ws == "vine":          # leaf vine spiralling over bark
+                return ("leaf", 4 if lit else 3, "wrap") if (u - v * 1.3) % 3.0 < 1.3 else ("bark", 3, "wrap")
             stripe = int((u + v) / 1.6) % 2
             return (wrap, 4 if stripe else 2, "wrap")
-        return (staff, staff_lit if v < 0 else 2, "staff")
+        ss = style["staff"]
+        hu = hsh(int(u * 1.4) + 7, int(v * 2 + 9))
+        if kind == "sith" and hu < 11:
+            return ("blood", 3, "staff")                            # blood spatter on the shaft
+        if ss == "segments":          # obsidian segments with thin magenta joints, starfield inside
+            if u % 4.5 < 0.9:
+                return ("vmag", 3 if lit else 2, "staff")
+            return ("obsid", 2 if lit else 1, "staff")
+        elif ss == "spiral2":         # onyx and ivory twisted together
+            if int((u + v * 1.2 + 40) / 2.4) % 2:
+                return ("ivory", 4 if lit else 3, "staff")
+        elif ss == "spiral":          # white-gold shaft with a thin sky spiral
+            if (u + v * 1.5 + 40) % 4.0 < 0.9:
+                return ("sky", 4, "staff")
+        elif ss == "bark":            # knotted bark, wood grain, a vine spiralling down with leaflets
+            ph = (u * 0.9 + v * 2.2) % 6.0
+            if ph < 1.2:
+                return ("leaf", 4 if lit else 3, "staff")
+            if ph < 2.4 and int(u) % 6 == 2 and lit:
+                return ("leaf", 5, "staff")                         # leaflet on the vine
+            if hsh(int(u * 1.3), int(v + 9)) < 9:
+                return (staff, 1, "staff")
+            if int(v * 2.5 + 40) % 2 == 0:
+                return (staff, 3, "staff")                          # grain lines along the shaft
+            return (staff, (staff_lit if lit else 2) - (int(u * 0.7) % 3 == 0), "staff")
+        cyl = 4 if v < -0.55 else (3 if v < 0.35 else 2)               # round shaft: light, mid, shadow
+        if int(u) % 9 == 4 and v < -0.55:
+            cyl = 5                                                     # sparse specular dots on the lit side
+        return (staff, cyl, "staff")
     fr_s.rect(cv, 0, staff_len, -sw, sw, staff_fn)
     for r in rings:
         fr_s.rect(cv, r * staff_len - 1.0, r * staff_len + 1.0, -sw - 0.9, sw + 0.9,
@@ -347,6 +544,9 @@ def paint(kind, final_pass=True):
     fh = Frame(headp, up)
     fh.rect(cv, -3.2, 3.4, -3.0, 3.0, lambda fu, fv, u, v: (head, 4 if fv < 0.3 else (3 if fv < 0.75 else 2), "head"))
     fh.rect(cv, 3.4, 5.4, -2.0, 2.0, lambda fu, fv, u, v: (band, 5 if fv < 0.4 else 3, "band"))
+    for ru, rv in ((-2.6, -2.4), (-2.6, 2.4), (2.8, -2.4), (2.8, 2.4)):   # rivets on the collar corners
+        x_, y_ = fh.xy(ru, rv)
+        cv.set(x_, y_, band, 5, "head")
     fh.rect(cv, -5.0, -3.2, -2.2, 2.2, lambda fu, fv, u, v: (band, 4 if fv < 0.4 else 2, "band"))
     if final_pass and motif == "star":
         # celestial: deep sky disc so the white-gold star reads against the pale holy-silver collar
@@ -465,8 +665,8 @@ def build(kind, final_pass=True):
             if c:
                 counts[c] = counts.get(c, 0) + 1
     merged = 0
-    if final_pass and len(counts) > 16:
-        m = limit_colours(list(counts), counts)
+    if final_pass and len(counts) > 24:
+        m = limit_colours(list(counts), counts, maxc=24)
         merged = len(counts) - len(set(m.values()))
         colour = [[m[c] if c else None for c in row] for row in colour]
     ncol = len({c for row in colour for c in row if c})
