@@ -178,6 +178,11 @@ minecraft {
         server {
             property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'
+            // Feature QA (FeatureQa): fresh world under run/featureqa-worlds, scans for the UMR world features, stops.
+            if (project.hasProperty('umrQaFeatures')) {
+                property 'umr.qa.features', project.property('umrQaFeatures')
+                args '--universe', 'featureqa-worlds', '--world', "fqa-${project.property('umrQaFeatures')}"
+            }
         }
 
         // This run config launches GameTestServer and runs all registered gametests, then exits.
@@ -229,6 +234,9 @@ java {
 
 minecraft.runs.gameTestServer {
     workingDirectory project.file('run-gametest')
+    // Own test world (created with every available data pack, UMR Repath included). The older run-gametest/world was
+    // created while Repath was optional and keeps it disabled in its level.dat; it is left untouched.
+    args '--world', 'world_repath'
     if (project.findProperty('umrNativeDimensionsTest') == 'true') {
         property 'umr.qa.hidden', 'true'
         property 'umr.qa.geckoIdle', 'true'
