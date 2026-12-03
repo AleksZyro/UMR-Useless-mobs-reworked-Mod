@@ -51,6 +51,9 @@ public class LivingScytheItem extends ScytheItem {
             serverLevel.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
                     target.getX(), target.getY(0.9D), target.getZ(),
                     12, 0.38D, 0.28D, 0.38D, 0.02D);
+            serverLevel.sendParticles(ParticleTypes.CHERRY_LEAVES,          // petals of the wild roses on the blade
+                    target.getX(), target.getY(0.9D), target.getZ(),
+                    8, 0.4D, 0.3D, 0.4D, 0.02D);
             serverLevel.sendParticles(ParticleTypes.FALLING_NECTAR,
                     attacker.getX(), attacker.getY(1.2D), attacker.getZ(),
                     6, 0.28D, 0.16D, 0.28D, 0.01D);
