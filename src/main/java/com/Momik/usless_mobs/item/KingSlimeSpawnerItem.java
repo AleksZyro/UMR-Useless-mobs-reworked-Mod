@@ -54,25 +54,12 @@ public class KingSlimeSpawnerItem extends Item {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.king_slime_spawner.ritual"), true);
             return InteractionResultHolder.fail(stack);
         }
-        BlockPos spawnPos = ritualPos.above();
-
-        KingSlimeEntity king = com.Momik.usless_mobs.registry.ModEntities.KING_SCHLEIM.get().create(serverLevel);
-        if (king == null) {
-            return InteractionResultHolder.fail(stack);
-        }
-        king.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, level.getRandom().nextFloat() * 360.0F, 0.0F);
-        king.finalizeSpawn(serverLevel, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.SPAWN_EGG, null, null);
-        if (!serverLevel.addFreshEntity(king)) {
+        if (summonOn(serverLevel, ritualPos) == null) {
             return InteractionResultHolder.fail(stack);
         }
         if (player instanceof ServerPlayer serverPlayer) {
             KingSlimeAdvancements.grant(serverPlayer, KingSlimeAdvancements.SUMMON_KING_SLIME);
         }
-
-        serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, spawnPos.getX() + 0.5D, spawnPos.getY() + 1.0D, spawnPos.getZ() + 0.5D, 4, 1.5D, 1.0D, 1.5D, 0.0D);
-        serverLevel.sendParticles(ParticleTypes.PORTAL, spawnPos.getX() + 0.5D, spawnPos.getY() + 1.0D, spawnPos.getZ() + 0.5D, 80, 1.5D, 2.0D, 1.5D, 0.6D);
-        serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, ritualPos.getX() + 0.5D, ritualPos.getY() + 0.8D, ritualPos.getZ() + 0.5D, 35, 0.7D, 0.35D, 0.7D, 0.08D);
-        level.playSound(null, spawnPos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.5F, 0.7F);
 
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
@@ -80,5 +67,28 @@ public class KingSlimeSpawnerItem extends Item {
         player.getCooldowns().addCooldown(this, 200);
 
         return InteractionResultHolder.consume(stack);
+    }
+
+    /** The ritual itself: the King Slime rises from the golden slime block at {@code ritualPos}. */
+    @org.jetbrains.annotations.Nullable
+    public static KingSlimeEntity summonOn(ServerLevel serverLevel, BlockPos ritualPos) {
+        if (!serverLevel.getBlockState(ritualPos).is(com.Momik.usless_mobs.registry.ModBlocks.GOLDENER_SCHLEIMBLOCK.get())) {
+            return null;
+        }
+        BlockPos spawnPos = ritualPos.above();
+        KingSlimeEntity king = com.Momik.usless_mobs.registry.ModEntities.KING_SCHLEIM.get().create(serverLevel);
+        if (king == null) {
+            return null;
+        }
+        king.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
+        king.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), MobSpawnType.SPAWN_EGG, null, null);
+        if (!serverLevel.addFreshEntity(king)) {
+            return null;
+        }
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, spawnPos.getX() + 0.5D, spawnPos.getY() + 1.0D, spawnPos.getZ() + 0.5D, 4, 1.5D, 1.0D, 1.5D, 0.0D);
+        serverLevel.sendParticles(ParticleTypes.PORTAL, spawnPos.getX() + 0.5D, spawnPos.getY() + 1.0D, spawnPos.getZ() + 0.5D, 80, 1.5D, 2.0D, 1.5D, 0.6D);
+        serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, ritualPos.getX() + 0.5D, ritualPos.getY() + 0.8D, ritualPos.getZ() + 0.5D, 35, 0.7D, 0.35D, 0.7D, 0.08D);
+        serverLevel.playSound(null, spawnPos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.5F, 0.7F);
+        return king;
     }
 }
