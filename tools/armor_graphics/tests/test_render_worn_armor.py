@@ -55,8 +55,7 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
         transparent_faces = []
         for family in render_worn_armor.FAMILIES:
             for slot in render_worn_armor.SLOTS:
-                with Image.open(render_worn_armor._texture_path(ROOT, family, slot)) as source:
-                    texture = source.convert("RGBA")
+                texture = render_worn_armor.load_atlas(render_worn_armor._texture_path(ROOT, family, slot))
                 for cube in render_worn_armor.assemble_piece(ROOT, family, slot):
                     for face, uv in render_worn_armor.box_uv_faces(cube["uv_origin"], cube["source_size"]).items():
                         u, v = uv["uv"]
