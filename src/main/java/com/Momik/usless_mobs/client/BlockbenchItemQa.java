@@ -61,6 +61,8 @@ public final class BlockbenchItemQa {
     private static final String MODE = System.getProperty("umr.qa.bbmob", "");
     private static final boolean EXIT = Boolean.getBoolean("umr.qa.exit");
     private static final String FLOOR = System.getProperty("umr.qa.bbfloor", "minecraft:smooth_stone");
+    /** "dark": midnight inside a closed stone room (sky and block light 0), to check what glows by itself. */
+    private static final String STAGE = System.getProperty("umr.qa.bbstage", "open");
     private static final int CAMERA_ID = -4_240_027;
 
     /** Orbit views: name, degrees (0 = front, 90 = subject's left, -90 = right), distance, camera height, aim height. */
@@ -91,6 +93,7 @@ public final class BlockbenchItemQa {
 
     private static int ticks;
     private static int setupTick = -1;
+    private static int setupStart;
     private static Vec3 stage;
     private static LivingEntity serverSubject;
     private static ArmorStand camera;
@@ -126,6 +129,9 @@ public final class BlockbenchItemQa {
         Minecraft minecraft = Minecraft.getInstance();
         MinecraftServer server = minecraft.getSingleplayerServer();
         if (minecraft.player == null || minecraft.level == null || server == null) return;
+        minecraft.options.pauseOnLostFocus = false;
+        // the window often starts unfocused: a pause menu would freeze the integrated server and fill every capture
+        if (minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen) minecraft.setScreen(null);
         ticks++;
         if (ticks == 40) {
             minecraft.options.hideGui = true;
@@ -135,10 +141,17 @@ public final class BlockbenchItemQa {
             minecraft.options.fov().set(70);
             server.execute(() -> setupServer(server));
             setupTick = ticks;
+            setupStart = ticks;
             return;
         }
         if (setupTick < 0) return;
         int t = ticks - setupTick;
+        // The integrated server builds the stage on its own thread; when the window starts paused or busy it can
+        // finish after the 20 ticks. Wait for it (up to 30 s) instead of failing the whole QA run.
+        if (t == 20 && (stage == null || serverSubject == null) && ticks - setupStart < 600) {
+            setupTick++;
+            return;
+        }
         if (t == 20) buildSchedule(minecraft, server);
         holdClientState(minecraft);
         List<Runnable> due = schedule.remove(t);
@@ -203,7 +216,8 @@ public final class BlockbenchItemQa {
         try {
             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
             ServerLevel level = player.serverLevel();
-            level.setDayTime(6000);
+            boolean dark = "dark".equals(STAGE);
+            level.setDayTime(dark ? 18000 : 6000);
             level.setWeatherParameters(6000, 0, false, false);
             level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
             BlockPos base = BlockPos.containing(player.getX(), 200, player.getZ());
@@ -212,6 +226,17 @@ public final class BlockbenchItemQa {
                 for (int z = -8; z <= 8; z++) {
                     level.setBlockAndUpdate(base.offset(x, -1, z), floor);
                     for (int y = 0; y < 5; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    if (dark) level.setBlockAndUpdate(base.offset(x, 5, z), Blocks.STONE.defaultBlockState());   // roof
+                }
+            }
+            if (dark) {   // walls round the room: no sky light reaches the subject
+                for (int i = -8; i <= 8; i++) {
+                    for (int y = 0; y < 5; y++) {
+                        level.setBlockAndUpdate(base.offset(i, y, -9), Blocks.STONE.defaultBlockState());
+                        level.setBlockAndUpdate(base.offset(i, y, 9), Blocks.STONE.defaultBlockState());
+                        level.setBlockAndUpdate(base.offset(-9, y, i), Blocks.STONE.defaultBlockState());
+                        level.setBlockAndUpdate(base.offset(9, y, i), Blocks.STONE.defaultBlockState());
+                    }
                 }
             }
             stage = Vec3.atBottomCenterOf(base);
