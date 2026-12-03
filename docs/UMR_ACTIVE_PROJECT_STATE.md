@@ -51,6 +51,13 @@ Testlage nach der Bereinigung vom 30.11.2026: `pytest tools/tests` ist grün (ei
 - Behalten: `tools/skill_lab` (Herkunft der aktiven Silberfisch-V06/V08-Animation, von Tests genutzt), `silverfish_v06.geo/.animation` (gepinnte Quellen), `Modelle/Exports/armor_*`, `item_quality_review`, `model_qa`.
 - Untracked/ignorierte Kandidaten wurden **nicht** gelöscht; Liste mit Grössen: `release/CLEANUP_UNTRACKED_CANDIDATES.md`.
 
+## Waffen und Rüstungen (Alpha 1, 03.12.2026, eingebaut auf Andrins «eibauen»)
+
+- Generatoren (Quelle der Laufzeitdateien): `tools/item_art/sword_refpack.py` (7 Schwerter + Kampfaxt als 3D-Doppelaxt), `build_scythes.py`/`scythe_art.py` (5 Sensen), `build_shields.py`, `build_tools.py`/`tool_grids.py` (Äxte im Vanilla-Rollenplan), `tools/armor_graphics/build_true_path_worn.py` (True-Path-Rüstung, Dichte 2: PNG 512 × 256 auf UV 256 × 128) und `build_hd_extras.py` (Kristallhelme, Wurzelstiefel, Schleimreaktor, Verderbnis-Beinschienen, getragene Kronen in Dichte 2). Gemeinsame Materialmuster: `tools/item_art/material_kit.py`.
+- Prüfer: `tools/armor_graphics/audit_coplanar.py` und `tools/item_art/audit_geo_overlap.py` (gleich liegende Flächen = Flimmern; beide 0 sichtbare Paare).
+- End-Portal: echter Shader nur in `ScythePortalLayer` (Voidbound-Sense). Item-Modelle dürfen ihn nicht nutzen (Forge verlangt NEW_ENTITY-Format für benannte Render-Typen; der Client stürzte ab). Die Void-Schwerter malen ein Sternenfeld.
+- Balance-Krone (`true_crown`) bleibt eingefroren (nur vergrössert). Ingame-QA: `run-blockbench-mob-qa.ps1 -Mob player` mit 12 Fällen, 132 Bilder, ohne Fehler. Sicherung der Vorgänger-Dateien: `run/arsenal_proposal/runtime_backup_alpha1` (ignoriert).
+
 ## Offene technische Punkte
 
 - Ignorierte Ordner im Worktree: `run` 1,6 GB, `bin`, `tmp`, `.codex-tmp`, `quality-packs`.
