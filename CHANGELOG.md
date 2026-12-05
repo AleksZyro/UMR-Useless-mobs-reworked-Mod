@@ -2,9 +2,35 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-05
+
+### Waffen und Rüstung
+- **Schwerter:** jedes Set mit eigener Form (Ranken-Dao, Sägerücken-Langschwert, Jian mit Schmetterlings-Parierstange, Flügel-Ritterschwert mit Sternknauf, Kristall-Claymore mit Radknauf). Massive extrudierte Silhouetten statt dünner Flächen, gestufte Spitzen, Materialmuster auf allen Flächen.
+- **Sensen:** eigene Klinge, Zacken, Stab und Griff pro Set. Sith blutig und dunkel, Void mit Sternenfeld, Himmel mit Lichtstreifen, Leben mit Moos und Holz. Die Voidbound-Sense zeigt den echten End-Portal-Shader.
+- **Rüstungen und Kronen:** neue Materialtexturen in doppelter Dichte. Gleich liegende Flächen (Flimmern) wurden entfernt.
+
+### Effekte
+- **Jian:** Seine Treffer wechseln zwischen Licht (heilt 1,5 Herzen) und Schatten (+4 Schaden, Schwäche II).
+- **Behoben:** «Kein Rückstoss» der Schleimkern-Schwerter, Lücken in der Talisman-Wirkung, das Todesmal (markierte Feinde nehmen jetzt von jedem Angreifer mehr Schaden), falsche Tooltips.
+- Alle Effekte von Waffen, Rüstungen, Kronen, Talismanen und Tränken sind mit GameTests belegt.
+
+### Bosse und Pfade
+- **Jeder Boss** ist beschwörbar. Neu: **Ruf der Tiefe** und **Leuchtender Ruf der Tiefe** für die Riesenkalmare, die **Silverfish Queen** mit dem Verderbten Köder.
+- **UMR Repath** ist in neuen Welten jetzt standardmässig aktiv. In alten Welten: `/datapack enable "usless_mobs_repath"`.
+- **Die Balance-Vorlage** droppt auf jeder Schwierigkeit und lässt sich verdoppeln. Verderbte Splitter droppen mit 12 %.
+- **Lebenshain:** wird jetzt zuverlässig generiert. Der **Himmelsturm** ist häufiger.
+- **Orts-Kompass:** zeigt zum nächsten Pfad-Ort.
+- **Pfad-Erfolge:** jeder Pfad hat eigene Advancements.
+- **Überprüfung:** Jeder Pfad läuft als GameTest vom ersten Material bis zum kompletten True-Set und zur Pfadkrone durch.
+- **Übersicht:** `docs/UMR_PFADE_UEBERSICHT.md`.
+
+### Werkzeuge
+- **Arsenal:** 3D-Viewer für alle Waffen, Werkzeuge, Rüstungen und Blöcke mit echten Spielwerten (`Modelle/Blockbench/arsenal/`).
+- **Weitere Hilfen:** `ItemStatsGameTests` gibt die Werte aus dem laufenden Spiel aus, dazu ein Bosskampf-QA mit voller KI und Prüfer für überlappende Geometrie.
+
 ## [1.0.0] – 2026-11-30
 
-Erste spielbare Version von **UMR (Kern)**. Die Bosse, die drei Wege und die Pfad-Ausrüstung stecken im eingebauten Datenpaket **UMR Repath**. Es ist standardmässig aus und lässt sich beim Erstellen einer Welt unter «Datenpakete» einschalten. Ohne Repath erscheinen dessen Gegenstände weder als Beute noch in den Kreativ-Tabs.
+Erste spielbare Version von **UMR (Kern)**. Die Bosse, die drei Wege und die Pfad-Ausrüstung stecken im eingebauten Datenpaket **UMR Repath**. Es war in dieser Fassung standardmässig aus (seit dem Nachtrag vom 05.12.2026 ist es in neuen Welten an). Ohne Repath erscheinen dessen Gegenstände weder als Beute noch in den Kreativ-Tabs.
 
 ### Überarbeitete Mobs
 

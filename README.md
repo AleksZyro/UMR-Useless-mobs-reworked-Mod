@@ -7,7 +7,7 @@
 
 UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu eigenständigen Begegnungen mit neuer KI, Bosskämpfen, Progression, Ausrüstung und hoch detaillierten Custom-Modellen ausbaut.
 
-> **Status:** 1.0.0-alpha.2 – spielbarer Entwicklungsstand. Automatische Builds und Regressionstests sind vorhanden; visuelle Modell-, Animations- und Balancing-QA bleibt vor stabilen Releases erforderlich.
+> **Status:** 1.0.0. Spielbar, und alle Pfade sind per GameTest durchspielbar. Laut letztem Bericht bestehen 102 GameTests und alle Python-Tests. Ein ausführlicher Spieltest mit menschlichen Spielern und das Balancing stehen noch aus. Änderungen stehen im [CHANGELOG](CHANGELOG.md).
 
 ## Höhepunkte
 
@@ -17,6 +17,8 @@ UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu ei
 - eigene Varianten von Allay, Squid, Glow Squid, Oktopus, Eisbär, Axolotl, Ozelot, Fledermaus und Husk
 - Frost Stray, Coral Drowned und Web Cave Spider mit eigenen Modellen, Sounds und Effekten
 - Ausrüstungs-, Kronen-, Talisman- und Progressionssysteme
+- vier Pfade (Void, Celestial, Living, Balance) bis zur True-Ausrüstung und Pfadkrone, beschwörbare Bosse inklusive Riesenkalmaren und Silverfish Queen, Orts-Kompass und Pfad-Erfolge (Datenpaket «UMR Repath», in neuen Welten standardmässig aktiv)
+- eigene Schwerter, Sensen und Rüstungen pro Set; die Voidbound-Sense mit dem echten End-Portal-Shader
 - optionaler Curios-Slot für Kronen sowie JEI im Entwicklungssetup
 
 Die Mod registriert eigene Entitäten; Vanilla-Renderer werden für diese Varianten nicht global ersetzt.
