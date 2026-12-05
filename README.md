@@ -9,6 +9,22 @@ UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu ei
 
 > **Status:** 1.0.0. Spielbar, und alle Pfade sind per GameTest durchspielbar. Laut letztem Bericht bestehen 102 GameTests und alle Python-Tests. Ein ausführlicher Spieltest mit menschlichen Spielern und das Balancing stehen noch aus. Änderungen stehen im [CHANGELOG](CHANGELOG.md).
 
+## Projektidee
+
+Statt immer neue Kreaturen hinzuzufügen, verbessert UMR bereits vorhandene Mobs. Dadurch soll sich die Mod weiterhin wie Minecraft anfühlen, während Begegnungen abwechslungsreicher und nützlicher werden.
+
+## Zusammenarbeit
+
+UMR ist ein Zweierteam-Projekt (siehe «Entwickler»). Änderungen werden über GitHub-Issues, Branches und Pull Requests geplant und geprüft; die Commit- und PR-Historie macht die Beiträge nachvollziehbar. Das gemeinsame offizielle Repository ist [AleksZyro/UMR-Useless-mobs-reworked-Mod](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod).
+
+## Ziele
+
+- Java und Minecraft-Modding praktisch anwenden
+- Gameplay-Ideen strukturiert entwickeln und testen
+- Modelle und Texturen in eine technische Pipeline integrieren
+- professionelle Zusammenarbeit mit Git und GitHub üben
+- ein nachvollziehbares Teamprojekt für Bewerbungen aufbauen
+
 ## Höhepunkte
 
 - mehrere Slime-Varianten und der mehrphasige King-Slime-Boss
