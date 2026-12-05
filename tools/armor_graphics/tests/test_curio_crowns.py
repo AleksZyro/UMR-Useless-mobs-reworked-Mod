@@ -27,7 +27,8 @@ CROWN_FORM = ROOT / "src/main/java/com/Momik/usless_mobs/item/CrownForm.java"
 TRUE_CROWN_CRAFT_HANDLER = (
     ROOT / "src/main/java/com/Momik/usless_mobs/event/TrueCrownCraftHandler.java"
 )
-RECIPES = ROOT / "src/main/resources/data/usless_mobs/recipes"
+# The crown recipes belong to the optional UMR Repath data pack since 27b984a (built-in pack under resources/repath)
+RECIPES = ROOT / "src/main/resources/repath/data/usless_mobs/recipes"
 MODELS = ROOT / "src/main/resources/assets/usless_mobs/models/item"
 TEXTURES = ROOT / "src/main/resources/assets/usless_mobs/textures/item"
 LANG = ROOT / "src/main/resources/assets/usless_mobs/lang"

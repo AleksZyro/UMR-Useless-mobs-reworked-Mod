@@ -36,6 +36,7 @@ public final class AllegianceQuestHandler {
     @SubscribeEvent
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
         AllegianceStage stage = AllegianceUtil.getStage(player);
 
         // Stage NONE → INITIATED: Kill King Slime for the first time
@@ -125,6 +126,7 @@ public final class AllegianceQuestHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
         if (AllegianceUtil.getStage(player) != AllegianceStage.PATH_TRIAL) return;
 
         TruePathArmorItem.Path armorPath = TruePathArmorItem.getWornFullSetPath(player);
@@ -148,15 +150,8 @@ public final class AllegianceQuestHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
-        if (player.tickCount % 100 != 0) return;
-
-        AllegianceStage stage = AllegianceUtil.getStage(player);
-
-        // Apply talisman passive effect if in inventory
+    /** Talisman passive: the first path talisman in the inventory works (only on its own path). */
+    public static void applyTalismans(net.minecraft.world.entity.player.Player player) {
         for (var talisman : new net.minecraftforge.registries.RegistryObject[]{
                 ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN}) {
             if (player.getInventory().contains(new net.minecraft.world.item.ItemStack(
@@ -165,6 +160,18 @@ public final class AllegianceQuestHandler {
                 break;
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!(event.player instanceof ServerPlayer player)) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (player.tickCount % 100 != 0) return;
+
+        AllegianceStage stage = AllegianceUtil.getStage(player);
+
+        applyTalismans(player);
 
         if (stage == AllegianceStage.NONE || stage == AllegianceStage.MASTERED) return;
 

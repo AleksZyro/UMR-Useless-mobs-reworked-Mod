@@ -73,6 +73,14 @@ public class TruePathSwordItem extends SwordItem {
                     net.minecraft.core.particles.ParticleTypes.SCULK_SOUL :
                     net.minecraft.core.particles.ParticleTypes.END_ROD;
             srv.sendParticles(particle, target.getX(), target.getY(0.7), target.getZ(), 12, 0.3, 0.3, 0.3, 0.04);
+            if (path == Path.VOID) {   // the constellation in the blade: void sparks drawn back into the rift
+                srv.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                        target.getX(), target.getY(0.7), target.getZ(), 10, 0.3, 0.35, 0.3, 0.05);
+            } else {                   // the sun rays on the blade: golden dust
+                srv.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+                                new org.joml.Vector3f(1.0F, 0.85F, 0.35F), 1.0F),
+                        target.getX(), target.getY(0.7), target.getZ(), 10, 0.35, 0.35, 0.35, 0.0);
+            }
 
             float pitch = 0.9F + srv.getRandom().nextFloat() * 0.2F;
             if (path == Path.VOID) {

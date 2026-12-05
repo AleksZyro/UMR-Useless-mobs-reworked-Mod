@@ -1,0 +1,1777 @@
+[
+ {
+  "id": "corrupted_silverfish",
+  "asset": "corrupted_silverfish",
+  "name": "Corrupted Silverfish",
+  "name_de": "Verderbter Silberfisch",
+  "faction": "Void",
+  "summary": "Kristallverseuchter Silberfisch-Boss mit Rückenstacheln: springt Ziele an, entlädt Kristall-Novas und flieht durch Wände.",
+  "abilities": [
+   "Kristallsprung (Lunge)",
+   "Kristall-Nova",
+   "Ausbruch aus Engstellen (Escape)",
+   "Eigene Kristallpartikel"
+  ],
+  "triggers": [],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 0.9,
+  "hp": 14.0,
+  "hitbox": [
+   0.72,
+   0.5
+  ],
+  "geo": "assets/corrupted_silverfish.geo.json",
+  "anim": "assets/corrupted_silverfish.animation.json",
+  "texture": "assets/corrupted_silverfish.png",
+  "glow": null,
+  "crown": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/corrupted_silverfish_ambient_1.ogg"
+   },
+   {
+    "label": "attack",
+    "file": "assets/corrupted_silverfish_attack_1.ogg"
+   },
+   {
+    "label": "charge",
+    "file": "assets/corrupted_silverfish_charge_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/corrupted_silverfish_death_1.ogg"
+   },
+   {
+    "label": "escape",
+    "file": "assets/corrupted_silverfish_escape_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/corrupted_silverfish_hurt_1.ogg"
+   },
+   {
+    "label": "lunge",
+    "file": "assets/corrupted_silverfish_lunge_1.ogg"
+   },
+   {
+    "label": "nova",
+    "file": "assets/corrupted_silverfish_nova_1.ogg"
+   },
+   {
+    "label": "panic",
+    "file": "assets/corrupted_silverfish_panic_1.ogg"
+   },
+   {
+    "label": "step",
+    "file": "assets/corrupted_silverfish_step_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null,
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "walk"
+  ]
+ },
+ {
+  "id": "web_cave_spider",
+  "asset": "web_cave_spider",
+  "name": "Webbed Cave Spider",
+  "name_de": "Netz-Höhlenspinne",
+  "faction": "Living",
+  "summary": "Höhlenspinne mit eingesponnenem Hinterleib: verschiesst lähmende Netze und legt Netzfallen unter ihre Beute.",
+  "abilities": [
+   "Netzschuss: Langsamkeit IV, Schwäche, Abbaulähmung",
+   "Netzfalle als Wolke am Boden",
+   "Giftbiss der Höhlenspinne",
+   "Wird schneller, wenn sie an Wänden hängt"
+  ],
+  "triggers": [
+   "web_cast"
+  ],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "walk",
+   "web_cast"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 0.7,
+  "hp": 22.0,
+  "hitbox": [
+   1.3,
+   0.56
+  ],
+  "geo": "assets/web_cave_spider.geo.json",
+  "anim": "assets/web_cave_spider.animation.json",
+  "texture": "assets/web_cave_spider.png",
+  "glow": "assets/web_cave_spider_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/web_cave_spider_ambient_1.ogg"
+   },
+   {
+    "label": "cast",
+    "file": "assets/web_cave_spider_cast_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/web_cave_spider_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/web_cave_spider_hurt_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.spider.* + block.wool.place"
+ },
+ {
+  "id": "living_squid",
+  "asset": "living_squid",
+  "name": "Living Squid",
+  "name_de": "Lebendiger Tintenfisch",
+  "faction": "Living",
+  "summary": "Friedlicher Kalmar nach dem Vorbild des Gemeinen Kalmars: schlanker Mantel mit Rautenflossen, helle Rückenzeichnung, flieht bei Gefahr mit Rückstoss.",
+  "abilities": [
+   "Friedlich",
+   "Rückstoss-Schwimmen mit Mantelpuls",
+   "Flossenschlag beim Gleiten",
+   "Flieht bei Treffern"
+  ],
+  "triggers": [],
+  "clips": [
+   "attack",
+   "death",
+   "grab",
+   "hurt",
+   "idle",
+   "ink",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 0.7,
+  "hp": 14.0,
+  "hitbox": [
+   2.6,
+   1.3
+  ],
+  "geo": "assets/living_squid.geo.json",
+  "anim": "assets/living_squid.animation.json",
+  "texture": "assets/living_squid.png",
+  "glow": "assets/living_squid_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_squid_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_squid_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_squid_hurt_1.ogg"
+   },
+   {
+    "label": "squirt",
+    "file": "assets/living_squid_squirt_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "living_glow_squid",
+  "asset": "living_glow_squid",
+  "name": "Living Glow Squid",
+  "name_de": "Lebendiger Leuchttintenfisch",
+  "faction": "Living",
+  "summary": "Vanilla-Leuchttintenfisch im echten Kalmar-Körperbau: Leuchtpunkte (Photophoren) entlang Mantel und Saugnapfreihen, pulsiert beim Schwimmen.",
+  "abilities": [
+   "Leuchtpunkte (Photophoren) im Dunkeln",
+   "Rückstoss-Schwimmen mit Mantelpuls",
+   "Droppt Leuchttinte für Leuchtfackeln"
+  ],
+  "triggers": [],
+  "clips": [
+   "attack",
+   "death",
+   "grab",
+   "hurt",
+   "idle",
+   "ink",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 0.55,
+  "hp": 16.0,
+  "hitbox": [
+   1.6,
+   0.9
+  ],
+  "geo": "assets/living_glow_squid.geo.json",
+  "anim": "assets/living_glow_squid.animation.json",
+  "texture": "assets/living_glow_squid.png",
+  "glow": "assets/living_glow_squid_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_glow_squid_ambient_1.ogg"
+   },
+   {
+    "label": "feed",
+    "file": "assets/living_glow_squid_feed_1.ogg"
+   },
+   {
+    "label": "flash",
+    "file": "assets/living_glow_squid_flash_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "giant_squid",
+  "asset": "giant_squid",
+  "name": "Giant Squid",
+  "name_de": "Riesenkalmar",
+  "faction": "Living",
+  "summary": "Abyssischer Riesenkalmar der Walruinen, rund zehn Blöcke lang. Bosskampf in drei Phasen (Lauern, Jagd, Raserei): kreist um die Beute, taucht in die Tiefe ab und schiesst wieder hervor, brüllt bei jedem Phasenwechsel eine Tintenschockwelle und entfesselt unter 12 % Leben einen Mahlstrom.",
+  "abilities": [
+   "Boss-Bewegung: kreist, taucht ab, greift aus der Tiefe an, flieht gestrandet ins Wasser zurück",
+   "Drei Phasen mit Brüllen, Tintenschockwelle und neuer Bossleiste; Raserei mit schnelleren Angriffen und Kombos",
+   "Fangschuss: Fangtentakel packen; ab Phase 2 Schnabelbiss (Befreiung durch Schaden)",
+   "Tentakelschlag von oben auf einen markierten Ring",
+   "Tentakelfeger: wischt alles im Halbkreis vor sich weg",
+   "Strudel: zieht Schwimmende in einen Wirbel, im Zentrum mahlt der Schnabel",
+   "Tintenabgrund: Dunkelfeld, aus dem der Kalmar zurammt",
+   "Durchbruch: schiesst unter Beute an der Oberfläche empor",
+   "Mahlstrom (Verzweiflung unter 12 %): Riesenstrudel mit Schlägen, danach erschöpft",
+   "Tintenstoss, Strömungssog und Rammstoss"
+  ],
+  "triggers": [
+   "slam",
+   "sweep",
+   "vortex",
+   "abyss",
+   "breach",
+   "grab",
+   "crush",
+   "roar",
+   "ink"
+  ],
+  "clips": [
+   "abyss",
+   "attack",
+   "attack_fast",
+   "breach",
+   "crush",
+   "death",
+   "flop",
+   "grab",
+   "grab_fast",
+   "hunt",
+   "hurt",
+   "idle",
+   "ink",
+   "ink_fast",
+   "roar",
+   "slam",
+   "slam_fast",
+   "sweep",
+   "sweep_fast",
+   "vortex",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.6,
+  "hp": 360.0,
+  "hitbox": [
+   5.8,
+   3.2
+  ],
+  "geo": "assets/giant_squid.geo.json",
+  "anim": "assets/giant_squid.animation.json",
+  "texture": "assets/giant_squid.png",
+  "glow": "assets/giant_squid_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "abyss",
+    "file": "assets/giant_squid_abyss_1.ogg"
+   },
+   {
+    "label": "ambient",
+    "file": "assets/giant_squid_ambient_1.ogg"
+   },
+   {
+    "label": "breach",
+    "file": "assets/giant_squid_breach_1.ogg"
+   },
+   {
+    "label": "crush",
+    "file": "assets/giant_squid_crush_1.ogg"
+   },
+   {
+    "label": "current",
+    "file": "assets/giant_squid_current_1.ogg"
+   },
+   {
+    "label": "dash",
+    "file": "assets/giant_squid_dash_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/giant_squid_death_1.ogg"
+   },
+   {
+    "label": "flop",
+    "file": "assets/giant_squid_flop_1.ogg"
+   },
+   {
+    "label": "grab",
+    "file": "assets/giant_squid_grab_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/giant_squid_hurt_1.ogg"
+   },
+   {
+    "label": "ink",
+    "file": "assets/giant_squid_ink_1.ogg"
+   },
+   {
+    "label": "roar",
+    "file": "assets/giant_squid_roar_1.ogg"
+   },
+   {
+    "label": "slam",
+    "file": "assets/giant_squid_slam_1.ogg"
+   },
+   {
+    "label": "sweep",
+    "file": "assets/giant_squid_sweep_1.ogg"
+   },
+   {
+    "label": "telegraph",
+    "file": "assets/giant_squid_telegraph_1.ogg"
+   },
+   {
+    "label": "vortex",
+    "file": "assets/giant_squid_vortex_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "giant_glow_squid",
+  "asset": "giant_glow_squid",
+  "name": "Giant Glow Squid",
+  "name_de": "Riesen-Leuchtkalmar",
+  "faction": "Living",
+  "summary": "Leuchtender Riesenkalmar der Tiefsee und der grossen Unterwasserhöhlen: dunkel blaugrün mit türkisen Leuchtpunkten und Lockleuchten an den Armspitzen. Gleicher Bosskampf in drei Phasen wie der Riesenkalmar, aber mit Licht statt Tinte.",
+  "abilities": [
+   "Boss-Bewegung und drei Phasen wie der Riesenkalmar; Phasenwechsel mit blendender Lichtschockwelle",
+   "Lichtblitz: leuchtende Tinte, Leuchten, kurze Blindheit und Dunkelheit (Ankündigung)",
+   "Lockleuchten: wer den Kalmar ansieht, wird verlangsamt und herangezogen (wegschauen hilft)",
+   "Leuchtminen: leuchtende Kugeln, die bei Annäherung aufblitzen",
+   "Fangschuss mit Schnabelbiss, Tentakelschlag, Tentakelfeger, Strudel, Durchbruch, Rammstoss",
+   "Mahlstrom unter 12 % Leben; pulsierende Photophoren, in der Raserei flackernd"
+  ],
+  "triggers": [
+   "lure",
+   "mines",
+   "slam",
+   "sweep",
+   "vortex",
+   "breach",
+   "grab",
+   "crush",
+   "roar",
+   "ink"
+  ],
+  "clips": [
+   "abyss",
+   "attack",
+   "attack_fast",
+   "breach",
+   "crush",
+   "death",
+   "flop",
+   "grab",
+   "grab_fast",
+   "hunt",
+   "hurt",
+   "idle",
+   "ink",
+   "ink_fast",
+   "lure",
+   "mines",
+   "roar",
+   "slam",
+   "slam_fast",
+   "sweep",
+   "sweep_fast",
+   "vortex",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.6,
+  "hp": 300.0,
+  "hitbox": [
+   5.8,
+   3.2
+  ],
+  "geo": "assets/giant_glow_squid.geo.json",
+  "anim": "assets/giant_glow_squid.animation.json",
+  "texture": "assets/giant_glow_squid.png",
+  "glow": "assets/giant_glow_squid_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "abyss",
+    "file": "assets/giant_glow_squid_abyss_1.ogg"
+   },
+   {
+    "label": "ambient",
+    "file": "assets/giant_glow_squid_ambient_1.ogg"
+   },
+   {
+    "label": "breach",
+    "file": "assets/giant_glow_squid_breach_1.ogg"
+   },
+   {
+    "label": "crush",
+    "file": "assets/giant_glow_squid_crush_1.ogg"
+   },
+   {
+    "label": "current",
+    "file": "assets/giant_glow_squid_current_1.ogg"
+   },
+   {
+    "label": "dash",
+    "file": "assets/giant_glow_squid_dash_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/giant_glow_squid_death_1.ogg"
+   },
+   {
+    "label": "flop",
+    "file": "assets/giant_glow_squid_flop_1.ogg"
+   },
+   {
+    "label": "grab",
+    "file": "assets/giant_glow_squid_grab_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/giant_glow_squid_hurt_1.ogg"
+   },
+   {
+    "label": "ink",
+    "file": "assets/giant_glow_squid_ink_1.ogg"
+   },
+   {
+    "label": "roar",
+    "file": "assets/giant_glow_squid_roar_1.ogg"
+   },
+   {
+    "label": "slam",
+    "file": "assets/giant_glow_squid_slam_1.ogg"
+   },
+   {
+    "label": "sweep",
+    "file": "assets/giant_glow_squid_sweep_1.ogg"
+   },
+   {
+    "label": "telegraph",
+    "file": "assets/giant_glow_squid_telegraph_1.ogg"
+   },
+   {
+    "label": "vortex",
+    "file": "assets/giant_glow_squid_vortex_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "octopus",
+  "asset": "octopus",
+  "name": "Octopus",
+  "name_de": "Oktopus",
+  "faction": "Living",
+  "summary": "Gemeiner Krake im Minecraft-Stil: kriecht mit einer Wellenbewegung über die Arme, schwimmt mit Schirmstössen und tarnt sich wie in echt, die Haut nimmt die Farbe des Untergrunds an und Hautwarzen richten sich auf.",
+  "abilities": [
+   "Echte Tarnung: Farbe des Untergrunds, aufgerichtete Papillen, flach angelegt",
+   "Tentakelgriff mit Würgen",
+   "Tintenwolke",
+   "Hinterhalt aus der Tarnung"
+  ],
+  "triggers": [
+   "grab",
+   "squeeze",
+   "ink"
+  ],
+  "clips": [
+   "attack",
+   "camo",
+   "death",
+   "grab",
+   "hurt",
+   "idle",
+   "ink",
+   "squeeze",
+   "swim",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 18.0,
+  "hitbox": [
+   1.5,
+   1.4
+  ],
+  "geo": "assets/octopus.geo.json",
+  "anim": "assets/octopus.animation.json",
+  "texture": "assets/octopus.png",
+  "glow": null,
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/octopus_ambient_1.ogg"
+   },
+   {
+    "label": "camouflage",
+    "file": "assets/octopus_camouflage_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/octopus_death_1.ogg"
+   },
+   {
+    "label": "grab",
+    "file": "assets/octopus_grab_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/octopus_hurt_1.ogg"
+   },
+   {
+    "label": "ink",
+    "file": "assets/octopus_ink_1.ogg"
+   },
+   {
+    "label": "squeeze",
+    "file": "assets/octopus_squeeze_1.ogg"
+   },
+   {
+    "label": "squirt",
+    "file": "assets/octopus_squirt_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "living_bat",
+  "asset": "living_bat",
+  "name": "Living Bat",
+  "name_de": "Lebendige Fledermaus",
+  "faction": "Living",
+  "summary": "Neu aufgebaut nach einer echten Fledermaus in Vanilla-Brauntönen: Arm- und Fingerknochen spannen die Flughaut, Fellschicht, Ohren mit hellem Innenohr. Schlägt mit echtem Flügelschlag, schwebt, hängt kopfüber mit eingewickelten Flügeln und beisst mit Giftbiss.",
+  "abilities": [
+   "Echter Flügelschlag und Schwebeflug",
+   "Hängt kopfüber an der Decke",
+   "Giftbiss (nachts Blindheit)"
+  ],
+  "triggers": [],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "roost",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 12.0,
+  "hitbox": [
+   0.9,
+   0.65
+  ],
+  "geo": "assets/living_bat.geo.json",
+  "anim": "assets/living_bat.animation.json",
+  "texture": "assets/living_bat.png",
+  "glow": null,
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_bat_ambient_1.ogg"
+   },
+   {
+    "label": "bite",
+    "file": "assets/living_bat_bite_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_bat_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_bat_hurt_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.bat.*"
+ },
+ {
+  "id": "living_ocelot",
+  "asset": "living_ocelot",
+  "name": "Living Ocelot",
+  "name_de": "Lebendiger Ozelot",
+  "faction": "Living",
+  "summary": "Ein scheuer, neugieriger Dschungel-Ozelot im Vanilla-Stil: gelbes Fell mit ruhigen dunklen Flecken, das grünäugige Vanilla-Ozelotgesicht, aufgestellte Katzenohren und ein langer Schwanz. Setzt sich hin und putzt sich, schleicht geduckt mit angelegten Ohren an, springt mit einem grossen Satz an und teilt schnelle Prankenhiebe aus.",
+  "abilities": [
+   "Anschleichen (geduckt)",
+   "Sprint",
+   "Sprungangriff (Pounce)",
+   "Prankenhieb"
+  ],
+  "triggers": [
+   "pounce"
+  ],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "pounce",
+   "run",
+   "sneak",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 0.8,
+  "hp": 24.0,
+  "hitbox": [
+   1.45,
+   0.9
+  ],
+  "geo": "assets/living_ocelot.geo.json",
+  "anim": "assets/living_ocelot.animation.json",
+  "texture": "assets/living_ocelot.png",
+  "glow": null,
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_ocelot_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_ocelot_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_ocelot_hurt_1.ogg"
+   },
+   {
+    "label": "pounce",
+    "file": "assets/living_ocelot_pounce_1.ogg"
+   },
+   {
+    "label": "purr",
+    "file": "assets/living_ocelot_purr_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "living_polar_bear",
+  "asset": "living_polar_bear",
+  "name": "Living Polar Bear",
+  "name_de": "Lebendiger Eisbär",
+  "faction": "Living",
+  "summary": "Vanilla-Eisbär im echten Körperbau: langer Hals, hohe Hüfte, Schneeschuh-Pfoten. Stürmt im Galopp heran (Sprintangriff) und richtet sich zum Prankenhieb auf.",
+  "abilities": [
+   "Sprintangriff: Galopp, Aufprall mit 1,5-fachem Schaden und Rückstoss",
+   "Aufrichten und Prankenhieb",
+   "Zottiges Fell mit Überzug-Schicht"
+  ],
+  "triggers": [
+   "charge"
+  ],
+  "clips": [
+   "attack",
+   "charge",
+   "death",
+   "hurt",
+   "idle",
+   "run",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 36.0,
+  "hitbox": [
+   1.9,
+   1.4
+  ],
+  "geo": "assets/living_polar_bear.geo.json",
+  "anim": "assets/living_polar_bear.animation.json",
+  "texture": "assets/living_polar_bear.png",
+  "glow": null,
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_polar_bear_ambient_1.ogg"
+   },
+   {
+    "label": "charge",
+    "file": "assets/living_polar_bear_charge_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_polar_bear_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_polar_bear_hurt_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.polar_bear.*"
+ },
+ {
+  "id": "living_axolotl",
+  "asset": "living_axolotl",
+  "name": "Living Axolotl",
+  "name_de": "Lebendiger Axolotl",
+  "faction": "Living",
+  "summary": "Ein leuzistischer Axolotl mit breitem Lächelkopf, drei gefiederten Kiemenästen pro Seite, Rücken- und Schwanzflosse und gespreizten Zehen: läuft mit S-Schwung, schwimmt mit angelegten Beinen in einer Welle und spuckt einen Blasenstoss.",
+  "abilities": [
+   "Blasenstoss (kleines Wassergeschoss)",
+   "Biss",
+   "Passiv-aggressiv: verteidigt sich und Unterwasserfreunde"
+  ],
+  "triggers": [
+   "bubble"
+  ],
+  "clips": [
+   "attack",
+   "bubble",
+   "death",
+   "hurt",
+   "idle",
+   "play_dead",
+   "play_dead_end",
+   "play_dead_intro",
+   "swim",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 20.0,
+  "hitbox": [
+   1.6,
+   0.65
+  ],
+  "geo": "assets/living_axolotl.geo.json",
+  "anim": "assets/living_axolotl.animation.json",
+  "texture": "assets/living_axolotl.png",
+  "glow": null,
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_axolotl_ambient_1.ogg"
+   },
+   {
+    "label": "bubble",
+    "file": "assets/living_axolotl_bubble_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_axolotl_death_1.ogg"
+   },
+   {
+    "label": "heal",
+    "file": "assets/living_axolotl_heal_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_axolotl_hurt_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "rooted_husk",
+  "asset": "rooted_husk",
+  "name": "Rooted Husk",
+  "name_de": "Verwurzelter Wüstenzombie",
+  "faction": "Living",
+  "summary": "Ein Wüstenwanderer, den ein uralter Baumgeist verschluckt hat: halb toter Nomade, halb lebender Baum. Unter dem verblichenen Indigo-Turban glühen nur noch zwei grüne Augen, aus dem Kopf wachsen ein Wurzelgeweih und ein kleiner Eichensetzling, Rinde kriecht den linken Arm hinauf und das verwurzelte linke Bein schleift er hinter sich her. Mit seiner alten Holzfälleraxt holt er beidhändig über den Kopf aus – und fällt am Ende selbst wie ein gefällter Baum.",
+  "abilities": [
+   "Beidhändiger Holzfällerhieb über den Kopf",
+   "Wurzelgeweih und Setzling",
+   "Leuchtende grüne Augen"
+  ],
+  "triggers": [],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 32.0,
+  "hitbox": [
+   1.1,
+   2.15
+  ],
+  "geo": "assets/rooted_husk.geo.json",
+  "anim": "assets/rooted_husk.animation.json",
+  "texture": "assets/rooted_husk.png",
+  "glow": "assets/rooted_husk_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/rooted_husk_ambient_1.ogg"
+   },
+   {
+    "label": "chop",
+    "file": "assets/rooted_husk_chop_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/rooted_husk_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/rooted_husk_hurt_1.ogg"
+   },
+   {
+    "label": "swing",
+    "file": "assets/rooted_husk_swing_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.husk.*"
+ },
+ {
+  "id": "frost_stray",
+  "asset": "frost_stray",
+  "name": "Frost Stray",
+  "name_de": "Frost-Eiswanderer",
+  "faction": "Living",
+  "summary": "Ein uralter, einsamer Frostbogenschütze der Eiswüste: das bekannte Streuner-Skelett im zerlumpten Kapuzenmantel, kalt, geduldig und tödlich ruhig. Die Krone aus fünf Eiskristallen zeichnet ihn als Frostkönig der Toten, auf dem Rücken trägt er einen Köcher voller Eispfeile, Kapuzenzipfel und Mantelfetzen flattern im eisigen Wind, sein Atem gefriert zu Frostwölkchen, der Kiefer klappert in der Kälte und Reif kriecht ihm von den Füssen hoch. Er zieht den Bogen langsam und präzise, hält das Ziel eisern und reisst ihn zur Eissalve in den Himmel.",
+  "abilities": [
+   "Eisbogen-Schuss mit Verlangsamung",
+   "Aufgeladene Eissalve",
+   "Leuchtende Eiskrone"
+  ],
+  "triggers": [
+   "volley"
+  ],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "volley",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 34.0,
+  "hitbox": [
+   1.1,
+   1.95
+  ],
+  "geo": "assets/frost_stray.geo.json",
+  "anim": "assets/frost_stray.animation.json",
+  "texture": "assets/frost_stray.png",
+  "glow": "assets/frost_stray_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/frost_stray_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/frost_stray_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/frost_stray_hurt_1.ogg"
+   },
+   {
+    "label": "shoot",
+    "file": "assets/frost_stray_shoot_1.ogg"
+   },
+   {
+    "label": "volley",
+    "file": "assets/frost_stray_volley_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.stray.* + entity.skeleton.shoot"
+ },
+ {
+  "id": "coral_drowned",
+  "asset": "coral_drowned",
+  "name": "Coral Drowned",
+  "name_de": "Korallen-Ertrunkener",
+  "faction": "Living",
+  "summary": "Ein versunkener Matrose des tiefen Riffs, den das Meer sich geholt hat: rotes Seemannstuch, gestreiftes Hemd mit Matrosenkragen, zerrissene Hose und Seilgürtel, aus dem Kopf wächst eine verzweigte Korallenkrone, auf der Schulter ein Hornkorallenfächer, am Rücken eine Hirnkoralle, auf der Brust klebt ein Seestern, vom Arm tropft Seetang. Langsamer, unerbittlicher Wächter des Riffs mit traurig-wütendem Blick; ruft mit erhobenem Dreizack das Meer.",
+  "abilities": [
+   "Wasserbändigen: drei Wassergeschosse im Fächer",
+   "Korallenwelle (Surge): hebt den Dreizack und ruft das Meer",
+   "Dreizackstoss mit kräftigem Ausfallschritt",
+   "Leuchtende Augen unter Wasser"
+  ],
+  "triggers": [
+   "surge",
+   "bend"
+  ],
+  "clips": [
+   "attack",
+   "bend",
+   "death",
+   "hurt",
+   "idle",
+   "surge",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 34.0,
+  "hitbox": [
+   1.4,
+   1.95
+  ],
+  "geo": "assets/coral_drowned.geo.json",
+  "anim": "assets/coral_drowned.animation.json",
+  "texture": "assets/coral_drowned.png",
+  "glow": "assets/coral_drowned_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/coral_drowned_ambient_1.ogg"
+   },
+   {
+    "label": "bolt",
+    "file": "assets/coral_drowned_bolt_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/coral_drowned_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/coral_drowned_hurt_1.ogg"
+   },
+   {
+    "label": "surge",
+    "file": "assets/coral_drowned_surge_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.drowned.*_water + item.trident.riptide"
+ },
+ {
+  "id": "helping_allay",
+  "asset": "helping_allay",
+  "name": "Helping Allay",
+  "name_de": "Helfender Allay",
+  "faction": "Living",
+  "summary": "Treuer Begleitgeist mit Florfliegenflügeln, goldenem Stirnreif und violettem Anhänger: deckt Gefahren auf, schirmt ab, heilt und teleportiert zum Besitzer zurück.",
+  "abilities": [
+   "Gefahren aufdecken (Leuchten)",
+   "Schutzschild",
+   "Heilung",
+   "Bindung an Besitzer",
+   "Rück-Teleport"
+  ],
+  "triggers": [
+   "reveal",
+   "shield",
+   "heal",
+   "bond",
+   "teleport"
+  ],
+  "clips": [
+   "attack",
+   "bond",
+   "death",
+   "heal",
+   "hurt",
+   "idle",
+   "reveal",
+   "shield",
+   "teleport",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 20.0,
+  "hitbox": [
+   0.95,
+   0.9
+  ],
+  "geo": "assets/helping_allay.geo.json",
+  "anim": "assets/helping_allay.animation.json",
+  "texture": "assets/helping_allay.png",
+  "glow": "assets/helping_allay_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/helping_allay_ambient_1.ogg"
+   },
+   {
+    "label": "bond",
+    "file": "assets/helping_allay_bond_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/helping_allay_death_1.ogg"
+   },
+   {
+    "label": "heal",
+    "file": "assets/helping_allay_heal_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/helping_allay_hurt_1.ogg"
+   },
+   {
+    "label": "return",
+    "file": "assets/helping_allay_return_1.ogg"
+   },
+   {
+    "label": "reveal",
+    "file": "assets/helping_allay_reveal_1.ogg"
+   },
+   {
+    "label": "shield",
+    "file": "assets/helping_allay_shield_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "block.amethyst_block.* + block.beacon.*"
+ },
+ {
+  "id": "witch_boss",
+  "asset": "witch_boss",
+  "name": "Witch Boss",
+  "name_de": "Hexe des Lebens",
+  "faction": "Living",
+  "summary": "Uralte, gebeugte Hexe mit fahlgrüner Haut, violett glühenden Augen, Hakennase mit Warze, langem grauem Haar und krummem Hut; am Gürtel baumeln Phiolen. UMR-Repath-Boss (240 LP) in drei Phasen: Kräuterhexe (über 66 %), Wurzelzorn (66–33 %, Augen und Tränke werden giftgrün, Bossleiste grün) und Hexensabbat (unter 33 %, blutrot, sie schwebt). Jeder Phasenwechsel ist ein kreischendes Lachen mit Schockwelle (2 s unverwundbar). Sie hält 7–14 Blöcke Abstand, umkreist ihr Ziel, weicht zum Trinken zurück und blinzelt in einer Rauchwolke weg, wenn man sie in die Ecke drängt oder sie feststeckt. Bei 15 % beginnt das Lebensritual: 6 s schwebend, zieht allen Spielern in Sicht Leben ab; wer genug Schaden macht, bricht es (sie stürzt ab und ist 3 s betäubt), sonst heilt sie 15 % und entlädt eine Lebenswelle (Deckung schützt).",
+  "abilities": [
+   "Trank-Salve: 3–5 Wurftränke im Fächer (Gift, Langsamkeit, Schwäche, ab Phase 2 ein Schadenstrank)",
+   "Kesselregen (ab Phase 2): markierter Kreis, dann fallen 6–9 Tränke vom Himmel; in Phase 3 auf mehrere Spieler",
+   "Hexenkreis: Runenring am Boden, 6 s Langsamkeit II, Schwäche und Magieschaden im Kreis",
+   "Verwandlungsfluch: langsamer, lenkender Fluchblitz; Treffer = 3–5 s Hasenform (Deckung blockt)",
+   "Lebensentzug (ab Phase 2): 2,5 s Strahl, 5 × 2 Schaden, heilt sie; Sichtlinie brechen oder 10 Schaden unterbricht",
+   "Dornenkerker (ab Phase 2): Wurzelring schliesst sich, wer drinsteht, ist 2,5–3 s gefesselt",
+   "Spiegelbilder (ab Phase 2): 2–4 durchscheinende Trugbilder ohne Aura, sie tauscht den Platz mit einem",
+   "Schreckpuls, Fluchtrank, Faulgebräu, Lebensgebräu, Wurzelgeister, Hasenfluch-Jagd mit Hexenhunden",
+   "Lebensritual bei 15 % (brechbar) und Lebenswelle"
+  ],
+  "triggers": [
+   "pulse",
+   "summon",
+   "brew",
+   "curse",
+   "phase",
+   "blink",
+   "mirror",
+   "barrage_end",
+   "rain_end",
+   "hex_end",
+   "polymorph_end",
+   "drain_end",
+   "roots_end",
+   "ritual_end",
+   "ritual_break_end"
+  ],
+  "clips": [
+   "attack",
+   "barrage_end",
+   "barrage_hold",
+   "barrage_intro",
+   "blink",
+   "brew",
+   "curse",
+   "death",
+   "drain_end",
+   "drain_hold",
+   "drain_intro",
+   "hex_end",
+   "hex_hold",
+   "hex_intro",
+   "hover",
+   "hurt",
+   "idle",
+   "mirror",
+   "phase",
+   "polymorph_end",
+   "polymorph_hold",
+   "polymorph_intro",
+   "pulse",
+   "rain_end",
+   "rain_hold",
+   "rain_intro",
+   "ritual_break_end",
+   "ritual_end",
+   "ritual_hold",
+   "ritual_intro",
+   "roots_end",
+   "roots_hold",
+   "roots_intro",
+   "summon",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 1.0,
+  "hp": 240.0,
+  "hitbox": [
+   1.15,
+   1.95
+  ],
+  "geo": "assets/witch_boss.geo.json",
+  "anim": "assets/witch_boss.animation.json",
+  "texture": "assets/witch_boss.png",
+  "glow": "assets/witch_boss_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "barrage",
+    "file": "assets/witch_boss_barrage_1.ogg"
+   },
+   {
+    "label": "brew_break",
+    "file": "assets/witch_boss_brew_break_1.ogg"
+   },
+   {
+    "label": "cackle",
+    "file": "assets/witch_boss_cackle_1.ogg"
+   },
+   {
+    "label": "cast",
+    "file": "assets/witch_boss_cast_1.ogg"
+   },
+   {
+    "label": "cauldron",
+    "file": "assets/witch_boss_cauldron_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/witch_boss_death_1.ogg"
+   },
+   {
+    "label": "dodge",
+    "file": "assets/witch_boss_dodge_1.ogg"
+   },
+   {
+    "label": "drain",
+    "file": "assets/witch_boss_drain_1.ogg"
+   },
+   {
+    "label": "drink",
+    "file": "assets/witch_boss_drink_1.ogg"
+   },
+   {
+    "label": "hex",
+    "file": "assets/witch_boss_hex_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/witch_boss_hurt_1.ogg"
+   },
+   {
+    "label": "mirror",
+    "file": "assets/witch_boss_mirror_1.ogg"
+   },
+   {
+    "label": "nova",
+    "file": "assets/witch_boss_nova_1.ogg"
+   },
+   {
+    "label": "phase",
+    "file": "assets/witch_boss_phase_1.ogg"
+   },
+   {
+    "label": "polymorph",
+    "file": "assets/witch_boss_polymorph_1.ogg"
+   },
+   {
+    "label": "rain",
+    "file": "assets/witch_boss_rain_1.ogg"
+   },
+   {
+    "label": "ritual",
+    "file": "assets/witch_boss_ritual_1.ogg"
+   },
+   {
+    "label": "roots",
+    "file": "assets/witch_boss_roots_1.ogg"
+   },
+   {
+    "label": "roots_snap",
+    "file": "assets/witch_boss_roots_snap_1.ogg"
+   },
+   {
+    "label": "shriek",
+    "file": "assets/witch_boss_shriek_1.ogg"
+   },
+   {
+    "label": "throw",
+    "file": "assets/witch_boss_throw_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "living_boss",
+  "asset": "living_boss",
+  "name": "Living Warden",
+  "name_de": "Lebendiger Wächter",
+  "faction": "Living",
+  "summary": "Uralter Waldwächter in Gestalt eines riesigen Hirsches aus lebendem Eichenholz: Moos auf Schultern und Kruppe, ein gewaltiges verzweigtes Holzgeweih mit Laub und Azaleenblüten, leuchtende Augen und ein Saftherz im Riss der Brust. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
+  "abilities": [
+   "Wurzelwelle (Aufbäumen und Stampfen)",
+   "Erdbruch (Aufbäumen und Aufschlag)",
+   "Wurzelkäfig (Röhren)",
+   "Herz- und Wurzelpuls",
+   "Ruft Wurzelgeister und lebende Schwärme"
+  ],
+  "triggers": [
+   "root_wave",
+   "rupture",
+   "root_cage",
+   "roar",
+   "pulse"
+  ],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "pulse",
+   "roar",
+   "root_cage",
+   "root_wave",
+   "rupture",
+   "walk"
+  ],
+  "base": "idle",
+  "walk": "walk",
+  "scale": 2.0,
+  "hp": 220.0,
+  "hitbox": [
+   3.7,
+   2.95
+  ],
+  "geo": "assets/living_boss.geo.json",
+  "anim": "assets/living_boss.animation.json",
+  "texture": "assets/living_boss.png",
+  "glow": "assets/living_boss_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/living_boss_ambient_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/living_boss_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/living_boss_hurt_1.ogg"
+   },
+   {
+    "label": "pulse",
+    "file": "assets/living_boss_pulse_1.ogg"
+   },
+   {
+    "label": "roar",
+    "file": "assets/living_boss_roar_1.ogg"
+   },
+   {
+    "label": "stomp",
+    "file": "assets/living_boss_stomp_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "void_reaper",
+  "asset": "void_reaper",
+  "name": "Void Reaper",
+  "name_de": "Leerensensenmann",
+  "faction": "Void",
+  "summary": "Schwebender Kapuzenschnitter der Leere: ein Skelettschädel mit karmesinrot glühenden Augen tief in einer spitzen Kapuze, eine Robe aus Mantel, Schärpe und schwingenden Bahnen, die unten in Leerenrauch zerfasert, drei kreisende Seelenlichter. Führt eine Sichelsense; spaltet mit beidhändigem Schwung, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
+  "abilities": [
+   "Sensenspalter (Cleave)",
+   "Leerenriss",
+   "Todesmal",
+   "Fesselschlinge",
+   "Lebensentzug (Siphon)",
+   "Schattenschritt"
+  ],
+  "triggers": [
+   "cleave",
+   "rift_cast",
+   "death_mark",
+   "snare",
+   "siphon",
+   "shadow_step"
+  ],
+  "clips": [
+   "cleave",
+   "death",
+   "death_mark",
+   "float_walk",
+   "hurt",
+   "idle",
+   "rift_cast",
+   "shadow_step",
+   "siphon",
+   "snare"
+  ],
+  "base": "idle",
+  "walk": "float_walk",
+  "scale": 1.0,
+  "hp": 180.0,
+  "hitbox": [
+   0.7,
+   2.0
+  ],
+  "geo": "assets/void_reaper.geo.json",
+  "anim": "assets/void_reaper.animation.json",
+  "texture": "assets/void_reaper.png",
+  "glow": "assets/void_reaper_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "ambient",
+    "file": "assets/void_reaper_ambient_1.ogg"
+   },
+   {
+    "label": "cleave",
+    "file": "assets/void_reaper_cleave_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/void_reaper_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/void_reaper_hurt_1.ogg"
+   },
+   {
+    "label": "mark",
+    "file": "assets/void_reaper_mark_1.ogg"
+   },
+   {
+    "label": "rift",
+    "file": "assets/void_reaper_rift_1.ogg"
+   },
+   {
+    "label": "siphon",
+    "file": "assets/void_reaper_siphon_1.ogg"
+   },
+   {
+    "label": "snare",
+    "file": "assets/void_reaper_snare_1.ogg"
+   },
+   {
+    "label": "step",
+    "file": "assets/void_reaper_step_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "soul_endermite",
+  "asset": "soul_endermite",
+  "name": "Soul Endermite",
+  "name_de": "Seelen-Endermite",
+  "faction": "Void",
+  "summary": "Eine verderbte Endermilbe, die Seelen frisst: glänzende schwarz-violette Chitinplatten wie Dachziegel mit glühend karmesinroten Rändern, Seelenpunkte und Augen, vier gegliederte Beinpaare im Wechselschritt und schnappende Mandibeln.",
+  "abilities": [
+   "Schneller Mandibelbiss",
+   "Glühende Seelenpunkte",
+   "Schwärmt um Leerenkreaturen"
+  ],
+  "triggers": [],
+  "clips": [
+   "attack",
+   "death",
+   "hurt",
+   "idle",
+   "move"
+  ],
+  "base": "idle",
+  "walk": "move",
+  "scale": 1.0,
+  "hp": 36.0,
+  "hitbox": [
+   0.4,
+   0.3
+  ],
+  "geo": "assets/soul_endermite.geo.json",
+  "anim": "assets/soul_endermite.animation.json",
+  "texture": "assets/soul_endermite.png",
+  "glow": "assets/soul_endermite_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "death",
+    "file": "assets/soul_endermite_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/soul_endermite_hurt_1.ogg"
+   },
+   {
+    "label": "screech",
+    "file": "assets/soul_endermite_screech_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "king_schleim",
+  "asset": "king_slime",
+  "name": "King Slime",
+  "name_de": "Königsschleim",
+  "faction": "Slime",
+  "summary": "Königsblauer Riesenschleim mit Goldkrone; springt wuchtig und teilt sich in kleinere Schleime.",
+  "abilities": [
+   "Wuchtige Sprünge",
+   "Teilt sich beim Tod",
+   "Krone als Beute (Curios)"
+  ],
+  "triggers": [],
+  "clips": [
+   "death",
+   "idle",
+   "jump",
+   "land"
+  ],
+  "base": "idle",
+  "walk": "jump",
+  "scale": 1.0,
+  "hp": 320.0,
+  "hitbox": [
+   2.04,
+   2.04
+  ],
+  "geo": "assets/king_slime.geo.json",
+  "anim": "assets/king_slime.animation.json",
+  "texture": "assets/king_slime_geo.png",
+  "glow": null,
+  "crown": "assets/king_slime_crown.png",
+  "crown_size": 256,
+  "sounds": [
+   {
+    "label": "absorb",
+    "file": "assets/king_schleim_absorb_1.ogg"
+   },
+   {
+    "label": "attack",
+    "file": "assets/king_schleim_attack_1.ogg"
+   },
+   {
+    "label": "block",
+    "file": "assets/king_schleim_block_1.ogg"
+   },
+   {
+    "label": "burst",
+    "file": "assets/king_schleim_burst_1.ogg"
+   },
+   {
+    "label": "crown_crack",
+    "file": "assets/king_schleim_crown_crack_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/king_schleim_death_1.ogg"
+   },
+   {
+    "label": "herald",
+    "file": "assets/king_schleim_herald_1.ogg"
+   },
+   {
+    "label": "hum",
+    "file": "assets/king_schleim_hum_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/king_schleim_hurt_1.ogg"
+   },
+   {
+    "label": "jump",
+    "file": "assets/king_schleim_jump_1.ogg"
+   },
+   {
+    "label": "roar",
+    "file": "assets/king_schleim_roar_1.ogg"
+   },
+   {
+    "label": "shockwave",
+    "file": "assets/king_schleim_shockwave_1.ogg"
+   },
+   {
+    "label": "slam",
+    "file": "assets/king_schleim_slam_1.ogg"
+   },
+   {
+    "label": "squish",
+    "file": "assets/king_schleim_squish_1.ogg"
+   },
+   {
+    "label": "summon",
+    "file": "assets/king_schleim_summon_1.ogg"
+   },
+   {
+    "label": "warp",
+    "file": "assets/king_schleim_warp_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "celestial_slime",
+  "asset": "celestial_slime",
+  "name": "Celestial Slime",
+  "name_de": "Himmelsschleim",
+  "faction": "Celestial",
+  "summary": "Violetter Sternenschleim: Glitzersterne im Gelee und leuchtende Augen; Ender-Teleport wie der Enderschleim.",
+  "abilities": [
+   "Teleportiert wie ein Enderschleim",
+   "Sternenglitzer",
+   "Leuchtende Augen"
+  ],
+  "triggers": [],
+  "clips": [
+   "death",
+   "idle",
+   "jump",
+   "land"
+  ],
+  "base": "idle",
+  "walk": "jump",
+  "scale": 1.0,
+  "hp": null,
+  "hitbox": [
+   2.04,
+   2.04
+  ],
+  "geo": "assets/celestial_slime.geo.json",
+  "anim": "assets/celestial_slime.animation.json",
+  "texture": "assets/celestial_slime.png",
+  "glow": "assets/celestial_slime_glowmask.png",
+  "crown": null,
+  "crown_size": null,
+  "sounds": [
+   {
+    "label": "attack",
+    "file": "assets/celestial_slime_attack_1.ogg"
+   },
+   {
+    "label": "chime",
+    "file": "assets/celestial_slime_chime_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/celestial_slime_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/celestial_slime_hurt_1.ogg"
+   },
+   {
+    "label": "jump",
+    "file": "assets/celestial_slime_jump_1.ogg"
+   },
+   {
+    "label": "radiance",
+    "file": "assets/celestial_slime_radiance_1.ogg"
+   },
+   {
+    "label": "squish",
+    "file": "assets/celestial_slime_squish_1.ogg"
+   },
+   {
+    "label": "starfall",
+    "file": "assets/celestial_slime_starfall_1.ogg"
+   }
+  ],
+  "vanilla_sounds": null
+ },
+ {
+  "id": "blauer_schleim",
+  "asset": "blauer_schleim",
+  "name": "Blue Slime",
+  "name_de": "Blauer Schleim",
+  "faction": "Slime",
+  "summary": "Türkiser Schleim; seltene Goldvariante (Goldener Schleim) trägt Ausrüstung.",
+  "abilities": [
+   "Springt und teilt sich beim Tod",
+   "Vanilla-Slime-Renderer, neue Textur"
+  ],
+  "triggers": [],
+  "clips": [],
+  "base": null,
+  "walk": null,
+  "scale": 2.0,
+  "hp": null,
+  "hitbox": [
+   2.04,
+   2.04
+  ],
+  "geo": "assets/blauer_schleim.geo.json",
+  "anim": null,
+  "texture": "assets/blauer_schleim.png",
+  "glow": null,
+  "crown": null,
+  "sounds": [],
+  "vanilla_sounds": "entity.slime.*",
+  "variant_texture": "assets/goldener_schleim.png"
+ },
+ {
+  "id": "goldener_schleim",
+  "asset": "goldener_schleim",
+  "name": "Golden Slime",
+  "name_de": "Goldener Schleim",
+  "faction": "Slime",
+  "summary": "Seltene Goldvariante des blauen Schleims (6 %): leuchtende Aura, droppt goldene Schleimbälle und Goldnuggets, trägt Ausrüstung.",
+  "abilities": [
+   "Springt und teilt sich beim Tod",
+   "Vanilla-Slime-Renderer, neue Textur"
+  ],
+  "triggers": [],
+  "clips": [],
+  "base": null,
+  "walk": null,
+  "scale": 2.0,
+  "hp": null,
+  "hitbox": [
+   2.04,
+   2.04
+  ],
+  "geo": "assets/goldener_schleim.geo.json",
+  "anim": null,
+  "texture": "assets/goldener_schleim.png",
+  "glow": null,
+  "crown": null,
+  "sounds": [],
+  "vanilla_sounds": "entity.slime.*",
+  "variant_texture": null
+ },
+ {
+  "id": "ender_schleim",
+  "asset": "ender_schleim",
+  "name": "Ender Slime",
+  "name_de": "Enderschleim",
+  "faction": "Void",
+  "summary": "Violetter Schleim, der sich wie ein Enderman wegteleportiert.",
+  "abilities": [
+   "Springt und teilt sich beim Tod",
+   "Vanilla-Slime-Renderer, neue Textur"
+  ],
+  "triggers": [],
+  "clips": [],
+  "base": null,
+  "walk": null,
+  "scale": 2.0,
+  "hp": null,
+  "hitbox": [
+   2.04,
+   2.04
+  ],
+  "geo": "assets/ender_schleim.geo.json",
+  "anim": null,
+  "texture": "assets/ender_schleim.png",
+  "glow": null,
+  "crown": null,
+  "sounds": [
+   {
+    "label": "attack",
+    "file": "assets/ender_schleim_attack_1.ogg"
+   },
+   {
+    "label": "death",
+    "file": "assets/ender_schleim_death_1.ogg"
+   },
+   {
+    "label": "hurt",
+    "file": "assets/ender_schleim_hurt_1.ogg"
+   },
+   {
+    "label": "jump",
+    "file": "assets/ender_schleim_jump_1.ogg"
+   },
+   {
+    "label": "squish",
+    "file": "assets/ender_schleim_squish_1.ogg"
+   },
+   {
+    "label": "warp",
+    "file": "assets/ender_schleim_warp_1.ogg"
+   }
+  ],
+  "vanilla_sounds": "entity.slime.*",
+  "variant_texture": null
+ }
+]

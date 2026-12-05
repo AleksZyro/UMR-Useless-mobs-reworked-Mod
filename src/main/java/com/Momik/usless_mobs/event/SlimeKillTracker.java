@@ -33,8 +33,8 @@ public class SlimeKillTracker {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity killed = event.getEntity();
-        if (killed.level().isClientSide) {
-            return;
+        if (killed.level().isClientSide || !com.Momik.usless_mobs.repath.RepathPack.isEnabled(killed.getServer())) {
+            return;  // the King Slime boss is UMR Repath content
         }
 
         if (!(killed instanceof BlueSlimeEntity) && !(killed instanceof KingSlimeEntity) && !(killed instanceof net.minecraft.world.entity.monster.Slime)) {
@@ -55,7 +55,7 @@ public class SlimeKillTracker {
                 net.minecraft.network.chat.Component.translatable("usless_mobs.message.king_unlocked"),
                 false
             );
-            player.level().playSound(null, player.blockPosition(), SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 1.0F, 0.6F);
+            player.level().playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         }
     }
 
@@ -64,6 +64,7 @@ public class SlimeKillTracker {
         if (event.phase != TickEvent.Phase.END) return;
         if (event.level.isClientSide) return;
         if (event.level.dimension() != Level.OVERWORLD) return;
+        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(event.level.getServer())) return;
         if (!(event.level instanceof ServerLevel serverLevel)) return;
 
         long dayTime = serverLevel.getDayTime();
@@ -93,7 +94,7 @@ public class SlimeKillTracker {
                 net.minecraft.network.chat.Component.translatable("usless_mobs.message.king_arrived"),
                 true
             );
-            serverLevel.playSound(null, target.blockPosition(), SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 1.5F, 0.7F);
+            serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.5F, 0.9F);
         }
     }
 

@@ -1,0 +1,9 @@
+// Dedicated scratch world for this attack change; never opens a player's save.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    def testDir = p.file('output/silverfish-custom-attacks-20261013/gametest')
+    p.minecraft.runs.gameTestServer.workingDirectory(testDir)
+    p.tasks.named('prepareUmrGameTestStructures').configure {
+        into new File(testDir, 'gameteststructures')
+    }
+}

@@ -35,6 +35,16 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
 
     private final Path path;
 
+    /** Balance (yin and yang): hits alternate between light (heals the wielder) and shadow (bonus damage). */
+    public static final String YIN_YANG_TAG = "umr_yin_yang_shadow";
+    public static final float LIGHT_HEAL = 3.0F;
+    public static final float SHADOW_DAMAGE = 4.0F;
+
+    /** True when the next hit of this stack is a shadow hit. */
+    public static boolean nextIsShadow(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean(YIN_YANG_TAG);
+    }
+
     public UpgradedSlimeCoreSwordItem(Tier tier, int attackDamage, float attackSpeed, Path path, Properties properties) {
         super(tier, attackDamage, attackSpeed, properties);
         this.path = path;
@@ -47,17 +57,17 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
             return false;
         }
 
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, path == Path.BALANCE ? 2 : 1));
+        if (path == Path.BALANCE) {
+            yinYang(stack, target, attacker);
+            return true;
+        }
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, path == Path.VOID ? 1 : 0));
         if (path == Path.VOID) {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 70, 0));
-        } else if (path == Path.CELESTIAL) {
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0));
         } else {
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0));
+            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0));
         }
 
         if (attacker.level() instanceof ServerLevel serverLevel) {
@@ -69,6 +79,38 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
         return true;
     }
 
+    /** One balance hit: light heals the wielder, shadow deals bonus damage and weakens; then the side flips. */
+    private static void yinYang(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        boolean shadow = nextIsShadow(stack);
+        stack.getOrCreateTag().putBoolean(YIN_YANG_TAG, !shadow);
+        ServerLevel serverLevel = attacker.level() instanceof ServerLevel s ? s : null;
+        if (shadow) {
+            int invulnerable = target.invulnerableTime;
+            target.invulnerableTime = 0;   // the sword hit just set it; the shadow strike lands on top
+            target.hurt(attacker.damageSources().indirectMagic(attacker, attacker), SHADOW_DAMAGE);
+            target.invulnerableTime = Math.max(target.invulnerableTime, invulnerable);
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1));
+            if (serverLevel != null) {
+                serverLevel.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY(0.6D), target.getZ(),
+                        18, 0.3D, 0.35D, 0.3D, 0.04D);
+                serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), target.getY(0.8D), target.getZ(),
+                        6, 0.25D, 0.25D, 0.25D, 0.02D);
+                serverLevel.playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_SHRIEK,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.6F);
+            }
+        } else {
+            attacker.heal(LIGHT_HEAL);
+            if (serverLevel != null) {
+                serverLevel.sendParticles(ParticleTypes.END_ROD, attacker.getX(), attacker.getY(0.7D), attacker.getZ(),
+                        14, 0.3D, 0.45D, 0.3D, 0.03D);
+                serverLevel.sendParticles(ParticleTypes.WAX_ON, target.getX(), target.getY(0.7D), target.getZ(),
+                        10, 0.3D, 0.3D, 0.3D, 0.04D);
+                serverLevel.playSound(null, attacker.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 1.3F);
+            }
+        }
+    }
+
     @Override
     public boolean isFoil(ItemStack stack) {
         return true;
@@ -77,6 +119,11 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(path.tooltipKey).withStyle(path.color));
+        if (path == Path.BALANCE) {
+            tooltip.add(Component.translatable(nextIsShadow(stack)
+                    ? "item.usless_mobs.balance_slime_core_sword.next_shadow"
+                    : "item.usless_mobs.balance_slime_core_sword.next_light").withStyle(ChatFormatting.GRAY));
+        }
         tooltip.add(Component.translatable("item.usless_mobs.upgraded_slime_core_sword.tooltip.no_knockback").withStyle(ChatFormatting.GRAY));
     }
 }

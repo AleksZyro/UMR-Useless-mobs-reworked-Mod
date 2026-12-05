@@ -1,0 +1,22 @@
+{
+  "name": "Celestial Slime",
+  "name_de": "Himmelsschleim",
+  "faction": "Celestial",
+  "summary": "Violetter Sternenschleim: Glitzersterne im Gelee und leuchtende Augen; Ender-Teleport wie der Enderschleim.",
+  "abilities": [
+    "Teleportiert wie ein Enderschleim",
+    "Sternenglitzer",
+    "Leuchtende Augen"
+  ],
+  "sounds": [],
+  "id": "celestial_slime",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "death",
+    "idle",
+    "jump",
+    "land"
+  ],
+  "triggers": []
+}

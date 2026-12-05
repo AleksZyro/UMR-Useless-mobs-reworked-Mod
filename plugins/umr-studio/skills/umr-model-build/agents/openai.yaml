@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build UMR model candidates locally"
+  short_description: "Build UMR model candidates locally"
+  default_prompt: "Build an isolated UMR model candidate without touching runtime assets."

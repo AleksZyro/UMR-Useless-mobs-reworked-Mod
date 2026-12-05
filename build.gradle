@@ -2,6 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7.38'
 }
 
 
@@ -91,11 +92,97 @@ minecraft {
         client {
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Explicit development-only visual QA. Normal runClient and release builds do not set it.
+            if (project.hasProperty('umrQaScene')) {
+                property 'umr.qa.scene', project.property('umrQaScene')
+            }
+            // Blockbench mob QA (BlockbenchMobQa): spawn, pose, trigger actions, screenshot.
+            if (project.hasProperty('umrQaBbMob')) {
+                property 'umr.qa.bbmob', project.property('umrQaBbMob')
+                property 'umr.qa.bbactions', project.findProperty('umrQaBbActions') ?: 'attack'
+                property 'umr.qa.bbdistance', project.findProperty('umrQaBbDistance') ?: '2.0'
+                property 'umr.qa.bbheight', project.findProperty('umrQaBbHeight') ?: '0.9'
+                property 'umr.qa.bbgaits', project.findProperty('umrQaBbGaits') ?: ''
+                property 'umr.qa.bbtarget', project.findProperty('umrQaBbTarget') ?: ''
+                property 'umr.qa.bbhealth', project.findProperty('umrQaBbHealth') ?: '1'
+                property 'umr.qa.bbfloor', project.findProperty('umrQaBbFloor') ?: 'minecraft:smooth_stone'
+                property 'umr.qa.bbstage', project.findProperty('umrQaBbStage') ?: 'open'
+                property 'umr.qa.bbcasesfile', project.findProperty('umrQaBbCasesFile') ?: 'umr-bbqa-cases.txt'
+            }
+            // Worldgen QA (WorldgenStructureQa): fresh world per seed, locate + screenshot ocean structures.
+            // Boss fight QA (BossFightQa): full-AI boss against the survival QA player, logged.
+            if (project.hasProperty('umrQaBoss')) {
+                property 'umr.qa.boss', project.property('umrQaBoss')
+                property 'umr.qa.bossTicks', project.findProperty('umrQaBossTicks') ?: '3600'
+            }
+            if (project.hasProperty('umrQaWorldgen')) {
+                property 'umr.qa.worldgen', project.property('umrQaWorldgen')
+                property 'umr.qa.worldgenCount', project.findProperty('umrQaWorldgenCount') ?: '2'
+            }
+            // UI QA (UmrUiQa): Repath pack availability and the three creative tabs.
+            if (project.hasProperty('umrQaUi')) {
+                property 'umr.qa.ui', project.property('umrQaUi')
+            }
+            // Release audit (ReleaseAuditQa): fresh survival world, Repath off (or on), data/lang/spawn/fight checks.
+            if (project.hasProperty('umrQaRelease')) {
+                property 'umr.qa.release', project.property('umrQaRelease')
+                property 'umr.qa.releaseRepath', project.findProperty('umrQaReleaseRepath') ?: 'false'
+            }
+            if (project.hasProperty('umrQaExit')) {
+                property 'umr.qa.exit', project.property('umrQaExit')
+            }
+            if (project.hasProperty('umrQaCombat')) {
+                property 'umr.qa.combat', project.property('umrQaCombat')
+            }
+            if (project.hasProperty('umrQaClearWeather')) {
+                property 'umr.qa.clearWeather', project.property('umrQaClearWeather')
+            }
+            if (project.hasProperty('umrQaHeadDetail')) {
+                property 'umr.qa.headDetail', project.property('umrQaHeadDetail')
+            }
+            if (project.hasProperty('umrQaPerformance')) {
+                if (project.property('umrQaPerformance') == 'true'
+                        && project.findProperty('umrQaScene') != 'ocelot') {
+                    throw new GradleException('Performance QA requires umrQaScene=ocelot')
+                }
+                if (project.property('umrQaPerformance') == 'true'
+                        && project.findProperty('umrQaHidden') == 'true') {
+                    throw new GradleException('Performance QA cannot use the hidden window agent')
+                }
+                property 'umr.qa.performance', project.property('umrQaPerformance')
+            }
+            if (project.hasProperty('umrQaPerformanceCounts')) {
+                property 'umr.qa.performanceCounts', project.property('umrQaPerformanceCounts')
+            }
+            if (project.findProperty('umrQaGeckoIdle') == 'true') {
+                if (project.findProperty('umrQaHidden') != 'true' || !(project.findProperty('umrQaScene') in ['ocelot','rooted_husk'])) {
+                    throw new GradleException('Gecko idle requires a hidden native pilot QA')
+                }
+                property 'umr.qa.geckoIdle', 'true'
+                property 'umr.qa.geckoAttack', project.findProperty('umrQaGeckoAttack') ?: 'none'
+                if (project.findProperty('umrQaGeckoWalk') == 'true') {
+                    property 'umr.qa.geckoWalk', 'true'
+                }
+            }
+            if (project.hasProperty('umrQaHidden')) {
+                def hiddenAgent = project.file('build/hidden-window-agent/hidden-window-agent.jar')
+                if (project.property('umrQaHidden') != 'true' || !project.hasProperty('umrQaScene')
+                        || !hiddenAgent.isFile()) {
+                    throw new GradleException('Hidden QA requires umrQaHidden=true, a scene, and the tested local window agent')
+                }
+                property 'umr.qa.hidden', 'true'
+                jvmArgs "-javaagent:${hiddenAgent.absolutePath}"
+            }
         }
 
         server {
             property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'
+            // Feature QA (FeatureQa): fresh world under run/featureqa-worlds, scans for the UMR world features, stops.
+            if (project.hasProperty('umrQaFeatures')) {
+                property 'umr.qa.features', project.property('umrQaFeatures')
+                args '--universe', 'featureqa-worlds', '--world', "fqa-${project.property('umrQaFeatures')}"
+            }
         }
 
         // This run config launches GameTestServer and runs all registered gametests, then exits.
@@ -120,7 +207,7 @@ minecraft {
 // Keep feature code separated by mob while building one shared Forge mod.
 sourceSets {
     main {
-        java {
+java {
             srcDirs = [
                     'src/main/java',
                     'src/main/common/java',
@@ -138,6 +225,37 @@ sourceSets {
             ]
         }
     }
+    // Test-only classes never enter the production source set or mod jar.
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+minecraft.runs.gameTestServer {
+    workingDirectory project.file('run-gametest')
+    // Own test world (created with every available data pack, UMR Repath included). The older run-gametest/world was
+    // created while Repath was optional and keeps it disabled in its level.dat; it is left untouched.
+    args '--world', 'world_repath'
+    if (project.findProperty('umrNativeDimensionsTest') == 'true') {
+        property 'umr.qa.hidden', 'true'
+        property 'umr.qa.geckoIdle', 'true'
+        property 'umr.qa.scene', 'ocelot'
+        property 'umr.qa.geckoAttack', 'entity_state'
+    }
+    mods {
+        "${mod_id}" {
+            source sourceSets.gametest
+        }
+    }
+}
+
+def prepareUmrGameTestStructures = tasks.register('prepareUmrGameTestStructures', Copy) {
+    from 'src/gametest/structures'
+    into 'run-gametest/gameteststructures'
+}
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    dependsOn prepareUmrGameTestStructures
 }
 
 repositories {
@@ -163,6 +281,8 @@ dependencies {
     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Mixin refmap for the reobfuscated jar (MixinGradle wires it up, see the mixin block below).
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     // Curios API (soft dependency — King Slime Crown can be worn as a trinket if Curios is installed)
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
@@ -204,9 +324,21 @@ tasks.named('processResources', ProcessResources).configure {
 
     inputs.properties replaceProperties
 
+    // Working notes and Blockbench sources next to assets are not game resources (Minecraft rejects
+    // the .md path, and neither belongs in the release JAR).
+    exclude '**/*.md'
+    exclude '**/*.bbmodel'
+
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
     }
+}
+
+// Forge 47 does not read [[mixins]] from mods.toml: MixinGradle adds the config to the dev runs
+// (-mixin.config) and to the jar manifest (MixinConfigs), and generates the refmap.
+mixin {
+    add sourceSets.main, 'usless_mobs.refmap.json'
+    config 'usless_mobs.mixins.json'
 }
 
 // Example for how to get properties into the manifest for reading at runtime.
@@ -226,4 +358,74 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// Candidate resources exist only for the explicit development render gate.
+if (project.findProperty('umrQaGeckoIdle') == 'true') {
+    def geckoMob = project.findProperty('umrQaScene') ?: 'ocelot'
+    def headStudy = project.findProperty('umrQaHeadStudy') == 'true'
+    def limbStudy = project.findProperty('umrQaLimbStudy') == 'true'
+    def materialStudy = project.findProperty('umrQaMaterialStudy') == 'true'
+    if (materialStudy && !limbStudy) throw new GradleException('Material study requires the complete Husk limb study')
+    if (limbStudy && (geckoMob != 'rooted_husk' || !headStudy || project.findProperty('umrQaBodyStudy') != 'true')) throw new GradleException('Limb study requires Husk HeadStudy and BodyStudy')
+    if (headStudy && geckoMob != 'rooted_husk') throw new GradleException('Head study is only available for Husk')
+    def walkStyle = project.findProperty('umrQaWalkStyle') ?: 'baseline'
+    def attackStudy = project.findProperty('umrQaGeckoAttack') ?: 'none'
+    def huskAxe = attackStudy in ['axe_strike','axe_entity','axe_recovery','axe_combined']
+    def huskWalk = geckoMob == 'rooted_husk' && project.findProperty('umrQaGeckoWalk') == 'true'
+    if (attackStudy == 'axe_combined' && !huskWalk) throw new GradleException('Combined Husk study requires Walk')
+    if (huskWalk && (!limbStudy || materialStudy || !(attackStudy in ['none','axe_combined']))) throw new GradleException('Husk walk requires complete untextured limb study and compatible attack mode')
+    if (huskAxe && (geckoMob != 'rooted_husk' || !limbStudy || materialStudy)) throw new GradleException('Axe preview requires complete untextured Husk limb study')
+    if (!(attackStudy in ['none','pounce_bite','rear_scratch','entity_state','axe_strike','axe_entity','axe_recovery','axe_combined'])) throw new GradleException('Unknown QA attack')
+    if (!huskAxe && attackStudy != 'none' && (project.findProperty('umrQaGeckoWalk') == 'true'
+            || project.findProperty('umrQaBodyStudy') == 'true' || walkStyle != 'baseline')) {
+        throw new GradleException('Attack preview cannot mix body/walk selectors')
+    }
+    if (!(walkStyle in ['baseline', 'upright'])) throw new GradleException('Unknown QA walk style')
+    if (walkStyle != 'baseline' && project.findProperty('umrQaGeckoWalk') != 'true') {
+        throw new GradleException('Walk style requires explicit walk QA')
+    }
+    def geckoCandidate = project.findProperty('umrQaGeckoWalk') == 'true'
+        ? (walkStyle == 'upright' ? 'Modelle/Exports/geckolib_walk_upright_candidate/ocelot'
+                                  : 'Modelle/Exports/geckolib_walk_candidate/ocelot')
+        : 'Modelle/Exports/geckolib_idle_candidate/ocelot'
+    if (project.findProperty('umrQaBodyStudy') == 'true') {
+        if (geckoMob == 'ocelot' && project.findProperty('umrQaGeckoWalk') == 'true' && walkStyle != 'upright') {
+            throw new GradleException('Body study walk requires explicit upright style')
+        }
+        geckoCandidate = 'Modelle/Exports/geckolib_body_candidate/ocelot'
+    }
+    if (attackStudy != 'none') geckoCandidate = 'Modelle/Exports/geckolib_attack_candidate/ocelot'
+    if (geckoMob == 'rooted_husk') {
+        if ((attackStudy != 'none' && !huskAxe)
+                || (project.findProperty('umrQaBodyStudy') == 'true' && !headStudy) || walkStyle != 'baseline') {
+            throw new GradleException('Husk supports only its official idle review')
+        }
+        geckoCandidate = 'Modelle/Exports/geckolib_idle_candidate/rooted_husk'
+        if (headStudy) geckoCandidate = 'Modelle/Exports/geckolib_head_candidate/rooted_husk'
+        if (headStudy && project.findProperty('umrQaBodyStudy') == 'true') geckoCandidate = 'Modelle/Exports/geckolib_husk_body_candidate/rooted_husk'
+        if (limbStudy) geckoCandidate = 'Modelle/Exports/geckolib_husk_limb_candidate/rooted_husk'
+        if (materialStudy) geckoCandidate = 'Modelle/Exports/geckolib_husk_material_candidate/rooted_husk'
+        if (huskAxe) geckoCandidate = 'Modelle/Exports/geckolib_husk_attack_candidate/rooted_husk'
+        if (huskWalk) geckoCandidate = 'Modelle/Exports/geckolib_husk_walk_candidate/rooted_husk'
+    }
+    tasks.named('processResources') {
+        from(geckoCandidate) {
+            include "${geckoMob}.geo.json"
+            into 'assets/usless_mobs/geo/qa'
+        }
+        from(geckoCandidate) {
+            include "${geckoMob}.animation.json"
+            into 'assets/usless_mobs/animations/qa'
+        }
+        from(geckoCandidate) {
+            include "${geckoMob}.png"
+            into 'assets/usless_mobs/textures/qa'
+        }
+    }
+}
+tasks.withType(Jar).configureEach {
+    exclude 'assets/usless_mobs/geo/qa/**'
+    exclude 'assets/usless_mobs/animations/qa/**'
+    exclude 'assets/usless_mobs/textures/qa/**'
 }

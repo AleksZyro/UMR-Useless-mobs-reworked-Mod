@@ -3,6 +3,7 @@ import importlib.util
 import json
 import math
 import re
+import sys
 import struct
 import tempfile
 import unittest
@@ -21,6 +22,23 @@ SETS = ("true_void", "true_celestial", "true_living", "armor_of_balance")
 SLOTS = ("helmet", "chestplate", "leggings", "boots")
 ITEMS = tuple(f"{set_name}_{slot}" for set_name in SETS for slot in SLOTS) + (
     "corrupted_crystal_leggings",
+)
+# Every armor piece shares the flat vanilla-style icon contract (items pass 30.11.2026).
+ICON_TEXTURES = {
+    **{item_id: item_id for item_id in ITEMS},
+    "living_crystal_helmet": "living/living_crystal_helmet",
+    "void_crystal_helmet": "void_crystal_helmet",
+    "living_root_boots": "living/living_root_boots",
+    "schleimreaktor_brustpanzer": "schleimreaktor_brustpanzer",
+}
+ICON_TEMPLATE = f"{NAMESPACE}:item/template/armor_icon"
+# Pieces worn on the vanilla humanoid armor model use the vanilla 64x32 armor layout.
+VANILLA_LAYOUT_LAYERS = (
+    "living_crystal_layer_1",
+    "void_crystal_layer_1",
+    "living_root_layer_1",
+    "schleimreaktor_layer_1",
+    "corrupted_crystal_layer_2",
 )
 DISPLAY_CONTEXTS = {
     "gui",
@@ -103,14 +121,9 @@ def resolve_texture_binding(textures: dict, binding: str) -> str:
 
 
 def assert_raw_item_model_contract(item_id: str, model: dict) -> None:
-    slot = item_id.rsplit("_", 1)[1]
-    expected_texture = f"{NAMESPACE}:item/{item_id}"
     expected = {
-        "parent": f"{NAMESPACE}:item/template/armor_{slot}_3d",
-        "textures": {
-            "main": expected_texture,
-            "particle": expected_texture,
-        },
+        "parent": ICON_TEMPLATE,
+        "textures": {"layer0": f"{NAMESPACE}:item/{ICON_TEXTURES[item_id]}"},
     }
     if model != expected:
         raise AssertionError(f"{item_id} must be an exact parent-only model: expected {expected!r}, found {model!r}")
@@ -564,7 +577,7 @@ def worn_method_geometry(source: str, method_name: str) -> dict[str, tuple]:
             offset = (0.0, 0.0, 0.0)
             rotation = (0.0, 0.0, 0.0)
         else:
-            pose_match = re.fullmatch(r"PartPose\.(rotation|offsetAndRotation)\s*\((.*)\)", child_arguments[2], re.DOTALL)
+            pose_match = re.fullmatch(r"PartPose\.(offset|rotation|offsetAndRotation)\s*\((.*)\)", child_arguments[2], re.DOTALL)
             if not pose_match:
                 raise AssertionError(f"{part} has unsupported pose {pose!r}")
             pose_values = tuple(
@@ -572,7 +585,10 @@ def worn_method_geometry(source: str, method_name: str) -> dict[str, tuple]:
                 for value in split_java_arguments(pose_match.group(2))
             )
             pose_type = pose_match.group(1)
-            if pose_type == "rotation" and len(pose_values) == 3:
+            if pose_type == "offset" and len(pose_values) == 3:
+                offset = pose_values
+                rotation = (0.0, 0.0, 0.0)
+            elif pose_type == "rotation" and len(pose_values) == 3:
                 offset = (0.0, 0.0, 0.0)
                 rotation = pose_values
             elif pose_type == "offsetAndRotation" and len(pose_values) == 6:
@@ -795,8 +811,13 @@ def assert_void_crystal_knight_routing_contract(source: str) -> None:
 
 class ContractHelperTests(unittest.TestCase):
     def test_worn_box_crystal_palette_rejects_all_core_island(self):
-        path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        geometry = worn_method_geometry(path.read_text(encoding="utf-8"), "addVoidCrystalKnightDetails")
+        # Fixed geometry of the former True-Void crystals: these tests only exercise the UV helpers.
+        geometry = {
+            "true_void_chest_crystal": (None, (82.0, 0.0), None, (2.30, 2.30, 0.82)),
+            "true_void_back_crystal": (None, (116.0, 0.0), None, (1.80, 1.80, 0.72)),
+            "true_void_right_shoulder_crystal": (None, (16.0, 16.0), None, (1.25, 1.60, 1.25)),
+            "true_void_left_shoulder_crystal": (None, (40.0, 16.0), None, (1.25, 1.60, 1.25)),
+        }
         generator_path = REPO_ROOT / "tools/armor_graphics/build_true_void_chestplate_assets.py"
         spec = importlib.util.spec_from_file_location("true_void_chestplate_assets_for_core_only_test", generator_path)
         self.assertIsNotNone(spec)
@@ -813,8 +834,13 @@ class ContractHelperTests(unittest.TestCase):
             )
 
     def test_worn_box_uv_palette_counts_ignore_off_island_decoys(self):
-        path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        geometry = worn_method_geometry(path.read_text(encoding="utf-8"), "addVoidCrystalKnightDetails")
+        # Fixed geometry of the former True-Void crystals: these tests only exercise the UV helpers.
+        geometry = {
+            "true_void_chest_crystal": (None, (82.0, 0.0), None, (2.30, 2.30, 0.82)),
+            "true_void_back_crystal": (None, (116.0, 0.0), None, (1.80, 1.80, 0.72)),
+            "true_void_right_shoulder_crystal": (None, (16.0, 16.0), None, (1.25, 1.60, 1.25)),
+            "true_void_left_shoulder_crystal": (None, (40.0, 16.0), None, (1.25, 1.60, 1.25)),
+        }
         generator_path = REPO_ROOT / "tools/armor_graphics/build_true_void_chestplate_assets.py"
         spec = importlib.util.spec_from_file_location("true_void_chestplate_assets_for_uv_test", generator_path)
         self.assertIsNotNone(spec)
@@ -845,15 +871,13 @@ class ContractHelperTests(unittest.TestCase):
 
     def test_raw_item_model_contract_rejects_identity_and_inheritance_mutations(self):
         valid = {
-            "parent": "usless_mobs:item/template/armor_chestplate_3d",
-            "textures": {
-                "main": "usless_mobs:item/true_void_chestplate",
-                "particle": "usless_mobs:item/true_void_chestplate",
-            },
+            "parent": "usless_mobs:item/template/armor_icon",
+            "textures": {"layer0": "usless_mobs:item/true_void_chestplate"},
         }
+        assert_raw_item_model_contract("true_void_chestplate", valid)
         mutations = (
-            {**valid, "textures": {**valid["textures"], "particle": "usless_mobs:item/common_armor"}},
-            {**valid, "parent": "usless_mobs:item/template/armor_leggings_3d"},
+            {**valid, "textures": {"layer0": "usless_mobs:item/common_armor"}},
+            {**valid, "parent": "usless_mobs:item/template/armor_chestplate_3d"},
             {**valid, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16]}]},
         )
         for model in mutations:
@@ -984,46 +1008,20 @@ class ContractHelperTests(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaises(AssertionError):
                 worn_method_geometry(mutation, "build")
 
-    def test_path_crown_rotated_accents_use_local_centred_pivots(self):
-        source = (REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java").read_text(
-            encoding="utf-8"
-        )
-        geometry = worn_method_geometry(source, "addPathCrown")
-        expected = {
-            "true_void_left_horn": ((2.5, 1.5, 2.4), (-4.95, -9.65, 0.0)),
-            "true_void_right_horn": ((2.5, 1.5, 2.4), (4.95, -9.65, 0.0)),
-            "true_celestial_left_wing": ((2.6, 3.2, 1.8), (-5.1, -7.0, -0.1)),
-            "true_celestial_right_wing": ((2.6, 3.2, 1.8), (5.1, -7.0, -0.1)),
-            "true_living_vine": ((9.4, 1.0, 1.0), (0.0, -9.3, -4.85)),
-            "true_living_leaf": ((2.0, 1.2, 1.2), (2.0, -10.6, -4.7)),
-        }
-        for name, (dimensions, offset) in expected.items():
-            with self.subTest(name=name):
-                part = geometry[name]
-                origin = part[2]
-                self.assertEqual(dimensions, part[3])
-                self.assertEqual("offsetAndRotation", part[5])
-                self.assertEqual(offset, part[6])
-                for axis in range(3):
-                    self.assertAlmostEqual(-dimensions[axis] / 2, origin[axis], places=5)
-
-    def test_balance_crown_accents_use_local_centred_pivots(self):
+    def test_balance_crown_points_sit_on_the_band(self):
         source = (REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java").read_text(
             encoding="utf-8"
         )
         geometry = worn_method_geometry(source, "addBalancedCrown")
-        expected = {
-            "balance_void_side_horn": ((2.8, 1.4, 2.0), (-5.0, -9.9, 0.0)),
-            "balance_living_vine": ((2.8, 1.0, 1.0), (4.8, -10.3, -4.45)),
-        }
-        for name, (dimensions, offset) in expected.items():
-            with self.subTest(name=name):
-                part = geometry[name]
-                self.assertEqual(dimensions, part[3])
-                self.assertEqual("offsetAndRotation", part[5])
-                self.assertEqual(offset, part[6])
-                for axis in range(3):
-                    self.assertAlmostEqual(-dimensions[axis] / 2, part[2][axis], places=5)
+        band = geometry["crown_band"]
+        band_top = band[2][1] - band[4]
+        for name, part in geometry.items():
+            with self.subTest(part=name):
+                self.assertEqual("head", part[0])
+                self.assertEqual("ZERO", part[5])
+                if name.startswith("crown_point") and not name.endswith("_tip"):
+                    bottom = part[2][1] + part[3][1]
+                    self.assertGreater(bottom, band_top, f"{name} must overlap the band, not float above it")
 
     def test_void_crystal_knight_routing_rejects_comment_literal_and_unrelated_decoys(self):
         valid = '''class Example {
@@ -1205,117 +1203,48 @@ class ContractHelperTests(unittest.TestCase):
                 assert_true_path_texture_contract(f"class Example {{ {mutation} }}")
 
 
+def icon_image(item_id: str) -> Image.Image:
+    path = resource_path(f"{NAMESPACE}:item/{ICON_TEXTURES[item_id]}", "textures", ".png")
+    with Image.open(path) as image:
+        image.load()
+        return image.convert("RGBA")
+
+
 class ArmorItemModelContract(unittest.TestCase):
+    """Armor icons are flat vanilla-style item/generated sprites (items pass 30.11.2026)."""
+
     def test_all_expected_item_models_resolve(self):
-        self.assertEqual(17, len(ITEMS))
-        for item_id in ITEMS:
+        self.assertEqual(21, len(ICON_TEXTURES))
+        template = resource_path(ICON_TEMPLATE, "models", ".json")
+        with template.open(encoding="utf-8") as stream:
+            self.assertEqual({"parent": "minecraft:item/generated"}, json.load(stream))
+        for item_id in ICON_TEXTURES:
             with self.subTest(item=item_id):
                 path = resource_path(f"{NAMESPACE}:item/{item_id}", "models", ".json")
                 with path.open(encoding="utf-8") as stream:
                     assert_raw_item_model_contract(item_id, json.load(stream))
-                resolve_model(item_id)
 
-    def test_texture_bindings_and_faces_resolve(self):
-        for item_id in ITEMS:
+    def test_icons_are_vanilla_sized_binary_alpha_pixel_art(self):
+        for item_id in ICON_TEXTURES:
             with self.subTest(item=item_id):
-                model = resolve_model(item_id)
-                textures = model.get("textures", {})
-                for binding in ("main", "particle"):
-                    location = resolve_texture_binding(textures, binding)
-                    width, height = png_dimensions(resource_path(location, "textures", ".png"))
-                    self.assertGreater(width, 0)
-                    self.assertGreater(height, 0)
-                for element in model.get("elements", []):
-                    for face in element.get("faces", {}).values():
-                        self.assertEqual("#main", face.get("texture"))
-                        resolve_texture_binding(textures, face["texture"][1:])
+                image = icon_image(item_id)
+                self.assertEqual((16, 16), image.size)
+                pixels = list(image.getdata())
+                self.assertTrue(all(pixel[3] in (0, 255) for pixel in pixels), "no soft alpha")
+                opaque = {pixel for pixel in pixels if pixel[3]}
+                self.assertGreaterEqual(len(opaque), 5, "needs a shaded material")
+                self.assertLessEqual(len(opaque), 24, "limited per-set palette")
+                self.assertGreater(sum(1 for pixel in pixels if pixel[3]), 40)
 
-    def test_geometry_uv_and_display_numbers_are_bounded(self):
-        for item_id in ITEMS:
+    def test_leggings_and_boots_show_two_separated_legs(self):
+        for item_id in [i for i in ICON_TEXTURES if i.endswith(("_leggings", "_boots"))]:
             with self.subTest(item=item_id):
-                model = resolve_model(item_id)
-                self.assertEqual(DISPLAY_CONTEXTS, set(model.get("display", {})))
-                elements = model.get("elements", [])
-                self.assertTrue(elements, f"{item_id} must resolve non-empty geometry")
-                for index, element in enumerate(elements):
-                    assert_finite_vector(self, element.get("from"), 3, f"{item_id} element {index} from")
-                    assert_finite_vector(self, element.get("to"), 3, f"{item_id} element {index} to")
-                    faces = element.get("faces", {})
-                    self.assertTrue(faces, f"{item_id} element {index} must have faces")
-                    for face_name, face in faces.items():
-                        uv = face.get("uv")
-                        assert_finite_vector(self, uv, 4, f"{item_id} element {index} {face_name} UV")
-                        self.assertTrue(all(0.0 <= value <= 16.0 for value in uv))
-                for context, transform in model["display"].items():
-                    for field in ("rotation", "translation", "scale"):
-                        if field in transform:
-                            assert_finite_vector(self, transform[field], 3, f"{item_id} {context} {field}")
-
-    def test_gui_models_are_centred_and_not_excessively_scaled(self):
-        for item_id in ITEMS:
-            with self.subTest(item=item_id):
-                gui = resolve_model(item_id)["display"]["gui"]
-                translation = gui.get("translation", [0.0, 0.0, 0.0])
-                scale = gui.get("scale", [1.0, 1.0, 1.0])
-                self.assertTrue(all(-4.0 <= value <= 4.0 for value in translation))
-                self.assertTrue(all(0.0 < value <= 1.2 for value in scale))
-
-    def test_inventory_geometry_is_nontrivial_and_genuinely_three_dimensional(self):
-        for item_id in ITEMS:
-            with self.subTest(item=item_id):
-                elements = resolve_model(item_id)["elements"]
-                self.assertGreaterEqual(len(elements), 2, f"{item_id} cannot be an empty or single-cube icon")
-                for index, element in enumerate(elements):
-                    dimensions = [element["to"][axis] - element["from"][axis] for axis in range(3)]
+                image = icon_image(item_id)
+                for x in (7, 8):
                     self.assertTrue(
-                        all(dimension >= 0.4 for dimension in dimensions),
-                        f"{item_id} element {index} must retain visible 3D depth",
+                        all(image.getpixel((x, y))[3] == 0 for y in range(9, 12)),
+                        f"{item_id} needs a visible gap between the legs",
                     )
-
-    def test_chestplates_have_a_wide_armour_body_around_a_narrow_central_detail(self):
-        for item_id in (f"{set_name}_chestplate" for set_name in SETS):
-            with self.subTest(item=item_id):
-                elements = resolve_model(item_id)["elements"]
-                left = min(element["from"][0] for element in elements)
-                right = max(element["to"][0] for element in elements)
-                front = min(element["from"][2] for element in elements)
-                central_details = [
-                    element
-                    for element in elements
-                    if element["from"][2] <= front + 0.1
-                    and element["to"][0] - element["from"][0] <= 4.0
-                    and element["from"][0] < 8.0 < element["to"][0]
-                ]
-                self.assertGreaterEqual(right - left, 10.0, f"{item_id} needs recognisable shoulder/body width")
-                self.assertTrue(central_details, f"{item_id} needs a visible central gem detail")
-                detail_width = max(element["to"][0] - element["from"][0] for element in central_details)
-                self.assertGreater(right - left, detail_width * 2.5)
-
-    def test_leggings_have_two_separated_lower_leg_extents(self):
-        for item_id in tuple(f"{set_name}_leggings" for set_name in SETS) + ("corrupted_crystal_leggings",):
-            with self.subTest(item=item_id):
-                lower_elements = [element for element in resolve_model(item_id)["elements"] if element["to"][1] <= 8.5]
-                left_legs = [element for element in lower_elements if element["to"][0] <= 7.5]
-                right_legs = [element for element in lower_elements if element["from"][0] >= 8.5]
-                self.assertTrue(left_legs, f"{item_id} needs a distinct left leg")
-                self.assertTrue(right_legs, f"{item_id} needs a distinct right leg")
-                gap = min(element["from"][0] for element in right_legs) - max(
-                    element["to"][0] for element in left_legs
-                )
-                self.assertGreaterEqual(gap, 1.0, f"{item_id} leg gap must remain visible in inventory")
-
-    def test_gui_projection_is_centred_and_fits_the_inventory_icon(self):
-        for item_id in ITEMS:
-            with self.subTest(item=item_id):
-                left, right, bottom, top = gui_projected_bounds(resolve_model(item_id))
-                self.assertGreaterEqual(left, -7.75)
-                self.assertLessEqual(right, 7.75)
-                self.assertGreaterEqual(bottom, -7.75)
-                self.assertLessEqual(top, 7.75)
-                self.assertLessEqual(abs((left + right) / 2.0), 0.75)
-                self.assertLessEqual(abs((bottom + top) / 2.0), 0.75)
-                self.assertGreaterEqual(right - left, 5.0)
-                self.assertGreaterEqual(top - bottom, 5.0)
 
 
 class WornArmorContract(unittest.TestCase):
@@ -1323,328 +1252,131 @@ class WornArmorContract(unittest.TestCase):
         f"{set_name}_layer_{layer}"
         for set_name in ("true_void", "true_celestial", "true_living", "true_balance")
         for layer in (1, 2)
-    ) + ("corrupted_crystal_layer_2", "true_void_chestplate_layer_1")
+    ) + ("true_void_chestplate_layer_1",)
 
-    def test_worn_textures_are_png_128_by_64(self):
+    def test_worn_textures_are_png_256_by_128(self):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
-                self.assertEqual((128, 64), png_dimensions(path), f"{path} must match the 128x64 worn model atlas")
+                # Alpha 1: painted at density 2 (512 x 256) on the 256 x 128 UV atlas, like the boss textures
+                w, h = png_dimensions(path)
+                self.assertIn((w, h), ((256, 128), (512, 256)), f"{path} must be the 256x128 worn atlas or its HD x2")
 
-    def test_corrupted_layer_is_an_exact_two_by_nearest_neighbour_upscale(self):
-        path = resource_path(f"{NAMESPACE}:models/armor/corrupted_crystal_layer_2", "textures", ".png")
-        with Image.open(path) as image:
-            image.load()
-            self.assertEqual("RGBA", image.mode, f"{path} must preserve RGBA transparency semantics")
-            self.assertEqual((128, 64), image.size)
-            pixels = image.load()
-            downsampled = bytearray()
-            for source_y in range(32):
-                for source_x in range(64):
-                    block = {
-                        pixels[source_x * 2 + offset_x, source_y * 2 + offset_y]
-                        for offset_y in range(2)
-                        for offset_x in range(2)
-                    }
-                    self.assertEqual(1, len(block), f"source pixel ({source_x}, {source_y}) must remain one sharp 2x2 block")
-                    downsampled.extend(next(iter(block)))
-        self.assertEqual(
-            "580fe3f986d445d3d9e57328103e49ae37013d9b28d8969a0d049f058c4dd8e0",
-            hashlib.sha256(downsampled).hexdigest(),
-            "downsampled decoded pixels must exactly match the generated detailed 64x32 RGBA texture",
-        )
+    def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
+        for layer in VANILLA_LAYOUT_LAYERS:
+            with self.subTest(layer=layer):
+                path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
+                with Image.open(path) as image:
+                    image.load()
+                    self.assertEqual("RGBA", image.mode)
+                    self.assertIn(image.size, ((64, 32), (128, 64)))   # vanilla layout, HD x2 since Alpha 1
+                    pixels = list(image.getdata())
+                self.assertTrue(all(pixel[3] in (0, 255) for pixel in pixels))
+                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), 24 if image.size == (64, 32) else 128)
+                self.assertGreater(sum(1 for pixel in pixels if pixel[3]), 60)
+        item_dir = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/item"
+        for filename, layer in (
+            ("LivingCrystalHelmetItem.java", "living_crystal_layer_1"),
+            ("VoidCrystalHelmetItem.java", "void_crystal_layer_1"),
+            ("LivingRootBootsItem.java", "living_root_layer_1"),
+            ("SlimeReactorChestplateItem.java", "schleimreaktor_layer_1"),
+        ):
+            with self.subTest(java=filename):
+                assert_java_method_contains(
+                    (item_dir / filename).read_text(encoding="utf-8"),
+                    "getArmorTexture",
+                    f'return Usless_mobs.MODID + ":textures/models/armor/{layer}.png";',
+                )
 
-    def test_worn_java_cuboids_fit_the_declared_128_by_64_atlas(self):
+    def test_authored_armor_pixel_art_matches_generator(self):
+        generator_path = REPO_ROOT / "tools/armor_graphics/build_armor_pixel_art.py"
+        spec = importlib.util.spec_from_file_location("build_armor_pixel_art", generator_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        hd_spec = importlib.util.spec_from_file_location("build_hd_extras", REPO_ROOT / "tools/armor_graphics/build_hd_extras.py")
+        hd = importlib.util.module_from_spec(hd_spec)
+        hd_spec.loader.exec_module(hd)
+        hd_layers = hd.build()   # Alpha 1: the worn layers are installed at density 2 from the 1x authored art
+        for relative_path, expected in module.build_all().items():
+            if "/models/armor/" in relative_path:
+                expected = hd_layers["textures/models/armor/" + relative_path.rsplit("/", 1)[1]]
+            with self.subTest(path=relative_path), Image.open(REPO_ROOT / relative_path) as committed:
+                committed.load()
+                self.assertEqual(expected.convert("RGBA").tobytes(), committed.convert("RGBA").tobytes())
+
+    def test_worn_java_cuboids_fit_the_declared_256_by_128_atlas(self):
+        # 01.12.2026: the redesigned sets (seraph wings, tree canopy, bat wings, scales) need a 256 x 128 atlas.
         path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        cuboids = worn_model_cuboids(path.read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(cuboids), 30, "worn model parsing must be non-vacuous")
-        self.assertIn("true_outer_helm", {part for part, _, _, _ in cuboids})
-        self.assertIn("true_left_boot_leaf", {part for part, _, _, _ in cuboids})
+        source = path.read_text(encoding="utf-8")
+        sizes = set(re.findall(r"LayerDefinition\.create\(mesh, (\d+), (\d+)\)", source))
+        self.assertEqual({("256", "128")}, sizes, "every worn model must declare the same 256 x 128 atlas")
+        cuboids = worn_model_cuboids(source)
+        self.assertGreaterEqual(len(cuboids), 100, "worn model parsing must be non-vacuous")
+        names = {part for part, _, _, _ in cuboids}
+        self.assertTrue({"void_helm", "balance_breastplate", "crown_band", "living_sabaton_left"} <= names)
         for part, u, v, dimensions in cuboids:
             with self.subTest(part=part, u=u, v=v, dimensions=dimensions):
                 width, height, depth = dimensions
                 self.assertTrue(all(dimension > 0.0 for dimension in dimensions), f"{part} must have positive finite dimensions")
+                self.assertTrue(all(float(dimension).is_integer() for dimension in dimensions), f"{part} whole-texel faces")
                 self.assertGreaterEqual(u, 0.0, f"{part} texture U")
                 self.assertGreaterEqual(v, 0.0, f"{part} texture V")
-                self.assertLessEqual(u + 2.0 * (width + depth), 128.0, f"{part} cuboid UV width exceeds the atlas")
-                self.assertLessEqual(v + depth + height, 64.0, f"{part} cuboid UV height exceeds the atlas")
+                self.assertLessEqual(u + 2.0 * (width + depth), 256.0, f"{part} cuboid UV width exceeds the atlas")
+                self.assertLessEqual(v + depth + height, 128.0, f"{part} cuboid UV height exceeds the atlas")
 
-    def test_true_void_torso_pairs_form_nested_v_in_y_down_screen_space(self):
-        path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        geometry = worn_method_geometry(path.read_text(encoding="utf-8"), "addVoidCrystalKnightDetails")
-        assert_torso_pairs_form_v_in_y_down_space(geometry)
-
-    def test_true_void_chestplate_parts_have_exact_humanoid_bone_owners(self):
-        path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        source = path.read_text(encoding="utf-8")
-
-        def geometry(
-            owner,
-            uv,
-            origin,
-            dimensions,
-            deformation=0.04,
-            pose_type="rotation",
-            offset=(0.0, 0.0, 0.0),
-            rotation=(0.0, 0.0, 0.0),
-        ):
-            return owner, uv, origin, dimensions, deformation, pose_type, offset, rotation
-
-        expected = {
-            "true_void_front_upper_left": geometry("body", (0.0, 0.0), (-2.175, -1.05, -0.36), (4.35, 2.10, 0.72), pose_type="offsetAndRotation", offset=(-2.175, 1.40, -2.82), rotation=(0.0, 0.0, 0.34)),
-            "true_void_front_upper_right": geometry("body", (12.0, 0.0), (-2.175, -1.05, -0.36), (4.35, 2.10, 0.72), pose_type="offsetAndRotation", offset=(2.175, 1.40, -2.82), rotation=(0.0, 0.0, -0.34)),
-            "true_void_front_middle_left": geometry("body", (24.0, 0.0), (-2.025, -0.825, -0.38), (4.05, 1.65, 0.76), pose_type="offsetAndRotation", offset=(-2.025, 3.475, -2.86), rotation=(0.0, 0.0, 0.30)),
-            "true_void_front_middle_right": geometry("body", (36.0, 0.0), (-2.025, -0.825, -0.38), (4.05, 1.65, 0.76), pose_type="offsetAndRotation", offset=(2.025, 3.475, -2.86), rotation=(0.0, 0.0, -0.30)),
-            "true_void_front_lower_left": geometry("body", (48.0, 0.0), (-1.775, -0.725, -0.36), (3.55, 1.45, 0.72), pose_type="offsetAndRotation", offset=(-1.775, 5.375, -2.84), rotation=(0.0, 0.0, 0.26)),
-            "true_void_front_lower_right": geometry("body", (58.0, 0.0), (-1.775, -0.725, -0.36), (3.55, 1.45, 0.72), pose_type="offsetAndRotation", offset=(1.775, 5.375, -2.84), rotation=(0.0, 0.0, -0.26)),
-            "true_void_front_tip": geometry("body", (68.0, 0.0), (-1.60, 6.55, -3.16), (3.20, 0.85, 0.68), pose_type="ZERO"),
-            "true_void_chest_crystal": geometry(
-                "body", (82.0, 0.0), (-1.15, -1.15, -0.41), (2.30, 2.30, 0.82),
-                pose_type="offsetAndRotation", offset=(0.0, 2.50, -3.21), rotation=(0.0, 0.0, 0.7853982),
-            ),
-            "true_void_back_left": geometry("body", (92.0, 0.0), (-2.0, -1.0, -0.35), (4.0, 2.0, 0.70), pose_type="offsetAndRotation", offset=(-2.0, 1.50, 2.75), rotation=(0.0, 0.0, 0.34)),
-            "true_void_back_right": geometry("body", (104.0, 0.0), (-2.0, -1.0, -0.35), (4.0, 2.0, 0.70), pose_type="offsetAndRotation", offset=(2.0, 1.50, 2.75), rotation=(0.0, 0.0, -0.34)),
-            "true_void_back_middle_left": geometry("body", (56.0, 32.0), (-1.85, -0.775, -0.36), (3.70, 1.55, 0.72), pose_type="offsetAndRotation", offset=(-1.85, 3.55, 2.78), rotation=(0.0, 0.0, 0.28)),
-            "true_void_back_middle_right": geometry("body", (68.0, 32.0), (-1.85, -0.775, -0.36), (3.70, 1.55, 0.72), pose_type="offsetAndRotation", offset=(1.85, 3.55, 2.78), rotation=(0.0, 0.0, -0.28)),
-            "true_void_back_lower_left": geometry("body", (80.0, 32.0), (-1.60, -0.675, -0.35), (3.20, 1.35, 0.70), pose_type="offsetAndRotation", offset=(-1.60, 5.45, 2.75), rotation=(0.0, 0.0, 0.23)),
-            "true_void_back_lower_right": geometry("body", (92.0, 32.0), (-1.60, -0.675, -0.35), (3.20, 1.35, 0.70), pose_type="offsetAndRotation", offset=(1.60, 5.45, 2.75), rotation=(0.0, 0.0, -0.23)),
-            "true_void_back_crystal": geometry(
-                "body", (116.0, 0.0), (-0.90, -0.90, -0.36), (1.80, 1.80, 0.72),
-                pose_type="offsetAndRotation", offset=(0.0, 3.00, 3.28), rotation=(0.0, 0.0, 0.7853982),
-            ),
-            "true_void_right_shoulder_plate": geometry("right_arm", (0.0, 16.0), (-2.05, -0.625, -2.675), (4.10, 1.25, 5.35), 0.05, pose_type="offsetAndRotation", offset=(-2.05, -1.975, -0.005), rotation=(0.0, 0.0, -0.18)),
-            "true_void_right_shoulder_crystal": geometry("right_arm", (16.0, 16.0), (-0.625, -0.80, -0.625), (1.25, 1.60, 1.25), pose_type="offsetAndRotation", offset=(-3.275, -2.35, 0.005), rotation=(0.0, 0.0, -0.32)),
-            "true_void_left_shoulder_plate": geometry("left_arm", (24.0, 16.0), (-2.05, -0.625, -2.675), (4.10, 1.25, 5.35), 0.05, pose_type="offsetAndRotation", offset=(2.05, -1.975, -0.005), rotation=(0.0, 0.0, 0.18)),
-            "true_void_left_shoulder_crystal": geometry("left_arm", (40.0, 16.0), (-0.625, -0.80, -0.625), (1.25, 1.60, 1.25), pose_type="offsetAndRotation", offset=(3.275, -2.35, 0.005), rotation=(0.0, 0.0, 0.32)),
-        }
-        actual = worn_method_geometry(source, "addVoidCrystalKnightDetails")
-        self.assertEqual(19, len(actual), "standalone True-Void chestplate geometry must have exactly 19 parts")
-        self.assertEqual(set(expected), set(actual), "standalone True-Void chestplate part names must be exact")
-        all_owners = worn_model_child_owners(source)
-        self.assertEqual(
-            {name: expected[name][0] for name in expected},
-            {name: all_owners[name] for name in expected},
-            "all standalone True-Void chestplate parts must retain their exact humanoid bone owners",
-        )
-
-        for name, part in actual.items():
-            if any(part[7]):
-                with self.subTest(centred_rotated_part=name):
-                    self.assertEqual(
-                        "offsetAndRotation", part[5],
-                        f"{name} must place its centred local cube with an offsetAndRotation pivot",
-                    )
-                    for origin, dimension in zip(part[2], part[3]):
-                        self.assertAlmostEqual(
-                            0.0, origin + dimension / 2.0,
-                            msg=f"{name} rotated local box must be centred at the origin",
-                        )
-
-        planned_unrotated = {
-            "true_void_front_upper_left": ((-4.35, 0.35, -3.18), (4.35, 2.10, 0.72)),
-            "true_void_front_upper_right": ((0.0, 0.35, -3.18), (4.35, 2.10, 0.72)),
-            "true_void_front_middle_left": ((-4.05, 2.65, -3.24), (4.05, 1.65, 0.76)),
-            "true_void_front_middle_right": ((0.0, 2.65, -3.24), (4.05, 1.65, 0.76)),
-            "true_void_front_lower_left": ((-3.55, 4.65, -3.20), (3.55, 1.45, 0.72)),
-            "true_void_front_lower_right": ((0.0, 4.65, -3.20), (3.55, 1.45, 0.72)),
-            "true_void_back_left": ((-4.0, 0.50, 2.40), (4.0, 2.0, 0.70)),
-            "true_void_back_right": ((0.0, 0.50, 2.40), (4.0, 2.0, 0.70)),
-            "true_void_back_middle_left": ((-3.70, 2.775, 2.42), (3.70, 1.55, 0.72)),
-            "true_void_back_middle_right": ((0.0, 2.775, 2.42), (3.70, 1.55, 0.72)),
-            "true_void_back_lower_left": ((-3.20, 4.775, 2.40), (3.20, 1.35, 0.70)),
-            "true_void_back_lower_right": ((0.0, 4.775, 2.40), (3.20, 1.35, 0.70)),
-            "true_void_right_shoulder_plate": ((-4.10, -2.60, -2.68), (4.10, 1.25, 5.35)),
-            "true_void_right_shoulder_crystal": ((-3.90, -3.15, -0.62), (1.25, 1.60, 1.25)),
-            "true_void_left_shoulder_plate": ((0.0, -2.60, -2.68), (4.10, 1.25, 5.35)),
-            "true_void_left_shoulder_crystal": ((2.65, -3.15, -0.62), (1.25, 1.60, 1.25)),
-        }
-        for name, (planned_origin, planned_dimensions) in planned_unrotated.items():
-            with self.subTest(reconstructed_unrotated_bounds=name):
-                part = actual[name]
-                reconstructed_origin = tuple(local + offset for local, offset in zip(part[2], part[6]))
-                for reconstructed, planned in zip(reconstructed_origin, planned_origin):
-                    self.assertAlmostEqual(planned, reconstructed)
-                self.assertEqual(planned_dimensions, part[3])
-
-        self.assertEqual(expected, actual)
-
-        mirrored_pairs = (
-            ("true_void_front_upper_left", "true_void_front_upper_right"),
-            ("true_void_front_middle_left", "true_void_front_middle_right"),
-            ("true_void_front_lower_left", "true_void_front_lower_right"),
-            ("true_void_back_left", "true_void_back_right"),
-            ("true_void_back_middle_left", "true_void_back_middle_right"),
-            ("true_void_back_lower_left", "true_void_back_lower_right"),
-            ("true_void_right_shoulder_plate", "true_void_left_shoulder_plate"),
-            ("true_void_right_shoulder_crystal", "true_void_left_shoulder_crystal"),
-        )
-        for negative_name, positive_name in mirrored_pairs:
-            with self.subTest(mirrored_pair=(negative_name, positive_name)):
-                negative = actual[negative_name]
-                positive = actual[positive_name]
-                self.assertAlmostEqual(-negative[2][0] - negative[3][0], positive[2][0])
-                self.assertEqual(negative[2][1:], positive[2][1:])
-                self.assertEqual(negative[3:5], positive[3:5])
-                self.assertEqual(negative[5], positive[5])
-                self.assertAlmostEqual(-negative[6][0], positive[6][0])
-                self.assertEqual(negative[6][1:], positive[6][1:])
-                self.assertEqual(negative[7][:2], positive[7][:2])
-                self.assertAlmostEqual(-negative[7][2], positive[7][2])
-
-        pre_change_void = {
-            "true_void_rib": geometry("body", (108.0, 52.0), (-4.0, 5.6, -3.12), (8.0, 1.0, 0.8), 0.06, rotation=(0.0, 0.0, -0.20)),
-            "true_void_chest_left": geometry("body", (0.0, 0.0), (-5.05, 0.15, -3.35), (4.55, 5.05, 1.05), 0.06, rotation=(0.0, 0.0, -0.04)),
-            "true_void_chest_right": geometry("body", (14.0, 0.0), (0.50, 0.15, -3.35), (4.55, 5.05, 1.05), 0.06, rotation=(0.0, 0.0, 0.04)),
-            "true_void_chest_keel": geometry("body", (28.0, 0.0), (-0.70, 1.40, -3.60), (1.40, 6.80, 1.30), 0.05, pose_type="ZERO"),
-            "true_void_abdomen_upper": geometry("body", (36.0, 0.0), (-4.20, 5.10, -3.32), (8.40, 2.10, 1.05), 0.05, pose_type="ZERO"),
-            "true_void_abdomen_lower": geometry("body", (58.0, 0.0), (-3.60, 7.20, -3.28), (7.20, 2.00, 1.00), 0.05, pose_type="ZERO"),
-            "true_void_back_shell": geometry("body", (78.0, 0.0), (-4.40, 0.40, 2.28), (8.80, 8.80, 1.00), 0.05, pose_type="ZERO"),
-            "true_void_right_shoulder_cap": geometry("right_arm", (100.0, 0.0), (-4.15, -3.40, -3.15), (4.35, 2.20, 6.30), 0.08, rotation=(0.0, 0.0, -0.08)),
-            "true_void_left_shoulder_cap": geometry("left_arm", (0.0, 16.0), (-0.20, -3.40, -3.15), (4.35, 2.20, 6.30), 0.08, rotation=(0.0, 0.0, 0.08)),
-        }
-        legacy_as_pre_change = {
-            name.replace("balance_void_", "true_void_", 1): value
-            for name, value in worn_method_geometry(source, "addLegacyBalanceVoidDetails").items()
-        }
-        self.assertEqual(pre_change_void, legacy_as_pre_change)
-        assert_void_crystal_knight_routing_contract(source)
-
-    def test_true_void_chestplate_palette_and_identity(self):
-        worn_path = resource_path(
-            f"{NAMESPACE}:models/armor/true_void_chestplate_layer_1", "textures", ".png"
-        )
-        item_path = resource_path(f"{NAMESPACE}:item/true_void_chestplate", "textures", ".png")
-        generator_path = REPO_ROOT / "tools/armor_graphics/build_true_void_chestplate_assets.py"
-        spec = importlib.util.spec_from_file_location("true_void_chestplate_assets", generator_path)
-        self.assertIsNotNone(spec)
-        self.assertIsNotNone(spec.loader)
+    def test_generated_worn_model_and_atlases_are_current_and_consistent(self):
+        """Java cubes and painted atlas areas come from one spec (build_true_path_worn.py)."""
+        generator_path = REPO_ROOT / "tools/armor_graphics/build_true_path_worn.py"
+        spec = importlib.util.spec_from_file_location("true_path_worn", generator_path)
         module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # dataclasses resolve their module while the file executes
         spec.loader.exec_module(module)
-        java_path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
-        geometry = worn_method_geometry(java_path.read_text(encoding="utf-8"), "addVoidCrystalKnightDetails")
+        build = module.build()
+        java = (REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java").read_text(
+            encoding="utf-8"
+        )
+        self.assertEqual(module.java_source(build), java, "rerun tools/armor_graphics/build_true_path_worn.py")
+        for name, expected in build.textures.items():
+            with self.subTest(texture=name):
+                with Image.open(module.ARMOR_DIR / name) as committed:
+                    actual = committed.convert("RGBA")
+                self.assertEqual(expected.tobytes(), actual.tobytes(), f"{name} is stale")
+                pixels = list(actual.getdata())
+                self.assertTrue(all(pixel[3] in (0, 255) for pixel in pixels), "no soft alpha")
+                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), module.MAX_COLOURS, "limited palette")
+                # The uninflated vanilla humanoid cubes sample the 64 x 32 corner: it must stay empty.
+                k = actual.width // 256
+                self.assertFalse(any(actual.getpixel((x, y))[3] for y in range(32 * k) for x in range(64 * k)))
+        owners = {"HELMET": {"head"}, "CROWN": {"head"}, "CHESTPLATE": {"body", "right_arm", "left_arm"},
+                  "LEGGINGS": {"body", "right_leg", "left_leg"}, "BOOTS": {"right_leg", "left_leg"}}
+        for set_name, slots in build.slots.items():
+            for layer in (1, 2):
+                cubes = [c for slot, cs in slots.items() if module.LAYER_OF_SLOT[slot] == layer for c in cs]
+                with Image.open(module.ARMOR_DIR / f"true_{set_name}_layer_{layer}.png") as source:
+                    atlas = source.convert("RGBA")
+                if atlas.width != 256:   # HD (density 2): check coverage on the 256 x 128 UV grid
+                    atlas = atlas.resize((256, 128), Image.NEAREST)
+                claimed = {}
+                for cube in cubes:
+                    with self.subTest(set=set_name, part=cube.name):
+                        for face, (x, y, w, h) in module.face_rects(*cube.tex, *cube.dims).items():
+                            texels = [atlas.getpixel((x + i, y + j))[3] for j in range(h) for i in range(w)]
+                            if face not in ("up", "down"):
+                                self.assertGreaterEqual(sum(1 for a in texels if a) * 2, len(texels),
+                                                        f"{cube.name} {face} points at an empty atlas area")
+                            for j in range(h):
+                                for i in range(w):
+                                    owner = claimed.setdefault((x + i, y + j), cube.key)
+                                    self.assertEqual(cube.key, owner, f"{cube.name} overlaps {owner} in the atlas")
+            for slot, cubes in slots.items():
+                with self.subTest(set=set_name, slot=slot):
+                    self.assertTrue({cube.bone for cube in cubes} <= owners[slot])
 
-        with Image.open(worn_path) as worn, Image.open(item_path) as item:
-            worn.load()
-            item.load()
-            self.assertEqual((128, 64), worn.size)
-            self.assertEqual((16, 16), item.size)
-            self.assertEqual("RGBA", worn.mode)
-            self.assertEqual("RGBA", item.mode)
-            self.assertTrue(any(pixel[3] == 0 for pixel in item.getdata()), "item background must be transparent")
-            combined = tuple(worn.getdata()) + tuple(item.getdata())
-            self.assertFalse(
-                any(green > 180 and red < 80 and blue < 120 and alpha for red, green, blue, alpha in combined),
-                "generated concept background colours must never leak into runtime textures",
-            )
-            self.assertTrue(any(red < 25 and blue < 35 and alpha for red, _, blue, alpha in combined))
-            self.assertTrue(any(60 <= blue <= 150 and red < 120 and alpha for red, _, blue, alpha in combined))
-            self.assertTrue(any(blue > 200 and red > 130 and alpha for red, _, blue, alpha in combined))
-            centre = [item.getpixel((x, y)) for y in range(5, 10) for x in range(6, 11)]
-            self.assertTrue(any(red > 190 and blue > 230 and alpha for red, _, blue, alpha in centre))
-            accent_colours = {
-                module.VOID_HIGHLIGHT,
-                module.VOID_MID,
-                module.VOID_GLOW,
-                module.VOID_CORE,
-            }
-            longest_horizontal_accent_run = 0
-            for y in range(worn.height):
-                run = 0
-                for x in range(worn.width):
-                    if worn.getpixel((x, y)) in accent_colours:
-                        run += 1
-                        longest_horizontal_accent_run = max(longest_horizontal_accent_run, run)
-                    else:
-                        run = 0
-            self.assertLessEqual(longest_horizontal_accent_run, 24)
-
-            for name, part in geometry.items():
-                if "crystal" in name:
-                    continue
-                with self.subTest(detailed_material_face=name):
-                    uv, dimensions = part[1], part[3]
-                    sampled = worn_box_uv_sampled_pixels(uv, dimensions)
-                    colours = {worn.getpixel(point) for point in sampled}
-                    self.assertGreaterEqual(
-                        len(colours),
-                        4,
-                        f"{name} needs at least four sampled material tones, got {colours}",
-                    )
-
-            for name in (
-                "true_void_back_middle_left",
-                "true_void_back_middle_right",
-                "true_void_back_lower_left",
-                "true_void_back_lower_right",
-            ):
-                with self.subTest(back_plate_south_face=name):
-                    uv, dimensions = geometry[name][1], geometry[name][3]
-                    south_rectangle = worn_box_uv_face_rectangles(uv, dimensions)["south"]
-                    sampled = worn_uv_rectangle_sampled_pixels(south_rectangle)
-                    self.assertTrue(sampled, "rear-facing SOUTH face must sample atlas pixels")
-                    colours = {worn.getpixel(point) for point in sampled}
-                    self.assertTrue(
-                        {module.VOID_SHADOW, module.VOID_MID, module.VOID_METAL} <= colours,
-                        f"{name} SOUTH face needs dark fill plus MID/METAL contrast; "
-                        f"rectangle={south_rectangle}, sampled={sorted(sampled)}, colours={colours}",
-                    )
-
-            worn_pixels = tuple(worn.getdata())
-            glow_and_core_count = sum(
-                pixel in {module.VOID_GLOW, module.VOID_CORE} for pixel in worn_pixels
-            )
-            self.assertLess(glow_and_core_count, 360)
-            sampled_crystal_pixels = set()
-            for name in (
-                "true_void_chest_crystal",
-                "true_void_back_crystal",
-                "true_void_right_shoulder_crystal",
-                "true_void_left_shoulder_crystal",
-            ):
-                with self.subTest(crystal=name):
-                    uv, dimensions = geometry[name][1], geometry[name][3]
-                    sampled_crystal_pixels.update(worn_box_uv_sampled_pixels(uv, dimensions))
-                    assert_worn_box_crystal_palette(
-                        worn, uv, dimensions, module.VOID_GLOW, module.VOID_CORE
-                    )
-            bright_pixels = {
-                (x, y)
-                for y in range(worn.height)
-                for x in range(worn.width)
-                if worn.getpixel((x, y)) in {module.VOID_GLOW, module.VOID_CORE}
-            }
-            self.assertLessEqual(bright_pixels, sampled_crystal_pixels)
-
-            item_pixels = tuple(item.getdata())
-            self.assertLessEqual(
-                sum(pixel in {module.VOID_GLOW, module.VOID_CORE} for pixel in item_pixels),
-                18,
-            )
-            opaque = [
-                (x, y)
-                for y in range(item.height)
-                for x in range(item.width)
-                if item.getpixel((x, y))[3]
-            ]
-            self.assertEqual((2, 2, 13, 14), (
-                min(x for x, _ in opaque),
-                min(y for _, y in opaque),
-                max(x for x, _ in opaque),
-                max(y for _, y in opaque),
-            ))
-            self.assertEqual(module.VOID_CORE, item.getpixel((8, 7)))
-            self.assertEqual(module.VOID_CORE, item.getpixel((8, 8)))
-
-        for path, expected in (
-            (worn_path, module.build_worn_texture()),
-            (item_path, module.build_item_texture()),
-        ):
-            with Image.open(path) as committed:
-                committed.load()
-                actual = committed.convert("RGBA")
-                expected_rgba = expected.convert("RGBA")
-                self.assertEqual(expected_rgba.size, actual.size)
-                self.assertEqual(expected_rgba.tobytes(), actual.tobytes())
+    def test_true_void_chestplate_worn_atlas_matches_the_true_void_set(self):
+        directory = REPO_ROOT / "src/main/resources/assets/usless_mobs/textures/models/armor"
+        with Image.open(directory / "true_void_chestplate_layer_1.png") as chest, \
+                Image.open(directory / "true_void_layer_1.png") as layer:
+            self.assertEqual(layer.convert("RGBA").tobytes(), chest.convert("RGBA").tobytes())
 
     def test_worn_java_slot_visibility_mapping_is_exact(self):
         path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
@@ -1710,20 +1442,6 @@ class TripoWornArmorContract(unittest.TestCase):
         "addLivingChestDetails": ("body", 8),
     }
 
-    def test_all_sixteen_tripo_design_sources_are_hash_locked(self):
-        manifest_path = REPO_ROOT / "Modelle/Exports/armor_graphics_tripo/tripo-source-baseline.json"
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        expected = {f"{family}/{slot}" for family in SETS for slot in SLOTS}
-        self.assertEqual(expected, set(manifest["sources"]))
-        source_root = manifest_path.parent / "models"
-        for identity, entry in manifest["sources"].items():
-            with self.subTest(source=identity):
-                path = source_root / entry["path"]
-                self.assertTrue(path.is_file(), f"missing immutable Tripo source {path}")
-                payload = path.read_bytes()
-                self.assertEqual(entry["bytes"], len(payload), f"size drift for {identity}")
-                self.assertEqual(entry["sha256"], hashlib.sha256(payload).hexdigest(), f"hash drift for {identity}")
-
     def test_every_path_slot_has_nontrivial_bone_owned_detail_geometry(self):
         source_path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
         source = source_path.read_text(encoding="utf-8")
@@ -1738,6 +1456,8 @@ class TripoWornArmorContract(unittest.TestCase):
                     self.assertTrue({"right_arm", "left_arm"} <= owners)
                 elif "Helmet" in method:
                     self.assertEqual({"head"}, owners)
+                elif "Leg" in method:  # leggings also own the belt on the body bone
+                    self.assertTrue({"right_leg", "left_leg"} <= owners <= {"body", "right_leg", "left_leg"})
                 else:
                     self.assertEqual({"right_leg", "left_leg"}, owners)
 

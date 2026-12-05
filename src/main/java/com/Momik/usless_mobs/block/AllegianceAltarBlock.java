@@ -20,15 +20,56 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AllegianceAltarBlock extends Block {
+    /** Boxes follow the element boxes of models/block/<path>_altar.json (tools/item_art/build_altar_blocks.py). */
+    private static final VoxelShape VOID_SHAPE = Shapes.or(
+            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
+            box(2.0D, 2.0D, 2.0D, 14.0D, 10.0D, 14.0D),
+            box(1.0D, 10.0D, 1.0D, 15.0D, 12.0D, 15.0D),
+            box(1.0D, 12.0D, 1.0D, 3.0D, 14.0D, 3.0D),
+            box(13.0D, 12.0D, 1.0D, 15.0D, 14.0D, 3.0D),
+            box(1.0D, 12.0D, 13.0D, 3.0D, 14.0D, 15.0D),
+            box(13.0D, 12.0D, 13.0D, 15.0D, 14.0D, 15.0D),
+            box(6.0D, 12.5D, 6.0D, 10.0D, 16.0D, 10.0D));
+    private static final VoxelShape CELESTIAL_SHAPE = Shapes.or(
+            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
+            box(2.0D, 2.0D, 2.0D, 14.0D, 4.0D, 14.0D),
+            box(4.0D, 4.0D, 4.0D, 12.0D, 10.0D, 12.0D),
+            box(2.0D, 10.0D, 2.0D, 14.0D, 13.0D, 14.0D),
+            box(6.0D, 13.0D, 6.0D, 10.0D, 16.0D, 10.0D));
+    private static final VoxelShape LIVING_SHAPE = Shapes.or(
+            box(2.0D, 0.0D, 2.0D, 14.0D, 11.0D, 14.0D),
+            box(1.0D, 8.0D, 1.0D, 15.0D, 10.0D, 15.0D),
+            box(6.0D, 0.0D, 0.0D, 9.0D, 2.0D, 2.0D),
+            box(7.0D, 0.0D, 14.0D, 10.0D, 2.0D, 16.0D),
+            box(0.0D, 0.0D, 7.0D, 2.0D, 2.0D, 10.0D),
+            box(14.0D, 0.0D, 5.0D, 16.0D, 2.0D, 8.0D),
+            box(3.0D, 11.0D, 3.0D, 13.0D, 16.0D, 13.0D));
+
     private final AllegiancePath path;
+    private final VoxelShape shape;
 
     public AllegianceAltarBlock(AllegiancePath path, Properties properties) {
         super(properties);
         this.path = path;
+        this.shape = switch (path) {
+            case VOID -> VOID_SHAPE;
+            case CELESTIAL -> CELESTIAL_SHAPE;
+            default -> LIVING_SHAPE;
+        };
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shape;
     }
 
     @Override
@@ -66,7 +107,7 @@ public class AllegianceAltarBlock extends Block {
         AllegianceUtil.setStage(serverPlayer, com.Momik.usless_mobs.allegiance.AllegianceStage.PATH_CHOSEN);
         com.Momik.usless_mobs.event.KingSlimeAdvancements.grant(serverPlayer, "allegiance/path_chosen");
         tracker.claimFinalPath(path, serverPlayer.getUUID(), serverPlayer.getGameProfile().getName());
-        grantTrueTemplate(serverPlayer);
+        grantPathRewards(serverPlayer);
         serverPlayer.displayClientMessage(Component.translatable("block.usless_mobs.allegiance_altar.chosen." + path.name().toLowerCase())
                 .withStyle(pathColor()), false);
         serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.35F, path == AllegiancePath.VOID ? 0.55F : 1.2F);
@@ -83,6 +124,16 @@ public class AllegianceAltarBlock extends Block {
             return com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_TEMPLATE.get();
         }
         return com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_TEMPLATE.get();
+    }
+
+    private Item pathCrownItem() {
+        if (path == AllegiancePath.VOID) {
+            return com.Momik.usless_mobs.registry.ModItems.VOID_REAPER_KING.get();
+        }
+        if (path == AllegiancePath.CELESTIAL) {
+            return com.Momik.usless_mobs.registry.ModItems.GOD_KING.get();
+        }
+        return com.Momik.usless_mobs.registry.ModItems.LIVING_KING.get();
     }
 
     private ChatFormatting pathColor() {
@@ -111,10 +162,14 @@ public class AllegianceAltarBlock extends Block {
         return false;
     }
 
-    private void grantTrueTemplate(ServerPlayer player) {
+    private void grantPathRewards(ServerPlayer player) {
         ItemStack templates = new ItemStack(trueTemplateItem(), 4);
         if (!player.getInventory().add(templates)) {
             player.drop(templates, false);
+        }
+        ItemStack crown = new ItemStack(pathCrownItem());
+        if (!player.getInventory().add(crown)) {
+            player.drop(crown, false);
         }
         player.displayClientMessage(Component.translatable("block.usless_mobs.allegiance_altar.true_template")
                 .withStyle(pathColor()), false);

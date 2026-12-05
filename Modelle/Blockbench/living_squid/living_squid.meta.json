@@ -1,0 +1,26 @@
+{
+  "name": "Living Squid",
+  "name_de": "Lebendiger Tintenfisch",
+  "faction": "Living",
+  "summary": "Friedlicher Kalmar nach dem Vorbild des Gemeinen Kalmars: schlanker Mantel mit Rautenflossen, helle Rückenzeichnung, flieht bei Gefahr mit Rückstoss.",
+  "abilities": [
+    "Friedlich",
+    "Rückstoss-Schwimmen mit Mantelpuls",
+    "Flossenschlag beim Gleiten",
+    "Flieht bei Treffern"
+  ],
+  "sounds": [],
+  "id": "living_squid",
+  "scale": 0.7,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}

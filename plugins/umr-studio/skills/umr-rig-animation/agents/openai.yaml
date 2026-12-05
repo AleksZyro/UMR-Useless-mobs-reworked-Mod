@@ -1,0 +1,4 @@
+interface:
+  display_name: "Audit UMR rigs and animation clips"
+  short_description: "Audit UMR rigs and animation clips"
+  default_prompt: "Audit UMR bones, pivots, axes and animation evidence."

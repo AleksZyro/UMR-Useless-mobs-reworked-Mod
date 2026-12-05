@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 import unittest
@@ -18,9 +17,8 @@ class UmrProjectTruthContractTests(unittest.TestCase):
         for text in (agents, state):
             self.assertIn("verify_umr_project_truth.py", text)
         self.assertIn("feature/corrupted-silverfish-v3", state)
-        self.assertIn("101,723", state)
-        self.assertIn("4096", state)
-        self.assertIn("0 Cubes", state)
+        self.assertIn("Geometrie V07", state)
+        self.assertIn("Animation V08", state)
         self.assertIn("Tripo-Mesh", state)
 
     def test_verifier_accepts_the_active_runtime(self) -> None:
@@ -32,18 +30,19 @@ class UmrProjectTruthContractTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("UMR_PROJECT_TRUTH_PASS", result.stdout)
-        self.assertIn("triangles=101723", result.stdout)
-        self.assertIn("cubes=0", result.stdout)
+        fields = result.stdout.split()
+        self.assertIn("UMR_PROJECT_TRUTH_PASS", fields)
+        self.assertIn("active=V08", fields)
+        self.assertIn("geometry=V07", fields)
+        self.assertIn("triangles=828", fields)
+        self.assertIn("cubes=69", fields)
+        self.assertIn("legacy_tripo_mesh=removed", fields)
 
-    def test_active_state_uses_current_exact_mesh_triangle_counts(self) -> None:
-        state = (ROOT / "docs" / "UMR_ACTIVE_PROJECT_STATE.md").read_text(encoding="utf-8")
-        report_root = ROOT / "src/main/resources/assets/usless_mobs/meshes/entity/custom3d"
-
-        for mob in ("frost_stray", "coral_drowned", "axolotl", "polar_bear"):
-            report = json.loads((report_root / f"{mob}.report.json").read_text(encoding="utf-8"))
-            formatted_count = f"{report['output_triangles']:,}".replace(",", "’")
-            self.assertIn(formatted_count, state, (mob, formatted_count))
+    def test_removed_tripo_mesh_is_not_a_runtime_resource(self) -> None:
+        assets = ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs"
+        self.assertFalse((assets / "meshes/entity/corrupted_silverfish.mesh").exists())
+        self.assertFalse((assets / "textures/entity/corrupted_silverfish.png").exists())
+        self.assertFalse((ROOT / "src/main/mobs/endermite/java/net/mysith/client/CorruptedSilverfishMesh.java").exists())
 
 
 if __name__ == "__main__":

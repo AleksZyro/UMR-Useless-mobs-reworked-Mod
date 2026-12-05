@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement UMR gameplay effects safely"
+  short_description: "Implement UMR gameplay effects safely"
+  default_prompt: "Implement a server-safe UMR ability and verify its timing."

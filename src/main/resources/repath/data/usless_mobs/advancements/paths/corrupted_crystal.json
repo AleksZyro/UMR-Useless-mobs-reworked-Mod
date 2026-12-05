@@ -1,0 +1,32 @@
+{
+  "parent": "usless_mobs:root",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:corrupted_crystal"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.corrupted_crystal.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.corrupted_crystal.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:corrupted_crystal"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

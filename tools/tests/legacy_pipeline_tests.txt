@@ -1,0 +1,3 @@
+# Parametrisations whose evidence files were archived (Phase 5). Skipped with a reason by conftest.py.
+# One pytest node id per line, relative to tools/tests/. Remove a line to run that test again.
+test_official_animation_export.py::test_explicit_half_tick_keys_are_preserved_without_quantisation[40-0.025-True]

@@ -1,12 +1,13 @@
 package net.mysith.silverfish;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.DifficultyInstance;
@@ -26,10 +27,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.entity.PartEntity;
 import net.mysith.registry.ModSounds;
-import org.joml.Vector3f;
+import net.mysith.registry.ModParticles;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -39,17 +42,25 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
-    private static final float PART_WIDTH = 1.10F;
-    private static final float PART_HEIGHT = 0.92F;
-    private static final double PART_FRONT_OFFSET = 0.55D;
-    private static final double PART_REAR_OFFSET = 0.55D;
-    private static final DustParticleOptions CORRUPTION_DUST =
-            new DustParticleOptions(new Vector3f(0.45F, 0.10F, 0.75F), 1.0F);
+    // Visual size stays unchanged; decorative legs/crystal tips are not the damage volume.
+    public static final float MODEL_SCALE = 0.90F;
+    // Compact body core requested by Andrin; keep head/tail damage parts overlapping it.
+    public static final float BODY_WIDTH = 0.72F;
+    public static final float BODY_HEIGHT = 0.50F;
+    // A stable square core matches vanilla path nodes; head/tail remain separate hit parts.
+    private static final EntityDataAccessor<Boolean> IN_DIRECT_SUNLIGHT = SynchedEntityData.defineId(
+            CorruptedSilverfishEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final float PART_WIDTH = 0.38F;
+    private static final float PART_HEIGHT = 0.32F;
+    private static final double PART_FRONT_OFFSET = 0.50D;
+    private static final double PART_REAR_OFFSET = 0.50D;
+    public static final int DEATH_REMOVAL_TICKS = 44;
+    public static final double WALK_ANIMATION_SPEED = 3.0D;
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.corrupted_silverfish.idle");
     private static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("animation.corrupted_silverfish.walk");
     private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.corrupted_silverfish.attack");
     private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.corrupted_silverfish.hurt");
-    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.corrupted_silverfish.death");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.corrupted_silverfish.death");
     private boolean panicBurstUsed = false;
     private int swarmCallCooldown = 80;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -57,17 +68,96 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     private final CorruptedSilverfishPart rearPart;
     private final CorruptedSilverfishPart[] damageParts;
     private final CorruptedSilverfishClearance clearance;
+    private CorruptedSilverfishAttackGoal crystalAttackGoal;
     private int lastPartDamageTick = Integer.MIN_VALUE;
     private int lastPartDamageAttackerId = Integer.MIN_VALUE;
     private float lastPartDamageAmount = Float.NaN;
+    private long nextAttackEffectTick;
+    private long nextHurtEffectTick;
+    private long nextStepEffectTick;
+
+    protected enum CrystalEffect {
+        STEP(0, 2, ModSounds.CORRUPTED_SILVERFISH_STEP, 0.24F, 0.98F),
+        ATTACK(0, 0, ModSounds.CORRUPTED_SILVERFISH_ATTACK, 0.72F, 0.98F),
+        HURT(6, 4, ModSounds.CORRUPTED_SILVERFISH_HURT, 0.70F, 1.0F),
+        DEATH(14, 10, ModSounds.CORRUPTED_SILVERFISH_DEATH, 0.85F, 1.0F),
+        CHARGE(4, 2, ModSounds.CORRUPTED_SILVERFISH_CHARGE, 0.65F, 1.0F),
+        LUNGE(0, 0, ModSounds.CORRUPTED_SILVERFISH_LUNGE, 0.75F, 1.0F),
+        NOVA(12, 12, ModSounds.CORRUPTED_SILVERFISH_NOVA, 0.90F, 1.0F);
+
+        final int dust;
+        final int chips;
+        final Supplier<SoundEvent> sound;
+        final float volume;
+        final float pitch;
+
+        CrystalEffect(int dust, int chips, Supplier<SoundEvent> sound, float volume, float pitch) {
+            this.dust = dust;
+            this.chips = chips;
+            this.sound = sound;
+            this.volume = volume;
+            this.pitch = pitch;
+        }
+    }
 
     public CorruptedSilverfishEntity(EntityType<? extends Silverfish> entityType, Level level) {
         super(entityType, level);
         this.frontPart = new CorruptedSilverfishPart(this, "front", PART_WIDTH, PART_HEIGHT);
         this.rearPart = new CorruptedSilverfishPart(this, "rear", PART_WIDTH, PART_HEIGHT);
         this.damageParts = new CorruptedSilverfishPart[]{this.frontPart, this.rearPart};
+        // Same reserved-ID scheme as Forge's EnderDragon, including client spawn-packet remapping.
+        this.setId(ENTITY_COUNTER.getAndAdd(this.damageParts.length + 1) + 1);
         this.clearance = new CorruptedSilverfishClearance(this);
         this.xpReward = 8;
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (this.damageParts != null) {
+            for (int index = 0; index < this.damageParts.length; index++) {
+                this.damageParts[index].setId(id + index + 1);
+            }
+        }
+    }
+
+    @Override
+    protected AABB makeBoundingBox() {
+        double half = BODY_WIDTH / 2.0D;
+        return new AABB(getX() - half, getY(), getZ() - half,
+                getX() + half, getY() + BODY_HEIGHT, getZ() + half);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(IN_DIRECT_SUNLIGHT, false);
+    }
+
+    public boolean isInDirectSunlight() {
+        return this.isAlive() && !this.isRemoved() && this.entityData.get(IN_DIRECT_SUNLIGHT);
+    }
+
+    boolean hasDirectSunlight() {
+        return this.level().dimensionType().hasSkyLight() && this.level().isDay()
+                && !this.level().isRaining() && !this.isInWaterOrBubble()
+                && this.level().canSeeSky(BlockPos.containing(this.getX(), this.getEyeY(), this.getZ()));
+    }
+
+    @Override
+    protected float tickHeadTurn(float targetYaw, float distance) {
+        // Silverfish.tick resets body yaw to entity yaw before every LivingEntity tick.
+        // Mob's idle head-follow controller would then turn it away again, repeatedly
+        // interpolating between those two headings. This rigid insect follows its actual
+        // movement/attack heading; head look changes must not oscillate the whole body.
+        this.yBodyRot = this.getYRot();
+        return distance;
+    }
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        super.setPos(x, y, z);
+        if (this.damageParts != null) updateDamageParts();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -76,6 +166,22 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
                 .add(Attributes.ATTACK_DAMAGE, 3.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.32D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.crystalAttackGoal = new CorruptedSilverfishAttackGoal(this);
+        this.goalSelector.addGoal(2, this.crystalAttackGoal);
+    }
+
+    CorruptedSilverfishAttackGoal crystalAttackGoal() {
+        return this.crystalAttackGoal;
+    }
+
+    private void cancelCrystalAttack() {
+        // Mob only calls registerGoals on the logical server.
+        if (this.crystalAttackGoal != null) this.crystalAttackGoal.stop();
     }
 
     @SuppressWarnings("unchecked")
@@ -102,10 +208,19 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (this.level().isClientSide || !this.isAlive() || this.isRemoved()) {
+            return false;
+        }
         boolean hurt = super.doHurtTarget(target);
-        if (hurt && !this.level().isClientSide) {
-            this.triggerAnim("action", "attack");
-            this.playSound(ModSounds.CORRUPTED_SILVERFISH_ATTACK.get(), 1.15F, 0.72F);
+        if (hurt) {
+            // The hop itself is the attack pose; do not stack the ground strike on it.
+            if (this.crystalAttackGoal == null || !this.crystalAttackGoal.isLunging()) {
+                this.triggerAnim("action", "attack");
+            }
+            if (this.level().getGameTime() >= this.nextAttackEffectTick) {
+                this.nextAttackEffectTick = this.level().getGameTime() + 4;
+                this.emitCrystalEffect(CrystalEffect.ATTACK, target.getBoundingBox().getCenter());
+            }
         }
         if (hurt && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 70, 0));
@@ -118,26 +233,34 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
     @Override
     public void aiStep() {
+        // Preserve previous-tick positions for interpolated F3+B boxes.
+        for (CorruptedSilverfishPart part : this.damageParts) {
+            part.xOld = part.xo = part.getX();
+            part.yOld = part.yo = part.getY();
+            part.zOld = part.zo = part.getZ();
+        }
         super.aiStep();
+        this.setBoundingBox(this.makeBoundingBox());
         updateDamageParts();
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || !this.isAlive() || this.isRemoved()) {
             return;
         }
         this.clearance.tick();
+        this.entityData.set(IN_DIRECT_SUNLIGHT, this.hasDirectSunlight());
 
-        if (this.tickCount % 16 == 0 && this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(CORRUPTION_DUST, this.getX(), this.getY(0.45D), this.getZ(),
-                    4, 0.16D, 0.10D, 0.16D, 0.0D);
+        if (!this.isInvisible() && (this.tickCount + this.getId()) % 16 == 0
+                && this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ModParticles.SILVERFISH_SPARK.get(), this.getX(), this.getY(0.65D), this.getZ(),
+                    2, 0.16D, 0.10D, 0.16D, 0.0D);
         }
         if (this.swarmCallCooldown > 0) {
             this.swarmCallCooldown--;
         }
 
-        int light = this.level().getMaxLocalRawBrightness(this.blockPosition());
-        if (light >= 12 && this.tickCount % 60 == 0) {
-            this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 0));
-            this.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+        if (this.isInDirectSunlight() && this.tickCount % 60 == 0) {
+            this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 0, false, false, true));
+            this.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false, true));
         }
 
         if (!this.panicBurstUsed && this.getHealth() <= this.getMaxHealth() * 0.35F) {
@@ -150,9 +273,15 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !this.level().isClientSide && !this.isDeadOrDying()) {
+            this.cancelCrystalAttack();
             this.triggerAnim("action", "hurt");
+            if (this.level().getGameTime() >= this.nextHurtEffectTick) {
+                this.nextHurtEffectTick = this.level().getGameTime() + 4;
+                this.emitCrystalEffect(CrystalEffect.HURT, this.getBoundingBox().getCenter());
+            }
         }
-        if (hurt && !this.level().isClientSide && this.swarmCallCooldown <= 0 && source.getEntity() instanceof LivingEntity attacker) {
+        if (hurt && !this.level().isClientSide && this.isAlive()
+                && this.swarmCallCooldown <= 0 && source.getEntity() instanceof LivingEntity attacker) {
             callSwarm(attacker);
             this.swarmCallCooldown = 150 + this.random.nextInt(60);
         }
@@ -169,8 +298,18 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
                 this.getZ() + forwardZ * PART_FRONT_OFFSET);
         this.rearPart.setPos(
                 this.getX() - forwardX * PART_REAR_OFFSET,
-                this.getY(),
+                this.getY() + 0.04D,
                 this.getZ() - forwardZ * PART_REAR_OFFSET);
+    }
+
+    @Override
+    protected void tickDeath() {
+        // 2 transition + 36 roll/curl ticks + 6 held-pose ticks before server removal.
+        ++this.deathTime;
+        if (this.deathTime >= DEATH_REMOVAL_TICKS && !this.level().isClientSide && !this.isRemoved()) {
+            // The custom death fracture was emitted once in die(); no vanilla smoke puff.
+            this.remove(Entity.RemovalReason.KILLED);
+        }
     }
 
     boolean hurtFromPart(CorruptedSilverfishPart part, DamageSource source, float amount) {
@@ -206,23 +345,68 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     }
 
     void onCorruptionEscape(Vec3 departure, Vec3 arrival) {
+        this.cancelCrystalAttack();
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        serverLevel.sendParticles(CORRUPTION_DUST, departure.x, departure.y + 0.35D, departure.z,
-                18, 0.4D, 0.2D, 0.4D, 0.03D);
-        serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, arrival.x, arrival.y + 0.35D, arrival.z,
-                16, 0.35D, 0.2D, 0.35D, 0.025D);
+        if (!this.isInvisible()) {
+            serverLevel.sendParticles(ModParticles.SILVERFISH_SHARD.get(), departure.x, departure.y + 0.35D, departure.z,
+                    18, 0.4D, 0.2D, 0.4D, 0.03D);
+            serverLevel.sendParticles(ModParticles.SILVERFISH_SPARK.get(), arrival.x, arrival.y + 0.35D, arrival.z,
+                    16, 0.35D, 0.2D, 0.35D, 0.025D);
+        }
         this.playSound(ModSounds.CORRUPTED_SILVERFISH_ESCAPE.get(), 1.0F, 0.85F);
     }
 
     @Override
     public void die(DamageSource source) {
+        this.cancelCrystalAttack();
         boolean wasDead = this.dead;
         super.die(source);
         if (!this.level().isClientSide && !wasDead && this.dead) {
             this.triggerAnim("action", "death");
+            this.emitCrystalEffect(CrystalEffect.DEATH, this.getBoundingBox().getCenter());
         }
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        if (!(this.level() instanceof ServerLevel) || !this.isAlive() || this.isRemoved()
+                || this.level().getGameTime() < this.nextStepEffectTick) {
+            return;
+        }
+        this.nextStepEffectTick = this.level().getGameTime() + 4;
+        // The movement hook supplies cadence; do not emit footsteps from an idle timer.
+        this.emitCrystalEffect(CrystalEffect.STEP, this.position().add(0, 0.08D, 0));
+    }
+
+    /** Vanilla packets only: no client classes, scheduled tasks or persistent particle entities. */
+    protected boolean emitCrystalEffect(CrystalEffect effect, Vec3 position) {
+        if (!(this.level() instanceof ServerLevel serverLevel) || this.isRemoved()) {
+            return false;
+        }
+        // LivingEntity already plays our registered hurt/death event; never double it.
+        if (effect != CrystalEffect.HURT && effect != CrystalEffect.DEATH) {
+            this.playSound(effect.sound.get(), effect.volume, effect.pitch + this.random.nextFloat() * 0.06F);
+        }
+        if (!this.isInvisible()) {
+            double spread = effect == CrystalEffect.DEATH ? 0.35D : 0.16D;
+            if (effect.dust > 0) {
+                serverLevel.sendParticles(ModParticles.SILVERFISH_SPARK.get(), position.x, position.y, position.z,
+                        effect.dust, spread, spread * 0.5D, spread, 0.015D);
+            }
+            // A zero-count Minecraft packet emits one directed particle, not none.
+            if (effect.chips > 0) {
+                serverLevel.sendParticles(ModParticles.SILVERFISH_SHARD.get(),
+                        position.x, position.y, position.z, effect.chips,
+                        spread, 0.08D, spread, effect == CrystalEffect.DEATH ? 0.08D : 0.035D);
+            }
+            if (effect == CrystalEffect.NOVA) {
+                serverLevel.sendParticles(ModParticles.SILVERFISH_PULSE.get(), getX(), getY() + .06, getZ(),
+                        1, 0, 0, 0, 0);
+            }
+        }
+        return true;
     }
 
     private void panicBurst() {
@@ -230,9 +414,9 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             return;
         }
 
-        serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, this.getX(), this.getY(0.5D), this.getZ(),
+        if (!this.isInvisible()) serverLevel.sendParticles(ModParticles.SILVERFISH_SHARD.get(), this.getX(), this.getY(0.5D), this.getZ(),
                 18, 0.45D, 0.25D, 0.45D, 0.03D);
-        this.playSound(SoundEvents.SILVERFISH_HURT, 1.2F, 0.55F);
+        this.playSound(ModSounds.CORRUPTED_SILVERFISH_PANIC.get(), 0.85F, 1.0F);
 
         callSwarm(this.getTarget());
     }
@@ -256,7 +440,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             }
             this.level().addFreshEntity(helper);
         }
-        serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, this.getX(), this.getY(0.35D), this.getZ(),
+        if (!this.isInvisible()) serverLevel.sendParticles(ModParticles.SILVERFISH_SPARK.get(), this.getX(), this.getY(0.35D), this.getZ(),
                 10 + helpers * 6, 0.35D, 0.18D, 0.35D, 0.03D);
     }
 
@@ -280,7 +464,8 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             this.spawnAtLocation(new ItemStack(this.random.nextBoolean() ? Items.RAW_IRON : Items.RAW_COPPER));
         }
 
-        float shardChance = cappedDropChance(0.05F, 0.01F, safeLooting, 0.12F);
+        // 12 % (+3 % per Looting level, at most 30 %): at 5 % a single Balance catalyst (18 shards) took ~350 kills
+        float shardChance = cappedDropChance(0.12F, 0.03F, safeLooting, 0.30F);
         if (this.random.nextFloat() < shardChance) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD.get()));
         }
@@ -312,9 +497,15 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 3,
-                state -> state.setAndContinue(state.isMoving() ? WALK_ANIM : IDLE_ANIM)));
-        controllers.add(new AnimationController<>(this, "action", 0, state -> this.isDeadOrDying()
+        controllers.add(new AnimationController<>(this, "movement", 3, state -> {
+            if (this.isDeadOrDying()) return PlayState.STOP;
+            boolean walking = state.isMoving();
+            // Fixed per clip: GeckoLib 4.8.4 changes phase if speed varies mid-clip.
+            // Idle and the independent action controller must retain their authored timing.
+            state.getController().setAnimationSpeed(walking ? WALK_ANIMATION_SPEED : 1.0D);
+            return state.setAndContinue(walking ? WALK_ANIM : IDLE_ANIM);
+        }));
+        controllers.add(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()
                 ? state.setAndContinue(DEATH_ANIM)
                 : PlayState.STOP)
                 .triggerableAnim("attack", ATTACK_ANIM)

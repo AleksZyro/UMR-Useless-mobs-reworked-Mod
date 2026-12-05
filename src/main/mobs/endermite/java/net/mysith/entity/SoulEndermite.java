@@ -1,6 +1,5 @@
 package net.mysith.entity;
 
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -19,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.mysith.registry.ModItems;
 import net.mysith.registry.ModSounds;
-import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -34,12 +32,14 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             net.minecraft.network.syncher.SynchedEntityData.defineId(
                     SoulEndermite.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
 
-    private static final DustParticleOptions CRIMSON_DUST =
-            new DustParticleOptions(new Vector3f(0.85F, 0.05F, 0.1F), 1.0F);
-    private static final DustParticleOptions DARK_DUST =
-            new DustParticleOptions(new Vector3f(0.4F, 0.0F, 0.05F), 1.2F);
 
-    private static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("animation");
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.idle");
+    private static final RawAnimation MOVE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.move");
+    private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.attack");
+    private static final RawAnimation HURT_ANIM = RawAnimation.begin().thenPlay("animation.soul_endermite.hurt");
+    /** Blocks per second the move clip's planted claws cover at playback rate 1.0 (soul_endermite.py). */
+    private static final double MOVE_GROUND_SPEED = 79.4D / 16.0D;
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.soul_endermite.death"); // 0.85 s clip, held until removal at 20 ticks
     private static final double VOID_RESCUE_Y = -40.0D;
     private static final int VOID_RESCUE_RADIUS = 192;
     private boolean loggedVoidRescueFailure;
@@ -266,8 +266,8 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     private void spawnTeleportBurst(double x, double y, double z) {
         if (!(this.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        sl.sendParticles(CRIMSON_DUST, x, y + 0.3, z, 20, 0.4, 0.4, 0.4, 0.0);
-        sl.sendParticles(DARK_DUST, x, y + 0.3, z, 10, 0.3, 0.3, 0.3, 0.0);
+        sl.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), x, y + 0.3, z, 20, 0.4, 0.4, 0.4, 0.0);
+        sl.sendParticles(net.mysith.registry.ModParticles.VOID_WISP.get(), x, y + 0.3, z, 10, 0.3, 0.3, 0.3, 0.0);
     }
 
     @Override
@@ -275,8 +275,8 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         super.aiStep();
 
         if (this.level().isClientSide()) {
-            if (this.random.nextFloat() < 0.5F) {
-                this.level().addParticle(CRIMSON_DUST,
+            if (this.random.nextFloat() < 0.12F) { // a faint trail, not a cloud
+                this.level().addParticle(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
                         this.getY() - 0.05,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 0.3,
@@ -284,8 +284,8 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                         0.02,
                         -this.getDeltaMovement().z * 0.5);
             }
-            if (this.random.nextFloat() < 0.2F) {
-                this.level().addParticle(DARK_DUST,
+            if (this.random.nextFloat() < 0.03F) {
+                this.level().addParticle(net.mysith.registry.ModParticles.VOID_WISP.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.4,
                         this.getY() + 0.05,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 0.4,
@@ -315,7 +315,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         net.minecraft.world.phys.Vec3 offset = side.scale(2.0D + this.random.nextDouble() * 2.0D)
                 .yRot((this.random.nextFloat() - 0.5F) * 1.6F);
         spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
-        if (this.randomTeleport(this.getX() + offset.x, this.getY(), this.getZ() + offset.z, true)) {
+        if (this.randomTeleport(this.getX() + offset.x, this.getY(), this.getZ() + offset.z, false)) { // no vanilla 128-portal burst: our own crimson burst marks the jump
             spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
             target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 35, 0));
             this.activeTeleportCooldown = 75 + this.random.nextInt(55);
@@ -342,12 +342,12 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDERMITE_HURT;
+        return com.Momik.usless_mobs.registry.ModSounds.SOUL_ENDERMITE_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDERMITE_DEATH;
+        return com.Momik.usless_mobs.registry.ModSounds.SOUL_ENDERMITE_DEATH.get();
     }
 
     @Override
@@ -359,7 +359,23 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "controller", 2, state -> {
-            state.setAnimation(WALK_ANIM);
+            state.getController().setAnimationSpeed(1.0D);
+            if (this.isDeadOrDying()) {
+                state.setAnimation(DEATH_ANIM);
+            } else if (this.hurtTime > 0) {
+                state.setAnimation(HURT_ANIM);
+            } else if (this.swinging) {
+                state.setAnimation(ATTACK_ANIM);
+            } else if (state.isMoving()) {
+                // Planted claws: the move clip sweeps them back at 5 px / 0.063 s = 79 px/s = 4.96
+                // blocks/s at rate 1.0; it runs at 43.17 * 0.45^2 = 8.74 b/s (x1.76, Elder 0.40: x1.39).
+                state.getController().setAnimationSpeed(
+                        com.Momik.usless_mobs.entity.UmrGait.rate(this, state.getPartialTick(), MOVE_GROUND_SPEED, 0.6D, 2.2D));
+                state.setAnimation(MOVE_ANIM);
+                return PlayState.CONTINUE;
+            } else {
+                state.setAnimation(IDLE_ANIM);
+            }
             return PlayState.CONTINUE;
         }));
     }

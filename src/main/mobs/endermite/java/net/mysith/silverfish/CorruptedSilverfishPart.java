@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
@@ -35,7 +36,16 @@ final class CorruptedSilverfishPart extends PartEntity<CorruptedSilverfishEntity
 
     @Override
     public boolean isPickable() {
-        return true;
+        return this.getParent().isAlive() && !this.getParent().isRemoved();
+    }
+
+    @Override
+    protected AABB makeBoundingBox() {
+        if (this.dimensions == null) return super.makeBoundingBox();
+        double yaw = Math.toRadians(this.getParent().yBodyRot);
+        double half = this.dimensions.width * (Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw))) / 2;
+        return new AABB(getX() - half, getY(), getZ() - half,
+                getX() + half, getY() + this.dimensions.height, getZ() + half);
     }
 
     @Override

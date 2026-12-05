@@ -1,0 +1,4 @@
+interface:
+  display_name: "Validate UMR textures and UV surfaces"
+  short_description: "Validate UMR textures and UV surfaces"
+  default_prompt: "Audit UMR UVs, textures and material ownership with evidence."

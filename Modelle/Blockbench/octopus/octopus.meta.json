@@ -1,0 +1,39 @@
+{
+  "name": "Octopus",
+  "name_de": "Oktopus",
+  "faction": "Living",
+  "summary": "Gemeiner Krake im Minecraft-Stil: kriecht mit einer Wellenbewegung über die Arme, schwimmt mit Schirmstössen und tarnt sich wie in echt, die Haut nimmt die Farbe des Untergrunds an und Hautwarzen richten sich auf.",
+  "abilities": [
+    "Echte Tarnung: Farbe des Untergrunds, aufgerichtete Papillen, flach angelegt",
+    "Tentakelgriff mit Würgen",
+    "Tintenwolke",
+    "Hinterhalt aus der Tarnung"
+  ],
+  "sounds": [
+    "octopus/ambient",
+    "octopus/grab",
+    "octopus/squeeze",
+    "octopus/ink",
+    "octopus/camouflage"
+  ],
+  "id": "octopus",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "camo",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "squeeze",
+    "swim",
+    "walk"
+  ],
+  "triggers": [
+    "grab",
+    "squeeze",
+    "ink"
+  ]
+}

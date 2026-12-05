@@ -15,11 +15,24 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
 
     public ScytheRenderer() {
         super(new ScytheModel());
-        // Sonder-Shader bleibt aus: die Voidbound-Klinge soll als klare graue Metallklinge
-        // sichtbar sein, nicht als riesige Shader-Fläche in der Hand.
-        // Emissiver Theme-Glow nur für celestial/living/balance (eigener Layer überspringt
-        // sith/void -> kein Glowmask-Load für die, kein Crash).
+        // Kein Sonder-Shader: die Klingen sind normale Pixel-Texturen.
+        // Emissiver Glow für sith/voidbound/celestial/living (eigener Layer überspringt
+        // balance -> kein Glowmask-Load dafür, kein Crash).
         addRenderLayer(new ScytheGlowLayer(this));
+        // Voidbound: the "portal" bone (blade body and staff panels) is drawn with the vanilla end portal shader.
+        addRenderLayer(new ScythePortalLayer(this));
+    }
+
+    /** True while ScythePortalLayer re-renders the model: only the "portal" bone draws then, and only then. */
+    boolean portalPass = false;
+
+    @Override
+    public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight,
+                                  int packedOverlay, float red, float green, float blue, float alpha) {
+        if (portalPass != "portal".equals(bone.getName())) {
+            return;
+        }
+        super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     /** True im Inventar-GUI -- dort soll der Glow nicht über das Icon rendern. */

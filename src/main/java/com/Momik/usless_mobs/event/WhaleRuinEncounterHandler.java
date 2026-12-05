@@ -27,6 +27,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class WhaleRuinEncounterHandler {
     private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure>
             ANCIENT_WHALE_RUIN_KEY = ModStructures.ANCIENT_WHALE_RUIN_KEY;
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure>
+            SUNKEN_BONE_RUIN_KEY = ModStructures.SUNKEN_BONE_RUIN_KEY;
 
     private WhaleRuinEncounterHandler() {
     }
@@ -40,11 +42,20 @@ public final class WhaleRuinEncounterHandler {
         BlockPos brokenPos = event.getPos();
         StructureStart start = level.structureManager()
                 .getStructureWithPieceAt(brokenPos, ANCIENT_WHALE_RUIN_KEY);
+        boolean boneRuin = false;
+        if (!start.isValid()) {
+            // The sunken fish-bone ruins of the Deep Ocean are Giant Squid territory as well: their
+            // altar gold wakes the squid exactly like the whale ruin treasury.
+            start = level.structureManager().getStructureWithPieceAt(brokenPos, SUNKEN_BONE_RUIN_KEY);
+            boneRuin = true;
+        }
         if (!start.isValid()) {
             return;
         }
 
-        String encounterKey = encounterKey(level, start);
+        String encounterKey = boneRuin
+                ? level.dimension().location() + ":sunken_bone_ruin:" + start.getChunkPos().toLong()
+                : encounterKey(level, start);
         WhaleRuinEncounterData data = WhaleRuinEncounterData.get(level.getServer());
         WhaleRuinEncounterData.Encounter encounter = data.getEncounter(encounterKey);
         if (encounter != null && encounter.defeated()) {
@@ -60,7 +71,8 @@ public final class WhaleRuinEncounterHandler {
         }
         encounter = data.getEncounter(encounterKey);
         if (encounter == null || !hasLivingBoss(level, encounter)) {
-            spawnBoss(level, center, encounterKey, data);
+            spawnBoss(level, center, boneRuin ? brokenPos.offset(0, 6, 0) : center.offset(0, 7, 17),
+                    encounterKey, data);
         }
     }
 
@@ -76,13 +88,13 @@ public final class WhaleRuinEncounterHandler {
         return entity instanceof GiantSquidEntity && entity.isAlive();
     }
 
-    private static void spawnBoss(ServerLevel level, BlockPos center, String encounterKey,
-                                  WhaleRuinEncounterData data) {
+    private static void spawnBoss(ServerLevel level, BlockPos center, BlockPos preferredSpawn,
+                                  String encounterKey, WhaleRuinEncounterData data) {
         GiantSquidEntity boss = ModEntities.GIANT_SQUID.get().create(level);
         if (boss == null) {
             return;
         }
-        BlockPos spawn = findWaterSpawn(level, center.offset(0, 7, 17));
+        BlockPos spawn = findWaterSpawn(level, preferredSpawn);
         boss.moveTo(spawn.getX() + 0.5D, spawn.getY() + 0.5D, spawn.getZ() + 0.5D,
                 180.0F, 0.0F);
         boss.setRuinEncounterKey(encounterKey);

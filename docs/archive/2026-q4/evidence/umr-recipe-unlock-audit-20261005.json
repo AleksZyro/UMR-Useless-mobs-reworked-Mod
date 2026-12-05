@@ -1,0 +1,820 @@
+{
+  "minecraft": "1.20.1",
+  "loader": "Forge",
+  "recipe_json_count": 112,
+  "recipe_types": {
+    "minecraft:smithing_transform": 69,
+    "minecraft:crafting_shapeless": 17,
+    "minecraft:crafting_shaped": 25,
+    "usless_mobs:nether_only_shaped": 1
+  },
+  "recipes_with_explicit_reward_advancement": 5,
+  "recipes_without_explicit_reward_advancement": 107,
+  "possible_circular_unlock_count": 5,
+  "possible_circular_unlock_ids": [
+    "usless_mobs:sith_scythe",
+    "usless_mobs:soul_codex",
+    "usless_mobs:soul_compass",
+    "usless_mobs:soul_container",
+    "usless_mobs:soul_crystal"
+  ],
+  "orphan_reward_references": [],
+  "rows": [
+    {
+      "recipe": "usless_mobs:armor_of_balance_boots_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/armor_of_balance_boots_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:armor_of_balance_chestplate_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/armor_of_balance_chestplate_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:armor_of_balance_helmet_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/armor_of_balance_helmet_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:armor_of_balance_leggings_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/armor_of_balance_leggings_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:awakened_bearclaw_necklace",
+      "path": "src/main/resources/data/usless_mobs/recipes/awakened_bearclaw_necklace.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:awakened_celestial_crystal",
+      "path": "src/main/resources/data/usless_mobs/recipes/awakened_celestial_crystal.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_axe_from_void_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_axe_from_void_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_axe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_axe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_catalyst",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_catalyst.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_hoe_from_void_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_hoe_from_void_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_hoe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_hoe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_pickaxe_from_void_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_pickaxe_from_void_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_pickaxe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_pickaxe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_scythe_from_celestial_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_scythe_from_celestial_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_scythe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_scythe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_shield_from_void_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_shield_from_void_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_shield_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_shield_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_shovel_from_void_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_shovel_from_void_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_shovel_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_shovel_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_slime_core_sword_from_void_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_slime_core_sword_from_void_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:balance_slime_core_sword_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/balance_slime_core_sword_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:bearclaw_necklace",
+      "path": "src/main/resources/data/usless_mobs/recipes/bearclaw_necklace.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:blauer_schleimball",
+      "path": "src/main/resources/data/usless_mobs/recipes/blauer_schleimball.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:blauer_schleimball_from_block",
+      "path": "src/main/resources/data/usless_mobs/recipes/blauer_schleimball_from_block.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:blauer_schleimblock",
+      "path": "src/main/resources/data/usless_mobs/recipes/blauer_schleimblock.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_axe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_axe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_hoe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_hoe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_pickaxe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_pickaxe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_scythe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_scythe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_shield_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_shield_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_shovel_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_shovel_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_slime_core_sword_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_slime_core_sword_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:celestial_talisman",
+      "path": "src/main/resources/data/usless_mobs/recipes/celestial_talisman.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:corrupted_crystal_leggings_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/corrupted_crystal_leggings_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:dark_crystal",
+      "path": "src/main/resources/data/usless_mobs/recipes/dark_crystal.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:glowbait_fishing_rod",
+      "path": "src/main/resources/data/usless_mobs/recipes/glowbait_fishing_rod.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:goldener_schleimball_from_block",
+      "path": "src/main/resources/data/usless_mobs/recipes/goldener_schleimball_from_block.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:goldener_schleimblock",
+      "path": "src/main/resources/data/usless_mobs/recipes/goldener_schleimblock.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:helping_amethyst",
+      "path": "src/main/resources/data/usless_mobs/recipes/helping_amethyst.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:ice_arrow",
+      "path": "src/main/resources/data/usless_mobs/recipes/ice_arrow.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:king_slime_spawner",
+      "path": "src/main/resources/data/usless_mobs/recipes/king_slime_spawner.json",
+      "type": "usless_mobs:nether_only_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_axe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_axe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_crystal",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_crystal.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_crystal_helmet",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_crystal_helmet.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_hoe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_hoe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_pickaxe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_pickaxe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_root_boots",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_root_boots.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_scythe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_scythe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_shield_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_shield_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_shovel_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_shovel_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:living_talisman",
+      "path": "src/main/resources/data/usless_mobs/recipes/living_talisman.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:lore_tome",
+      "path": "src/main/resources/data/usless_mobs/recipes/lore_tome.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:netherite_kings_krone_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/netherite_kings_krone_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:netherite_schleimkern",
+      "path": "src/main/resources/data/usless_mobs/recipes/netherite_schleimkern.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:netherite_slime_core_sword",
+      "path": "src/main/resources/data/usless_mobs/recipes/netherite_slime_core_sword.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_balance_crown",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_balance_crown.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_balance_crown_combat",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_balance_crown_combat.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_celestial_crown",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_celestial_crown.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_celestial_crown_combat",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_celestial_crown_combat.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_living_crown",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_living_crown.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_living_crown_combat",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_living_crown_combat.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_void_crown",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_void_crown.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:royal_void_crown_combat",
+      "path": "src/main/resources/data/usless_mobs/recipes/royal_void_crown_combat.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:schleimkern_schwert",
+      "path": "src/main/resources/data/usless_mobs/recipes/schleimkern_schwert.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:schleimreaktor_brustpanzer",
+      "path": "src/main/resources/data/usless_mobs/recipes/schleimreaktor_brustpanzer.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:schleimreaktor_schmiedevorlage_duplizieren",
+      "path": "src/main/resources/data/usless_mobs/recipes/schleimreaktor_schmiedevorlage_duplizieren.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:sith_scythe",
+      "path": "src/main/resources/data/usless_mobs/recipes/sith_scythe.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [
+        "usless_mobs:recipes/combat/sith_scythe"
+      ],
+      "possible_circular_unlock": true
+    },
+    {
+      "recipe": "usless_mobs:slime_kompass",
+      "path": "src/main/resources/data/usless_mobs/recipes/slime_kompass.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_celestial_boots",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_celestial_boots.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_celestial_chestplate",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_celestial_chestplate.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_celestial_helmet",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_celestial_helmet.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_celestial_leggings",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_celestial_leggings.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_living_boots",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_living_boots.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_living_chestplate",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_living_chestplate.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_living_helmet",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_living_helmet.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_living_leggings",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_living_leggings.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_void_boots",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_void_boots.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_void_chestplate",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_void_chestplate.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_void_helmet",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_void_helmet.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:smithing/true_void_leggings",
+      "path": "src/main/resources/data/usless_mobs/recipes/smithing/true_void_leggings.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:soul_codex",
+      "path": "src/main/resources/data/usless_mobs/recipes/soul_codex.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [
+        "usless_mobs:recipes/misc/soul_codex"
+      ],
+      "possible_circular_unlock": true
+    },
+    {
+      "recipe": "usless_mobs:soul_compass",
+      "path": "src/main/resources/data/usless_mobs/recipes/soul_compass.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [
+        "usless_mobs:recipes/misc/soul_compass"
+      ],
+      "possible_circular_unlock": true
+    },
+    {
+      "recipe": "usless_mobs:soul_container",
+      "path": "src/main/resources/data/usless_mobs/recipes/soul_container.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [
+        "usless_mobs:recipes/misc/soul_container"
+      ],
+      "possible_circular_unlock": true
+    },
+    {
+      "recipe": "usless_mobs:soul_crystal",
+      "path": "src/main/resources/data/usless_mobs/recipes/soul_crystal.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [
+        "usless_mobs:recipes/misc/soul_crystal"
+      ],
+      "possible_circular_unlock": true
+    },
+    {
+      "recipe": "usless_mobs:true_celestial_boots_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_celestial_boots_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_celestial_chestplate_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_celestial_chestplate_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_celestial_helmet_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_celestial_helmet_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_celestial_leggings_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_celestial_leggings_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_celestial_sword_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_celestial_sword_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_crown",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_crown.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_living_axe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_living_axe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_living_boots_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_living_boots_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_living_chestplate_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_living_chestplate_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_living_helmet_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_living_helmet_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_living_leggings_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_living_leggings_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_void_boots_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_void_boots_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_void_chestplate_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_void_chestplate_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_void_helmet_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_void_helmet_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_void_leggings_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_void_leggings_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:true_void_sword_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/true_void_sword_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:void_core",
+      "path": "src/main/resources/data/usless_mobs/recipes/void_core.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:void_crystal_helmet_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/void_crystal_helmet_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:void_slime_core_sword_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/void_slime_core_sword_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:void_summoner",
+      "path": "src/main/resources/data/usless_mobs/recipes/void_summoner.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:void_talisman",
+      "path": "src/main/resources/data/usless_mobs/recipes/void_talisman.json",
+      "type": "minecraft:crafting_shaped",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_axe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_axe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_hoe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_hoe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_pickaxe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_pickaxe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_scythe",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_scythe.json",
+      "type": "minecraft:crafting_shapeless",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_scythe_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_scythe_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_shield_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_shield_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    },
+    {
+      "recipe": "usless_mobs:voidbound_shovel_smithing",
+      "path": "src/main/resources/data/usless_mobs/recipes/voidbound_shovel_smithing.json",
+      "type": "minecraft:smithing_transform",
+      "reward_advancements": [],
+      "possible_circular_unlock": false
+    }
+  ],
+  "limitation": "Static JSON audit. Other code or game conditions may unlock recipes; real 1.20.1 client must verify behavior.",
+  "runtime_changed": false
+}

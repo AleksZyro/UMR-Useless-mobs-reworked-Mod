@@ -1,0 +1,31 @@
+{
+  "name": "Living Polar Bear",
+  "name_de": "Lebendiger Eisbär",
+  "faction": "Living",
+  "summary": "Vanilla-Eisbär im echten Körperbau: langer Hals, hohe Hüfte, Schneeschuh-Pfoten. Stürmt im Galopp heran (Sprintangriff) und richtet sich zum Prankenhieb auf.",
+  "abilities": [
+    "Sprintangriff: Galopp, Aufprall mit 1,5-fachem Schaden und Rückstoss",
+    "Aufrichten und Prankenhieb",
+    "Zottiges Fell mit Überzug-Schicht"
+  ],
+  "sounds": [
+    "polar_bear/ambient",
+    "polar_bear/hurt",
+    "polar_bear/death"
+  ],
+  "id": "living_polar_bear",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "charge",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "charge"
+  ]
+}

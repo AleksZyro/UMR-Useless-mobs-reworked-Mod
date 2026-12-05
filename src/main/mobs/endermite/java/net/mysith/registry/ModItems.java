@@ -1,5 +1,6 @@
 package net.mysith.registry;
 
+import com.Momik.usless_mobs.item.CelestialCrystalItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -68,12 +69,7 @@ public class ModItems {
 
     public static final RegistryObject<Item> CELESTIAL_CRYSTAL = ITEMS.register(
             "celestial_crystal",
-            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)) {
-                @Override
-                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
-                    return true;
-                }
-            }
+            () -> new CelestialCrystalItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC))
     );
 
     public static final RegistryObject<Item> AWAKENED_CELESTIAL_CRYSTAL = ITEMS.register(

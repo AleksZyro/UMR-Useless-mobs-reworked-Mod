@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review UMR reference evidence"
+  short_description: "Review UMR reference evidence"
+  default_prompt: "Review UMR reference images and create a factual difference ledger."

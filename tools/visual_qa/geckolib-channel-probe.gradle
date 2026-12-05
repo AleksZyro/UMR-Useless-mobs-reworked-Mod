@@ -1,0 +1,24 @@
+// Use together with geckolib-export-probe.gradle; no production source-set edits.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    def reference = p.tasks.named('runUmrGeckoExportProbe', JavaExec)
+    def classes = p.layout.buildDirectory.dir('qa-geckolib-channels/classes')
+    def compile = p.tasks.register('compileUmrGeckoChannelProbe', JavaCompile) {
+        dependsOn p.tasks.named('extractUmrGeckoProbeMath')
+        source = p.files('tools/visual_qa/GeckoLibChannelProbe.java')
+        classpath = reference.get().classpath
+        destinationDirectory = classes
+        options.release = 17
+    }
+    p.tasks.register('runUmrGeckoChannelProbe', JavaExec) {
+        dependsOn compile
+        classpath = p.files(classes) + reference.get().classpath
+        mainClass = 'GeckoLibChannelProbe'
+        doFirst {
+            if (!p.hasProperty('qaAnimation') || !p.hasProperty('qaChannelOutput'))
+                throw new GradleException('qaAnimation and qaChannelOutput required')
+            args p.file(p.property('qaAnimation')).absolutePath,
+                 p.file(p.property('qaChannelOutput')).absolutePath
+        }
+    }
+}

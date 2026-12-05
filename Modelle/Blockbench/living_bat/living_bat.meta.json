@@ -1,0 +1,28 @@
+{
+  "name": "Living Bat",
+  "name_de": "Lebendige Fledermaus",
+  "faction": "Living",
+  "summary": "Neu aufgebaut nach einer echten Fledermaus in Vanilla-Brauntönen: Arm- und Fingerknochen spannen die Flughaut, Fellschicht, Ohren mit hellem Innenohr. Schlägt mit echtem Flügelschlag, schwebt, hängt kopfüber mit eingewickelten Flügeln und beisst mit Giftbiss.",
+  "abilities": [
+    "Echter Flügelschlag und Schwebeflug",
+    "Hängt kopfüber an der Decke",
+    "Giftbiss (nachts Blindheit)"
+  ],
+  "sounds": [
+    "living_bat/ambient",
+    "living_bat/hurt",
+    "living_bat/death"
+  ],
+  "id": "living_bat",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "roost",
+    "walk"
+  ],
+  "triggers": []
+}

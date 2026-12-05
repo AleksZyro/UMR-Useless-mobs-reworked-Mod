@@ -47,16 +47,19 @@ public class PathTalismanItem extends Item implements GeoItem {
 
     public Path getPath() { return path; }
 
-    /** Called from PlayerTickEvent every 20 ticks when talisman is in inventory. */
+    /** The handler ticks every 100 ticks (AllegianceQuestHandler): the effect must outlast that gap. */
+    public static final int PASSIVE_DURATION = 120;
+
+    /** Called from AllegianceQuestHandler every 100 ticks while the talisman is in the inventory. */
     public void applyPassive(Player player) {
         if (!matchesPlayerAllegiance(player)) return;
         switch (path) {
             case VOID ->
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, 0, true, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, PASSIVE_DURATION, 0, true, false, true));
             case CELESTIAL ->
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 0, true, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, PASSIVE_DURATION, 0, true, false, true));
             case LIVING ->
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 30, 0, true, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, PASSIVE_DURATION, 0, true, false, true));
         }
         spawnPassiveParticles(player);
     }

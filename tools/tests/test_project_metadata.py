@@ -19,7 +19,7 @@ def test_public_metadata_is_consistent_and_registry_id_stays_compatible():
 
     assert values["mod_id"] == "usless_mobs"
     assert values["mod_name"] == "Useless Mobs Reworked"
-    assert values["mod_version"] == "1.0.0-alpha.3"
+    assert values["mod_version"] == "1.0.0"
     assert values["mod_license"] == "GPL-3.0-only"
     assert values["mod_authors"] == "Andrin Maag, Aleksandar Nikolic"
     assert (ROOT / "LICENSE").read_text(encoding="utf-8").startswith(
@@ -32,7 +32,7 @@ def test_dependency_versions_are_centralized():
     build = (ROOT / "build.gradle").read_text(encoding="utf-8")
 
     assert values["curios_version"] == "5.10.0+1.20.1"
-    assert values["geckolib_version"] == "4.8.3"
+    assert values["geckolib_version"] == "4.8.4"
     assert values["jei_version"] == "15.20.0.112"
     assert "curios-forge:${curios_version}" in build
     assert "geckolib-forge-1.20.1:${geckolib_version}" in build
@@ -44,8 +44,16 @@ def test_geckolib_is_declared_as_a_required_runtime_dependency():
 
     dependency = mods.split('modId = "geckolib"', 1)[1].split("[[", 1)[0]
     assert "mandatory = true" in dependency
-    assert 'versionRange = "[4.8.3,4.9)"' in dependency
+    assert 'versionRange = "[4.8.4,4.9)"' in dependency
     assert 'side = "BOTH"' in dependency
+
+
+def test_geckolib_probe_uses_the_project_version_instead_of_a_stale_patch_number():
+    probe = (ROOT / "tools/visual_qa/geckolib-export-probe.gradle").read_text(encoding="utf-8")
+
+    assert "findProperty('geckolib_version')" in probe
+    assert "geckolib-forge-${minecraftVersion}-${geckolibVersion}" in probe
+    assert "4.8.3" not in probe
 
 
 def test_build_resources_use_utf8_and_manifest_is_time_independent():

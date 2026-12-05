@@ -1,0 +1,7 @@
+{
+  "type": "usless_mobs:sunken_bone_ruin",
+  "biomes": "#usless_mobs:has_structure/sunken_bone_ruin",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

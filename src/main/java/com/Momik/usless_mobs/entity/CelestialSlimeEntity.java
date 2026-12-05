@@ -44,7 +44,10 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     private static final double ATTACK_DAMAGE_PER_SIZE = 1.75D;
     public static final String STAR_MINION_TAG = "UslessMobs_CelestialStarMinion";
     private static final String STAR_SLIMES_SUMMONED_TAG = "StarSlimesSummoned";
-    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.celestial_slime.idle");
+    // touchdown: the one-shot landing squash and wobble, then the idle loop (tools/blockbench/mobs/_slime.py)
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.land").thenLoop("animation.celestial_slime.idle");
+    private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.celestial_slime.jump");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private boolean wasAirborne = false;
     private boolean starSlimesSummoned = false;
@@ -182,7 +185,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             serverLevel.sendParticles(ParticleTypes.END_ROD,
                     this.getX(), this.getY(0.45D), this.getZ(),
                     22, 0.45D, 0.18D, 0.45D, 0.04D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.9F, 1.55F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_CHIME.get(), SoundSource.HOSTILE, 0.9F, 1.55F);
         }
     }
 
@@ -208,7 +211,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             serverLevel.sendParticles(ParticleTypes.FLASH,
                     this.getX(), this.getY(0.35D), this.getZ(),
                     1, 0.0D, 0.0D, 0.0D, 0.0D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.45F, 1.8F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_STARFALL.get(), SoundSource.HOSTILE, 0.45F, 1.8F);
         }
         this.wasAirborne = !onGroundNow;
     }
@@ -234,7 +237,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             serverLevel.sendParticles(ParticleTypes.END_ROD,
                     this.getX(), this.getY(0.95D), this.getZ(),
                     48, 0.85D, 0.65D, 0.85D, 0.04D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.75F, 1.45F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_RADIANCE.get(), SoundSource.HOSTILE, 0.75F, 1.45F);
         }
         this.holyShineCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 95 : 125;
     }
@@ -247,7 +250,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             this.starfallPos = target.position();
             this.starfallCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 145 : 190;
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 0.9F);
+                serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_CHIME.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
             }
         }
         if (this.starfallWarmup <= 0 || !(this.level() instanceof ServerLevel serverLevel)) {
@@ -284,7 +287,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         serverLevel.sendParticles(ParticleTypes.FLASH,
                 this.starfallPos.x, this.starfallPos.y + 0.2D, this.starfallPos.z,
                 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        serverLevel.playSound(null, BlockPos.containing(this.starfallPos), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.65F, 1.65F);
+        serverLevel.playSound(null, BlockPos.containing(this.starfallPos), com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_STARFALL.get(), SoundSource.HOSTILE, 0.65F, 1.65F);
     }
 
     private void tickStarSlimeSummon() {
@@ -301,6 +304,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             double angle = (Math.PI * 2.0D / count) * index;
             star.setSize(1, true);
             star.setShootsSpikes(true);
+            star.setStar(true);
             star.moveTo(this.getX() + Math.cos(angle) * 1.8D, this.getY() + 0.3D, this.getZ() + Math.sin(angle) * 1.8D,
                     this.random.nextFloat() * 360.0F, 0.0F);
             star.setCustomName(Component.translatable("entity.usless_mobs.star_slime"));
@@ -363,8 +367,10 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 5, state -> {
-            state.setAnimation(IDLE_ANIM);
+        controllers.add(new AnimationController<>(this, "main", 2, state -> { // short blend: squash/stretch must hit on contact
+            state.setAnimation(this.isDeadOrDying()
+                    ? DEATH_ANIM
+                    : this.onGround() ? IDLE_ANIM : JUMP_ANIM);
             return PlayState.CONTINUE;
         }));
     }
@@ -372,5 +378,31 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
+    }
+
+    // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_JUMP.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent attackSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_ATTACK.get();
     }
 }

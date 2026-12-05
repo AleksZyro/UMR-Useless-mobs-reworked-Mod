@@ -65,7 +65,7 @@ class RabbitTransformationContractTests(unittest.TestCase):
         self.assertIn("rabbitDodge", source)
         self.assertIn("MobEffects.MOVEMENT_SPEED", source)
         self.assertIn("MobEffects.JUMP", source)
-        self.assertIn("EntityType.WOLF.create", source)
+        self.assertIn("ModEntities.WITCH_HOUND.get().create", source)  # her own hunting hound (vanilla wolf body)
         self.assertIn("profile.huntHoundCount()", source)
         self.assertIn("difficultyProfile().cooldown(340)", source)
 

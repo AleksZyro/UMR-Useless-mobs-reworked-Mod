@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bildgetreue Minecraft-Modelle"
+  short_description: "Referenzbilder in prüfbare Blockbench-Modelle übersetzen"
+  default_prompt: "Nutze $minecraft-reference-modeling, um dieses Referenzbild möglichst getreu als Minecraft-Modell nachzubauen und die Abweichungen sichtbar zu prüfen."

@@ -157,7 +157,7 @@ public final class LivingMobReworkHandler {
             serverLevel.sendParticles(ParticleTypes.SQUID_INK,
                     player.getX(), player.getY(0.7D), player.getZ(),
                     44, 0.75D, 0.45D, 0.75D, 0.08D);
-            level.playSound(null, player.blockPosition(), SoundEvents.SQUID_SQUIRT, SoundSource.PLAYERS, 0.9F, 0.85F);
+            level.playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.PLAYERS, 0.9F, 0.85F);
             player.getCooldowns().addCooldown(Items.INK_SAC, 12 * 20);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
@@ -183,7 +183,7 @@ public final class LivingMobReworkHandler {
                 level.sendParticles(ParticleTypes.BUBBLE_POP,
                         axolotl.getX(), axolotl.getY(0.6D), axolotl.getZ(),
                         18, 0.45D, 0.25D, 0.45D, 0.03D);
-                level.playSound(null, axolotl.blockPosition(), SoundEvents.AXOLOTL_IDLE_WATER, SoundSource.NEUTRAL, 0.9F, 1.35F);
+                level.playSound(null, axolotl.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
             }
             return;
         }
@@ -198,7 +198,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.BUBBLE,
                 target.getX(), target.getY(0.55D), target.getZ(),
                 20, 0.35D, 0.25D, 0.35D, 0.04D);
-        level.playSound(null, target.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.NEUTRAL, 0.8F, 1.4F);
+        level.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_BUBBLE.get(), SoundSource.NEUTRAL, 0.8F, 1.1F);
     }
 
     // Hinweis: Das alte PDC-basierte "Pseudo-Coral-Drowned"-System (Custom Name + Persistenz
@@ -219,7 +219,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.SPLASH,
                 target.getX(), target.getY(0.55D), target.getZ(),
                 24, 0.45D, 0.25D, 0.45D, 0.06D);
-        level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.HOSTILE, 0.9F, 1.1F);
+        level.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CORAL_DROWNED_SURGE.get(), SoundSource.HOSTILE, 0.9F, 1.1F);
     }
 
     private static void tickGlowSquid(GlowSquid glowSquid, ServerLevel level) {
@@ -246,7 +246,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.SQUID_INK,
                 player.getX(), player.getY(0.55D), player.getZ(),
                 20, 0.35D, 0.2D, 0.35D, 0.04D);
-        level.playSound(null, player.blockPosition(), SoundEvents.SQUID_SQUIRT, SoundSource.NEUTRAL, 0.7F, 1.0F);
+        level.playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.NEUTRAL, 0.7F, 1.0F);
     }
 
     private static void tickPolarBear(PolarBear bear, ServerLevel level) {
@@ -330,12 +330,30 @@ public final class LivingMobReworkHandler {
                 8, 0.25D, 0.25D, 0.25D, 0.02D);
     }
 
+    /**
+     * A recruited vanilla ocelot becomes the reworked Living Ocelot (model, gaits, sounds). convertTo keeps
+     * name, health and equipment; the persistent data (owner, pounce timers) is copied over.
+     */
+    public static Ocelot becomeLivingOcelot(Ocelot ocelot) {
+        if (ocelot instanceof com.Momik.usless_mobs.entity.LivingOcelotEntity) {
+            return ocelot;
+        }
+        net.minecraft.nbt.CompoundTag data = ocelot.getPersistentData().copy();
+        Ocelot living = ocelot.convertTo(com.Momik.usless_mobs.registry.ModEntities.LIVING_OCELOT.get(), true);
+        if (living == null) {
+            return ocelot;
+        }
+        living.getPersistentData().merge(data);
+        return living;
+    }
+
     private static void bindOcelot(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, Ocelot ocelot) {
         ItemStack stack = event.getItemStack();
         if (!stack.is(Items.COD) && !stack.is(Items.SALMON) && !stack.is(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get())) {
             return;
         }
 
+        ocelot = becomeLivingOcelot(ocelot);
         ocelot.getPersistentData().putUUID(OCELOT_OWNER_KEY, player.getUUID());
         ocelot.setPersistenceRequired();
         ocelot.setCustomName(Component.translatable("entity.usless_mobs.raid_ocelot"));
@@ -348,7 +366,7 @@ public final class LivingMobReworkHandler {
         serverLevel.sendParticles(ParticleTypes.HEART,
                 ocelot.getX(), ocelot.getY(0.7D), ocelot.getZ(),
                 8, 0.3D, 0.25D, 0.3D, 0.02D);
-        serverLevel.playSound(null, ocelot.blockPosition(), SoundEvents.CAT_PURREOW, SoundSource.NEUTRAL, 1.0F, 1.2F);
+        serverLevel.playSound(null, ocelot.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_PURR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("entity.usless_mobs.raid_ocelot.recruited")
                 .withStyle(ChatFormatting.GREEN), true);
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -376,7 +394,7 @@ public final class LivingMobReworkHandler {
         serverLevel.sendParticles(ParticleTypes.GLOW,
                 glowSquid.getX(), glowSquid.getY(0.6D), glowSquid.getZ(),
                 28, 0.45D, 0.35D, 0.45D, 0.03D);
-        serverLevel.playSound(null, glowSquid.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.9F, 1.35F);
+        serverLevel.playSound(null, glowSquid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_GLOW_SQUID_FEED.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
@@ -418,7 +436,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.SQUID_INK,
                 squid.getX(), squid.getY(0.5D), squid.getZ(),
                 36, 0.65D, 0.35D, 0.65D, 0.07D);
-        level.playSound(null, squid.blockPosition(), SoundEvents.SQUID_SQUIRT, SoundSource.NEUTRAL, 0.9F, 0.8F);
+        level.playSound(null, squid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.NEUTRAL, 0.9F, 0.8F);
     }
 
     private static void glowSquidFlash(GlowSquid squid, LivingEntity attacker, ServerLevel level) {
@@ -444,8 +462,8 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.END_ROD,
                 squid.getX(), squid.getY(0.55D), squid.getZ(),
                 46, 0.85D, 0.55D, 0.85D, 0.12D);
-        level.playSound(null, squid.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST,
-                SoundSource.NEUTRAL, 1.15F, 1.65F);
+        level.playSound(null, squid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_GLOW_SQUID_FLASH.get(),
+                SoundSource.NEUTRAL, 1.15F, 1.0F);
     }
 
     private static void tickWitchDecoy(LivingEntity decoy, ServerLevel level) {

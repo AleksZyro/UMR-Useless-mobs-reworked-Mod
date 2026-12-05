@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "minecraft:netherite_upgrade_smithing_template" },
+  "base": { "item": "minecraft:netherite_leggings" },
+  "addition": { "item": "usless_mobs:corrupted_crystal" },
+  "result": { "item": "usless_mobs:corrupted_crystal_leggings" }
+}

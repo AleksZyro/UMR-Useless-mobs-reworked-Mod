@@ -1,0 +1,32 @@
+{
+  "parent": "usless_mobs:paths/balance_catalyst",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:true_crown"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.balanced_crown.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.balanced_crown.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "crown": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:true_crown"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

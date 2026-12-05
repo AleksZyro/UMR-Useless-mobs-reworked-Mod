@@ -1,0 +1,34 @@
+{
+  "parent": "usless_mobs:paths/corrupted_crystal",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:corrupted_lure"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.silverfish_queen.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.silverfish_queen.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "queen": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:corrupted_silverfish_queen"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

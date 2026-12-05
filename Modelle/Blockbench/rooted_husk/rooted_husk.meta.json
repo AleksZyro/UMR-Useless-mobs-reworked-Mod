@@ -1,0 +1,27 @@
+{
+  "name": "Rooted Husk",
+  "name_de": "Verwurzelter Wüstenzombie",
+  "faction": "Living",
+  "summary": "Ein Wüstenwanderer, den ein uralter Baumgeist verschluckt hat: halb toter Nomade, halb lebender Baum. Unter dem verblichenen Indigo-Turban glühen nur noch zwei grüne Augen, aus dem Kopf wachsen ein Wurzelgeweih und ein kleiner Eichensetzling, Rinde kriecht den linken Arm hinauf und das verwurzelte linke Bein schleift er hinter sich her. Mit seiner alten Holzfälleraxt holt er beidhändig über den Kopf aus – und fällt am Ende selbst wie ein gefällter Baum.",
+  "abilities": [
+    "Beidhändiger Holzfällerhieb über den Kopf",
+    "Wurzelgeweih und Setzling",
+    "Leuchtende grüne Augen"
+  ],
+  "sounds": [
+    "rooted_husk/ambient",
+    "rooted_husk/hurt",
+    "rooted_husk/death"
+  ],
+  "id": "rooted_husk",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

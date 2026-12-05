@@ -7,9 +7,18 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.MultiBufferSource;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.DynamicGeoEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import com.Momik.usless_mobs.Usless_mobs;
 
-public class KingSlimeRenderer extends GeoEntityRenderer<KingSlimeEntity> {
+public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity> {
+    /**
+     * The crown bone has its own texture with real per-face UVs (tools/blockbench/king_slime_crown.py);
+     * GeckoLib reads that bone's UVs in this texture's pixels, the approved body atlas stays as it is.
+     */
+    private static final ResourceLocation CROWN_TEXTURE = ResourceLocation.tryBuild(
+            Usless_mobs.MODID, "textures/entity/king_slime_crown.png");
 
     public KingSlimeRenderer(EntityRendererProvider.Context context) {
         super(context, new KingSlimeModel());
@@ -18,6 +27,11 @@ public class KingSlimeRenderer extends GeoEntityRenderer<KingSlimeEntity> {
 
     public static EntityRenderer<KingSlimeEntity> createRenderer(EntityRendererProvider.Context context) {
         return new KingSlimeRenderer(context);
+    }
+
+    @Override
+    protected ResourceLocation getTextureOverrideForBone(GeoBone bone, KingSlimeEntity entity, float partialTick) {
+        return "crown".equals(bone.getName()) ? CROWN_TEXTURE : null;
     }
 
     @Override
@@ -30,5 +44,10 @@ public class KingSlimeRenderer extends GeoEntityRenderer<KingSlimeEntity> {
         float scale = entity.getSize() * 0.5F;
         poseStack.scale(scale, scale, scale);
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    @Override
+    protected float getDeathMaxRotation(KingSlimeEntity entity) {
+        return 0; // The Blockbench death clip animates the fall; no vanilla side flop.
     }
 }

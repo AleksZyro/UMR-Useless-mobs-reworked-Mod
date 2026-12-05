@@ -21,13 +21,34 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
+    /**
+     * The surface heightmap stands on the jungle canopy (the grove runs after the trees), so the old "solid block below
+     * the origin" check failed on leaves almost everywhere. Walk down through leaves, logs, plants and air to the ground.
+     */
+    static BlockPos groundBelow(WorldGenLevel level, BlockPos start) {
+        BlockPos pos = start;
+        for (int i = 0; i < 48 && pos.getY() > level.getMinBuildHeight() + 1; i++) {
+            BlockPos below = pos.below();
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(below);
+            boolean tree = state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.LOGS);
+            if (!tree && state.isSolidRender(level, below)) {
+                return pos;
+            }
+            if (!tree && !state.isAir() && !state.canBeReplaced()) {
+                return null;   // something odd (bamboo, a block entity): no grove here
+            }
+            pos = below;
+        }
+        return null;
+    }
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
-        BlockPos origin = ctx.origin();
+        BlockPos origin = groundBelow(level, ctx.origin());
         RandomSource rand = ctx.random();
 
-        if (!level.getBlockState(origin.below()).isSolidRender(level, origin.below())) {
+        if (origin == null || !level.getFluidState(origin).isEmpty()) {
             return false;
         }
 
@@ -42,6 +63,15 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
                         level.setBlock(floor, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
                     }
                     level.setBlock(origin.offset(dx, 0, dz), Blocks.AIR.defaultBlockState(), 2);
+                    // open the jungle canopy above the clearing so the grove can be seen from above and from the side
+                    for (int dy = 1; dy <= 32; dy++) {   // high enough for giant jungle trunks: nothing left floating
+                        BlockPos above = origin.offset(dx, dy, dz);
+                        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(above);
+                        if (state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.LOGS)
+                                || state.is(Blocks.VINE) || state.is(Blocks.COCOA)) {
+                            level.setBlock(above, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
                 }
             }
         }
@@ -101,6 +131,7 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
         level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 2);
         RandomizableContainerBlockEntity.setLootTable(level, rand, chestPos, LOOT);
 
+        FeatureSites.record(level, FeatureSites.Site.LIVING_GROVE, origin);
         return true;
     }
 }

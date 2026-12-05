@@ -1,0 +1,23 @@
+{
+  "name": "Soul Endermite",
+  "name_de": "Seelen-Endermite",
+  "faction": "Void",
+  "summary": "Eine verderbte Endermilbe, die Seelen frisst: glänzende schwarz-violette Chitinplatten wie Dachziegel mit glühend karmesinroten Rändern, Seelenpunkte und Augen, vier gegliederte Beinpaare im Wechselschritt und schnappende Mandibeln.",
+  "abilities": [
+    "Schneller Mandibelbiss",
+    "Glühende Seelenpunkte",
+    "Schwärmt um Leerenkreaturen"
+  ],
+  "sounds": [],
+  "id": "soul_endermite",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "move"
+  ],
+  "triggers": []
+}

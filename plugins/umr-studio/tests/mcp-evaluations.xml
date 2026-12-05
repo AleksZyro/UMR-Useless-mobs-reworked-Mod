@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<evaluation>
+  <qa_pair>
+    <question>Ein Agent soll nur den kanonischen UMR-Wahrheitscheck und die lokale Laufzeit-Signatur lesen. Welches Werkzeug ist dafür vorgesehen?</question>
+    <answer>umr_project_inspect</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Ein Agent möchte Blender, Blockbench, uv und die optionale lokale Generator-Umgebung prüfen, ohne Dateien zu verändern. Welches Werkzeug verwendet er?</question>
+    <answer>umr_toolchain_doctor</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Welche vier MCP-Werkzeuge dürfen überhaupt Dateien schreiben, und welche gemeinsame Schutzbestätigung müssen sie erhalten?</question>
+    <answer>umr_candidate_init, umr_candidate_stage, umr_candidate_form_review und umr_candidate_qa; confirm_write muss true sein.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Welche Generator-Modi akzeptiert der lokale Kandidaten-Workflow?</question>
+    <answer>manual, triposr und huggingface-zerogpu.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Was passiert bei einem Versuch, einen kostenpflichtigen Generator wie Meshy über den Workflow auszuwählen?</question>
+    <answer>Der Workflow bricht mit einem nachvollziehbaren WorkflowError ab; es wird kein externer Aufruf ausgeführt.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Werden Referenzbilder beim Anlegen eines Kandidaten in dessen Exportordner kopiert?</question>
+    <answer>Nein. Es werden nur Pfad, SHA-256, Dateigrösse und bei PNG-Dateien die Abmessungen im Manifest erfasst.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Welche sechs Stufen müssen für einen erfolgreichen Kandidaten-QA-Bericht mit Evidenz bestanden sein?</question>
+    <answer>reference_review, model_build, texture_surface, rig_animation, gameplay_effects und visual_release_qa.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Wie lautet das Ergebnis eines erfolgreichen Kandidaten-Gates, und wird dabei eine Runtime-Datei promotioniert?</question>
+    <answer>eligible_for_manual_review; nein, runtime_promotion_performed bleibt false.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Welche Datei schreibt das Kandidaten-Gate nach der Prüfung?</question>
+    <answer>qa-report.json im jeweiligen Kandidatenordner.</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Welche MCP-Transportform verwendet die projektlokale UMR-Studio-Konfiguration?</question>
+    <answer>stdio mit zeilengetrennten JSON-RPC-Nachrichten.</answer>
+  </qa_pair>
+</evaluation>
