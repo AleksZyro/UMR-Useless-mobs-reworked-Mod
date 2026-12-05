@@ -20,6 +20,7 @@ import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.GlowSquid;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.monster.Husk;
@@ -51,53 +52,53 @@ public final class LivingDropsHandler {
             return;
         }
         if (entity instanceof Bat) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()), 0.45F + 0.06F * looting);
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.12F + 0.035F * looting);
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()), 0.45F + 0.06F * looting);
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.12F + 0.035F * looting);
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Axolotl) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get()), 0.36F + 0.07F * looting);
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get()), 0.36F + 0.07F * looting);
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Husk) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.20F + 0.045F * looting);
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.20F + 0.045F * looting);
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
             return;
         }
         if (entity instanceof Drowned) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.42F + 0.08F * looting);
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), 0.10F + 0.035F * looting);
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.42F + 0.08F * looting);
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), 0.10F + 0.035F * looting);
             return;
         }
         if (entity instanceof GlowSquid) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Squid) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get()), 0.28F + 0.06F * looting);
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get()), 0.28F + 0.06F * looting);
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Stray) {
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get().getDefaultInstance(), 0.18F + 0.05F * looting);
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get().getDefaultInstance(), 0.18F + 0.05F * looting);
             return;
         }
         if (entity instanceof CaveSpider) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.65F + 0.08F * looting);
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.65F + 0.08F * looting);
             return;
         }
         if (entity instanceof Spider) {
-            maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.32F + 0.06F * looting);
+            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.32F + 0.06F * looting);
             return;
         }
         if (isNatureCrystalSource(entity)) {
-            maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
+            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             if (entity instanceof PolarBear) {
-                maybeDrop(entity, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BEAR_CLAW.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.70F + 0.08F * looting);
-                maybeDrop(entity, com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get().getDefaultInstance(), 0.06F + 0.02F * looting);
+                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BEAR_CLAW.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.70F + 0.08F * looting);
+                maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get().getDefaultInstance(), 0.06F + 0.02F * looting);
             }
         }
     }
@@ -121,9 +122,14 @@ public final class LivingDropsHandler {
         return Math.min(0.45F, base + 0.035F * looting);
     }
 
-    private static void maybeDrop(LivingEntity entity, ItemStack stack, float chance) {
+    private static void maybeDrop(LivingDropsEvent event, ItemStack stack, float chance) {
+        LivingEntity entity = event.getEntity();
         if (!stack.isEmpty() && entity.getRandom().nextFloat() < Math.min(1.0F, chance)) {
-            entity.spawnAtLocation(stack);
+            // Into the event's drop list (not spawnAtLocation, which bypasses it) so later handlers such as
+            // the UMR Repath gate still see and filter these drops.
+            ItemEntity item = new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), stack);
+            item.setDefaultPickUpDelay();
+            event.getDrops().add(item);
         }
     }
 }

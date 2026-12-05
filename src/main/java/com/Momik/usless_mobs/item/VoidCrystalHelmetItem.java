@@ -74,7 +74,7 @@ public class VoidCrystalHelmetItem extends ArmorItem {
 
     @Override
     public @Nullable String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return Usless_mobs.MODID + ":textures/models/armor/living_crystal_layer_1.png";
+        return Usless_mobs.MODID + ":textures/models/armor/void_crystal_layer_1.png";
     }
 
     @Override

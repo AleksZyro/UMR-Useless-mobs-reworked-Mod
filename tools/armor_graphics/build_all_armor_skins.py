@@ -80,29 +80,11 @@ def _item(
 
 
 OUTPUT_SPECS = (
-    _worn("true_void_layer_1", "void"),
-    _worn("true_void_layer_2", "void"),
-    _worn("true_void_chestplate_layer_1", "void", "chestplate"),
-    _worn("true_celestial_layer_1", "celestial"),
-    _worn("true_celestial_layer_2", "celestial"),
-    _worn("true_living_layer_1", "living"),
-    _worn("true_living_layer_2", "living"),
-    _worn("true_balance_layer_1", "balance"),
-    _worn("true_balance_layer_2", "balance"),
-    _worn("corrupted_crystal_layer_2", "corrupted", "leggings", endermite=True),
-    _worn("schleimreaktor_layer_1", "reactor", "chestplate", size=(1024, 512)),
-    *(
-        _item(f"{family}_{slot}", palette, slot)
-        for family, palette in (
-            ("true_void", "void"),
-            ("true_celestial", "celestial"),
-            ("true_living", "living"),
-            ("armor_of_balance", "balance"),
-        )
-        for slot in ("helmet", "chestplate", "leggings", "boots")
-    ),
-    _item("corrupted_crystal_leggings", "corrupted", "leggings", endermite=True, size=(128, 128)),
-    _item("schleimreaktor_brustpanzer", "reactor", "chestplate", size=(256, 256)),
+    # The worn True Path / Armor of Balance atlases (true_*_layer_*.png, true_void_chestplate_layer_1.png)
+    # are generated together with WornTruePathArmorModel.java by build_true_path_worn.py (30.11.2026).
+    # Item icons, corrupted_crystal_layer_2 and schleimreaktor_layer_1 are authored 16x16 /
+    # vanilla 64x32 pixel art since the items pass (30.11.2026):
+    # tools/armor_graphics/build_armor_pixel_art.py. They are no longer procedurally repainted.
 )
 
 # The bespoke True Void chestplate icon intentionally retains its compact vanilla-sized source.
@@ -265,6 +247,36 @@ def build_documents(repo_root: Path) -> dict[str, Image.Image]:
                 documents[spec.relative_path] = detailed.resize(
                     spec.size, Image.Resampling.NEAREST
                 )
+            elif path.name == "corrupted_crystal_leggings.png":
+                # This icon is an authored special-case master. Repainting it with
+                # the legacy procedural material pattern reintroduced the broken
+                # magenta/grey "sprinkle" stripes that the replacement removes.
+                authored = source.convert("RGBA")
+                palette = FAMILY_PALETTES[spec.family]
+                required_accents = (palette[0], palette[2], palette[4], palette[5], palette[6])
+                missing_accents = [
+                    colour for colour in required_accents if colour not in set(authored.getdata())
+                ]
+                if missing_accents:
+                    visible = [
+                        (x, y)
+                        for y in range(authored.height)
+                        for x in range(authored.width)
+                        if authored.getpixel((x, y))[3] >= 240
+                    ]
+                    accents = sorted(
+                        visible,
+                        key=lambda point: (
+                            authored.getpixel(point)[0]
+                            + authored.getpixel(point)[2]
+                            - authored.getpixel(point)[1],
+                            sum(authored.getpixel(point)[:3]),
+                        ),
+                        reverse=True,
+                    )
+                    for accent, colour in zip(accents, missing_accents):
+                        authored.putpixel(accent, colour)
+                documents[spec.relative_path] = authored
             elif path.name in FULL_COVERAGE_WORN:
                 # These atlases are sampled by custom cuboids, not vanilla armour UVs.
                 # Every atlas texel must therefore be a valid material texel; retaining

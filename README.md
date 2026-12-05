@@ -9,37 +9,51 @@
 
 UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu eigenständigen Begegnungen mit neuer KI, Bosskämpfen, Progression, Ausrüstung und hoch detaillierten Custom-Modellen ausbaut.
 
-> **Status:** 1.0.0-alpha.2 – spielbarer Entwicklungsstand. Automatische Builds und Regressionstests sind vorhanden; visuelle Modell-, Animations- und Balancing-QA bleibt vor stabilen Releases erforderlich.
+> **Status:** 1.0.0. Spielbar, und alle Pfade sind per GameTest durchspielbar. Laut letztem Bericht bestehen 102 GameTests und alle Python-Tests. Ein ausführlicher Spieltest mit menschlichen Spielern und das Balancing stehen noch aus. Änderungen stehen im [CHANGELOG](CHANGELOG.md).
 
-![Corrupted Silverfish im Spiel](Modelle/Exports/corrupted_silverfish_v5/review/Corrupted%20Silverfish%20v5%20Cohesive%20Rig%20In%20Game.png)
+## Projektidee
+
+Statt immer neue Kreaturen hinzuzufügen, verbessert UMR bereits vorhandene Mobs. Dadurch soll sich die Mod weiterhin wie Minecraft anfühlen, während Begegnungen abwechslungsreicher und nützlicher werden.
+
+## Zusammenarbeit
+
+UMR ist ein Zweierteam-Projekt (siehe «Entwickler»). Änderungen werden über GitHub-Issues, Branches und Pull Requests geplant und geprüft; die Commit- und PR-Historie macht die Beiträge nachvollziehbar. Das gemeinsame offizielle Repository ist [AleksZyro/UMR-Useless-mobs-reworked-Mod](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod).
+
+## Ziele
+
+- Java und Minecraft-Modding praktisch anwenden
+- Gameplay-Ideen strukturiert entwickeln und testen
+- Modelle und Texturen in eine technische Pipeline integrieren
+- professionelle Zusammenarbeit mit Git und GitHub üben
+- ein nachvollziehbares Teamprojekt für Bewerbungen aufbauen
 
 ## Höhepunkte
 
 - mehrere Slime-Varianten und der mehrphasige King-Slime-Boss
-- Corrupted Silverfish mit exaktem 4K-Tripo-Mesh, GeckoLib-Rig und eigenen Bewegungen
+- Corrupted Silverfish als GeckoLib-Cuboid-Modell mit eigenen Bewegungen, Angriffen und Todesanimation
 - Living Boss und Witch Boss mit Spezialangriffen, Beschwörungen und Schwierigkeitsprofilen
 - eigene Varianten von Allay, Squid, Glow Squid, Oktopus, Eisbär, Axolotl, Ozelot, Fledermaus und Husk
 - Frost Stray, Coral Drowned und Web Cave Spider mit eigenen Modellen, Sounds und Effekten
 - Ausrüstungs-, Kronen-, Talisman- und Progressionssysteme
+- vier Pfade (Void, Celestial, Living, Balance) bis zur True-Ausrüstung und Pfadkrone, beschwörbare Bosse inklusive Riesenkalmaren und Silverfish Queen, Orts-Kompass und Pfad-Erfolge (Datenpaket «UMR Repath», in neuen Welten standardmässig aktiv)
+- eigene Schwerter, Sensen und Rüstungen pro Set; die Voidbound-Sense mit dem echten End-Portal-Shader
 - optionaler Curios-Slot für Kronen sowie JEI im Entwicklungssetup
 
 Die Mod registriert eigene Entitäten; Vanilla-Renderer werden für diese Varianten nicht global ersetzt.
 
 ## Modell- und Renderpipeline
 
-Die komplexen Kreaturen werden nicht zu groben Würfelmodellen vereinfacht:
+Alle Mobs sind Blockbench-Cuboid-Modelle (GeckoLib) oder Java-Modelle im Minecraft-Stil:
 
-**Tripo-Export → verlustfreies Blockbench-Rig → binäres Laufzeit-Mesh → GeckoLib-Bones → eigener Mesh-Renderer**
+**Mob-Modul in `tools/blockbench/mobs/` → `build_mob.py` (Geometrie, Animationen, Textur, Gate) → GeckoLib-Renderer**
 
-Die aktive Corrupted-Silverfish-Ressource enthält 101'723 Dreiecke, acht Bones und eine 4096×4096-Textur. Weitere Tripo-Modelle verwenden dieselbe Exact-Mesh-Pipeline. Positionsbasierte Bewegungsfelder halten ungewichtete Oberflächen an ihren Nähten geschlossen.
-
-![Living Boss: Tripo und Spiel](Modelle/Exports/tripo_ingame_comparison/living_boss_tripo_vs_ingame.png)
+Die frühere Tripo-/Exact-Mesh-Pipeline wurde vollständig entfernt (November 2026); ihre Dateien liegen nur noch in der Git-Historie.
 
 ## Voraussetzungen
 
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.16
-- GeckoLib 4.8.3
+- GeckoLib 4.8.4
 - TerraBlender 3.0.1.10
 - Curios 5.10 oder neuer: optional
 - JEI 15.20 oder neuer: optional
@@ -47,7 +61,7 @@ Die aktive Corrupted-Silverfish-Ressource enthält 101'723 Dreiecke, acht Bones 
 ## Installation
 
 1. Forge 47.4.16 für Minecraft 1.20.1 installieren.
-2. GeckoLib 4.8.3, TerraBlender 3.0.1.10 und die aktuelle UMR-JAR in den `mods`-Ordner legen.
+2. GeckoLib 4.8.4, TerraBlender 3.0.1.10 und die aktuelle UMR-JAR in den `mods`-Ordner legen.
 3. Optional Curios und JEI ergänzen.
 4. Minecraft mit dem passenden Forge-Profil starten. Nur die normale UMR-JAR verwenden, keine Quellen- oder Prüfpakete.
 

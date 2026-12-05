@@ -2,7 +2,98 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
-## [Unreleased]
+## [1.0.0] – Nachtrag 2026-12-05
+
+### Waffen und Rüstung
+- **Schwerter:** jedes Set mit eigener Form (Ranken-Dao, Sägerücken-Langschwert, Jian mit Schmetterlings-Parierstange, Flügel-Ritterschwert mit Sternknauf, Kristall-Claymore mit Radknauf). Massive extrudierte Silhouetten statt dünner Flächen, gestufte Spitzen, Materialmuster auf allen Flächen.
+- **Sensen:** eigene Klinge, Zacken, Stab und Griff pro Set. Sith blutig und dunkel, Void mit Sternenfeld, Himmel mit Lichtstreifen, Leben mit Moos und Holz. Die Voidbound-Sense zeigt den echten End-Portal-Shader.
+- **Rüstungen und Kronen:** neue Materialtexturen in doppelter Dichte. Gleich liegende Flächen (Flimmern) wurden entfernt.
+
+### Effekte
+- **Jian:** Seine Treffer wechseln zwischen Licht (heilt 1,5 Herzen) und Schatten (+4 Schaden, Schwäche II).
+- **Behoben:** «Kein Rückstoss» der Schleimkern-Schwerter, Lücken in der Talisman-Wirkung, das Todesmal (markierte Feinde nehmen jetzt von jedem Angreifer mehr Schaden), falsche Tooltips.
+- Alle Effekte von Waffen, Rüstungen, Kronen, Talismanen und Tränken sind mit GameTests belegt.
+
+### Bosse und Pfade
+- **Jeder Boss** ist beschwörbar. Neu: **Ruf der Tiefe** und **Leuchtender Ruf der Tiefe** für die Riesenkalmare, die **Silverfish Queen** mit dem Verderbten Köder.
+- **UMR Repath** ist in neuen Welten jetzt standardmässig aktiv. In alten Welten: `/datapack enable "usless_mobs_repath"`.
+- **Die Balance-Vorlage** droppt auf jeder Schwierigkeit und lässt sich verdoppeln. Verderbte Splitter droppen mit 12 %.
+- **Lebenshain:** wird jetzt zuverlässig generiert. Der **Himmelsturm** ist häufiger.
+- **Orts-Kompass:** zeigt zum nächsten Pfad-Ort.
+- **Pfad-Erfolge:** jeder Pfad hat eigene Advancements.
+- **Überprüfung:** Jeder Pfad läuft als GameTest vom ersten Material bis zum kompletten True-Set und zur Pfadkrone durch.
+- **Übersicht:** `docs/UMR_PFADE_UEBERSICHT.md`.
+
+### Werkzeuge
+- **Arsenal:** 3D-Viewer für alle Waffen, Werkzeuge, Rüstungen und Blöcke mit echten Spielwerten (`Modelle/Blockbench/arsenal/`).
+- **Weitere Hilfen:** `ItemStatsGameTests` gibt die Werte aus dem laufenden Spiel aus, dazu ein Bosskampf-QA mit voller KI und Prüfer für überlappende Geometrie.
+
+## [1.0.0] – 2026-11-30
+
+Erste spielbare Version von **UMR (Kern)**. Die Bosse, die drei Wege und die Pfad-Ausrüstung stecken im eingebauten Datenpaket **UMR Repath**. Es war in dieser Fassung standardmässig aus (seit dem Nachtrag vom 05.12.2026 ist es in neuen Welten an). Ohne Repath erscheinen dessen Gegenstände weder als Beute noch in den Kreativ-Tabs.
+
+### Überarbeitete Mobs
+
+Jeder Mob hat ein eigenes Blockbench-Modell mit Animationen, eigene Sounds und Untertitel auf Deutsch und Englisch.
+
+- **Blauer Schleim:** springt Gegner an und hat mehr Leben und Schaden. Er lebt in Sumpf, Mangrovensumpf, Dschungel und Pilzinsel. Selten erscheint er als **Goldener Schleim** (6 %), dazu gibt es den **Sternenschleim**. Beute: Blauer und Goldener Schleimball, Schleimkern.
+- **Ender-Schleim:** lebt im End und lässt Void-Schleimbälle und Enderperlen fallen.
+- **Korrumpierter Silberfisch:** versteckt sich in befallenem Gestein und ruft mit dem Schwarmruf weitere Silberfische. Beute: Korrumpiertes Chitin, Silberstaub, befallene Steinfragmente.
+- **Seelen-Endermilbe:** erscheint, wenn man im End eine Enderperle durch ein Gateway wirft.
+- **Frost-Stray:** schiesst Eispfeile, die einfrieren und stark verlangsamen. Er lebt in verschneiten Biomen und taucht auch bei Überfällen auf. Beute: Frostkern, Eispfeile.
+- **Netz-Höhlenspinne:** fesselt mit dem Netzschuss. Sie lebt in Tropfstein- und üppigen Höhlen. Beute: Webdrüse, lebendes Gewebe.
+- **Korallen-Ertrunkener:** schleudert Wassergeschosse («Wasserbändigen»). Etwa jeder achte Ertrunkene im Wasser wird zu einem Korallen-Ertrunkenen. Beute: Korallenschuppen.
+- **Verwurzelter Husk:** schlägt mit der Axt zu wie ein Holzfäller und lebt in der Wüste.
+- **Lebende Fledermaus (Schattenmaus):** hat einen giftigen Biss und lebt in Höhlen. Beute: Fledermausflügel, Schattenzahn.
+- **Lebender Eisbär:** greift im Sprint an. Er lebt in Schneeebenen, Eiszapfen-Gebieten und vereisten Ozeanen. Beute: Bärenklaue und selten die Bärenklauen-Halskette, mit eigenem Curios-Slot.
+- **Lebender Ozelot (Raubkatze):** Einen Ozelot wirbt man mit Kabeljau oder Lachs an. Danach jagt er Monster, die einen angreifen oder die man selbst angreift.
+- **Hilfsseelen-Allay:** Ein Allay wird mit dem Seelen-Amethyst zum Begleiter. Er deckt Gefahren auf, schirmt ab, heilt und schenkt Hilfsseelen.
+- **Lebender Kalmar, Lebender Leuchtkalmar, Oktopus, Lebender Axolotl:**
+  - Der Kalmar beisst und stösst Tinte aus. Der Leuchtkalmar blitzt grell auf und beschenkt einen, wenn man ihn mit Leuchttintenbeuteln füttert.
+  - Der Oktopus tarnt sich in der Farbe des Bodens und packt Gegenstände.
+  - Der Axolotl greift mit dem Blasenstoss an.
+  - Beute: Tentakel, Leuchtfackel, Axolotl-Kiemen.
+
+Die normalen Vanilla-Tintenfische, Leuchttintenfische, Eisbären, Axolotl und Ertrunkenen haben ebenfalls einfache neue Fähigkeiten und Drops.
+
+### Deep Ocean
+
+- Zwei neue Biome fügen sich über TerraBlender in die normale Oberwelt ein: **Deep Ocean** und die **Grosse Unterwasserhöhle**.
+- **Walruinen** mit dem **Riesenkalmar** als Wächter. Er packt nur mit freier Sicht zu und rammt nur bei Kontakt. Beute: Riesentintenherz, Drucktintenbeutel, Trophäe.
+- **Versunkene Knochenruinen** mit Fischskeletten, Truhen und Archäologie-Beute.
+- **Leviathan-Gräber** in der Grossen Unterwasserhöhle.
+- Der **Riesen-Leuchtkalmar** lebt in der Tiefsee und in der Grossen Unterwasserhöhle. Er hat pulsierende Leuchtorgane und einen grellen Leuchtblitz. Beute: Trophäe, Riesentintenherz, Leuchtfackeln.
+
+### Gegenstände und Blöcke
+
+- **Blöcke:** Blauer und Goldener Schleimblock.
+- **Werkzeuge:**
+  - Schleim-Kompass, der Slime-Chunks findet.
+  - Leuchtköder-Angel, die nahe am Wasser Glück gibt.
+  - Silberfackel, Silberstaub-Bombe und Befallener Köder für die Silberfisch-Jagd.
+- **Verbrauchsgegenstände:**
+  - Axolotl-Kiemen geben Wasseratmung, Delfin-Tempo und etwas Heilung.
+  - Fledermausflügel geben langsamen Fall und Nachtsicht.
+  - Der Schattenzahn macht kurz unsichtbar.
+  - Die Leuchtfackel markiert Angreifer.
+- **Kampf:** Eispfeil und Bärenklauen-Halskette mit Berserker-Effekt unter 30 % Leben.
+- **Kreativ-Tabs:** drei Tabs nach Inhalt: «Blöcke & Items», «Kampf & Ausrüstung», «Mobs & Bosse».
+
+### Behoben für 1.0.0
+
+- Die überarbeiteten Mobs erscheinen jetzt natürlich in ihren Biomen. Vorher kamen Lebender Kalmar, Leuchtkalmar, Axolotl, Eisbär, Fledermaus, Oktopus, Frost-Stray, Netz-Höhlenspinne, Verwurzelter Husk und Ender-Schleim nur über Spawn-Eier ins Spiel.
+- Ohne UMR Repath fallen keine Repath-Gegenstände mehr als Beute. Das betraf zum Beispiel den Naturkristall von Tintenfischen, Fledermäusen und Eisbären.
+- Ohne UMR Repath zeigen die Kreativ-Tabs keine Repath-Gegenstände mehr.
+- Die Rezepte für Korrumpierten Kristall, Kristall-Beinschutz und Korruptions-Resonator gehören jetzt zu UMR Repath.
+- Die Bärenklauen-Halskette braucht statt des Naturkristalls (Repath) jetzt einen Frostkern.
+- Deutsche Texte: Umschreibungen wie «fuer» und «Staerke» sind durch echte Umlaute ersetzt.
+
+### Technisch
+
+- Entwicklungs-Prüftreiber sind in der veröffentlichten JAR wirkungslos. Dazu gehören `BlockbenchMobQa`, `BlockbenchItemQa`, `WorldgenStructureQa`, `BackgroundVisualQa`, `UmrUiQa` und der neue `ReleaseAuditQa`.
+- Die JAR-Prüfung `tools/verify_release_jar.py` folgt jetzt der Blockbench-Laufzeit statt der entfernten Tripo-Meshes.
+
+Die folgenden Abschnitte sammeln die technischen Vorarbeiten seit 1.0.0-alpha.2. Einiges davon ist durch spätere Umbauten überholt, zum Beispiel die Tripo-Meshes, die durch Blockbench-Modelle ersetzt wurden.
 
 ### Fixed
 
@@ -51,6 +142,6 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 
 - Alpha-Stand: abschliessende visuelle QA und Balancing bleiben vor einem stabilen Release erforderlich
 
-[Unreleased]: https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/compare/v1.0.0-alpha.2...HEAD
+[1.0.0]: https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/compare/v1.0.0-alpha.2...v1.0.0
 [1.0.0-alpha.2]: https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/compare/v1.0.0-alpha.1...v1.0.0-alpha.2
 [1.0.0-alpha.1]: https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/tag/v1.0.0-alpha.1

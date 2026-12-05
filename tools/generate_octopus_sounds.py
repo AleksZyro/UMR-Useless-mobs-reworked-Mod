@@ -1,98 +1,102 @@
-"""Generate deterministic original OGG layers for the UMR Octopus."""
+"""Generate deterministic original OGG layers for the UMR Octopus.
+
+Owner brief: Minecraft-like but organic - no tones. The octopus is a soft, wet body under water, so every
+layer is water and flesh: a breathing mantle (low water swell and a gurgle), suckers letting go (tiny
+squelches), ink jets, a slithering skin shift for the camouflage and a rubbery squeeze. Built from the shared
+umr_sfx kit and finished like every other UMR mob sound (generate_umr_sounds.render: DC removed, faded,
+trimmed, loudness of its kind, a little grit only for very spiky sounds).
+"""
 
 from __future__ import annotations
 
+import json
+import sys
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
-
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/sounds"))
+from generate_umr_sounds import LOUDNESS_TARGETS, loudness_kind, render, sucker_pops  # noqa: E402
+from umr_sfx import (bubbles, creak, crackle, curve, decay, env, gurgle, moving_band, place, reverb,  # noqa: E402
+                     smooth_noise, squelch, thud, underwater, whoosh, write_ogg)
+
 OUTPUT = ROOT / "src/main/resources/assets/usless_mobs/sounds/entity/octopus"
-RATE = 44_100
-RNG = np.random.default_rng(0x0C70_505)
+SEED = 0x0C70_505
 
 
-def envelope(length: int, attack: float = 0.03, release: float = 0.20) -> np.ndarray:
-    attack_samples = max(1, int(length * attack))
-    release_samples = max(1, int(length * release))
-    result = np.ones(length, dtype=np.float64)
-    result[:attack_samples] = np.linspace(0.0, 1.0, attack_samples)
-    result[-release_samples:] = np.linspace(1.0, 0.0, release_samples)
-    return result
+def ambient(v: int) -> np.ndarray:  # the mantle breathes water in and out, a sucker lets go
+    dur = 0.92
+    seed = SEED + 10 * v
+    c = 220 * (1 + 0.3 * np.clip(smooth_noise(dur, seed + 1, 2.0), -2, 2))
+    mantle = moving_band(dur, c, c * 0.9, seed) * curve([(0, 0), (0.4, 1), (0.6, 0.7), (1, 0)], dur)
+    gulp = gurgle(dur, seed + 2, 7, 220, 600) * env(dur, 0.1, 0.3) * 0.4
+    pops = sucker_pops(dur, [0.3 + 0.04 * v, 0.62], seed + 3) * 0.5
+    return reverb(underwater(mantle + gulp + pops, seed + 4), 0.4, 0.28, seed + 5, 1000)
 
 
-def low_noise(length: int, window: int = 64) -> np.ndarray:
-    raw = RNG.normal(0.0, 1.0, length + window)
-    kernel = np.ones(window, dtype=np.float64) / window
-    return np.convolve(raw, kernel, mode="valid")[:length]
+def ink(v: int) -> np.ndarray:  # the mantle squeezes and a cloud of ink jets out
+    dur = 0.5
+    seed = SEED + 100 + 10 * v
+    pump = thud(0.2, seed, 130, 14, 0.2)
+    jet = moving_band(dur, curve([(0, 250), (0.25, 750), (1, 300)], dur), 320, seed + 1) * env(dur, 0.01, 0.35)
+    fizz = bubbles(dur, list(np.linspace(0.08, 0.35, 6) + 0.01 * v), seed + 2, 300, 900) * 0.4
+    return underwater(place(dur, pump, 0.0, 1.0) + jet + fizz, seed + 3)
 
 
-def save(name: str, samples: np.ndarray) -> None:
-    peak = float(np.max(np.abs(samples)))
-    if peak <= 0.0:
-        raise ValueError(f"silent sound: {name}")
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    sf.write(OUTPUT / f"{name}.ogg", samples / peak * 0.82, RATE, format="OGG", subtype="VORBIS")
+def grab(v: int) -> np.ndarray:  # an arm whips out and its suckers clamp on one by one
+    dur = 0.7
+    seed = SEED + 200 + 10 * v
+    lash = whoosh(0.28, seed, 300, 1000, 0.6)
+    pops = sucker_pops(dur, list(np.linspace(0.25, 0.55, 5) + 0.012 * v), seed + 1)
+    return reverb(underwater(place(dur, lash, 0.0) + pops * 1.2, seed + 2), 0.35, 0.25, seed + 3, 1000)
 
 
-def ambient() -> np.ndarray:
-    length = int(RATE * 0.92)
-    t = np.arange(length) / RATE
-    mantle = np.sin(2.0 * np.pi * (72.0 + 9.0 * np.sin(t * 5.0)) * t) * 0.30
-    wet = low_noise(length, 110) * 1.8
-    clicks = np.zeros(length)
-    for position in (0.18, 0.43, 0.71):
-        start = int(position * RATE)
-        width = int(0.035 * RATE)
-        local = np.arange(width) / RATE
-        clicks[start:start + width] += np.sin(2 * np.pi * 310 * local) * np.exp(-local * 75) * 0.45
-    return (mantle + wet + clicks) * envelope(length, 0.08, 0.25)
+def camouflage(v: int) -> np.ndarray:  # the skin ripples and slithers as it changes colour
+    dur = 0.8
+    seed = SEED + 300 + 10 * v
+    shape = curve([(0, 0), (0.3, 1), (0.7, 0.8), (1, 0)], dur)
+    slither = moving_band(dur, curve([(0, 500), (0.5, 1300), (1, 700)], dur), 600, seed) * shape
+    skin = crackle(dur, seed + 1, 260, 1400, 700, shape) * shape * 0.35
+    settle = place(dur, squelch(0.25, seed + 2, 700, 300, 0.4, 0.3), 0.5, 0.5)
+    return reverb(underwater(slither + skin + settle, seed + 3), 0.4, 0.28, seed + 4, 1200)
 
 
-def ink() -> np.ndarray:
-    length = int(RATE * 0.46)
-    t = np.arange(length) / RATE
-    burst = RNG.normal(0.0, 1.0, length) * np.exp(-t * 8.0)
-    jet = np.sin(2 * np.pi * (120.0 - 70.0 * t) * t) * np.exp(-t * 5.5)
-    return (burst * 0.55 + jet * 0.65) * envelope(length, 0.01, 0.38)
+def squeeze(v: int) -> np.ndarray:  # a rubbery body squeezed tight through a gap
+    dur = 0.4
+    seed = SEED + 400 + 10 * v
+    rub = creak(dur, seed, curve([(0, 60), (0.5, 110), (1, 70)], dur), [(500, 300, 1.0), (1300, 700, 0.4)], 0.35)
+    rub = rub * env(dur, 0.02, 0.2) * 0.6
+    squish = squelch(dur, seed + 1, 800, 280, 0.7, 0.5) * decay(dur, 4, 0.01)
+    return underwater(rub + squish, seed + 2)
 
 
-def grab() -> np.ndarray:
-    length = int(RATE * 0.68)
-    t = np.arange(length) / RATE
-    suction = np.sin(2 * np.pi * (58.0 + 115.0 * t) * t) * (0.35 + 0.65 * t)
-    cups = np.sin(2 * np.pi * 240.0 * t) * np.maximum(0.0, np.sin(2 * np.pi * 8.0 * t)) ** 12
-    return (suction * 0.65 + cups * 0.35 + low_noise(length, 48)) * envelope(length, 0.04, 0.28)
+SOUNDS_JSON = ROOT / "src/main/resources/assets/usless_mobs/sounds.json"
+GENERATORS = {"ambient": ambient, "ink": ink, "grab": grab, "camouflage": camouflage, "squeeze": squeeze}
+VARIANTS = 2
 
 
-def camouflage() -> np.ndarray:
-    length = int(RATE * 0.78)
-    t = np.arange(length) / RATE
-    shimmer = np.sin(2 * np.pi * (180.0 + 90.0 * t) * t) * 0.32
-    undertone = np.sin(2 * np.pi * 54.0 * t) * 0.40
-    return (shimmer + undertone + low_noise(length, 150) * 2.1) * envelope(length, 0.12, 0.36)
-
-
-def squeeze() -> np.ndarray:
-    length = int(RATE * 0.38)
-    t = np.arange(length) / RATE
-    pop = np.sin(2 * np.pi * (165.0 - 95.0 * t) * t) * np.exp(-t * 10.0)
-    friction = low_noise(length, 32) * np.exp(-t * 4.5) * 2.5
-    return (pop + friction) * envelope(length, 0.02, 0.45)
+def register_sounds() -> None:
+    """Every octopus event lists all its variants and has its own subtitle; volume/pitch stay as authored."""
+    data = json.loads(SOUNDS_JSON.read_text(encoding="utf-8"))
+    for event in GENERATORS:
+        key = f"octopus_{event}"
+        old = data.get(key, {}).get("sounds", [{}])[0]
+        extra = {k: old[k] for k in ("volume", "pitch") if isinstance(old, dict) and k in old}
+        data[key] = {"category": "hostile", "subtitle": f"subtitles.usless_mobs.{key}",
+                     "sounds": [{"name": f"usless_mobs:entity/octopus/{event}_{v}", **extra} for v in range(1, VARIANTS + 1)]}
+    SOUNDS_JSON.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
-    for name, generator in {
-        "ambient_1": ambient,
-        "ink_1": ink,
-        "grab_1": grab,
-        "camouflage_1": camouflage,
-        "squeeze_1": squeeze,
-    }.items():
-        save(name, generator())
-        print(f"OCTOPUS_SOUND_PASS name={name}")
+    for v in range(1, VARIANTS + 1):
+        for event, generator in GENERATORS.items():
+            name = f"{event}_{v}"
+            target = LOUDNESS_TARGETS[loudness_kind(event)]
+            finished, drive = render(generator, v, target)
+            write_ogg(OUTPUT / f"{name}.ogg", finished)
+            print(f"OCTOPUS_SOUND_PASS name={name}" + (f" grit={drive:g}" if drive else ""))
+    register_sounds()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/potion"
+    "layer0": "usless_mobs:item/potion_of_life"
   }
 }

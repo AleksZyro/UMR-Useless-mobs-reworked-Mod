@@ -1,0 +1,11 @@
+// Isolated custom-FX test world. No existing player save is used or overwritten.
+gradle.beforeProject { p ->
+    if (p != p.rootProject) return
+    p.afterEvaluate {
+        def root = p.file('output/silverfish-custom-fx-20261013')
+        p.minecraft.runs.gameTestServer.workingDirectory(new File(root, 'gametest'))
+        p.tasks.named('prepareUmrGameTestStructures').configure {
+            into new File(root, 'gametest/gameteststructures')
+        }
+    }
+}

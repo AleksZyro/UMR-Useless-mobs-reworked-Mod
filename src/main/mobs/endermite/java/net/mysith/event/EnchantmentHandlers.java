@@ -18,6 +18,10 @@ import net.mysith.registry.ModEnchantments;
 public class EnchantmentHandlers {
     private static final int DEATH_MARK_DURATION_TICKS = 200;
 
+    public static float deathMarkMultiplier(int level) {
+        return 1.0F + 0.1F * level;
+    }
+
     public static int getDeathMarkLevel(ItemStack weapon) {
         return weapon.getEnchantmentLevel(ModEnchantments.DEATH_MARK.get());
     }
@@ -68,13 +72,14 @@ public class EnchantmentHandlers {
             event.getEntity().addEffect(new MobEffectInstance(ModEffects.REAPERS_MARK.get(), 60 * bleedLevel, 0));
         }
 
-        // Death Mark: setzt eigenen DEATH_MARK Effect (Skull-Billboard via DeathMarkRenderHandler)
-        // + sofortiger Damage-Bonus auf den auslösenden Hit.
-        int deathMarkLevel = getDeathMarkLevel(weapon);
-        if (deathMarkLevel > 0) {
+        // Death Mark: the enchanted weapon marks (DEATH_MARK effect, skull billboard via DeathMarkRenderHandler);
+        // a marked enemy takes 10/20/30 % more damage from every attacker while the mark lasts, the marking hit included.
+        if (getDeathMarkLevel(weapon) > 0) {
             applyDeathMark(weapon, event.getEntity());
-            float multiplier = 1.0F + 0.1F * deathMarkLevel;
-            event.setAmount(event.getAmount() * multiplier);
+        }
+        MobEffectInstance mark = event.getEntity().getEffect(ModEffects.DEATH_MARK.get());
+        if (mark != null) {
+            event.setAmount(event.getAmount() * deathMarkMultiplier(mark.getAmplifier() + 1));
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +19,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.Level;
 
 /** Dedicated UMR living bat; it no longer replaces every vanilla bat. */
-public final class LivingBatEntity extends Bat {
+public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int ECHO_ATTACK_COOLDOWN_TICKS = 80;
 
     private int echoAttackCooldown;
@@ -48,6 +51,7 @@ public final class LivingBatEntity extends Bat {
         }
 
         this.echoAttackCooldown = ECHO_ATTACK_COOLDOWN_TICKS;
+        this.triggerAnim(ACTION, "attack");
         boolean night = isNight(serverLevel);
         player.hurt(this.damageSources().mobAttack(this), night ? 3.0F : 2.0F);
         player.addEffect(new MobEffectInstance(MobEffects.POISON, 45, 0));
@@ -56,16 +60,16 @@ public final class LivingBatEntity extends Bat {
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
         }
         serverLevel.sendParticles(
-                ParticleTypes.SCULK_SOUL,
+                net.mysith.registry.ModParticles.ECHO_RING.get(),
                 player.getX(), player.getY(0.55D), player.getZ(),
-                night ? 16 : 8, 0.25D, 0.25D, 0.25D, 0.02D);
+                night ? 5 : 3, 0.2D, 0.2D, 0.2D, 0.0D); // a few echo rings, not a cloud
         serverLevel.playSound(
                 null,
                 player.blockPosition(),
-                SoundEvents.BAT_TAKEOFF,
+                ModSounds.LIVING_BAT_BITE.get(),
                 SoundSource.HOSTILE,
                 0.8F,
-                0.65F);
+                0.9F); // snap transient at ~0.25 s = the jaw snap of the attack clip
     }
 
     private static boolean isNight(ServerLevel level) {
@@ -86,5 +90,53 @@ public final class LivingBatEntity extends Bat {
     @Override
     protected SoundEvent getDeathSound() {
         return ModSounds.LIVING_BAT_DEATH.get();
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+        int safeLooting = Math.max(0, looting);
+        if (recentlyHit && this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
+            this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
+                    com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()));
+        }
+    }
+
+    /** The wings never stop: one-shots blend in and back out on the wingbeat controller (no pop). */
+    @Override
+    public boolean umrActionsBlendIntoLoop() {
+        return true;
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_bat";
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false; // the bite is triggered in aiStep when it lands
+    }
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        // a resting bat hangs head down from the ceiling; flying: level flight or hovering
+        return this.isResting() ? "roost" : moving ? "walk" : "idle";
+    }
+
+    @Override
+    public double umrLocomotionSpeed(String clip, float limbSwingAmount) {
+        return 1.0D; // wingbeats keep their natural rate, a flyer has no limb swing to match
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 }

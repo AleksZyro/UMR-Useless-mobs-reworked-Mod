@@ -1,0 +1,52 @@
+// Opt-in CPU-only probe. No changes to production source sets or packaged JAR.
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+    def minecraftVersion = project.findProperty('minecraft_version') ?: '1.20.1'
+    def geckolibVersion = project.findProperty('geckolib_version')
+    if (geckolibVersion == null) throw new GradleException('geckolib_version is required in gradle.properties')
+    def geckolibPrefix = "geckolib-forge-${minecraftVersion}-${geckolibVersion}"
+    def probeClasses = project.layout.buildDirectory.dir('qa-geckolib-export/classes')
+    def nestedDirectory = project.layout.buildDirectory.dir('qa-geckolib-export/nested')
+    def extractMath = project.tasks.register('extractUmrGeckoProbeMath', Copy) {
+        from({
+            def gecko = project.sourceSets.main.runtimeClasspath.files.find {
+                it.name.startsWith(geckolibPrefix) && it.name.endsWith('.jar')
+            }
+            if (gecko == null) throw new GradleException("Expected installed GeckoLib JAR with prefix ${geckolibPrefix}")
+            project.zipTree(gecko)
+        })
+        include 'META-INF/jarjar/mclib-20.jar'
+        into nestedDirectory
+    }
+    def compileProbe = project.tasks.register('compileUmrGeckoExportProbe', JavaCompile) {
+        dependsOn extractMath
+        source = project.files('tools/visual_qa/GeckoLibGeometryProbe.java', 'tools/visual_qa/GeckoLibAnimationProbe.java')
+        classpath = project.files(nestedDirectory.map { it.file('META-INF/jarjar/mclib-20.jar') }) + project.sourceSets.main.runtimeClasspath
+        destinationDirectory = probeClasses
+        options.release = 17
+    }
+    project.tasks.register('runUmrGeckoExportProbe', JavaExec) {
+        dependsOn compileProbe, extractMath
+        classpath = project.files(probeClasses, nestedDirectory.map { it.file('META-INF/jarjar/mclib-20.jar') }) + project.sourceSets.main.runtimeClasspath
+        mainClass = 'GeckoLibGeometryProbe'
+        doFirst {
+            if (!project.hasProperty('qaGeometry') || !project.hasProperty('qaBakeOutput')) {
+                throw new GradleException('qaGeometry and qaBakeOutput required')
+            }
+            args project.file(project.property('qaGeometry')).absolutePath,
+                 project.file(project.property('qaBakeOutput')).absolutePath
+        }
+    }
+    project.tasks.register('runUmrGeckoAnimationProbe', JavaExec) {
+        dependsOn compileProbe, extractMath
+        classpath = project.files(probeClasses, nestedDirectory.map { it.file('META-INF/jarjar/mclib-20.jar') }) + project.sourceSets.main.runtimeClasspath
+        mainClass = 'GeckoLibAnimationProbe'
+        doFirst {
+            if (!project.hasProperty('qaAnimation') || !project.hasProperty('qaBakeOutput')) {
+                throw new GradleException('qaAnimation and qaBakeOutput required')
+            }
+            args project.file(project.property('qaAnimation')).absolutePath,
+                 project.file(project.property('qaBakeOutput')).absolutePath
+        }
+    }
+}

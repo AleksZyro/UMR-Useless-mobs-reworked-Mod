@@ -12,6 +12,9 @@ MOB_ASSETS = ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs"
 SITH_JAVA = ROOT / "src/main/mobs/endermite/java/net/mysith"
 
 
+PROJECTILES = {"SLIME_SPIKE", "WATER_SHOT"}  # thrown things: no spawn egg, no attributes
+
+
 def _entity_registry():
     source = (JAVA / "registry/ModEntities.java").read_text(encoding="utf-8")
     pattern = re.compile(
@@ -36,14 +39,14 @@ def test_every_registered_entity_has_renderer_attributes_and_localized_name():
     de_de = json.loads((ASSETS / "lang/de_de.json").read_text(encoding="utf-8"))
     en_us = json.loads((ASSETS / "lang/en_us.json").read_text(encoding="utf-8"))
 
-    assert len(entities) == 21
+    assert len(entities) == len({entity["id"] for entity in entities}) >= 21
     for entity in entities:
         constant = entity["constant"]
         entity_id = entity["id"]
         assert f"ModEntities.{constant}.get()" in renderers, entity_id
         assert f"entity.usless_mobs.{entity_id}" in de_de, entity_id
         assert f"entity.usless_mobs.{entity_id}" in en_us, entity_id
-        if constant != "SLIME_SPIKE":
+        if constant not in PROJECTILES:
             assert f"ModEntities.{constant}.get()" in attributes, entity_id
 
 
@@ -54,13 +57,14 @@ def test_every_creative_spawnable_mob_has_spawn_egg_model_and_localization():
     en_us = json.loads((ASSETS / "lang/en_us.json").read_text(encoding="utf-8"))
 
     for entity in _entity_registry():
-        if entity["constant"] == "SLIME_SPIKE":
+        if entity["constant"] in PROJECTILES:
             continue
         entity_id = entity["id"]
         constant = f'{entity["constant"]}_SPAWN_EGG'
         item_id = f"{entity_id}_spawn_egg"
         assert constant in items, entity_id
-        assert f"ModItems.{constant}" in creative_tabs, entity_id
+        # the creative tabs are filled from the item registry: every SpawnEggItem lands in the mob tab
+        assert "item instanceof SpawnEggItem" in creative_tabs, entity_id
         assert f"item.usless_mobs.{item_id}" in de_de, entity_id
         assert f"item.usless_mobs.{item_id}" in en_us, entity_id
         model = _asset(f"models/item/{item_id}.json")
@@ -76,6 +80,7 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "ENDER_SCHLEIM": JAVA / "entity/EnderSlimeEntity.java",
         "CELESTIAL_SLIME": JAVA / "entity/CelestialSlimeEntity.java",
         "CORRUPTED_SILVERFISH": MOB_JAVA / "silverfish/CorruptedSilverfishEntity.java",
+        "CORRUPTED_SILVERFISH_QUEEN": MOB_JAVA / "silverfish/CorruptedSilverfishQueenEntity.java",
         "LIVING_BOSS": JAVA / "entity/LivingBossEntity.java",
         "FROST_STRAY": JAVA / "entity/FrostStrayEntity.java",
         "WEB_CAVE_SPIDER": JAVA / "entity/WebCaveSpiderEntity.java",
@@ -83,10 +88,14 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "OCTOPUS": JAVA / "entity/OctopusEntity.java",
         "WITCH_BOSS": JAVA / "entity/WitchBossEntity.java",
         "GIANT_SQUID": JAVA / "entity/GiantSquidEntity.java",
+        "GIANT_GLOW_SQUID": JAVA / "entity/GiantGlowSquidEntity.java",
         "LIVING_BAT": JAVA / "entity/LivingBatEntity.java",
         "ROOTED_HUSK": JAVA / "entity/RootedHuskEntity.java",
     }
+    # summons that fight with the vanilla AI they extend (vex charge, wolf bite)
+    vanilla_combat = {"ROOT_SPIRIT": "Vex", "WITCH_HOUND": "Wolf"}
     passive_or_utility = {
+        "WITCH_DECOY",
         "HELPING_ALLAY",
         "LIVING_SQUID",
         "LIVING_GLOW_SQUID",
@@ -95,8 +104,11 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "LIVING_OCELOT",
     }
 
-    registered = {entity["constant"] for entity in _entity_registry() if entity["constant"] != "SLIME_SPIKE"}
-    assert registered == set(combat_sources) | passive_or_utility
+    registered = {entity["constant"] for entity in _entity_registry() if entity["constant"] not in PROJECTILES}
+    assert registered == set(combat_sources) | passive_or_utility | set(vanilla_combat)
+    for constant, base in vanilla_combat.items():
+        cls = next(e["class"] for e in _entity_registry() if e["constant"] == constant)
+        assert f"extends {base}" in (JAVA / f"entity/{cls}.java").read_text(encoding="utf-8"), constant
     for constant, path in combat_sources.items():
         source = path.read_text(encoding="utf-8")
         assert any(token in source for token in (
@@ -154,13 +166,13 @@ def test_embedded_sith_entities_have_complete_runtime_contracts():
 
 def test_embedded_sith_spawn_paths_are_exposed_without_duplicate_boss_egg():
     items = (SITH_JAVA / "registry/ModItems.java").read_text(encoding="utf-8")
-    creative_tabs = (SITH_JAVA / "registry/ModCreativeTabs.java").read_text(encoding="utf-8")
+    # one set of creative tabs (UMR) is filled from the whole item registry, embedded items included
+    creative_tabs = (JAVA / "registry/ModCreativeTabs.java").read_text(encoding="utf-8")
     assert "SOUL_ENDERMITE_SPAWN_EGG" in items
-    assert "ModItems.SOUL_ENDERMITE_SPAWN_EGG" in creative_tabs
+    assert "ForgeRegistries.ITEMS.getEntries()" in creative_tabs and "item instanceof SpawnEggItem" in creative_tabs
     assert (ASSETS / "models/item/soul_endermite_spawn_egg.json").is_file()
 
     # The Void Reaper is intentionally ritual-summoned rather than exposed by
     # a second, balance-breaking creative spawn egg.
     assert "VOID_SUMMONER" in items
-    assert "ModItems.VOID_SUMMONER" in creative_tabs
     assert (ASSETS / "models/item/void_summoner.json").is_file()

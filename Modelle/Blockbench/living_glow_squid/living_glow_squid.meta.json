@@ -1,0 +1,25 @@
+{
+  "name": "Living Glow Squid",
+  "name_de": "Lebendiger Leuchttintenfisch",
+  "faction": "Living",
+  "summary": "Vanilla-Leuchttintenfisch im echten Kalmar-Körperbau: Leuchtpunkte (Photophoren) entlang Mantel und Saugnapfreihen, pulsiert beim Schwimmen.",
+  "abilities": [
+    "Leuchtpunkte (Photophoren) im Dunkeln",
+    "Rückstoss-Schwimmen mit Mantelpuls",
+    "Droppt Leuchttinte für Leuchtfackeln"
+  ],
+  "sounds": [],
+  "id": "living_glow_squid",
+  "scale": 0.55,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}

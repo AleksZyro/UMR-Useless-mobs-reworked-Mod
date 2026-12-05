@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,10 +29,13 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class CoralDrownedEntity extends Drowned {
+public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int waterGripCooldown = 45;
     private int coralGuardCooldown = 140;
     private int coralSurgeCooldown = 95;
+    /** Mobliste "Wasserbändigen": a fan of three water bolts from 3-14 blocks, also on land. */
+    private int waterBendCooldown = 50;
     private int coralSurgeWarmup = 0;
     private Vec3 coralSurgeOrigin = Vec3.ZERO;
     private Vec3 coralSurgeDirection = Vec3.ZERO;
@@ -96,7 +101,7 @@ public class CoralDrownedEntity extends Drowned {
         }
 
         if (this.isInWaterOrBubble() && this.level() instanceof ServerLevel serverLevel && this.tickCount % 14 == 0) {
-            serverLevel.sendParticles(ParticleTypes.NAUTILUS,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
                     this.getX(), this.getY(0.75D), this.getZ(),
                     4, 0.24D, 0.28D, 0.24D, 0.015D);
         }
@@ -106,6 +111,13 @@ public class CoralDrownedEntity extends Drowned {
                 && this.isInWaterOrBubble() && this.distanceToSqr(target) <= 13.0D * 13.0D) {
             waterGrip(target);
             this.waterGripCooldown = this.level().getDifficulty() == Difficulty.HARD ? 65 : 90;
+        }
+        if (this.waterBendCooldown > 0) {
+            this.waterBendCooldown--;
+        } else if (target != null && target.isAlive() && this.coralSurgeWarmup <= 0 && this.hasLineOfSight(target)
+                && this.distanceToSqr(target) > 3.0D * 3.0D && this.distanceToSqr(target) <= 14.0D * 14.0D) {
+            bendWater(target);
+            this.waterBendCooldown = this.level().getDifficulty() == Difficulty.HARD ? 40 : 50;
         }
         if (target != null && target.isAlive() && this.coralSurgeCooldown <= 0 && this.coralSurgeWarmup <= 0
                 && this.isInWaterOrBubble() && this.distanceToSqr(target) > 4.0D * 4.0D
@@ -123,11 +135,11 @@ public class CoralDrownedEntity extends Drowned {
             this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
             this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.NAUTILUS,
+                serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
                         this.getX(), this.getY(0.8D), this.getZ(),
                         32, 0.55D, 0.45D, 0.55D, 0.03D);
             }
-            this.playSound(SoundEvents.TURTLE_EGG_CRACK, 1.0F, 0.65F);
+            this.playSound(ModSounds.CORAL_DROWNED_BOLT.get(), 1.0F, 0.9F);
         }
         return hurt;
     }
@@ -143,10 +155,24 @@ public class CoralDrownedEntity extends Drowned {
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.NAUTILUS,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
                     target.getX(), target.getY(0.55D), target.getZ(),
                     30, 0.45D, 0.22D, 0.45D, 0.055D);
-            serverLevel.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.HOSTILE, 1.0F, 0.85F);
+            serverLevel.playSound(null, target.blockPosition(), ModSounds.CORAL_DROWNED_BOLT.get(), SoundSource.HOSTILE, 1.0F, 0.85F);
+        }
+    }
+
+    private void bendWater(LivingEntity target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "bend");
+        // the bolts leave now: a short water whoosh (0.5 s, instant attack) instead of silence
+        this.playSound(ModSounds.CORAL_DROWNED_BOLT.get(), 0.7F, 1.15F);
+        for (int i = -1; i <= 1; i++) {
+            WaterShotProjectile shot = new WaterShotProjectile(this.level(), this, i == 0 ? 3.5F : 2.0F, 50);
+            shot.setPos(this.getX(), this.getEyeY() - 0.3D, this.getZ());
+            shot.aimAt(target, 1.15F);
+            // spread the side bolts a little to the left and right of the aim
+            shot.setDeltaMovement(shot.getDeltaMovement().yRot(i * 0.16F));
+            this.level().addFreshEntity(shot);
         }
     }
 
@@ -158,6 +184,7 @@ public class CoralDrownedEntity extends Drowned {
         this.coralSurgeDirection = direction.normalize();
         this.coralSurgeOrigin = this.position().add(this.coralSurgeDirection.scale(0.8D));
         this.coralSurgeWarmup = 22;
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "surge");
         this.playSound(ModSounds.CORAL_DROWNED_SURGE.get(), 0.9F, 0.72F);
     }
 
@@ -168,7 +195,7 @@ public class CoralDrownedEntity extends Drowned {
         this.coralSurgeWarmup--;
         for (double step = 0.7D; step <= 7.5D; step += 0.8D) {
             Vec3 pos = this.coralSurgeOrigin.add(this.coralSurgeDirection.scale(step));
-            serverLevel.sendParticles(ParticleTypes.NAUTILUS, pos.x, this.getY(0.35D), pos.z,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(), pos.x, this.getY(0.35D), pos.z,
                     2, 0.2D, 0.12D, 0.2D, 0.01D);
         }
         if (this.coralSurgeWarmup <= 0) {
@@ -225,5 +252,25 @@ public class CoralDrownedEntity extends Drowned {
         if (this.random.nextFloat() < Math.min(0.55F, 0.18F + safeLooting * 0.08F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get()));
         }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "coral_drowned";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"surge", "bend"};
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return HeldItemAnchor.fist("hand_right"); // a drowned's trident or nautilus shell, in the right fist
     }
 }

@@ -11,11 +11,12 @@ from typing import Iterable
 from PIL import Image, ImageDraw
 
 from tools.armor_graphics.tests.test_armor_graphics import worn_method_geometry
-from tools.corrupted_silverfish_v3 import render as cube_renderer
+from tools.armor_graphics import cube_renderer
 
 FAMILIES = ("void", "celestial", "living")
 SLOTS = ("helmet", "chestplate", "leggings", "boots")
 VIEWS = ("front", "right", "back", "three_quarter")
+ATLAS = (256, 128)  # LayerDefinition.create(mesh, 256, 128) in WornTruePathArmorModel (since 01.12.2026)
 BONE_OFFSETS = {
     "head": (0.0, 0.0, 0.0), "body": (0.0, 0.0, 0.0),
     "right_arm": (-5.0, 2.0, 0.0), "left_arm": (5.0, 2.0, 0.0),
@@ -52,27 +53,14 @@ def _validate_choice(value: str, choices: Iterable[str], label: str) -> None:
 def _parsed_methods(repo_root: str) -> dict[str, dict[str, tuple]]:
     source_path = Path(repo_root) / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
     source = source_path.read_text(encoding="utf-8")
-    methods = {"addBaseVolume", "addPathCrown", "addLegDetails", "addBootDetails", *_DETAIL_METHOD.values()}
+    methods = set(_DETAIL_METHOD.values())
     return {method: worn_method_geometry(source, method) for method in methods}
 
 
 def _select_geometry(methods: dict[str, dict[str, tuple]], family: str, slot: str) -> dict[str, tuple]:
-    selected = {name: value for name, value in methods["addBaseVolume"].items() if name in _BASE_NAMES[slot]}
-    if slot == "helmet":
-        names = _CROWN_COMMON | _CROWN_FAMILY[family]
-        selected.update({name: value for name, value in methods["addPathCrown"].items() if name in names})
-    elif slot == "leggings":
-        names = {"true_right_knee", "true_left_knee"}
-        if family == "celestial":
-            names |= {"true_right_shin_star", "true_left_shin_star"}
-        selected.update({name: value for name, value in methods["addLegDetails"].items() if name in names})
-    elif slot == "boots":
-        names = {"true_right_toe", "true_left_toe"}
-        if family == "living":
-            names |= {"true_right_boot_leaf", "true_left_boot_leaf"}
-        selected.update({name: value for name, value in methods["addBootDetails"].items() if name in names})
-    selected.update(methods[_DETAIL_METHOD[(family, slot)]])
-    return selected
+    # Since 30.11.2026 the generated model (build_true_path_worn.py) keeps every cuboid of one
+    # family/slot in its own detail method, shells included.
+    return dict(methods[_DETAIL_METHOD[(family, slot)]])
 
 
 def assemble_piece(repo_root: Path, family: str, slot: str) -> list[dict]:
@@ -106,10 +94,23 @@ def box_uv_faces(uv: tuple[float, float], dimensions: tuple[float, float, float]
     for face, (face_u, face_v, face_width, face_height) in rectangles.items():
         if face_width <= 0 or face_height <= 0 or face_u < 0 or face_v < 0:
             raise ValueError(f"invalid {face} UV rectangle")
-        if face_u + face_width > 128 or face_v + face_height > 64:
-            raise ValueError(f"{face} UV rectangle exceeds 128x64 atlas")
+        if face_u + face_width > ATLAS[0] or face_v + face_height > ATLAS[1]:
+            raise ValueError(f"{face} UV rectangle exceeds {ATLAS[0]}x{ATLAS[1]} atlas")
         faces[face] = {"uv": [face_u, face_v], "uv_size": [face_width, face_height]}
     return faces
+
+
+def load_atlas(path: Path) -> Image.Image:
+    """The worn atlas at its 256 x 128 UV size. Since Alpha 1 the PNGs are painted at density 2 (512 x 256, like
+    the boss textures); the model UVs stay 256 x 128, so an HD atlas is sampled down one texel per UV texel."""
+    with Image.open(path) as source:
+        texture = source.convert("RGBA")
+    if texture.size == ATLAS:
+        return texture
+    k = texture.size[0] // ATLAS[0]
+    if k < 1 or texture.size != (ATLAS[0] * k, ATLAS[1] * k):
+        raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture (or a multiple), got {texture.size}")
+    return texture.resize(ATLAS, Image.NEAREST)
 
 
 def _texture_path(repo_root: Path, family: str, slot: str) -> Path:
@@ -143,14 +144,11 @@ def _render_inputs(repo_root: Path, family: str, slot: str):
 
 def _combined_set_inputs(repo_root: Path, family: str):
     """Combine the four slot atlases so the whole suit shares one depth pass."""
-    atlas = Image.new("RGBA", (128, 64 * len(SLOTS)), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (ATLAS[0], ATLAS[1] * len(SLOTS)), (0, 0, 0, 0))
     combined = []
     for slot_index, slot in enumerate(SLOTS):
-        with Image.open(_texture_path(repo_root, family, slot)) as source:
-            texture = source.convert("RGBA")
-        if texture.size != (128, 64):
-            raise ValueError(f"expected 128x64 armour texture, got {texture.size}")
-        atlas_offset = slot_index * 64
+        texture = load_atlas(_texture_path(repo_root, family, slot))
+        atlas_offset = slot_index * ATLAS[1]
         atlas.paste(texture, (0, atlas_offset))
         for cube, matrix in _render_inputs(repo_root, family, slot):
             shifted_cube = dict(cube)
@@ -211,10 +209,7 @@ def render_piece(repo_root: Path, family: str, slot: str, view: str) -> Image.Im
     cubes = _render_inputs(repo_root, family, slot)
     camera = cube_renderer.camera_for(view)
     scale, center = _framing(cubes, camera)
-    with Image.open(_texture_path(repo_root, family, slot)) as source:
-        texture = source.convert("RGBA")
-    if texture.size != (128, 64):
-        raise ValueError(f"expected 128x64 armour texture, got {texture.size}")
+    texture = load_atlas(_texture_path(repo_root, family, slot))
     mannequin = cube_renderer.render_cubes(
         _mannequin_inputs(slot), Image.new("RGBA", (1, 1), (50, 46, 58, 255)), camera,
         canvas_size=(512, 512), pixels_per_unit=scale, center_world=center,

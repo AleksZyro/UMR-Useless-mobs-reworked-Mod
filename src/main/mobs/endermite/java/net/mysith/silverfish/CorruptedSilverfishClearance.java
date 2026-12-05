@@ -1,6 +1,5 @@
 package net.mysith.silverfish;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,8 +24,8 @@ final class CorruptedSilverfishClearance {
             return;
         }
 
-        AABB bounds = fullBodyBounds();
-        boolean clear = hasFullBodyClearance(bounds);
+        // Damage parts may overhang a stair/ledge. They must not veto vanilla navigation.
+        boolean clear = hasFullBodyClearance(this.parent.getBoundingBox().deflate(0.03D));
         boolean supported = hasSafeBodySupport();
         Vec3 currentPosition = this.parent.position();
         double movementSqr = this.previousPosition == null
@@ -37,13 +36,9 @@ final class CorruptedSilverfishClearance {
             this.lastSafePosition = currentPosition;
             this.lastSafePositionTick = this.parent.tickCount;
             this.stuckTicks = 0;
-        } else if (!clear || !supported) {
-            this.parent.getNavigation().stop();
-            Vec3 velocity = this.parent.getDeltaMovement();
-            this.parent.setDeltaMovement(0.0D, Math.min(velocity.y, 0.0D), 0.0D);
-            if (this.parent.horizontalCollision || movementSqr < MIN_MOVEMENT_SQR || !supported) {
-                this.stuckTicks++;
-            }
+        } else if (!clear && this.parent.onGround() && movementSqr < MIN_MOVEMENT_SQR) {
+            // Recovery only after an actual, stationary core collision. Never brake jumps.
+            this.stuckTicks++;
         } else {
             this.stuckTicks = Math.max(0, this.stuckTicks - 1);
         }
@@ -70,13 +65,8 @@ final class CorruptedSilverfishClearance {
         if (!this.parent.onGround()) {
             return true;
         }
-        for (CorruptedSilverfishPart part : this.parent.damageParts()) {
-            BlockPos floor = BlockPos.containing(part.getX(), this.parent.getY() - 0.08D, part.getZ());
-            if (this.parent.level().getBlockState(floor).getCollisionShape(this.parent.level(), floor).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
+        return !this.parent.level().noCollision(this.parent,
+                this.parent.getBoundingBox().deflate(0.03D).move(0, -0.12D, 0));
     }
 
     private void tryEscapeToLastSafePosition() {
@@ -87,7 +77,7 @@ final class CorruptedSilverfishClearance {
             return;
         }
 
-        AABB destinationBounds = this.parent.getBoundingBox().move(this.lastSafePosition.subtract(this.parent.position()));
+        AABB destinationBounds = fullBodyBounds().move(this.lastSafePosition.subtract(this.parent.position()));
         if (!this.parent.level().noCollision(this.parent, destinationBounds)) {
             return;
         }

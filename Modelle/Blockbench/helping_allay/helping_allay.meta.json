@@ -1,0 +1,41 @@
+{
+  "name": "Helping Allay",
+  "name_de": "Helfender Allay",
+  "faction": "Living",
+  "summary": "Treuer Begleitgeist mit Florfliegenflügeln, goldenem Stirnreif und violettem Anhänger: deckt Gefahren auf, schirmt ab, heilt und teleportiert zum Besitzer zurück.",
+  "abilities": [
+    "Gefahren aufdecken (Leuchten)",
+    "Schutzschild",
+    "Heilung",
+    "Bindung an Besitzer",
+    "Rück-Teleport"
+  ],
+  "sounds": [
+    "helping_allay/reveal",
+    "helping_allay/shield",
+    "helping_allay/heal",
+    "helping_allay/return"
+  ],
+  "id": "helping_allay",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "bond",
+    "death",
+    "heal",
+    "hurt",
+    "idle",
+    "reveal",
+    "shield",
+    "teleport",
+    "walk"
+  ],
+  "triggers": [
+    "reveal",
+    "shield",
+    "heal",
+    "bond",
+    "teleport"
+  ]
+}

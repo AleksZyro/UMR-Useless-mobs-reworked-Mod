@@ -30,7 +30,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -40,6 +39,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public class BlueSlimeEntity extends Slime {
 
     private static final EntityDataAccessor<Boolean> GOLDEN = SynchedEntityData.defineId(BlueSlimeEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Sternenschleim: the Celestial Slime's star minion, drawn with its own night-sky texture. */
+    private static final EntityDataAccessor<Boolean> STAR = SynchedEntityData.defineId(BlueSlimeEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SHOOTS_SPIKES = SynchedEntityData.defineId(BlueSlimeEntity.class, EntityDataSerializers.BOOLEAN);
     private static final ResourceKey<DamageType> SLIMED_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.tryBuild(Usless_mobs.MODID, "slimed"));
     private static final String GOLDEN_TAG = "Golden";
@@ -58,7 +59,7 @@ public class BlueSlimeEntity extends Slime {
     private static final double BASE_MOVEMENT_SPEED = 0.18D;
     private static final double MOVEMENT_SPEED_PER_SIZE = 0.02D;
     private static final int BASE_XP_REWARD = 1;
-    private static final float GOLDEN_VARIANT_CHANCE = 0.18F;
+    private static final float GOLDEN_VARIANT_CHANCE = 0.06F; // a rare variant of the blue slime
 
     public BlueSlimeEntity(EntityType<? extends Slime> entityType, Level level) {
         super(entityType, level);
@@ -85,6 +86,7 @@ public class BlueSlimeEntity extends Slime {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(GOLDEN, false);
+        this.entityData.define(STAR, false);
         this.entityData.define(SHOOTS_SPIKES, false);
     }
 
@@ -109,6 +111,7 @@ public class BlueSlimeEntity extends Slime {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.setGolden(tag.getBoolean(GOLDEN_TAG));
+        this.setStar(tag.getBoolean("Star"));
         this.setShootsSpikes(tag.getBoolean(SPIKES_TAG));
         this.applyScaledStats(this.getSize(), false);
     }
@@ -117,6 +120,7 @@ public class BlueSlimeEntity extends Slime {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(GOLDEN_TAG, this.isGolden());
+        tag.putBoolean("Star", this.isStar());
         tag.putBoolean(SPIKES_TAG, this.isShootsSpikes());
     }
 
@@ -134,135 +138,8 @@ public class BlueSlimeEntity extends Slime {
         boolean canRollGolden = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION || spawnType == MobSpawnType.REINFORCEMENT;
         this.setGolden(canRollGolden && level.getRandom().nextFloat() < GOLDEN_VARIANT_CHANCE);
         this.setSize(MIN_SIZE + level.getRandom().nextInt(MAX_SIZE), true);
-        this.rollEquipment(level.getRandom(), difficulty);
+        SlimeEquipmentRules.equip(this, level.getRandom(), difficulty);
         return data;
-    }
-
-    private void rollEquipment(RandomSource random, DifficultyInstance difficulty) {
-        if (this.getSize() < 3) {
-            return;
-        }
-
-        float difficultyMult = difficulty.getSpecialMultiplier();
-        boolean golden = this.isGolden();
-        int size = this.getSize();
-        float weaponChance = golden ? 0.30F : 0.20F;
-        float armorBaseChance = (golden ? 0.35F : 0.22F) * difficultyMult;
-
-        // Drop chances bumped from 0.06-0.08 to 0.40-0.50 so kills actually yield gear.
-        float weaponDropChance = 0.50F;
-        float armorDropChance = 0.40F;
-
-        // Enchantment chance: 30% for golden+large, 15% otherwise.
-        float enchantChance = (golden && size >= 5) ? 0.30F : 0.15F;
-
-        if (random.nextFloat() < weaponChance) {
-            ItemStack weapon = pickWeapon(random, golden);
-            if (random.nextFloat() < enchantChance) {
-                weapon = EnchantmentHelper.enchantItem(random, weapon, 10 + random.nextInt(15), false);
-            }
-            this.setItemSlot(EquipmentSlot.MAINHAND, weapon);
-            this.setDropChance(EquipmentSlot.MAINHAND, weaponDropChance);
-        }
-
-        // Each armor slot rolled independently with tapered chance,
-        // but no longer ridiculously low for legs/feet so all 4 tiers get tested.
-        rollArmorPiece(random, golden, size, armorBaseChance,        EquipmentSlot.HEAD,  armorDropChance, enchantChance);
-        rollArmorPiece(random, golden, size, armorBaseChance * 0.7F, EquipmentSlot.CHEST, armorDropChance, enchantChance);
-        rollArmorPiece(random, golden, size, armorBaseChance * 0.5F, EquipmentSlot.LEGS,  armorDropChance, enchantChance);
-        rollArmorPiece(random, golden, size, armorBaseChance * 0.3F, EquipmentSlot.FEET,  armorDropChance, enchantChance);
-    }
-
-    private void rollArmorPiece(RandomSource random, boolean golden, int size, float chance,
-                                EquipmentSlot slot, float dropChance, float enchantChance) {
-        if (random.nextFloat() >= chance) {
-            return;
-        }
-        ItemStack armor = pickArmor(random, golden, size, slot);
-        if (armor.isEmpty()) {
-            return;
-        }
-        if (random.nextFloat() < enchantChance) {
-            armor = EnchantmentHelper.enchantItem(random, armor, 5 + random.nextInt(15), false);
-        }
-        this.setItemSlot(slot, armor);
-        this.setDropChance(slot, dropChance);
-    }
-
-    private static ItemStack pickWeapon(RandomSource random, boolean golden) {
-        if (golden) {
-            // Golden slimes only carry diamond + gold gear.
-            float roll = random.nextFloat();
-            if (roll < 0.30F) return new ItemStack(Items.DIAMOND_SWORD);
-            if (roll < 0.65F) return new ItemStack(Items.GOLDEN_SWORD);
-            return new ItemStack(Items.GOLDEN_AXE);
-        }
-        float roll = random.nextFloat();
-        if (roll < 0.55F) return new ItemStack(Items.IRON_SWORD);
-        if (roll < 0.80F) return new ItemStack(Items.IRON_AXE);
-        return new ItemStack(Items.STONE_SWORD);
-    }
-
-    /**
-     * Tiered armor pick — smaller slimes get weaker tiers, large + golden may get netherite.
-     * Non-golden: chainmail → iron (size 3-6).
-     * Golden:     gold → diamond → netherite (size 3-6).
-     */
-    private static ItemStack pickArmor(RandomSource random, boolean golden, int size, EquipmentSlot slot) {
-        if (golden) {
-            // Golden slimes only wear diamond + gold armor. Larger ones get diamond more often.
-            float roll = random.nextFloat();
-            float diamondChance = size >= 5 ? 0.35F : size >= 4 ? 0.25F : 0.15F;
-            if (roll < diamondChance) {
-                return diamondArmor(slot);
-            }
-            return goldenArmor(slot);
-        }
-        float roll = random.nextFloat();
-        if (size <= 3 && roll < 0.40F) {
-            return chainmailArmor(slot);
-        }
-        return ironArmor(slot);
-    }
-
-    private static ItemStack chainmailArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.CHAINMAIL_HELMET);
-            case CHEST: return new ItemStack(Items.CHAINMAIL_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.CHAINMAIL_LEGGINGS);
-            case FEET:  return new ItemStack(Items.CHAINMAIL_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
-    }
-
-    private static ItemStack ironArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.IRON_HELMET);
-            case CHEST: return new ItemStack(Items.IRON_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.IRON_LEGGINGS);
-            case FEET:  return new ItemStack(Items.IRON_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
-    }
-
-    private static ItemStack goldenArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.GOLDEN_HELMET);
-            case CHEST: return new ItemStack(Items.GOLDEN_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.GOLDEN_LEGGINGS);
-            case FEET:  return new ItemStack(Items.GOLDEN_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
-    }
-
-    private static ItemStack diamondArmor(EquipmentSlot slot) {
-        switch (slot) {
-            case HEAD:  return new ItemStack(Items.DIAMOND_HELMET);
-            case CHEST: return new ItemStack(Items.DIAMOND_CHESTPLATE);
-            case LEGS:  return new ItemStack(Items.DIAMOND_LEGGINGS);
-            case FEET:  return new ItemStack(Items.DIAMOND_BOOTS);
-            default:    return ItemStack.EMPTY;
-        }
     }
 
     @Override
@@ -354,7 +231,7 @@ public class BlueSlimeEntity extends Slime {
         spike.setPos(this.getX(), startY, this.getZ());
         spike.shoot(dx, dy + dist * 0.12D, dz, 1.3F, 6.0F);
         this.level().addFreshEntity(spike);
-        this.playSound(net.minecraft.sounds.SoundEvents.SLIME_SQUISH, 0.9F, 1.4F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_SPIT.get(), 0.9F, 1.0F);
     }
 
     @Override
@@ -374,7 +251,7 @@ public class BlueSlimeEntity extends Slime {
             return;
         }
 
-        this.playSound(net.minecraft.sounds.SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_ATTACK.get(), 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
         this.doEnchantDamageEffects(this, target);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40 + size * 20, size >= 4 ? 1 : 0));
 
@@ -403,8 +280,20 @@ public class BlueSlimeEntity extends Slime {
         super.remove(reason);
     }
 
+    public boolean isStar() {
+        return this.entityData.get(STAR);
+    }
+
+    public void setStar(boolean star) {
+        this.entityData.set(STAR, star);
+    }
+
     public boolean isGolden() {
         return this.entityData.get(GOLDEN);
+    }
+
+    boolean isGoldenVariant() {
+        return this.isGolden();
     }
 
     private void applyScaledStats(int size, boolean heal) {
@@ -532,5 +421,26 @@ public class BlueSlimeEntity extends Slime {
 
     private DamageSource createSlimeDamageSource() {
         return new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SLIMED_DAMAGE_TYPE), this);
+    }
+
+    // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_JUMP.get();
     }
 }

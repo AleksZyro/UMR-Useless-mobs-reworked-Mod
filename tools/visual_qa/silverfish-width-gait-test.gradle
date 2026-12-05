@@ -1,0 +1,23 @@
+// Isolated width/gait regression world; does not touch the existing interactive test world.
+gradle.beforeProject { p ->
+    if (p != p.rootProject) return
+    p.afterEvaluate {
+        def root = p.file('output/silverfish-width-gait-20261013')
+        p.minecraft.runs.gameTestServer.workingDirectory(new File(root, 'gametest'))
+        p.tasks.named('prepareUmrGameTestStructures').configure {
+            into new File(root, 'gametest/gameteststructures')
+        }
+        if (p.hasProperty('silverfishClientQa')) {
+            def qa = p.sourceSets.create('silverfishQa')
+            qa.java.srcDir(p.file('tools/visual_qa/silverfish_client/java'))
+            qa.compileClasspath = p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+            qa.runtimeClasspath = qa.output + p.sourceSets.main.runtimeClasspath
+            p.minecraft.runs.client {
+                workingDirectory(new File(root, 'client'))
+                property 'umr.silverfish.qa', 'true'
+                property 'umr.silverfish.qa.widthGait', 'true'
+                mods { usless_mobs { source qa } }
+            }
+        }
+    }
+}

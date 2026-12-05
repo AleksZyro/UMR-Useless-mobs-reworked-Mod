@@ -32,6 +32,11 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_ATTACK = register("corrupted_silverfish_attack");
     public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_ESCAPE = register("corrupted_silverfish_escape");
     public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_DEATH = register("corrupted_silverfish_death");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_STEP = register("corrupted_silverfish_step");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_CHARGE = register("corrupted_silverfish_charge");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_LUNGE = register("corrupted_silverfish_lunge");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_NOVA = register("corrupted_silverfish_nova");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_PANIC = register("corrupted_silverfish_panic");
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,

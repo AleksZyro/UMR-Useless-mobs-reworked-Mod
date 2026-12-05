@@ -1,0 +1,36 @@
+{
+  "name": "Living Warden",
+  "name_de": "Lebendiger Wächter",
+  "faction": "Living",
+  "summary": "Uralter Waldwächter in Gestalt eines riesigen Hirsches aus lebendem Eichenholz: Moos auf Schultern und Kruppe, ein gewaltiges verzweigtes Holzgeweih mit Laub und Azaleenblüten, leuchtende Augen und ein Saftherz im Riss der Brust. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
+  "abilities": [
+    "Wurzelwelle (Aufbäumen und Stampfen)",
+    "Erdbruch (Aufbäumen und Aufschlag)",
+    "Wurzelkäfig (Röhren)",
+    "Herz- und Wurzelpuls",
+    "Ruft Wurzelgeister und lebende Schwärme"
+  ],
+  "sounds": [],
+  "id": "living_boss",
+  "scale": 2.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "pulse",
+    "roar",
+    "root_cage",
+    "root_wave",
+    "rupture",
+    "walk"
+  ],
+  "triggers": [
+    "root_wave",
+    "rupture",
+    "root_cage",
+    "roar",
+    "pulse"
+  ]
+}

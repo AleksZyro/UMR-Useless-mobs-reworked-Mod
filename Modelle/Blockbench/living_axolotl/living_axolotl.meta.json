@@ -1,0 +1,30 @@
+{
+  "name": "Living Axolotl",
+  "name_de": "Lebendiger Axolotl",
+  "faction": "Living",
+  "summary": "Ein leuzistischer Axolotl mit breitem Lächelkopf, drei gefiederten Kiemenästen pro Seite, Rücken- und Schwanzflosse und gespreizten Zehen: läuft mit S-Schwung, schwimmt mit angelegten Beinen in einer Welle und spuckt einen Blasenstoss.",
+  "abilities": [
+    "Blasenstoss (kleines Wassergeschoss)",
+    "Biss",
+    "Passiv-aggressiv: verteidigt sich und Unterwasserfreunde"
+  ],
+  "sounds": [],
+  "id": "living_axolotl",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "bubble",
+    "death",
+    "hurt",
+    "idle",
+    "play_dead",
+    "play_dead_end",
+    "play_dead_intro",
+    "swim",
+    "walk"
+  ],
+  "triggers": [
+    "bubble"
+  ]
+}

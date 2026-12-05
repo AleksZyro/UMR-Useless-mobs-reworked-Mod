@@ -1,0 +1,2508 @@
+{
+  "check_counts": {
+    "fail": 0,
+    "pass": 208,
+    "review": 78
+  },
+  "mob_count": 22,
+  "mobs": [
+    {
+      "base_drops": [
+        "blauer_schleimball",
+        "goldener_schleimball"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/BlueSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/BlueSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=2.04 height=2.04"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/BlueSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java",
+            "vanilla/inherited model"
+          ],
+          "status": "pass"
+        },
+        "performance": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/BlueSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/blauer_schleim_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/blauer_schleim.png",
+            "src/main/resources/assets/usless_mobs/textures/entity/goldener_schleim.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "blauer_schleim",
+      "java_class": "BlueSlimeEntity",
+      "source_set": "main",
+      "track": "slime"
+    },
+    {
+      "base_drops": [
+        "netherite_schleimkern",
+        "schleimreaktor_schmiedevorlage",
+        "king_slime_trophy"
+      ],
+      "base_role": "boss_candidate",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/KingSlimeEntity.java",
+            "src/main/resources/assets/usless_mobs/animations/king_slime.animation.json"
+          ],
+          "status": "review"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/KingSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=2.04 height=2.04"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/KingSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/geo/king_slime.geo.json"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/KingSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/king_schleim_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/king_slime_geo.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "king_schleim",
+      "java_class": "KingSlimeEntity",
+      "source_set": "main",
+      "track": "slime"
+    },
+    {
+      "base_drops": [
+        "void_schleimball"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/EnderSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/EnderSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=2.04 height=2.04"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/EnderSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java",
+            "vanilla/inherited model"
+          ],
+          "status": "pass"
+        },
+        "performance": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/EnderSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/ender_schleim_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/ender_schleim.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "ender_schleim",
+      "java_class": "EnderSlimeEntity",
+      "source_set": "main",
+      "track": "slime"
+    },
+    {
+      "base_drops": [
+        "celestial_crystal"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CelestialSlimeEntity.java",
+            "src/main/resources/assets/usless_mobs/animations/celestial_slime.animation.json"
+          ],
+          "status": "review"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CelestialSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=2.04 height=2.04"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CelestialSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/geo/celestial_slime.geo.json"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CelestialSlimeEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/celestial_slime_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/celestial_slime.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "celestial_slime",
+      "java_class": "CelestialSlimeEntity",
+      "source_set": "main",
+      "track": "slime"
+    },
+    {
+      "base_drops": [
+        "corrupted_chitin",
+        "silver_dust",
+        "infested_stone_fragment",
+        "corrupted_shard"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java",
+            "src/main/mobs/endermite/resources/assets/usless_mobs/animations/corrupted_silverfish.animation.json"
+          ],
+          "status": "review"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.1 height=0.92"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/resources/assets/usless_mobs/geo/corrupted_silverfish.geo.json",
+            "src/main/mobs/endermite/resources/assets/usless_mobs/meshes/entity/corrupted_silverfish.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/resources/assets/usless_mobs/models/item/corrupted_silverfish_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/resources/assets/usless_mobs/textures/entity/corrupted_silverfish.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "corrupted_silverfish",
+      "java_class": "CorruptedSilverfishEntity",
+      "source_set": "main",
+      "track": "endermite"
+    },
+    {
+      "base_drops": [
+        "living_core",
+        "living_tissue",
+        "living_boss_trophy"
+      ],
+      "base_role": "boss_candidate",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=3.7 height=2.95"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/living_boss.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/living_boss.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_boss_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/living_boss.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_boss",
+      "java_class": "LivingBossEntity",
+      "source_set": "main",
+      "track": "boss_candidate"
+    },
+    {
+      "base_drops": [
+        "frost_core",
+        "ice_arrow"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/FrostStrayEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/FrostStrayEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.1 height=1.95"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/FrostStrayEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/frost_stray.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/frost_stray.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/FrostStrayEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/frost_stray_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/frost_stray.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "frost_stray",
+      "java_class": "FrostStrayEntity",
+      "source_set": "main",
+      "track": "land"
+    },
+    {
+      "base_drops": [
+        "web_gland",
+        "living_tissue"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WebCaveSpiderEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WebCaveSpiderEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.3 height=0.56"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WebCaveSpiderEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/web_cave_spider.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/web_cave_spider.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WebCaveSpiderEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/web_cave_spider_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/web_cave_spider.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "web_cave_spider",
+      "java_class": "WebCaveSpiderEntity",
+      "source_set": "main",
+      "track": "land"
+    },
+    {
+      "base_drops": [
+        "coral_scale"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CoralDrownedEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CoralDrownedEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.4 height=1.95"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CoralDrownedEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/coral_drowned.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/coral_drowned.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/CoralDrownedEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/coral_drowned_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/coral_drowned.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "coral_drowned",
+      "java_class": "CoralDrownedEntity",
+      "source_set": "main",
+      "track": "water"
+    },
+    {
+      "base_drops": [
+        "tentacle"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/OctopusEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/OctopusEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.5 height=1.4"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/OctopusEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/octopus.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/octopus.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/OctopusEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/octopus_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/octopus.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "octopus",
+      "java_class": "OctopusEntity",
+      "source_set": "main",
+      "track": "water"
+    },
+    {
+      "base_drops": [
+        "potion_of_life",
+        "witch_sigil"
+      ],
+      "base_role": "boss_candidate",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WitchBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WitchBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.15 height=1.95"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WitchBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/witch_boss.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/witch_boss.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/WitchBossEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/witch_boss_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/witch_boss.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "witch_boss",
+      "java_class": "WitchBossEntity",
+      "source_set": "main",
+      "track": "boss_candidate"
+    },
+    {
+      "base_drops": [
+        "helping_amethyst"
+      ],
+      "base_role": "utility",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/HelpingAllayEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [
+            "no explicit combat token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/HelpingAllayEntity.java"
+          ],
+          "status": "review"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=0.95 height=0.9"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [
+            "no explicit drop token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/HelpingAllayEntity.java"
+          ],
+          "status": "review"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/helping_allay.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/helping_allay.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/HelpingAllayEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/helping_allay_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/helping_allay.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "helping_allay",
+      "java_class": "HelpingAllayEntity",
+      "source_set": "main",
+      "track": "utility"
+    },
+    {
+      "base_drops": [
+        "pressurized_ink_sac"
+      ],
+      "base_role": "passive",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [
+            "no explicit combat token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingSquidEntity.java"
+          ],
+          "status": "review"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=2.6 height=1.3"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/squid.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/squid.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [
+            "no explicit sound token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingSquidEntity.java"
+          ],
+          "status": "review"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_squid_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/squid.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_squid",
+      "java_class": "LivingSquidEntity",
+      "source_set": "main",
+      "track": "water"
+    },
+    {
+      "base_drops": [
+        "giant_ink_heart",
+        "giant_squid_trophy",
+        "pressurized_ink_sac"
+      ],
+      "base_role": "boss_candidate",
+      "checks": {
+        "animation": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=5.8 height=3.2"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java",
+            "vanilla/inherited model"
+          ],
+          "status": "pass"
+        },
+        "performance": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/GiantSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/giant_squid_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [],
+          "evidence": [],
+          "status": "pass"
+        }
+      },
+      "id": "giant_squid",
+      "java_class": "GiantSquidEntity",
+      "source_set": "main",
+      "track": "boss_candidate"
+    },
+    {
+      "base_drops": [
+        "glow_flare"
+      ],
+      "base_role": "passive",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingGlowSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [
+            "no explicit combat token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingGlowSquidEntity.java"
+          ],
+          "status": "review"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.45 height=1.8"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingGlowSquidEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/glow_squid.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/glow_squid.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [
+            "no explicit sound token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingGlowSquidEntity.java"
+          ],
+          "status": "review"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_glow_squid_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/glow_squid.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_glow_squid",
+      "java_class": "LivingGlowSquidEntity",
+      "source_set": "main",
+      "track": "water"
+    },
+    {
+      "base_drops": [
+        "bear_claw"
+      ],
+      "base_role": "passive",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingPolarBearEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [
+            "no explicit combat token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingPolarBearEntity.java"
+          ],
+          "status": "review"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.9 height=1.4"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [
+            "no explicit drop token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingPolarBearEntity.java"
+          ],
+          "status": "review"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/polar_bear.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/polar_bear.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingPolarBearEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_polar_bear_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/polar_bear.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_polar_bear",
+      "java_class": "LivingPolarBearEntity",
+      "source_set": "main",
+      "track": "land"
+    },
+    {
+      "base_drops": [
+        "axolotl_gills"
+      ],
+      "base_role": "passive",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingAxolotlEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [
+            "no explicit combat token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingAxolotlEntity.java"
+          ],
+          "status": "review"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.35 height=0.65"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [
+            "no explicit drop token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingAxolotlEntity.java"
+          ],
+          "status": "review"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/axolotl.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/axolotl.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [
+            "no explicit sound token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingAxolotlEntity.java"
+          ],
+          "status": "review"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_axolotl_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/axolotl.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_axolotl",
+      "java_class": "LivingAxolotlEntity",
+      "source_set": "main",
+      "track": "water"
+    },
+    {
+      "base_drops": [
+        "shadowtooth"
+      ],
+      "base_role": "passive",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingOcelotEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [
+            "no explicit combat token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingOcelotEntity.java"
+          ],
+          "status": "review"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.45 height=0.9"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [
+            "no explicit drop token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingOcelotEntity.java"
+          ],
+          "status": "review"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/ocelot.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/ocelot.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [
+            "no explicit sound token found"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingOcelotEntity.java"
+          ],
+          "status": "review"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_ocelot_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/ocelot.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_ocelot",
+      "java_class": "LivingOcelotEntity",
+      "source_set": "main",
+      "track": "land"
+    },
+    {
+      "base_drops": [
+        "bat_wing"
+      ],
+      "base_role": "passive",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=0.9 height=0.65"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/living_bat.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/living_bat.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/LivingBatEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/living_bat_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/living_bat.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "living_bat",
+      "java_class": "LivingBatEntity",
+      "source_set": "main",
+      "track": "land"
+    },
+    {
+      "base_drops": [
+        "nature_crystal",
+        "living_tissue"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java"
+          ],
+          "status": "pass"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=1.1 height=2.15"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/rooted_husk.mesh"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/meshes/entity/custom3d/rooted_husk.report.json"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/java/com/Momik/usless_mobs/entity/RootedHuskEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/rooted_husk_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/custom3d/exact/rooted_husk.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "rooted_husk",
+      "java_class": "RootedHuskEntity",
+      "source_set": "main",
+      "track": "land"
+    },
+    {
+      "base_drops": [
+        "soul_fragment"
+      ],
+      "base_role": "hostile",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/SoulEndermite.java",
+            "src/main/resources/assets/usless_mobs/animations/soul_endermite.animation.json"
+          ],
+          "status": "review"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/SoulEndermite.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=0.4 height=0.3"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/SoulEndermite.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/geo/soul_endermite.geo.json"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/client/ClientSetup.java"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/client/ClientSetup.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/SoulEndermite.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/models/item/soul_endermite_spawn_egg.json"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/soul_endermite.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "soul_endermite",
+      "java_class": "SoulEndermite",
+      "source_set": "embedded_endermite",
+      "track": "endermite"
+    },
+    {
+      "base_drops": [
+        "void_core",
+        "void_crystal",
+        "soul_fragment",
+        "void_reaper_trophy"
+      ],
+      "base_role": "boss_candidate",
+      "checks": {
+        "animation": {
+          "blockers": [
+            "real-client motion review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/VoidReaperEntity.java",
+            "src/main/resources/assets/usless_mobs/animations/void_reaper.animation.json"
+          ],
+          "status": "review"
+        },
+        "attributes": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/event/CommonModEvents.java"
+          ],
+          "status": "pass"
+        },
+        "combat": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/VoidReaperEntity.java"
+          ],
+          "status": "pass"
+        },
+        "dimensions": {
+          "blockers": [],
+          "evidence": [
+            "width=0.7 height=2"
+          ],
+          "status": "pass"
+        },
+        "drops": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/VoidReaperEntity.java"
+          ],
+          "status": "pass"
+        },
+        "localization": {
+          "blockers": [],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/lang/de_de.json",
+            "src/main/resources/assets/usless_mobs/lang/en_us.json"
+          ],
+          "status": "pass"
+        },
+        "model": {
+          "blockers": [
+            "real-client silhouette and orientation review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/geo/void_reaper.geo.json"
+          ],
+          "status": "review"
+        },
+        "performance": {
+          "blockers": [
+            "client render and server tick budget review required"
+          ],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/client/ClientSetup.java"
+          ],
+          "status": "review"
+        },
+        "registry": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/registry/ModEntities.java"
+          ],
+          "status": "pass"
+        },
+        "renderer": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/client/ClientSetup.java"
+          ],
+          "status": "pass"
+        },
+        "sounds": {
+          "blockers": [],
+          "evidence": [
+            "src/main/mobs/endermite/java/net/mysith/entity/VoidReaperEntity.java"
+          ],
+          "status": "pass"
+        },
+        "spawn_egg": {
+          "blockers": [],
+          "evidence": [
+            "ritual:void_summoner"
+          ],
+          "status": "pass"
+        },
+        "texture": {
+          "blockers": [
+            "real-client UV and material review required"
+          ],
+          "evidence": [
+            "src/main/resources/assets/usless_mobs/textures/entity/void_reaper.png"
+          ],
+          "status": "review"
+        }
+      },
+      "id": "void_reaper",
+      "java_class": "VoidReaperEntity",
+      "source_set": "embedded_endermite",
+      "track": "boss_candidate"
+    }
+  ],
+  "schema": 1
+}

@@ -1,0 +1,63 @@
+{
+  "parent": "usless_mobs:root",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:awakened_void_crystal"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.first_awakening.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.first_awakening.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "awakened_void_crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:awakened_void_crystal"
+            ]
+          }
+        ]
+      }
+    },
+    "awakened_celestial_crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:awakened_celestial_crystal"
+            ]
+          }
+        ]
+      }
+    },
+    "awakened_living_crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:awakened_living_crystal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "awakened_void_crystal",
+      "awakened_celestial_crystal",
+      "awakened_living_crystal"
+    ]
+  ]
+}

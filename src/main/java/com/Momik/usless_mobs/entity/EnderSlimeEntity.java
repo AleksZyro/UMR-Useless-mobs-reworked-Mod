@@ -109,9 +109,11 @@ public class EnderSlimeEntity extends Slime {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide && this.isAlive() && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
+        // /kill and the void bypass invulnerability: they must not be dodged by the warp (the Celestial Slime inherits this)
+        if (!this.level().isClientSide && this.isAlive() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
             if (this.tryRandomTeleport()) {
-                this.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.0F);
+                this.playSound(com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
                 return false;
             }
         }
@@ -164,7 +166,7 @@ public class EnderSlimeEntity extends Slime {
         if (!target.hurt(this.damageSources().mobAttack(this), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
             return;
         }
-        this.playSound(SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
+        this.playSound(this.attackSound(), 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100 + size * 20, 0));
         target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 20 + size * 5, 0));
     }
@@ -217,5 +219,31 @@ public class EnderSlimeEntity extends Slime {
             child.moveTo(this.getX() + xOff, this.getY() + 0.5D, this.getZ() + zOff, this.random.nextFloat() * 360.0F, 0.0F);
             this.level().addFreshEntity(child);
         }
+    }
+
+    // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSquishSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_SQUISH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getJumpSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_JUMP.get();
+    }
+
+    /** The sound of a landed slime hit; the celestial slime overrides it. */
+    protected net.minecraft.sounds.SoundEvent attackSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_ATTACK.get();
     }
 }

@@ -22,6 +22,9 @@ def load_language(locale: str) -> dict[str, str]:
     return merged
 
 
+VANILLA_KEYS = {"pack.nameAndSource"}
+
+
 def registered_translation_keys() -> set[str]:
     keys: set[str] = set()
     registry_specs = (
@@ -50,7 +53,8 @@ def literal_translation_keys() -> set[str]:
 
 
 def test_registered_content_and_literal_messages_are_localized():
-    required = registered_translation_keys() | literal_translation_keys()
+    # pack.nameAndSource is Minecraft's own key (built-in pack list label for the Repath pack)
+    required = (registered_translation_keys() | literal_translation_keys()) - VANILLA_KEYS
     for locale in ("en_us", "de_de"):
         translations = load_language(locale)
         assert required <= translations.keys(), (

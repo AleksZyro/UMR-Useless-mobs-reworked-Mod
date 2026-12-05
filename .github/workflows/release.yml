@@ -52,9 +52,6 @@ jobs:
       - name: Verify active project truth
         run: python tools/verify_umr_project_truth.py
 
-      - name: Rebuild deterministic exact textures
-        run: python tools/mob_tripo/build_quality_textures.py --all
-
       - name: Run Python regression suite
         run: python -m pytest -q
 
@@ -81,22 +78,19 @@ jobs:
           unzip -t "${EXPECTED_JAR}"
           unzip -p "${EXPECTED_JAR}" META-INF/mods.toml | grep -F "version = \"${MOD_VERSION}\""
           unzip -l "${EXPECTED_JAR}" | grep -F 'usless_mobs.mixins.json'
-          unzip -l "${EXPECTED_JAR}" | grep -F 'assets/usless_mobs/meshes/entity/custom3d/'
-          QUALITY_ZIP="UMR-Exact-4K-${MOD_VERSION}.zip"
-          (cd quality-packs/UMR-Exact-4K && zip -qr "${GITHUB_WORKSPACE}/${QUALITY_ZIP}" .)
-          sha256sum "${EXPECTED_JAR}" "${QUALITY_ZIP}" > SHA256SUMS.txt
+          python tools/verify_release_jar.py "${EXPECTED_JAR}"
+          sha256sum "${EXPECTED_JAR}" > SHA256SUMS.txt
           cat > INSTALLATION.txt <<'EOF'
           Useless Mobs Reworked
 
           Required:
           - Minecraft 1.20.1
           - Forge 47.4.16
-          - GeckoLib 4.8.3
+          - GeckoLib 4.8.4
           - TerraBlender 3.0.1.10
 
           Put the UMR JAR, GeckoLib and TerraBlender into the same mods folder.
           Curios 5.10+ and JEI 15.20+ are optional.
-          The separate UMR Exact 4K ZIP is an optional resource pack; the mod already includes lighter 2K textures.
           Do not install source archives, QA packs or Blockbench files as mods.
           EOF
 
@@ -106,7 +100,6 @@ jobs:
           name: umr-${{ github.ref_name }}
           path: |
             build/libs/usless_mobs-*.jar
-            UMR-Exact-4K-*.zip
             SHA256SUMS.txt
             INSTALLATION.txt
           if-no-files-found: error
@@ -120,9 +113,8 @@ jobs:
           set -euo pipefail
           MOD_VERSION="$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')"
           JAR="build/libs/usless_mobs-${MOD_VERSION}.jar"
-          QUALITY_ZIP="UMR-Exact-4K-${MOD_VERSION}.zip"
           gh release create "${GITHUB_REF_NAME}" \
-            "${JAR}" "${QUALITY_ZIP}" SHA256SUMS.txt INSTALLATION.txt \
+            "${JAR}" SHA256SUMS.txt INSTALLATION.txt \
             --verify-tag \
             --prerelease \
             --title "UMR ${MOD_VERSION}" \

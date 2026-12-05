@@ -1,9 +1,14 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,7 +31,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class LivingBossEntity extends Ravager {
+public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private static final byte ROOT_WAVE_ATTACK = 1;
+    private static final byte GROUND_RUPTURE_ATTACK = 2;
+    private static final byte ROOT_CAGE_ATTACK = 3;
+    private static final EntityDataAccessor<Byte> ROOT_ATTACK_KIND =
+            SynchedEntityData.defineId(LivingBossEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> ROOT_ATTACK_SEQUENCE =
+            SynchedEntityData.defineId(LivingBossEntity.class, EntityDataSerializers.INT);
     private static final double ROOT_RADIUS = 7.0D;
     private static final double SUMMON_RADIUS = 9.0D;
     private static final int ROOT_CAGE_COOLDOWN = 155;
@@ -57,6 +70,9 @@ public class LivingBossEntity extends Ravager {
     private Vec3 groundRuptureCenter;
     private double groundRuptureSafeAngle;
     private boolean awakenedRoots = false;
+    private int rootAttackAnimationTicks;
+    private int rootAttackAnimationDuration;
+    private int observedRootAttackSequence;
 
     public LivingBossEntity(EntityType<? extends Ravager> entityType, Level level) {
         super(entityType, level);
@@ -73,6 +89,13 @@ public class LivingBossEntity extends Ravager {
                 .add(Attributes.FOLLOW_RANGE, 42.0D);
     }
 
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ROOT_ATTACK_KIND, (byte) 0);
+        this.entityData.define(ROOT_ATTACK_SEQUENCE, 0);
+    }
+
     private BossDifficultyProfile difficultyProfile() {
         return BossDifficultyProfile.forDifficulty(this.level().getDifficulty());
     }
@@ -82,6 +105,20 @@ public class LivingBossEntity extends Ravager {
         super.aiStep();
 
         if (this.level().isClientSide) {
+            syncClientRootAttack();
+        }
+        if (this.rootAttackAnimationTicks > 0) {
+            this.rootAttackAnimationTicks--;
+        }
+
+        if (this.level().isClientSide) {
+            return;
+        }
+        if (this.isDeadOrDying()) {
+            // aiStep keeps running during the 20 death ticks: without this the "health <= 50 %" heart
+            // pulse (and the root pulse / summon roars) re-trigger "pulse"/"roar" on the action
+            // controller and replace the death clip, so the stag stayed standing.
+            this.bossEvent.setProgress(0.0F);
             return;
         }
 
@@ -104,12 +141,10 @@ public class LivingBossEntity extends Ravager {
             this.heartPulse();
         }
         if (this.tickCount % 20 == 0 && this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
-                    this.getX(), this.getY(1.4D), this.getZ(),
-                    2, 0.25D, 0.25D, 0.25D, 0.01D);
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
-                    this.getX(), this.getY(1.0D), this.getZ(),
-                    18, 0.55D, 0.45D, 0.55D, 0.035D);
+            // a living tree at rest only sheds a few moss spores (no hearts, no constant splinter spray)
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
+                    this.getX(), this.getY(0.9D), this.getZ(),
+                    2, 0.8D, 0.5D, 0.8D, 0.0D);
         }
 
         if (this.tickCount % 70 == 0) {
@@ -181,10 +216,12 @@ public class LivingBossEntity extends Ravager {
 
     private void startRootWave(LivingEntity target) {
         this.rootWaveWarmup = ROOT_WAVE_WARMUP_TICKS;
+        triggerRootAttackAnimation(ROOT_WAVE_ATTACK, ROOT_WAVE_WARMUP_TICKS);
         this.rootWaveSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.BEACON_ACTIVATE,
-                    SoundSource.HOSTILE, 1.15F, 0.55F);
+            // the root_wave clip rears up bellowing at the start and stamps at the release
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_ROAR.get(),
+                    SoundSource.HOSTILE, 1.3F, 0.62F);
         }
     }
 
@@ -198,9 +235,9 @@ public class LivingBossEntity extends Ravager {
         for (int index = 0; index < 36; index++) {
             double angle = Math.PI * 2.0D * index / 36.0D;
             boolean safe = isInsideSafeCorridor(angle, this.rootWaveSafeAngle);
-            serverLevel.sendParticles(safe
+            serverLevel.sendParticles(safe // readability first: green sparkles = safe ground, root splinters = danger
                             ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
-                            : net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+                            : net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     this.getX() + Math.cos(angle) * radius,
                     this.getY() + 0.12D,
                     this.getZ() + Math.sin(angle) * radius,
@@ -227,17 +264,18 @@ public class LivingBossEntity extends Ravager {
             living.push(push.x, 0.35D, push.z);
             living.hurtMarked = true;
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.2D), this.getZ(), 130, radius * 0.45D, 0.2D, radius * 0.45D, 0.06D);
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.45F, 0.62F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.45F, 0.5F);
     }
 
     private void startGroundRupture(LivingEntity target) {
         this.groundRuptureWarmup = GROUND_RUPTURE_WARMUP_TICKS;
+        triggerRootAttackAnimation(GROUND_RUPTURE_ATTACK, GROUND_RUPTURE_WARMUP_TICKS);
         this.groundRuptureCenter = target.position();
         this.groundRuptureSafeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, target.blockPosition(), SoundEvents.ROOTED_DIRT_PLACE,
+            serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(),
                     SoundSource.HOSTILE, 1.3F, 0.4F);
         }
     }
@@ -252,9 +290,9 @@ public class LivingBossEntity extends Ravager {
             double angle = Math.PI * 2.0D * index / 32.0D;
             boolean safe = isInsideSafeCorridor(angle, this.groundRuptureSafeAngle);
             double radius = 1.2D + (index % 4) * 1.25D;
-            serverLevel.sendParticles(safe
+            serverLevel.sendParticles(safe // safe ground must look different from the rupture
                             ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
-                            : net.minecraft.core.particles.ParticleTypes.FALLING_SPORE_BLOSSOM,
+                            : net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     this.groundRuptureCenter.x + Math.cos(angle) * radius,
                     this.groundRuptureCenter.y + 0.08D,
                     this.groundRuptureCenter.z + Math.sin(angle) * radius,
@@ -280,10 +318,10 @@ public class LivingBossEntity extends Ravager {
             living.push(0.0D, 0.7D, 0.0D);
             living.hurtMarked = true;
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
-                center.x, center.y + 0.15D, center.z, 150, 2.6D, 0.25D, 2.6D, 0.08D);
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+                center.x, center.y + 0.15D, center.z, 60, 2.6D, 0.25D, 2.6D, 0.08D);
         serverLevel.playSound(null, net.minecraft.core.BlockPos.containing(center),
-                SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.1F, 0.55F);
+                com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.1F, 0.55F);
     }
 
     private static boolean isInsideSafeCorridor(double angle, double safeAngle) {
@@ -294,11 +332,12 @@ public class LivingBossEntity extends Ravager {
     private void startRootCage(LivingEntity target) {
         this.rootCageTargetId = target.getUUID();
         this.rootCageWarmup = ROOT_CAGE_WARMUP_TICKS;
+        triggerRootAttackAnimation(ROOT_CAGE_ATTACK, ROOT_CAGE_WARMUP_TICKS);
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                     target.getX(), target.getY(0.12D), target.getZ(),
                     32, 1.0D, 0.08D, 1.0D, 0.02D);
-            serverLevel.playSound(null, target.blockPosition(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.HOSTILE, 1.1F, 0.55F);
+            serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.1F, 0.55F);
         }
     }
 
@@ -316,7 +355,7 @@ public class LivingBossEntity extends Ravager {
         double radius = 1.4D;
         for (int i = 0; i < 12; i++) {
             double angle = (Math.PI * 2.0D / 12.0D) * i;
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                     target.getX() + Math.cos(angle) * radius,
                     target.getY() + 0.08D,
                     target.getZ() + Math.sin(angle) * radius,
@@ -333,13 +372,14 @@ public class LivingBossEntity extends Ravager {
         target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 120, 1));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
         target.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(5.5F));
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                 target.getX(), target.getY(0.35D), target.getZ(),
                 56, 0.75D, 0.3D, 0.75D, 0.07D);
-        serverLevel.playSound(null, target.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.35F, 0.5F);
+        serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.35F, 0.5F);
     }
 
     private void heartPulse() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "pulse");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -362,16 +402,17 @@ public class LivingBossEntity extends Ravager {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
             }
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(), // the heart pulse heals with spores of life
                 this.getX(), this.getY(1.35D), this.getZ(),
-                16, 0.85D, 0.45D, 0.85D, 0.04D);
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+                16, 0.85D, 0.45D, 0.85D, 0.01D);
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                 this.getX(), this.getY(0.45D), this.getZ(),
                 70, 1.6D, 0.25D, 1.6D, 0.045D);
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.85F, 0.65F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_PULSE.get(), SoundSource.HOSTILE, 0.85F, 0.65F);
     }
 
     private void rootPulse() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "pulse");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -386,16 +427,17 @@ public class LivingBossEntity extends Ravager {
             }
         }
 
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
                 this.getX(), this.getY(0.2D), this.getZ(),
                 60, ROOT_RADIUS * 0.35D, 0.25D, ROOT_RADIUS * 0.35D, 0.05D);
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.4F, 0.55F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_STOMP.get(), SoundSource.HOSTILE, 1.4F, 0.55F);
         if (hits > 0) {
             this.heal(Math.min(10.0F, hits * 2.0F));
         }
     }
 
     private void callLivingSwarm() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "roar");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -417,10 +459,11 @@ public class LivingBossEntity extends Ravager {
             }
             serverLevel.addFreshEntity(spider);
         }
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.SPIDER_AMBIENT, SoundSource.HOSTILE, 1.2F, 0.65F);
+        serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_ROAR.get(), SoundSource.HOSTILE, 1.2F, 0.65F);
     }
 
     private void callRootSpirits() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "roar");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -431,7 +474,7 @@ public class LivingBossEntity extends Ravager {
         int toSpawn = Math.max(0, Math.min(Math.max(1, summonCap / 2), summonCap - existing));
         LivingEntity target = this.getTarget();
         for (int index = 0; index < toSpawn; index++) {
-            Vex spirit = EntityType.VEX.create(serverLevel);
+            Vex spirit = com.Momik.usless_mobs.registry.ModEntities.ROOT_SPIRIT.get().create(serverLevel);
             if (spirit == null) {
                 continue;
             }
@@ -449,10 +492,10 @@ public class LivingBossEntity extends Ravager {
             serverLevel.addFreshEntity(spirit);
         }
         if (toSpawn > 0) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                     this.getX(), this.getY(0.7D), this.getZ(),
                     42, 0.9D, 0.35D, 0.9D, 0.04D);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.1F, 0.55F);
+            serverLevel.playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_HURT.get(), SoundSource.HOSTILE, 1.1F, 0.55F);
         }
     }
 
@@ -496,6 +539,44 @@ public class LivingBossEntity extends Ravager {
         }
     }
 
+    private void triggerRootAttackAnimation(byte attackKind, int duration) {
+        switch (attackKind) {
+            case ROOT_WAVE_ATTACK -> this.triggerAnim(UmrBlockbenchMob.ACTION, "root_wave");
+            case GROUND_RUPTURE_ATTACK -> this.triggerAnim(UmrBlockbenchMob.ACTION, "rupture");
+            case ROOT_CAGE_ATTACK -> this.triggerAnim(UmrBlockbenchMob.ACTION, "root_cage");
+            default -> { }
+        }
+        this.rootAttackAnimationDuration = duration;
+        this.rootAttackAnimationTicks = duration;
+        this.entityData.set(ROOT_ATTACK_KIND, attackKind);
+        this.entityData.set(ROOT_ATTACK_SEQUENCE, this.entityData.get(ROOT_ATTACK_SEQUENCE) + 1);
+    }
+
+    private void syncClientRootAttack() {
+        int sequence = this.entityData.get(ROOT_ATTACK_SEQUENCE);
+        if (sequence == this.observedRootAttackSequence) {
+            return;
+        }
+        this.observedRootAttackSequence = sequence;
+        int duration = switch (this.entityData.get(ROOT_ATTACK_KIND)) {
+            case ROOT_WAVE_ATTACK -> ROOT_WAVE_WARMUP_TICKS;
+            case GROUND_RUPTURE_ATTACK -> GROUND_RUPTURE_WARMUP_TICKS;
+            case ROOT_CAGE_ATTACK -> ROOT_CAGE_WARMUP_TICKS;
+            default -> 0;
+        };
+        this.rootAttackAnimationDuration = duration;
+        this.rootAttackAnimationTicks = duration;
+    }
+
+    public float getRootAttackProgress(float partialTicks) {
+        if (this.rootAttackAnimationTicks <= 0 || this.rootAttackAnimationDuration <= 0) {
+            return 0.0F;
+        }
+        return net.minecraft.util.Mth.clamp(
+                1.0F - (this.rootAttackAnimationTicks - partialTicks) / this.rootAttackAnimationDuration,
+                0.0F, 1.0F);
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
@@ -506,12 +587,56 @@ public class LivingBossEntity extends Ravager {
             attacker.addEffect(new MobEffectInstance(MobEffects.POISON, 70, 0));
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, 1));
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR,
+                serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
                         attacker.getX(), attacker.getY(0.7D), attacker.getZ(),
                         16, 0.35D, 0.35D, 0.35D, 0.02D);
-                serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 0.9F, 0.7F);
+                serverLevel.playSound(null, attacker.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_HURT.get(), SoundSource.HOSTILE, 0.9F, 0.7F);
             }
         }
         return hurt;
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "living_boss";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"pulse", "roar", "root_wave", "rupture", "root_cage"};
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        return false; // root pulse / wave / cage damage is mobAttack too; only the melee hit plays "attack"
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !this.level().isClientSide) {
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+        }
+        return hit;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_BOSS_DEATH.get();
     }
 }

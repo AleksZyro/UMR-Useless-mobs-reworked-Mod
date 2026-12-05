@@ -70,7 +70,7 @@ class HelpingAllayContractTests(unittest.TestCase):
         png = item_texture.read_bytes()
         self.assertEqual(b"\x89PNG\r\n\x1a\n", png[:8])
         width, height, bit_depth, color_type = struct.unpack(">IIBB", png[16:26])
-        self.assertEqual((64, 64), (width, height))
+        self.assertEqual((16, 16), (width, height))  # vanilla 16x16 icon (item pass 30.11.2026)
         self.assertEqual(8, bit_depth)
         self.assertEqual(6, color_type, "texture must use RGBA, not a baked background")
 
@@ -105,32 +105,17 @@ class HelpingAllayContractTests(unittest.TestCase):
         self.assertEqual("Seelen-Amethyst", de_de["item.usless_mobs.helping_amethyst"])
         self.assertEqual("Helping Amethyst", en_us["item.usless_mobs.helping_amethyst"])
 
-    def test_renderer_uses_only_exact_mesh_and_original_albedo(self):
-        renderer = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayRenderer.java"
-        ).read_text(encoding="utf-8")
-        layer = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/HelpingAllayExactLayer.java"
-        ).read_text(encoding="utf-8")
-        mesh = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMesh.java"
-        ).read_text(encoding="utf-8")
-        pose = (
-            ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactRigPose.java"
-        ).read_text(encoding="utf-8")
-        self.assertIn("TRANSPARENT_BASE_TEXTURE", renderer)
-        self.assertIn('ExactMobMesh.load(resourceManager, "helping_allay"', layer)
-        self.assertIn("HELPING_ALLAY_EXACT_TEXTURE", layer)
-        self.assertIn("renderAllayBone", layer)
-        self.assertIn("ACTION_SHIELD", pose)
-        self.assertIn("ACTION_HEAL", pose)
-        self.assertNotIn("CustomMob3DLayer", renderer + layer)
+    def test_renderer_is_the_blockbench_model_and_shows_the_carried_item(self):
+        events = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java").read_text(encoding="utf-8")
+        entity = (ROOT / "src/main/java/com/Momik/usless_mobs/entity/HelpingAllayEntity.java").read_text(encoding="utf-8")
+        self.assertIn('new BlockbenchMobRenderer<>(context, "helping_allay"', events)
+        self.assertIn('HeldItemAnchor.carried("body"', entity)  # what it carries, in front of its chest
 
     def test_renderer_is_registered_for_the_dedicated_entity(self):
         setup = (
             ROOT / "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java"
         ).read_text(encoding="utf-8")
-        self.assertIn("HelpingAllayRenderer::new", setup)
+        self.assertIn('BlockbenchMobRenderer<>(context, "helping_allay"', setup)
 
     def test_helping_allay_has_bond_reveal_shield_heal_and_return_sounds(self):
         sounds = (

@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "usless_mobs:sunken_bone_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 591736204,
+    "spacing": 26,
+    "separation": 10,
+    "exclusion_zone": {
+      "other_set": "usless_mobs:ancient_whale_ruins",
+      "chunk_count": 5
+    }
+  }
+}

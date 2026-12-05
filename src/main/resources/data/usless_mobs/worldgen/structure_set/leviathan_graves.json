@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "usless_mobs:leviathan_grave",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 772910455,
+    "spacing": 34,
+    "separation": 14
+  }
+}

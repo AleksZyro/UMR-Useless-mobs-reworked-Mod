@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +31,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class OctopusEntity extends Squid {
+public class OctopusEntity extends Squid implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final byte ACTION_IDLE = 0;
     public static final byte ACTION_SWIM = 1;
     public static final byte ACTION_AMBUSH = 2;
@@ -120,10 +123,75 @@ public class OctopusEntity extends Squid {
         refreshDimensions();
     }
 
+    // ---- camouflage like a real octopus (client side): the skin takes the colour of the ground,
+    // the papillae rise ("camo" clip) and it fades, instead of an invisibility potion.
+    private float camoProgress;
+    private float prevCamoProgress;
+    private int camoColor = 0xFFFFFF;
+
+    public boolean isCamouflaging() {
+        byte state = getActionState();
+        return state == ACTION_CAMOUFLAGE || state == ACTION_AMBUSH;
+    }
+
+    private void tickCamouflageVisuals() {
+        this.prevCamoProgress = this.camoProgress;
+        float target = isCamouflaging() ? 1.0F : 0.0F;
+        this.camoProgress += Math.signum(target - this.camoProgress) * Math.min(0.06F, Math.abs(target - this.camoProgress));
+        if (this.tickCount % 5 == 0) {
+            net.minecraft.core.BlockPos below = this.blockPosition().below();
+            int color = this.level().getBlockState(below).getMapColor(this.level(), below).col;
+            if (color != 0) {
+                this.camoColor = color;
+            }
+        }
+    }
+
+    @Override
+    public boolean umrQaAction(String action) {
+        if ("camouflage".equals(action)) {
+            beginCamouflage();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public String umrTextureVariant() {
+        return this.camoProgress > 0.45F ? "_camo" : "";
+    }
+
+    @Override
+    public int umrRenderTint(float partialTick) {
+        float p = this.prevCamoProgress + (this.camoProgress - this.prevCamoProgress) * partialTick;
+        if (p <= 0.001F) {
+            return 0xFFFFFFFF;
+        }
+        int argb = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {  // the near-white camo skin times the ground colour
+            int target = Math.min(255, (int) (((this.camoColor >> shift) & 0xFF) * 1.08F));
+            argb |= ((int) (255 + (target - 255) * p) & 0xFF) << shift;
+        }
+        int alpha = (int) (255 - 140 * p);
+        return (alpha << 24) | argb;
+    }
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        if (isCamouflaging() && !moving) {
+            return "camo";
+        }
+        if (!moving) {
+            return "idle";
+        }
+        return this.onGround() || isCamouflaging() ? "walk" : "swim";
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide) {
+            tickCamouflageVisuals();
             return;
         }
 
@@ -171,6 +239,8 @@ public class OctopusEntity extends Squid {
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 90, 0));
             biteCooldown = 45;
             inkCloud();
+            // after inkCloud's "ink": the "attack" clip is bite + ink squirt in one (auto attack is off)
+            this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
         } else if (inkCooldown <= 0 && this.level().random.nextFloat() < 0.05F) {
             inkCloud();
         }
@@ -190,8 +260,12 @@ public class OctopusEntity extends Squid {
         }
 
         if (actionTicks == 0 && tentacleGrabWarmup == 0 && ambushWarmup == 0) {
-            setActionState(this.getDeltaMovement().horizontalDistanceSqr() > 0.002D
-                    ? ACTION_SWIM : ACTION_IDLE);
+            if (!this.getMainHandItem().isEmpty()) {
+                setActionState(ACTION_OBJECT);
+            } else {
+                setActionState(this.getDeltaMovement().horizontalDistanceSqr() > 0.002D
+                        ? ACTION_SWIM : ACTION_IDLE);
+            }
         }
     }
 
@@ -209,7 +283,6 @@ public class OctopusEntity extends Squid {
 
     private void beginCamouflage() {
         inkCloud();
-        this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 110, 0));
         this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 110, 1));
         camouflageCooldown = 260;
         startTimedAction(ACTION_CAMOUFLAGE, 110);
@@ -221,7 +294,6 @@ public class OctopusEntity extends Squid {
         this.ambushTargetId = target.getUUID();
         this.ambushWarmup = 36 + this.random.nextInt(10);
         this.ambushCooldown = 180;
-        this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, this.ambushWarmup, 0));
         setActionState(ACTION_AMBUSH);
         this.level().playSound(null, this.blockPosition(), ModSounds.OCTOPUS_CAMOUFLAGE.get(),
                 SoundSource.HOSTILE, 0.62F, 1.08F);
@@ -331,6 +403,7 @@ public class OctopusEntity extends Squid {
     }
 
     private void inkCloud() {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "ink");
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -353,6 +426,7 @@ public class OctopusEntity extends Squid {
     }
 
     private void startTentacleGrab(Player target) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
         this.tentacleGrabTargetId = target.getUUID();
         this.tentacleGrabWarmup = 22;
         this.tentacleGrabCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 125 : 165;
@@ -401,6 +475,7 @@ public class OctopusEntity extends Squid {
     }
 
     private void releaseTentacleGrab(Player target, ServerLevel serverLevel) {
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "squeeze");
         Vec3 pull = this.position().subtract(target.position());
         if (pull.lengthSqr() > 0.01D) {
             Vec3 direction = pull.normalize();
@@ -412,7 +487,7 @@ public class OctopusEntity extends Squid {
         target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 110, 0));
         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK,
                 target.getX(), target.getY(0.6D), target.getZ(), 26, 0.45D, 0.35D, 0.45D, 0.05D);
-        serverLevel.playSound(null, target.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 1.0F, 0.65F);
+        serverLevel.playSound(null, target.blockPosition(), ModSounds.OCTOPUS_GRAB.get(), SoundSource.HOSTILE, 1.0F, 0.65F);
     }
 
     @Override
@@ -420,6 +495,66 @@ public class OctopusEntity extends Squid {
         dropCarriedObject();
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+        if (recentlyHit) {
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+            this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.INK_SAC, 1 + this.random.nextInt(2 + safeLooting)));
+        }
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "octopus";
+    }
+
+    @Override
+    public String[] umrAbilityClips() {
+        return new String[] {"grab", "ink", "squeeze"};
+    }
+
+    @Override
+    public boolean umrAutoAttackAnimation() {
+        // the bite triggers "attack" itself; the grab's pull must keep its "squeeze" clip
+        return false;
+    }
+
+    @Override
+    public void triggerAnim(@javax.annotation.Nullable String controllerName, String animName) {
+        // a hit during the 22 tick grab warm-up must not cut the reaching arms with the short flinch
+        if ("hurt".equals(animName) && tentacleGrabWarmup > 0) {
+            return;
+        }
+        UmrBlockbenchMob.super.triggerAnim(controllerName, animName);
+    }
+
+    @Override
+    public boolean umrIsMoving(boolean geckoMoving) {
+        // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
+        return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return HeldItemAnchor.carried("body", 0.0F, -1.0F, -7.5F, 0.9F); // the stolen object, held in the arm crown in front of the head
+    }
+
+    // own voice instead of the vanilla squid hurt/death/squirt
+    @Override
+    protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return ModSounds.OCTOPUS_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.OCTOPUS_DEATH.get();
+    }
+
+    @Override
+    protected SoundEvent getSquirtSound() {
+        return ModSounds.OCTOPUS_SQUIRT.get();
     }
 }

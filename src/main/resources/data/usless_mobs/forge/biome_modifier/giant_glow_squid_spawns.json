@@ -1,0 +1,17 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "usless_mobs:big_underwater_cave",
+    "usless_mobs:deep_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_frozen_ocean"
+  ],
+  "spawners": {
+    "type": "usless_mobs:giant_glow_squid",
+    "weight": 2,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

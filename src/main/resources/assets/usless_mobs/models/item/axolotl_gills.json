@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "usless_mobs:item/living/axolotl_gills"
+    "layer0": "usless_mobs:item/axolotl_gills"
   }
 }

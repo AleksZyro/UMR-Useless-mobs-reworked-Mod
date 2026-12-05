@@ -54,28 +54,14 @@ class AllArmorSkinContract(unittest.TestCase):
         cls.generator = load_generator()
 
     def test_output_manifest_is_exact(self):
-        expected_worn = {
-            "true_void_layer_1.png",
-            "true_void_layer_2.png",
-            "true_void_chestplate_layer_1.png",
-            "true_celestial_layer_1.png",
-            "true_celestial_layer_2.png",
-            "true_living_layer_1.png",
-            "true_living_layer_2.png",
-            "true_balance_layer_1.png",
-            "true_balance_layer_2.png",
-            "corrupted_crystal_layer_2.png",
-            "schleimreaktor_layer_1.png",
-        }
-        expected_items = {
-            f"{family}_{slot}.png"
-            for family in ("true_void", "true_celestial", "true_living", "armor_of_balance")
-            for slot in ("helmet", "chestplate", "leggings", "boots")
-        } | {"corrupted_crystal_leggings.png", "schleimreaktor_brustpanzer.png"}
+        # The true_* worn atlases come from build_true_path_worn.py together with the worn Java model.
+        expected_worn = set()
+        # Item icons and the vanilla-layout corrupted/schleimreaktor layers are authored pixel
+        # art (build_armor_pixel_art.py) and must not be procedurally repainted here.
         paths = {Path(spec.relative_path) for spec in self.generator.OUTPUT_SPECS}
         self.assertEqual(expected_worn, {path.name for path in paths if "models/armor" in path.as_posix()})
-        self.assertEqual(expected_items, {path.name for path in paths if "textures/item" in path.as_posix()})
-        self.assertEqual(29, len(paths))
+        self.assertEqual(set(), {path.name for path in paths if "textures/item" in path.as_posix()})
+        self.assertEqual(0, len(paths))
 
     def test_palettes_define_material_depth(self):
         self.assertEqual(
@@ -181,7 +167,7 @@ class AllArmorSkinContract(unittest.TestCase):
     def test_contact_sheet_contains_all_outputs(self):
         documents = self.generator.build_documents(REPO_ROOT)
         entries = self.generator.contact_entries(documents, REPO_ROOT)
-        self.assertEqual(24, len(entries))
+        self.assertEqual(6, len(entries))
         self.assertEqual(
             {"void", "celestial", "living", "balance", "corrupted", "reactor"},
             {entry[0] for entry in entries if entry[1] == "full set"},

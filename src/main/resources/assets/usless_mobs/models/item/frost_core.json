@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "usless_mobs:item/living/frost_core"
+    "layer0": "usless_mobs:item/frost_core"
   }
 }

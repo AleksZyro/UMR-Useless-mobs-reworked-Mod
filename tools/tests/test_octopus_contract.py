@@ -1,32 +1,18 @@
 import json
 import unittest
-from hashlib import sha256
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-OCTOPUS = ROOT / "Modelle/Exports/octopus_v1"
 ENTITY = ROOT / "src/main/java/com/Momik/usless_mobs/entity/OctopusEntity.java"
 ENTITIES = ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java"
 RENDERER = ROOT / "src/main/java/com/Momik/usless_mobs/client/OctopusRenderer.java"
-EXACT_LAYER = ROOT / "src/main/java/com/Momik/usless_mobs/client/ExactMobMeshLayer.java"
 SOUNDS_JAVA = ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModSounds.java"
 SOUNDS_JSON = ROOT / "src/main/resources/assets/usless_mobs/sounds.json"
 ASSETS = ROOT / "src/main/resources/assets/usless_mobs"
 
 
 class OctopusContract(unittest.TestCase):
-    def test_approved_octopus_source_is_archived_and_hashed(self):
-        provenance_path = OCTOPUS / "review/source_provenance.json"
-        provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
-        source = (provenance_path.parent / provenance["source_glb"]).resolve()
-
-        self.assertEqual("Tripo Multi-View Builder", provenance["generator"])
-        self.assertEqual("4096x4096", provenance["texture_quality"])
-        self.assertTrue(provenance["approved"])
-        self.assertEqual(sha256(source.read_bytes()).hexdigest(), provenance["source_sha256"])
-        self.assertEqual("-Z", provenance["approved_front_axis"])
-
     def test_octopus_syncs_and_persists_visual_action_state(self):
         source = ENTITY.read_text(encoding="utf-8")
 
@@ -55,25 +41,19 @@ class OctopusContract(unittest.TestCase):
         self.assertIn("this.level().noCollision(this, normalProbe)", entity)
         self.assertIn("dropCarriedObject();\n        super.dropCustomDeathLoot", entity)
 
-    def test_octopus_renderer_uses_exact_mesh_and_all_action_states(self):
-        renderer = RENDERER.read_text(encoding="utf-8")
-        layer = EXACT_LAYER.read_text(encoding="utf-8")
+    def test_octopus_renderer_is_the_blockbench_model_with_all_action_clips(self):
+        events = (ROOT / "src/main/java/com/Momik/usless_mobs/client/ClientModEvents.java").read_text(encoding="utf-8")
+        clips = json.loads((ROOT / "src/main/resources/assets/usless_mobs/animations/octopus.animation.json")
+                           .read_text(encoding="utf-8"))["animations"]
+        self.assertIn('new BlockbenchMobRenderer<>(context, "octopus"', events)
+        for clip in ("walk", "swim", "camo", "grab", "squeeze", "ink"):
+            self.assertIn(f"animation.octopus.{clip}", clips)
 
-        self.assertEqual(1, renderer.count("new ExactMobMeshLayer<>("))
-        self.assertIn("OCTOPUS_EXACT_TEXTURE", renderer)
-        self.assertIn("case OCTOPUS -> 1.40F", layer)
-        self.assertIn("octopusPose", layer)
-        for state in (
-            "ACTION_SWIM",
-            "ACTION_AMBUSH",
-            "ACTION_GRAB",
-            "ACTION_INK",
-            "ACTION_CAMOUFLAGE",
-            "ACTION_OBJECT",
-        ):
-            self.assertIn(state, layer)
-        for index in range(8):
-            self.assertIn(f'"tentacle{index}"', layer)
+    def test_carried_object_keeps_the_visible_holding_pose_until_it_is_dropped(self):
+        entity = ENTITY.read_text(encoding="utf-8")
+
+        self.assertIn("if (!this.getMainHandItem().isEmpty()) {\n                setActionState(ACTION_OBJECT);", entity)
+        self.assertIn('HeldItemAnchor.carried("body"', entity)  # the catch stays visible until dropped
 
     def test_octopus_has_distinct_registered_sound_events_and_files(self):
         registry = SOUNDS_JAVA.read_text(encoding="utf-8")

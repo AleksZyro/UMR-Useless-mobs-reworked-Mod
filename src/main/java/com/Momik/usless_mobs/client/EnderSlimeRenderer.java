@@ -11,9 +11,15 @@ import net.minecraft.world.entity.monster.Slime;
 public class EnderSlimeRenderer extends SlimeRenderer {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/ender_schleim.png");
+    private static final ResourceLocation EYES = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/ender_schleim_eyes.png");
+    private static final ResourceLocation SHELL_EYES = ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/entity/ender_schleim_shell_eyes.png");
 
     public EnderSlimeRenderer(EntityRendererProvider.Context context) {
         super(context);
+        // Before the vanilla outer shell: the translucent shell writes depth, so eyes drawn after it would be hidden.
+        this.layers.add(0, new UmrEyesLayer<>(this, slime -> EYES));
+        // After the shell: glow drawn on the shell surface in front of the inner eyes.
+        this.addLayer(new SlimeShellEyesLayer<>(this, context.getModelSet(), SHELL_EYES));
     }
 
     @SuppressWarnings("unchecked")
