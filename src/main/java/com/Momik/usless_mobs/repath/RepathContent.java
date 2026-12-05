@@ -16,7 +16,7 @@ public final class RepathContent {
 
     /** Bosses and path-only creatures. */
     public static final Set<String> ENTITIES = Set.of(
-            "king_schleim", "celestial_slime", "void_reaper", "living_boss", "witch_boss");
+            "king_schleim", "celestial_slime", "void_reaper", "living_boss", "witch_boss", "corrupted_silverfish_queen");
 
     private static final List<String> PREFIXES = List.of(
             "celestial_", "balance_", "true_", "voidbound_", "royal_", "armor_of_balance_", "awakened_",
@@ -29,6 +29,7 @@ public final class RepathContent {
 
     private static final Set<String> EXACT = Set.of(
             "corrupted_shard", "corrupted_crystal", "corrupted_crystal_leggings", "king_schleim_spawn_egg",
+            "corrupted_lure", "corrupted_silverfish_queen_spawn_egg",
             "netherite_kings_krone", "god_king", "living_king", "void_reaper_king", "lore_tome", "nature_crystal",
             "living_boss_spawn_egg", "witch_boss_spawn_egg", "void_reaper_spawn_egg", "true_crown");
 

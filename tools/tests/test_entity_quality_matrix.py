@@ -80,6 +80,7 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "ENDER_SCHLEIM": JAVA / "entity/EnderSlimeEntity.java",
         "CELESTIAL_SLIME": JAVA / "entity/CelestialSlimeEntity.java",
         "CORRUPTED_SILVERFISH": MOB_JAVA / "silverfish/CorruptedSilverfishEntity.java",
+        "CORRUPTED_SILVERFISH_QUEEN": MOB_JAVA / "silverfish/CorruptedSilverfishQueenEntity.java",
         "LIVING_BOSS": JAVA / "entity/LivingBossEntity.java",
         "FROST_STRAY": JAVA / "entity/FrostStrayEntity.java",
         "WEB_CAVE_SPIDER": JAVA / "entity/WebCaveSpiderEntity.java",

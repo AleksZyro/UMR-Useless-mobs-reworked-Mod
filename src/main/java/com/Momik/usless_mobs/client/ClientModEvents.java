@@ -36,6 +36,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeRenderer::createRenderer);
         event.registerEntityRenderer(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeRenderer::createRenderer);
         event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishRenderer::createRenderer);
+        event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.client.CorruptedSilverfishQueenRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_BOSS.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_boss", 2.0F, 2.2F));
         event.registerEntityRenderer(ModEntities.FROST_STRAY.get(),

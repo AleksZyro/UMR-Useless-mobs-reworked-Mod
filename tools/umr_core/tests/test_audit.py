@@ -6,7 +6,7 @@ from tools.umr_core.audit import ROOT, audit_all, json_bytes, markdown_text
 
 def test_audit_has_one_complete_record_per_catalogue_mob():
     report = audit_all()
-    assert len(report["mobs"]) == 26
+    assert len(report["mobs"]) == 27
     for mob in report["mobs"]:
         assert set(mob["checks"]) == {
             "registry",
@@ -42,4 +42,4 @@ def test_direct_cli_entrypoint_runs_from_project_root():
         text=True,
     )
     assert result.returncode == 0, result.stderr + result.stdout
-    assert "UMR_CORE_AUDIT_PASS mobs=26" in result.stdout
+    assert "UMR_CORE_AUDIT_PASS mobs=27" in result.stdout

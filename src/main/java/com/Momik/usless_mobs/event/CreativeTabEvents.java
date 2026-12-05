@@ -71,6 +71,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.INFESTED_STONE_FRAGMENT);
             add(event, ModItems.CORRUPTED_SHARD);
             add(event, ModItems.CORRUPTED_CRYSTAL);
+            add(event, ModItems.CORRUPTED_LURE);
             add(event, net.mysith.registry.ModItems.DARK_CRYSTAL.get());
             add(event, net.mysith.registry.ModItems.CELESTIAL_CRYSTAL.get());
             add(event, net.mysith.registry.ModItems.AWAKENED_CELESTIAL_CRYSTAL.get());
@@ -165,6 +166,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.ENDER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.CELESTIAL_SLIME_SPAWN_EGG);
             add(event, ModItems.CORRUPTED_SILVERFISH_SPAWN_EGG);
+            add(event, ModItems.CORRUPTED_SILVERFISH_QUEEN_SPAWN_EGG);
             add(event, ModItems.LIVING_BOSS_SPAWN_EGG);
             add(event, ModItems.FROST_STRAY_SPAWN_EGG);
             add(event, ModItems.WEB_CAVE_SPIDER_SPAWN_EGG);
