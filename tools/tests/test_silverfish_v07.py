@@ -14,6 +14,7 @@ def load(path):
     return json.loads(path.read_text(encoding='utf8'))
 
 
+@unittest.skipUnless(BASE.is_dir(), 'local Silverfish evidence (Modelle/Exports/umr-studio) is not in this checkout')
 class SilverfishV07Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
