@@ -4,7 +4,8 @@
  */
 (function () {
     'use strict';
-    function error(code, message) { const e = new Error(message); e.code = code; throw e; }
+    function failure(code, message) { const e = new Error(message); e.code = code; return e; }
+    function error(code, message) { throw failure(code, message); }
     function check(value, code, message) { if (!value) error(code, message); }
     function name(value) {
         check(typeof value === 'string' && value.trim() && !['__proto__', 'prototype', 'constructor'].includes(value),
@@ -21,13 +22,15 @@
         return value;
     }
     function compile(source) {
-        check(source && Array.isArray(source.animations) && source.animations.length,
-            'NO_ANIMATIONS', 'Es sind keine unterstützten Animationen vorhanden.');
+        // explicit throw (not check()) so static analysis sees the guard before the property reads below
+        if (!source || !Array.isArray(source.animations) || !source.animations.length)
+            throw failure('NO_ANIMATIONS', 'Es sind keine unterstützten Animationen vorhanden.');
         check(source.meta && source.meta.format_version === '5.0' && ['free', 'geckolib_model'].includes(source.meta.model_format),
             'SOURCE_SEMANTICS', 'Der Export erwartet die positiven internen Blockbench-5-Koordinaten.');
         const groups = new Map(), names = new Set();
         function add(group) {
-            check(group && typeof group.uuid === 'string' && group.uuid, 'INVALID_GROUP', 'Ein Knochen besitzt keine UUID.');
+            if (!group || typeof group.uuid !== 'string' || !group.uuid)
+                throw failure('INVALID_GROUP', 'Ein Knochen besitzt keine UUID.');
             const n = name(group.name);
             if (groups.has(group.uuid)) {
                 check(groups.get(group.uuid) === n, 'GROUP_CONFLICT', 'Eine Knochen-UUID hat widersprüchliche Namen.');
@@ -83,8 +86,10 @@
                         check(!used.has(key.time), 'DUPLICATE_TIME', 'Ein Kanal enthält doppelte Schlüsselzeiten.'); used.add(key.time);
                         check((key.interpolation || 'linear') === 'linear' && (!key.easing || key.easing === 'linear') && !key.bezier && !key.easingArgs?.length,
                             'CURVE_UNSUPPORTED', 'Nichtlineare Kurven werden nicht stillschweigend vereinfacht.');
-                        check(key.data_points?.length === 1, 'MULTI_POINT', 'Ein Schlüssel muss genau einen Zahlenvektor besitzen.');
-                        const point = key.data_points[0];
+                        const points = key.data_points;
+                        if (!Array.isArray(points) || points.length !== 1)
+                            throw failure('MULTI_POINT', 'Ein Schlüssel muss genau einen Zahlenvektor besitzen.');
+                        const point = points[0];
                         const vector = ['x', 'y', 'z'].map(axis => number(point[axis]));
                         if (channel === 'position' || channel === 'rotation') vector[0] = -vector[0];
                         if (channel === 'rotation') vector[1] = -vector[1];
@@ -102,12 +107,14 @@
         return {format_version: '1.8.0', animations};
     }
     function snapshotEditor(host) {
-        check(host.Project && ['free', 'geckolib_model'].includes(host.Format?.id),
-            'EDITOR_FORMAT', 'Ein unterstütztes UMR-Animationsprojekt muss geöffnet sein.');
-        check(Array.isArray(host.Animation?.all) && Array.isArray(host.Group?.all), 'EDITOR_API', 'Die Animationsschnittstelle ist nicht verfügbar.');
-        return {meta: {format_version: '5.0', model_format: host.Format.id},
-            groups: host.Group.all.map(g => ({uuid: g.uuid, name: g.name})),
-            animations: host.Animation.all.map(a => {
+        const format = host.Format, groupApi = host.Group, animationApi = host.Animation;
+        if (!host.Project || !format || !['free', 'geckolib_model'].includes(format.id))
+            throw failure('EDITOR_FORMAT', 'Ein unterstütztes UMR-Animationsprojekt muss geöffnet sein.');
+        if (!animationApi || !Array.isArray(animationApi.all) || !groupApi || !Array.isArray(groupApi.all))
+            throw failure('EDITOR_API', 'Die Animationsschnittstelle ist nicht verfügbar.');
+        return {meta: {format_version: '5.0', model_format: format.id},
+            groups: groupApi.all.map(g => ({uuid: g.uuid, name: g.name})),
+            animations: animationApi.all.map(a => {
                 check(typeof a.getUndoCopy === 'function', 'EDITOR_SERIALIZER', 'Eine Animation kann nicht verlustfrei gelesen werden.');
                 return a.getUndoCopy({absolute_paths: false});
             })};

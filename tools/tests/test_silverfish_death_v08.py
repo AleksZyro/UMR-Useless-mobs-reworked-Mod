@@ -6,6 +6,9 @@ from pathlib import Path
 import pytest
 
 ROOT=Path(__file__).resolve().parents[2]
+# The v08 death build reads the local Silverfish evidence dump, which is deliberately not in the repository (388 MB).
+if not (ROOT/'Modelle/Exports/umr-studio/corrupted-silverfish').is_dir():
+    pytest.skip('local Silverfish evidence (Modelle/Exports/umr-studio) is not in this checkout', allow_module_level=True)
 spec=importlib.util.spec_from_file_location('death_v08',ROOT/'tools/visual_qa/silverfish_death_v08.py')
 d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
 old=json.loads(d.SOURCE.read_text(encoding='utf8'))
