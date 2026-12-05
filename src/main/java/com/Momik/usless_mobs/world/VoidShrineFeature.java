@@ -87,6 +87,7 @@ public class VoidShrineFeature extends Feature<NoneFeatureConfiguration> {
         level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 2);
         RandomizableContainerBlockEntity.setLootTable(level, rand, chestPos, LOOT);
 
+        FeatureSites.record(level, FeatureSites.Site.VOID_SHRINE, origin);
         return true;
     }
 }

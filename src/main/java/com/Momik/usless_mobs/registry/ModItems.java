@@ -122,6 +122,9 @@ public final class ModItems {
     public static final RegistryObject<Item> SLIME_KOMPASS = ITEMS.register("slime_kompass",
             () -> new SlimeCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    public static final RegistryObject<Item> SITE_COMPASS = ITEMS.register("site_compass",
+            () -> new com.Momik.usless_mobs.item.SiteCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> BEAR_CLAW = ITEMS.register("bear_claw",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
