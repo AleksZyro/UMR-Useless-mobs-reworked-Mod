@@ -1,0 +1,32 @@
+{
+  "parent": "usless_mobs:paths/three_awakenings",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:balance_catalyst"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.balance_catalyst.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.balance_catalyst.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "catalyst": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:balance_catalyst"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

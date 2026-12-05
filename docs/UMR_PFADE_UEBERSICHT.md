@@ -55,6 +55,24 @@ Netherstern, Verderbter und Dunkler Kristall …) und jedes True-Teil einen erwe
 eigene Testwelt `run-gametest/world_repath` (die alte `world` führt Repath als deaktiviert und bleibt unangetastet); die
 Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt am Anfang zurück.
 
+## Ausbau 05.12.2026
+
+- **Ortskompass** (`site_compass`; Kompass, 2 goldene Schleimbälle, 2 Amethystsplitter): zeigt zur nächsten Schleimhöhle,
+  zum Lebenshain, Void-Schrein oder Himmelsturm; Schleichen + Benutzen wechselt den Ort. Jede Platzierung meldet sich beim
+  Generieren in `FeatureSites` (Weltdaten), ältere Chunks in 8 Chunks Umkreis werden beim Benutzen nachgescannt. Ohne
+  bekannten Ort: Hinweis auf den nächsten Dschungel bzw. die äusseren End-Inseln. GameTest `aPlacedSlimeCaveIsFoundBySiteCompass`.
+- **Silberfisch-Königin** (Repath): Verderbter Lockruf (4 befallene Steinfragmente, 4 Silberstaub, Enderauge) auf tiefem
+  Stein unter Höhe 40 ruft sie. 90 Leben, Rüstung 6, Bossleiste, brütet alle 6 s zwei Verderbte Silberfische (höchstens
+  6), lässt **immer 6 bis 9 Verderbte Splitter** fallen: die planbare zweite Quelle. Modell und Animation des Verderbten
+  Silberfischs, 2,4-fach, königlich umgefärbte Textur. GameTests `theLureCallsTheQueenAndSheAlwaysDropsShards`, `theLureRefusesShallowOrSoftGround`.
+- **Fortschritte** `paths/*` (10 Advancements): erste Erweckung, alle drei erweckten Kristalle, Verderbter Kristall,
+  Königin besiegt, Balance-Katalysator, Balance-Rüstung, Ausbalancierte Krone, True-Ausrüstung, Königliche Pfadkrone,
+  Ortskompass. GameTest `pathAdvancementsAreLoaded`.
+- **Volle True-Sets**: Jeder Pfad-Lauf schmiedet jetzt alle vier True-Teile seines Pfads aus Balance-Rüstung, zieht sie
+  an und prüft die Set-Aura (Void Stärke, Celestial Tempo, Living Resistenz).
+- Nicht gemacht: die Rüstungsoptik an die Kronen angleichen. Das braucht eine Sichtprüfung im Client bzw. Blockbench und
+  kann nicht automatisch belegt werden.
+
 ## Bosse und Beschwörung
 
 | Boss | Weg | Item / Altar | Rezept | GameTest |

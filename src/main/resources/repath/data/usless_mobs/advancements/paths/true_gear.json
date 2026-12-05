@@ -1,0 +1,46 @@
+{
+  "parent": "usless_mobs:paths/balance_armor",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:true_void_chestplate"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.true_gear.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.true_gear.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gear": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:true_void_helmet",
+              "usless_mobs:true_void_chestplate",
+              "usless_mobs:true_void_leggings",
+              "usless_mobs:true_void_boots",
+              "usless_mobs:true_void_sword",
+              "usless_mobs:true_celestial_helmet",
+              "usless_mobs:true_celestial_chestplate",
+              "usless_mobs:true_celestial_leggings",
+              "usless_mobs:true_celestial_boots",
+              "usless_mobs:true_celestial_sword",
+              "usless_mobs:true_living_helmet",
+              "usless_mobs:true_living_chestplate",
+              "usless_mobs:true_living_leggings",
+              "usless_mobs:true_living_boots",
+              "usless_mobs:true_living_axe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
