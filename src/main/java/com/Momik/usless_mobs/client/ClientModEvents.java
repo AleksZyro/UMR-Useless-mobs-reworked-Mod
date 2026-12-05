@@ -111,28 +111,32 @@ public final class ClientModEvents {
         event.register(ModKeyMappings.TOGGLE_SLIME_EFFECTS);
     }
 
+    /** Needle angle of the slime compass and the Ortskompass towards TargetX/TargetZ. */
+    private static float targetAngle(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.client.multiplayer.ClientLevel level,
+                                     @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity livingEntity, int seed) {
+        if (livingEntity == null || stack.getTag() == null
+                || !stack.getTag().contains("TargetX") || !stack.getTag().contains("TargetZ")) {
+            return 0.0F;
+        }
+        double dx = stack.getTag().getInt("TargetX") + 0.5D - livingEntity.getX();
+        double dz = stack.getTag().getInt("TargetZ") + 0.5D - livingEntity.getZ();
+        if (dx * dx + dz * dz < 0.0001D) {
+            return 0.0F;
+        }
+        double targetYaw = Math.toDegrees(Math.atan2(dz, dx)) - 90.0D;
+        double relativeAngle = Mth.wrapDegrees(targetYaw - livingEntity.getYRot()) / 360.0D;
+        return (float) (relativeAngle < 0.0D ? relativeAngle + 1.0D : relativeAngle);
+    }
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
-        event.enqueueWork(() -> ItemProperties.register(
-                ModItems.SLIME_KOMPASS.get(),
-                ResourceLocation.tryBuild(Usless_mobs.MODID, "slime_kompass_angle"),
-                (stack, level, livingEntity, seed) -> {
-                    if (livingEntity == null || stack.getTag() == null
-                            || !stack.getTag().contains("TargetX") || !stack.getTag().contains("TargetZ")) {
-                        return 0.0F;
-                    }
-
-                    double dx = stack.getTag().getInt("TargetX") + 0.5D - livingEntity.getX();
-                    double dz = stack.getTag().getInt("TargetZ") + 0.5D - livingEntity.getZ();
-                    if (dx * dx + dz * dz < 0.0001D) {
-                        return 0.0F;
-                    }
-
-                    double targetYaw = Math.toDegrees(Math.atan2(dz, dx)) - 90.0D;
-                    double relativeAngle = Mth.wrapDegrees(targetYaw - livingEntity.getYRot()) / 360.0D;
-                    return (float) (relativeAngle < 0.0D ? relativeAngle + 1.0D : relativeAngle);
-                }));
+        event.enqueueWork(() -> {
+            ItemProperties.register(ModItems.SLIME_KOMPASS.get(),
+                    ResourceLocation.tryBuild(Usless_mobs.MODID, "slime_kompass_angle"), ClientModEvents::targetAngle);
+            ItemProperties.register(ModItems.SITE_COMPASS.get(),
+                    ResourceLocation.tryBuild(Usless_mobs.MODID, "site_compass_angle"), ClientModEvents::targetAngle);
+        });
         // Glowbait fishing rod: vanilla "cast" property, so the glowbait_fishing_rod_cast model shows while fishing.
         event.enqueueWork(() -> ItemProperties.register(ModItems.GLOWBAIT_FISHING_ROD.get(),
                 ResourceLocation.withDefaultNamespace("cast"), (stack, level, entity, seed) -> {

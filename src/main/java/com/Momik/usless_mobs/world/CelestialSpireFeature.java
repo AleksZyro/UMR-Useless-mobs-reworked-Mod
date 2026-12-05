@@ -80,6 +80,7 @@ public class CelestialSpireFeature extends Feature<NoneFeatureConfiguration> {
         level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 2);
         RandomizableContainerBlockEntity.setLootTable(level, rand, chestPos, LOOT);
 
+        FeatureSites.record(level, FeatureSites.Site.CELESTIAL_SPIRE, origin);
         return true;
     }
 }
