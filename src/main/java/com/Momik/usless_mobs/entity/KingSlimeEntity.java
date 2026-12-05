@@ -164,118 +164,47 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     }
 
     private Difficulty currentDifficulty() {
-        Difficulty difficulty = this.level().getDifficulty();
-        return difficulty == Difficulty.PEACEFUL ? Difficulty.EASY : difficulty;
+        return KingSlimeDifficultySettings.normalize(this.level().getDifficulty());
     }
 
     private double healthMultiplier() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return Config.easyHealthMultiplier;
-            case HARD:
-                return Config.hardHealthMultiplier;
-            default:
-                return Config.normalHealthMultiplier;
-        }
+        return KingSlimeDifficultySettings.healthMultiplier(this.currentDifficulty());
     }
 
     private double attackMultiplier() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return Config.easyAttackMultiplier;
-            case HARD:
-                return Config.hardAttackMultiplier;
-            default:
-                return Config.normalAttackMultiplier;
-        }
+        return KingSlimeDifficultySettings.attackMultiplier(this.currentDifficulty());
     }
 
     private double speedMultiplier() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return Config.easySpeedMultiplier;
-            case HARD:
-                return Config.hardSpeedMultiplier;
-            default:
-                return Config.normalSpeedMultiplier;
-        }
+        return KingSlimeDifficultySettings.speedMultiplier(this.currentDifficulty());
     }
 
     private int scaleCooldown(int baseTicks) {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return Math.max(20, Math.round(baseTicks * 1.25F));
-            case HARD:
-                return Math.max(20, Math.round(baseTicks * 0.62F));
-            default:
-                return baseTicks;
-        }
+        return KingSlimeDifficultySettings.cooldown(baseTicks, this.currentDifficulty());
     }
 
     private int maxNearbyMinions() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return 4;
-            case HARD:
-                return 10;
-            default:
-                return MAX_NEARBY_MINIONS;
-        }
+        return KingSlimeDifficultySettings.maxNearbyMinions(this.currentDifficulty(), MAX_NEARBY_MINIONS);
     }
 
     private int phase2GoldenCount() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return 2;
-            case HARD:
-                return 4;
-            default:
-                return PHASE2_GOLDEN_COUNT;
-        }
+        return KingSlimeDifficultySettings.phase2GoldenCount(this.currentDifficulty(), PHASE2_GOLDEN_COUNT);
     }
 
     private int phase2DurationTicks() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return 160;
-            case HARD:
-                return 240;
-            default:
-                return PHASE2_DURATION_TICKS;
-        }
+        return KingSlimeDifficultySettings.phase2DurationTicks(this.currentDifficulty(), PHASE2_DURATION_TICKS);
     }
 
     private float phase2DamagePerGolden() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return 0.38F;
-            case HARD:
-                return 0.24F;
-            default:
-                return 0.33F;
-        }
+        return KingSlimeDifficultySettings.phase2DamagePerGolden(this.currentDifficulty());
     }
 
     private int slamTelegraphTicks() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return SLAM_TELEGRAPH_TICKS + 10;
-            case HARD:
-                return Math.max(12, SLAM_TELEGRAPH_TICKS - 7);
-            default:
-                return SLAM_TELEGRAPH_TICKS;
-        }
+        return KingSlimeDifficultySettings.slamTelegraphTicks(this.currentDifficulty(), SLAM_TELEGRAPH_TICKS);
     }
 
     private double slamRadius() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return SLAM_RADIUS - 0.5D;
-            case HARD:
-                return SLAM_RADIUS + 1.25D;
-            default:
-                return SLAM_RADIUS;
-        }
+        return KingSlimeDifficultySettings.slamRadius(this.currentDifficulty(), SLAM_RADIUS);
     }
 
     private float slamDamage() {
@@ -284,25 +213,11 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     }
 
     private double shockwaveRadius() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return SHOCKWAVE_RADIUS - 0.75D;
-            case HARD:
-                return SHOCKWAVE_RADIUS + 1.5D;
-            default:
-                return SHOCKWAVE_RADIUS;
-        }
+        return KingSlimeDifficultySettings.shockwaveRadius(this.currentDifficulty(), SHOCKWAVE_RADIUS);
     }
 
     private float maxDamagePerHit() {
-        switch (this.currentDifficulty()) {
-            case EASY:
-                return 18.0F;
-            case HARD:
-                return 8.0F;
-            default:
-                return 12.0F;
-        }
+        return KingSlimeDifficultySettings.maxDamagePerHit(this.currentDifficulty());
     }
 
     @Override
@@ -476,20 +391,25 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     }
 
     private BlockPos findOpenGroundPosition(Vec3 desiredPos) {
+        return this.findOpenGroundPosition(desiredPos, TELEPORT_SEARCH_RADIUS, this::findOpenGroundAt);
+    }
+
+    private BlockPos findOpenGroundPosition(Vec3 desiredPos, int searchRadius,
+                                            java.util.function.Function<BlockPos, BlockPos> findGroundAt) {
         BlockPos basePos = BlockPos.containing(desiredPos.x, desiredPos.y, desiredPos.z);
-        BlockPos exact = this.findOpenGroundAt(basePos);
+        BlockPos exact = findGroundAt.apply(basePos);
         if (exact != null) {
             return exact;
         }
 
-        for (int radius = 1; radius <= TELEPORT_SEARCH_RADIUS; radius++) {
+        for (int radius = 1; radius <= searchRadius; radius++) {
             for (int x = -radius; x <= radius; x++) {
                 for (int z = -radius; z <= radius; z++) {
                     if (Math.abs(x) != radius && Math.abs(z) != radius) {
                         continue;
                     }
 
-                    BlockPos candidate = this.findOpenGroundAt(basePos.offset(x, 0, z));
+                    BlockPos candidate = findGroundAt.apply(basePos.offset(x, 0, z));
                     if (candidate != null) {
                         return candidate;
                     }
@@ -666,21 +586,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     }
 
     private BlockPos findSmallOpenGroundPosition(Vec3 desiredPos) {
-        BlockPos basePos = BlockPos.containing(desiredPos.x, desiredPos.y, desiredPos.z);
-        for (int radius = 0; radius <= 3; radius++) {
-            for (int x = -radius; x <= radius; x++) {
-                for (int z = -radius; z <= radius; z++) {
-                    if (radius > 0 && Math.abs(x) != radius && Math.abs(z) != radius) {
-                        continue;
-                    }
-                    BlockPos candidate = this.findSmallOpenGroundAt(basePos.offset(x, 0, z));
-                    if (candidate != null) {
-                        return candidate;
-                    }
-                }
-            }
-        }
-        return null;
+        return this.findOpenGroundPosition(desiredPos, 3, this::findSmallOpenGroundAt);
     }
 
     private BlockPos findSmallOpenGroundAt(BlockPos basePos) {
