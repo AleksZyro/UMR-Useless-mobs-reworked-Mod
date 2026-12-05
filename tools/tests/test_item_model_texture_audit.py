@@ -21,6 +21,7 @@ TEXTURES = ASSETS / "textures/item"
 
 ALLOWED_PRIMARY_ALIASES = {
     "usless_mobs:item/slime_kompass_00": {"slime_kompass", "slime_kompass_00"},
+    "usless_mobs:item/site_compass_00": {"site_compass", "site_compass_00"},
     "usless_mobs:item/soul_compass/soul_compass_00": {"soul_compass", "soul_compass_00"},
 }
 

@@ -36,7 +36,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FeatureSites extends SavedData {
     public static final String DATA_NAME = "usless_mobs_feature_sites";
-    private static final int MERGE_DISTANCE = 32;
+    public static final int MERGE_DISTANCE = 32;
     private static final int MAX_PER_SITE = 4096;
 
     public enum Site {

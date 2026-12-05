@@ -111,7 +111,13 @@ public class SiteCompassItem extends Item {
                         .withStyle(ChatFormatting.GREEN);
             }
         }
-        return Component.translatable("item.usless_mobs.site_compass.none_" + site.key(), name).withStyle(ChatFormatting.GRAY);
+        String key = switch (site) {
+            case SLIME_CAVE -> "item.usless_mobs.site_compass.none_slime_cave";
+            case LIVING_GROVE -> "item.usless_mobs.site_compass.none_living_grove";
+            case VOID_SHRINE -> "item.usless_mobs.site_compass.none_void_shrine";
+            case CELESTIAL_SPIRE -> "item.usless_mobs.site_compass.none_celestial_spire";
+        };
+        return Component.translatable(key, name).withStyle(ChatFormatting.GRAY);
     }
 
     /** One of n, ne, e, se, s, sw, w, nw (north is -z), as a translated word. */
@@ -119,7 +125,17 @@ public class SiteCompassItem extends Item {
         String ns = Math.abs(dz) > Math.abs(dx) / 2 ? (dz > 0 ? "s" : "n") : "";
         String ew = Math.abs(dx) > Math.abs(dz) / 2 ? (dx > 0 ? "e" : "w") : "";
         String key = ns + ew;
-        return Component.translatable("item.usless_mobs.site_compass.dir." + (key.isEmpty() ? "here" : key));
+        return Component.translatable(switch (key) {
+            case "n" -> "item.usless_mobs.site_compass.dir.n";
+            case "ne" -> "item.usless_mobs.site_compass.dir.ne";
+            case "e" -> "item.usless_mobs.site_compass.dir.e";
+            case "se" -> "item.usless_mobs.site_compass.dir.se";
+            case "s" -> "item.usless_mobs.site_compass.dir.s";
+            case "sw" -> "item.usless_mobs.site_compass.dir.sw";
+            case "w" -> "item.usless_mobs.site_compass.dir.w";
+            case "nw" -> "item.usless_mobs.site_compass.dir.nw";
+            default -> "item.usless_mobs.site_compass.dir.here";
+        });
     }
 
     @Override
