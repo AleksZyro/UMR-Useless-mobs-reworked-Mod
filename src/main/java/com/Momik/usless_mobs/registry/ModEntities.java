@@ -31,6 +31,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.mysith.silverfish.CorruptedSilverfishEntity;
+import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 
 public final class ModEntities {
     private ModEntities() {}
@@ -83,6 +84,12 @@ public final class ModEntities {
                     .sized(CorruptedSilverfishEntity.BODY_WIDTH, CorruptedSilverfishEntity.BODY_HEIGHT)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":corrupted_silverfish"));
+
+    public static final RegistryObject<EntityType<CorruptedSilverfishQueenEntity>> CORRUPTED_SILVERFISH_QUEEN = ENTITY_TYPES.register("corrupted_silverfish_queen",
+            () -> EntityType.Builder.of(CorruptedSilverfishQueenEntity::new, MobCategory.MONSTER)
+                    .sized(1.728F, 1.2F)   // the corrupted silverfish body (0.72 x 0.50) times CorruptedSilverfishQueenEntity.SCALE
+                    .clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":corrupted_silverfish_queen"));
 
     public static final RegistryObject<EntityType<LivingBossEntity>> LIVING_BOSS = ENTITY_TYPES.register("living_boss",
             () -> EntityType.Builder.of(LivingBossEntity::new, MobCategory.MONSTER)

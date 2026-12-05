@@ -42,6 +42,7 @@ public final class CommonModEvents {
         event.put(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeEntity.createAttributes().build());
         event.put(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeEntity.createAttributes().build());
         event.put(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishEntity.createAttributes().build());
+        event.put(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.silverfish.CorruptedSilverfishQueenEntity.createQueenAttributes().build());
         event.put(ModEntities.LIVING_BOSS.get(), LivingBossEntity.createAttributes().build());
         event.put(ModEntities.FROST_STRAY.get(), FrostStrayEntity.createAttributes().build());
         event.put(ModEntities.WEB_CAVE_SPIDER.get(), WebCaveSpiderEntity.createAttributes().build());

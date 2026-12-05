@@ -565,6 +565,12 @@ public final class ModItems {
     public static final RegistryObject<Item> CORRUPTED_SILVERFISH_SPAWN_EGG = ITEMS.register("corrupted_silverfish_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.CORRUPTED_SILVERFISH, 0x2A2033, 0xB66DFF, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> CORRUPTED_SILVERFISH_QUEEN_SPAWN_EGG = ITEMS.register("corrupted_silverfish_queen_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.CORRUPTED_SILVERFISH_QUEEN, 0x2E1846, 0xE7B84A, new Item.Properties().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> CORRUPTED_LURE = ITEMS.register("corrupted_lure",
+            () -> new com.Momik.usless_mobs.item.CorruptedLureItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> LIVING_BOSS_SPAWN_EGG = ITEMS.register("living_boss_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_BOSS, 0x355E2B, 0xB8E986, new Item.Properties().rarity(Rarity.EPIC)));
 

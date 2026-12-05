@@ -51,6 +51,18 @@
     ]
   },
   {
+    "id": "corrupted_silverfish_queen",
+    "source_set": "main",
+    "track": "boss_candidate",
+    "base_role": "boss_candidate",
+    "base_drops": [
+      "corrupted_chitin",
+      "silver_dust",
+      "infested_stone_fragment",
+      "corrupted_shard"
+    ]
+  },
+  {
     "id": "living_boss",
     "source_set": "main",
     "track": "boss_candidate",

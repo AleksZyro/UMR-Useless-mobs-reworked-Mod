@@ -25,7 +25,7 @@ def test_every_core_mob_has_a_base_reward():
     mobs = _catalogue()
     # 23 mobs (incl. the giant glow squid) + root spirit, witch hound, decoy (boss summons). The water shot is a
     # projectile and, like slime_spike and scythe_item, not part of the mob catalogue (tools/umr_core NON_GAMEPLAY).
-    assert len(mobs) == 26
+    assert len(mobs) == 27
     missing = [
         str(mob["id"])
         for mob in mobs

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FDF",
+    "DED",
+    "FDF"
+  ],
+  "key": {
+    "F": {
+      "item": "usless_mobs:infested_stone_fragment"
+    },
+    "D": {
+      "item": "usless_mobs:silver_dust"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "item": "usless_mobs:corrupted_lure",
+    "count": 1
+  }
+}

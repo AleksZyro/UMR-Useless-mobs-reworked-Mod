@@ -563,6 +563,9 @@ final class PathChain {
         // corruption and the balance line
         sources.put("corrupted_shard", () -> kill("corrupted_silverfish", null));
         craftSource("corrupted_crystal", "corrupted_crystal");
+        craftSource("corrupted_lure", "corrupted_lure");
+        sources.put("silver_dust", () -> kill("corrupted_silverfish", null));
+        sources.put("infested_stone_fragment", () -> kill("corrupted_silverfish", null));
         craftSource("dark_crystal", "dark_crystal");
         smithSource("corrupted_crystal_leggings", "corrupted_crystal_leggings",
                 "schleimreaktor_schmiedevorlage", "minecraft:netherite_leggings", "corrupted_crystal");
