@@ -1,0 +1,35 @@
+{
+  "parent": "usless_mobs:paths/balance_catalyst",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:armor_of_balance_chestplate"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.balance_armor.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.balance_armor.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "armor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:armor_of_balance_helmet",
+              "usless_mobs:armor_of_balance_chestplate",
+              "usless_mobs:armor_of_balance_leggings",
+              "usless_mobs:armor_of_balance_boots"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

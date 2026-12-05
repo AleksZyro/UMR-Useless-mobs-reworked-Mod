@@ -1,0 +1,32 @@
+{
+  "parent": "usless_mobs:root",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:site_compass"
+    },
+    "title": {
+      "translate": "advancement.usless_mobs.paths.site_compass.title"
+    },
+    "description": {
+      "translate": "advancement.usless_mobs.paths.site_compass.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "compass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:site_compass"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
