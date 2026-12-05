@@ -51,8 +51,7 @@ Belohnung des **Lebens-Raids** ging verloren, wenn die Spielerliste den Raid-Sta
 Starter, ein ausgeloggter Spieler bekommt weiterhin nichts).
 
 Hinweise zum Aufwand: Jedes Balance-Rüstungsteil braucht einen eigenen Balance-Katalysator (je drei erweckte Kristalle,
-Netherstern, Verderbter und Dunkler Kristall …) und jedes True-Teil einen erweckten Kristall. Der teuerste Schritt sind
-die Verderbten Splitter (5 % pro Verderbtem Silberfisch, 9 pro Kristall). Der GameTest-Server nutzt seit diesem Stand eine
+Netherstern, Verderbter und Dunkler Kristall …) und jedes True-Teil einen erweckten Kristall. Der teuerste Schritt sind die Verderbten Splitter (9 pro Kristall). Nach dem Abnahme-Spieltest (05.12.2026) droppt der Verderbte Silberfisch sie mit 12 % statt 5 % (mit Plünderung bis 30 %); die Pfad-Läufe brauchten danach 126 bis 441 statt 316 bis 811 Silberfisch-Kills (die Tabelle oben zeigt noch die Werte davor). Der GameTest-Server nutzt seit diesem Stand eine
 eigene Testwelt `run-gametest/world_repath` (die alte `world` führt Repath als deaktiviert und bleibt unangetastet); die
 Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt am Anfang zurück.
 

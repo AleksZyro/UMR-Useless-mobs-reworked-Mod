@@ -185,7 +185,7 @@
   "item.usless_mobs.corrupted_crystal_leggings.tooltip.swarm": "Schwarm-Aura: kleinere Aura, Silberfische verlieren dich und nahe Monster werden geschwächt.",
   "item.usless_mobs.corrupted_crystal_leggings.tooltip.sense": "Pulsiert nahe versteckter Verderbnis und markiert sie kurz.",
   "item.usless_mobs.corrupted_crystal_leggings.tooltip.set_bonus": "Set-Bonus mit Reaktor-Brustpanzer: Eile II, Resistenz I, kleine Heilimpulse und stärkerer Guard.",
-  "jei.usless_mobs.corrupted_shard_drop": "Seltener Drop vom Korrumpierten Silberfisch: 5% Basis-Chance. Du brauchst 9 für einen Korrumpierten Kristall.",
+  "jei.usless_mobs.corrupted_shard_drop": "Drop vom Korrumpierten Silberfisch: 12 % Basis-Chance, mit Plünderung bis 30 %. Du brauchst 9 für einen Korrumpierten Kristall.",
   "entity.usless_mobs.living_boss": "Lebenswächter",
   "entity.usless_mobs.frost_stray": "Frost-Stray",
   "entity.usless_mobs.frost_stray.raid": "Kristallbrecher-Stray",
