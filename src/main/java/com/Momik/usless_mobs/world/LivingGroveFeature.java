@@ -63,6 +63,15 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
                         level.setBlock(floor, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
                     }
                     level.setBlock(origin.offset(dx, 0, dz), Blocks.AIR.defaultBlockState(), 2);
+                    // open the jungle canopy above the clearing so the grove can be seen from above and from the side
+                    for (int dy = 1; dy <= 32; dy++) {   // high enough for giant jungle trunks: nothing left floating
+                        BlockPos above = origin.offset(dx, dy, dz);
+                        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(above);
+                        if (state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.LOGS)
+                                || state.is(Blocks.VINE) || state.is(Blocks.COCOA)) {
+                            level.setBlock(above, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
                 }
             }
         }

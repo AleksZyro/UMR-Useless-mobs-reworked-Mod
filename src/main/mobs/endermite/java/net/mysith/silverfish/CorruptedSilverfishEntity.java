@@ -464,7 +464,8 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             this.spawnAtLocation(new ItemStack(this.random.nextBoolean() ? Items.RAW_IRON : Items.RAW_COPPER));
         }
 
-        float shardChance = cappedDropChance(0.05F, 0.01F, safeLooting, 0.12F);
+        // 12 % (+3 % per Looting level, at most 30 %): at 5 % a single Balance catalyst (18 shards) took ~350 kills
+        float shardChance = cappedDropChance(0.12F, 0.03F, safeLooting, 0.30F);
         if (this.random.nextFloat() < shardChance) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD.get()));
         }

@@ -185,7 +185,7 @@
   "item.usless_mobs.corrupted_crystal_leggings.tooltip.swarm": "Swarm aura: smaller radius, Silverfish lose you, and nearby monsters are weakened.",
   "item.usless_mobs.corrupted_crystal_leggings.tooltip.sense": "Pulses near hidden corruption and briefly marks it.",
   "item.usless_mobs.corrupted_crystal_leggings.tooltip.set_bonus": "Set bonus with Reactor Chestplate: Haste II, Resistance I, small healing pulses, and stronger Guard.",
-  "jei.usless_mobs.corrupted_shard_drop": "Rare Corrupted Silverfish drop: 5% base chance. You need 9 for a Corrupted Crystal.",
+  "jei.usless_mobs.corrupted_shard_drop": "Corrupted Silverfish drop: 12% base chance, up to 30% with Looting. You need 9 for a Corrupted Crystal.",
   "entity.usless_mobs.living_boss": "Living Warden",
   "entity.usless_mobs.frost_stray": "Frost Stray",
   "entity.usless_mobs.frost_stray.raid": "Crystalbreaker Stray",
