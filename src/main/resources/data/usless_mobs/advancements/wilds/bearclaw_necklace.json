@@ -1,0 +1,40 @@
+{
+  "parent": "usless_mobs:wilds/bear_claw",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:bearclaw_necklace"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.bearclaw_necklace.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.bearclaw_necklace.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "necklace": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:bearclaw_necklace"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "necklace"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

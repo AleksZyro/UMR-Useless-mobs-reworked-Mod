@@ -1,0 +1,39 @@
+{
+  "parent": "usless_mobs:wilds/root",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:axolotl_gills"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.nature_relic.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.nature_relic.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "relic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:axolotl_gills",
+              "usless_mobs:bat_wing",
+              "usless_mobs:shadowtooth"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "relic"
+    ]
+  ]
+}

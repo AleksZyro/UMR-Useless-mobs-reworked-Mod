@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "usless_mobs:tentacle"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.root.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/block/mossy_cobblestone.png"
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "requirements": [
+    [
+      "tick"
+    ]
+  ]
+}
