@@ -1,0 +1,55 @@
+{
+  "parent": "usless_mobs:wilds/giant_squid",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:giant_ink_heart"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.lord_of_the_deep.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.lord_of_the_deep.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "squid": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:giant_squid_trophy"
+            ]
+          }
+        ]
+      }
+    },
+    "glow": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:giant_glow_squid_trophy"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "squid"
+    ],
+    [
+      "glow"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

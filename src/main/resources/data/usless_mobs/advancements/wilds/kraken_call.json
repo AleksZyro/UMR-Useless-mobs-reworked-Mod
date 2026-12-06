@@ -1,0 +1,38 @@
+{
+  "parent": "usless_mobs:wilds/tentacle",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:kraken_call"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.kraken_call.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.kraken_call.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "call": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:kraken_call",
+              "usless_mobs:glow_kraken_call"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "call"
+    ]
+  ]
+}

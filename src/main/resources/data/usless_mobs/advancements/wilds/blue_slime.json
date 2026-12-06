@@ -1,0 +1,37 @@
+{
+  "parent": "usless_mobs:wilds/root",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:blauer_schleimball"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.blue_slime.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.blue_slime.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ball": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:blauer_schleimball"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ball"
+    ]
+  ]
+}

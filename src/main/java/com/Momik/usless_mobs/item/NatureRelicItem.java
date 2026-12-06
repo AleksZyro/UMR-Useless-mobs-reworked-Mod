@@ -23,7 +23,9 @@ public class NatureRelicItem extends Item {
     public enum Relic {
         AXOLOTL_GILLS("item.usless_mobs.axolotl_gills.tooltip", ChatFormatting.AQUA, 30 * 20),
         BAT_WING("item.usless_mobs.bat_wing.tooltip", ChatFormatting.GRAY, 24 * 20),
-        SHADOWTOOTH("item.usless_mobs.shadowtooth.tooltip", ChatFormatting.DARK_PURPLE, 42 * 20);
+        SHADOWTOOTH("item.usless_mobs.shadowtooth.tooltip", ChatFormatting.DARK_PURPLE, 42 * 20),
+        /** Boss drop of both giant squids: a long dive (it used to have no use at all). */
+        GIANT_INK_HEART("item.usless_mobs.giant_ink_heart.tooltip", ChatFormatting.DARK_AQUA, 60 * 20);
 
         private final String tooltipKey;
         private final ChatFormatting color;
@@ -86,6 +88,12 @@ public class NatureRelicItem extends Item {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 12 * 20, 1));
                 emit(level, player, ParticleTypes.SCULK_SOUL, SoundEvents.ENDERMAN_TELEPORT, 0.55F, 0.55F);
             }
+            case GIANT_INK_HEART -> {
+                player.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER, 300 * 20, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300 * 20, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 60 * 20, 0));
+                emit(level, player, ParticleTypes.SQUID_INK, SoundEvents.CONDUIT_ACTIVATE, 0.9F, 0.8F);
+            }
         }
     }
 
@@ -98,7 +106,7 @@ public class NatureRelicItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return relic == Relic.SHADOWTOOTH;
+        return relic == Relic.SHADOWTOOTH || relic == Relic.GIANT_INK_HEART;
     }
 
     @Override

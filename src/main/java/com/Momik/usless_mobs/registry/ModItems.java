@@ -181,7 +181,7 @@ public final class ModItems {
             () -> new PressurizedInkSacItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> GIANT_INK_HEART = ITEMS.register("giant_ink_heart",
-            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+            () -> new NatureRelicItem(NatureRelicItem.Relic.GIANT_INK_HEART, new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
 
     // boss summoners for the two krakens (deep water, consumed on use)
     public static final RegistryObject<Item> KRAKEN_CALL = ITEMS.register("kraken_call",

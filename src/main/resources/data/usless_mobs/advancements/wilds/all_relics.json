@@ -1,0 +1,70 @@
+{
+  "parent": "usless_mobs:wilds/nature_relic",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:shadowtooth"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.all_relics.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.all_relics.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gills": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:axolotl_gills"
+            ]
+          }
+        ]
+      }
+    },
+    "wing": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:bat_wing"
+            ]
+          }
+        ]
+      }
+    },
+    "tooth": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:shadowtooth"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "gills"
+    ],
+    [
+      "wing"
+    ],
+    [
+      "tooth"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}
