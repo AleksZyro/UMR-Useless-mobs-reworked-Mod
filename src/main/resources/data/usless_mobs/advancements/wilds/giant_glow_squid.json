@@ -1,0 +1,42 @@
+{
+  "parent": "usless_mobs:wilds/kraken_call",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:giant_glow_squid_trophy"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.giant_glow_squid.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.giant_glow_squid.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:giant_glow_squid"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

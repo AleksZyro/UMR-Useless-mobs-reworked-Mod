@@ -1,0 +1,39 @@
+{
+  "parent": "usless_mobs:wilds/coral_drowned",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:tentacle"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.tentacle.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.tentacle.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "loot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:tentacle",
+              "usless_mobs:pressurized_ink_sac",
+              "usless_mobs:glow_flare"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "loot"
+    ]
+  ]
+}

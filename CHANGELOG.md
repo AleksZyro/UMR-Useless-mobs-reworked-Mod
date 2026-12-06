@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-06
+
+### Ausbau des Hauptmods
+- **Fortschrittsbaum «Useless Mobs Reworked»:** 16 eigene Fortschritte für die überarbeiteten Mobs und die Tiefsee. Dazu gehören Blauer und Goldener Schleim, Naturrelikte, die Bärenklaue, Frost-Stray, Verwurzelter Husk, Korallen-Ertrunkener, die Netz-Höhlenspinne, der Ruf der Tiefe, beide Riesenkalmare und «Herr der Tiefe» mit beiden Trophäen. Bisher hatten fast nur die Repath-Inhalte Fortschritte.
+- **Riesentintenherz:** Bisher war der Bossdrop der Riesenkalmare ohne Nutzen. Jetzt ist es ein Relikt: Rechtsklick gibt 5 Minuten Meereskraft und Nachtsicht sowie 1 Minute Gunst des Delfins. Das Herz wird verbraucht, die Abklingzeit beträgt 60 s.
+- **Herkunft und Nutzen:** 27 Materialien, Blöcke und Trophäen zeigen mit Shift, woher sie kommen und wofür sie gut sind, auch die bisher versteckten Rechtsklick-Fähigkeiten von Frostkern, Webdrüse und Korallenschuppe. JEI zeigt denselben Text als Info-Seite.
+- **Überprüfung:** GameTests `wildsAdvancementsAreLoaded` und `theGiantInkHeartGivesALongDive`, Python-Test `test_item_hints_and_wilds.py`.
+
 ## [1.0.0] – Nachtrag 2026-12-05
 
 ### Waffen und Rüstung
