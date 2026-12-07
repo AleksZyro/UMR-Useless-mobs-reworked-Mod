@@ -2,7 +2,11 @@ package com.Momik.usless_mobs.compat.jei;
 
 import com.Momik.usless_mobs.recipe.NetherOnlyShapedRecipe;
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.client.ItemHintTooltips;
 import java.util.List;
+import java.util.Set;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.ForgeRegistries;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -64,5 +68,17 @@ public class UslessMobsJeiPlugin implements IModPlugin {
                 Component.translatable("jei.usless_mobs.netherite_crown_lore"));
         registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LORE_TOME.get()),
                 Component.translatable("jei.usless_mobs.lore_tome.info"));
+
+        // Source-and-use hints (also shown in the tooltip with Shift); items above keep their own info page.
+        Set<Item> ownInfo = Set.of(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN.get(),
+                com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get(),
+                com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get(),
+                com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD.get());
+        for (Item item : ForgeRegistries.ITEMS.getValues()) {
+            ItemStack stack = new ItemStack(item);
+            if (!ownInfo.contains(item) && ItemHintTooltips.hasHint(stack)) {
+                registration.addItemStackInfo(stack, Component.translatable(ItemHintTooltips.hintKey(stack)));
+            }
+        }
     }
 }

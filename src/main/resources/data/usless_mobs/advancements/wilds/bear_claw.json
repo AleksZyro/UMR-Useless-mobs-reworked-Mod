@@ -1,0 +1,37 @@
+{
+  "parent": "usless_mobs:wilds/root",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:bear_claw"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.bear_claw.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.bear_claw.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "claw": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:bear_claw"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "claw"
+    ]
+  ]
+}
