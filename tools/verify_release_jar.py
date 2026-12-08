@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
+import tomllib
 import zipfile
 
 
@@ -115,8 +116,11 @@ def verify(jar_path: Path, expected_version: str) -> None:
             raise ValueError("Removed Tripo mesh assets leaked into release JAR:\n" + "\n".join(legacy))
 
         metadata = archive.read("META-INF/mods.toml").decode("utf-8")
-        version_line = f'version = "{expected_version}"'
-        if version_line not in metadata:
+        parsed = tomllib.loads(metadata)
+        mods = parsed.get("mods", [])
+        versions = [mod.get("version") for mod in mods
+                    if mod.get("modId") == "usless_mobs"]
+        if versions != [expected_version]:
             raise ValueError(f"Release JAR metadata does not contain expected version {expected_version}")
 
 
