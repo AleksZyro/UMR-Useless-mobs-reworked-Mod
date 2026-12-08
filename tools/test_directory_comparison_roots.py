@@ -3,11 +3,13 @@ import pytest
 from tools.directory_comparison import compare_trees
 
 
-def test_missing_root_is_rejected(tmp_path):
+def test_missing_root_reports_incomplete_comparison(tmp_path):
     existing = tmp_path / "existing"
     existing.mkdir()
-    with pytest.raises(ValueError, match="real directory"):
-        compare_trees(existing, tmp_path / "missing")
+    result = compare_trees(existing, tmp_path / "missing")
+    assert not result["complete"]
+    assert not result["bit_identical"]
+    assert result["errors"]
 
 
 def test_file_root_is_rejected(tmp_path):
