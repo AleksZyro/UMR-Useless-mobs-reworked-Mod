@@ -70,11 +70,11 @@ Weitere Änderungen an den Bossen:
   - Mit dem Ortskompass in der anderen Hand: Der Kompass kann danach auch **Walruinen** suchen.
   - Woher der Kompass die Ruinen kennt: Ruinen werden beim Generieren gespeichert, ältere über die Strukturverweise der geladenen Chunks. Dabei wird kein Chunk geladen oder erzeugt.
 - **Lebender Ozelot:** Ein gebundener Ozelot zeigt alle 5 Minuten die Richtung zu einem bekannten Lebenshain bis 320 Blöcke an. Die vorhandene Warnung vor Gegnern bleibt.
-- **Hilfsseelen-Allay:** Die Restzeit ist an drei Partikelformen erkennbar:
-  - mehr als 3 Minuten: grünes Funkeln, einmal pro Sekunde;
-  - 1 bis 3 Minuten: fallende orange Flocken;
-  - letzte Minute: Rauch, zweimal pro Sekunde.
-  Die Stufen unterscheiden sich in Form und Takt, nicht nur in der Farbe.
+- **Hilfsseelen-Allay:** Die Restzeit ist an drei Stufen erkennbar:
+  - mehr als 3 Minuten: weisse Sterne steigen auf, zweimal pro Sekunde;
+  - 1 bis 3 Minuten: orange Sterne fallen, einmal pro Sekunde;
+  - letzte Minute: flackernde Funken, viermal pro Sekunde.
+  Die Stufen unterscheiden sich in Bewegung und Takt, nicht nur in der Farbe. Die Partikel erscheinen auch bei der Einstellung «Minimal», das ist im Client geprüft.
 - **Leuchtkalmar:** Die friedliche Leuchtfackel gab es schon. Man verfüttert einen Leuchttintenbeutel, danach gilt pro Tier eine Abklingzeit von 5 Minuten, gespeichert über die Spielzeit.
 
 ## Übersicht 1: Mobs und Varianten
@@ -128,7 +128,20 @@ Diese Punkte aus dem Auftrag sind **nicht** erledigt. Sie brauchen eine Designen
 - **Bosshelfer:** Die Zauberunterbrechung durch den Tod eines Hexenhunds und der lesbare Hinweis beim Trugbild fehlen. Die Obergrenzen kommen weiter aus dem Schwierigkeitsprofil.
 - **Fortschritt «Herr der Tiefe»:** Mit nur einer Trophäe und in beiden Erwerbsreihenfolgen ist er nicht im Spiel getestet. Die Bedingung besteht aus zwei unabhängigen UND-Kriterien und ist damit unabhängig von der Reihenfolge (JSON-Test). Forge-FakePlayer können keine Fortschritte erhalten.
 - **Echte Spielhäufigkeit:** Läufe mit drei festen Seeds, Zeit bis zur ersten Begegnung und die zwei zusammenhängenden Survival-Wege sind **nicht gemessen**. Natürliches Spawnen braucht echte Spieler, ein GameTest kann es nicht nachstellen. Es gibt nur die konfigurierten und berechneten Werte oben.
-- **Server und Client:** Ein Dedicated Server mit zwei echten Spielern und eine Sichtprüfung im Client fehlen. Betroffen sind Allay-Partikel, Wurfnetz-Textur, Heilfeld, Kompass-Text und Nest-Warnung.
+- **Server:** Ein Dedicated Server mit zwei echten Spielern fehlt.
+
+## Client-QA (8. Dezember 2026)
+
+Lauf: `tools/visual_qa/run-survival-qa.ps1`, Treiber `client/SurvivalQa`, nur in der Entwicklung, in einer Wegwerf-Kopie von «New World (3)». Die Screenshots liegen in `run/screenshots/umr-svqa-*.png`.
+
+**Im Client bestätigt:**
+- **Allay:** Die drei Restzeit-Stufen sind sichtbar. Der erste Versuch mit Funkeln und Rauch war bei der Partikel-Einstellung «Minimal» unsichtbar. Darum werden jetzt Partikeltypen genutzt, die Minecraft immer zeigt.
+- **Wurfnetz:** Die Textur ist in Hand, Hotbar und Flug zu sehen. Der Treffer bindet den Zombie (Langsamkeit IV, im Log).
+- **Meldungen:** Die Ritual-Ablehnung «zu flach» erscheint in der Aktionsleiste. Die Kompass-Meldung erscheint, und der Kompass ist aufgewertet.
+- **Heilfeld:** entsteht, eine Wolke im Log.
+- **Wirts-Warnung:** Die Partikel erscheinen.
+
+**Grenze:** Der Client lief auf Englisch, die deutschen Texte habe ich nicht im Bild gesehen. Die Sternchen der Stufen «stark» und «Ende» sind sich in der Farbe ähnlich. Sie unterscheiden sich in Bewegung und Takt.
 
 ## Berechnete Aufwände
 

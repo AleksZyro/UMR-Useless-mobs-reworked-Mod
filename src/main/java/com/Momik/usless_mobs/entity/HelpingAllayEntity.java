@@ -109,29 +109,39 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     }
 
     /**
-     * Client only. More than three minutes: a green sparkle about once a second. One to three minutes: falling orange
-     * flakes. Last minute: grey smoke puffs twice a second. The shapes and the rhythm differ, so the stage reads
-     * without telling colours apart.
+     * Client only. The three stages differ in motion and rhythm, not only in colour, and use particle types that
+     * Minecraft shows even with the "Minimal" particle setting (they override the particle limiter; checked in the
+     * client QA, tools/visual_qa/run-survival-qa.ps1):
+     * more than three minutes: three white stars rising, twice a second;
+     * one to three minutes: two orange stars falling, once a second;
+     * last minute: a burst of flickering sparks, four times a second.
      */
     private void tickSupportStatusParticles() {
         SupportStage stage = supportStage(this.supportUntil() - this.level().getGameTime());
         switch (stage) {
             case STRONG -> {
-                if (this.tickCount % 20 == 0) {
-                    this.level().addParticle(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
-                            this.getX(), this.getY(1.1D), this.getZ(), 0.0D, 0.0D, 0.0D);
+                if (this.tickCount % 10 == 0) {
+                    for (int i = 0; i < 3; i++) {
+                        this.level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_OFF,
+                                this.getRandomX(0.6D), this.getY(1.2D), this.getRandomZ(0.6D), 0.0D, 2.5D, 0.0D);
+                    }
                 }
             }
             case FADING -> {
                 if (this.tickCount % 20 == 0) {
-                    this.level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_ON,
-                            this.getRandomX(0.4D), this.getY(1.0D), this.getRandomZ(0.4D), 0.0D, -0.05D, 0.0D);
+                    for (int i = 0; i < 2; i++) {
+                        this.level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_ON,
+                                this.getRandomX(0.5D), this.getY(1.3D), this.getRandomZ(0.5D), 0.0D, -1.5D, 0.0D);
+                    }
                 }
             }
             case ENDING -> {
-                if (this.tickCount % 10 == 0) {
-                    this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
-                            this.getX(), this.getY(1.0D), this.getZ(), 0.0D, 0.03D, 0.0D);
+                if (this.tickCount % 5 == 0) {
+                    for (int i = 0; i < 4; i++) {
+                        this.level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                                this.getRandomX(0.8D), this.getY(0.6D + this.random.nextDouble() * 0.8D), this.getRandomZ(0.8D),
+                                (this.random.nextDouble() - 0.5D) * 0.2D, 0.0D, (this.random.nextDouble() - 0.5D) * 0.2D);
+                    }
                 }
             }
             case OVER -> { }
