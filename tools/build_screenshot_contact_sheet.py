@@ -13,10 +13,16 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=120)
     parser.add_argument("--columns", type=int, default=5)
     args = parser.parse_args()
+    if args.limit < 1 or args.columns < 1:
+        parser.error("--limit and --columns must be positive")
+    if not args.source.is_dir():
+        parser.error("source must be an existing directory")
 
     files = sorted(
         args.source.glob("*.png"), key=lambda path: path.stat().st_mtime, reverse=True
     )[: args.limit]
+    if not files:
+        parser.error("source contains no PNG screenshots")
     thumb_w, thumb_h, label_h = 256, 144, 24
     rows = (len(files) + args.columns - 1) // args.columns
     sheet = Image.new("RGB", (args.columns * thumb_w, rows * (thumb_h + label_h)), "#11131a")
