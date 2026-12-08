@@ -551,6 +551,8 @@ public class ScytheItem extends SwordItem implements GeoItem {
                 long id = GeoItem.getOrAssignId(stack, serverLevel);
                 triggerAnim(player, id, "controller", "swing");
             }
+            // Releasing the charge plays the reaping swing (for the player and everyone watching).
+            player.swing(player.getUsedItemHand(), true);
         }
 
         // Impact-Sounds: Pitch sinkt mit Tier (tiefer = mächtiger).
@@ -702,7 +704,10 @@ public class ScytheItem extends SwordItem implements GeoItem {
             public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.player.LocalPlayer player,
                     net.minecraft.world.entity.HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
                 if (player.isUsingItem() && player.getUseItem() == itemInHand) {
-                    return false;   // charging keeps its own pose
+                    float charge = (player.getTicksUsingItem() + partialTick)
+                            / com.Momik.usless_mobs.client.WeaponAnimations.SCYTHE_FULL_CHARGE;
+                    return com.Momik.usless_mobs.client.WeaponAnimations.scytheCharge(poseStack, arm, equipProcess,
+                            charge, player.tickCount + partialTick);
                 }
                 return com.Momik.usless_mobs.client.WeaponAnimations.scythe(poseStack, arm, equipProcess, swingProcess);
             }

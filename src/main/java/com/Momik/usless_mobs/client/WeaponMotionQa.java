@@ -39,7 +39,10 @@ public final class WeaponMotionQa {
     private static final String[] VIEW_NAMES = {"fp", "back", "front"};
     public static final int FRAMES = 8;
     private static final int SWING = 35;
-    private static final int PER_VIEW = 50;   // the swing waits until the attack cooldown after the item swap is over (no equip dip)
+    private static final int CHARGE = 50;
+    private static final int RELEASE = CHARGE + 40;
+    private static final java.util.Set<Integer> CHARGE_SHOTS = java.util.Set.of(2, 6, 12, 25, 38);
+    private static final int PER_VIEW = 105;   // the swing waits until the attack cooldown after the item swap is over (no equip dip)
     private static final Queue<String> captures = new ArrayDeque<>();
     private static int ticks;
 
@@ -65,6 +68,7 @@ public final class WeaponMotionQa {
             if (t == ITEMS.length * perItem + 10) {
                 LOGGER.info("WMQA_DONE");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.fov().set(70);
                 if (EXIT) mc.stop();
             }
             return;
@@ -75,12 +79,24 @@ public final class WeaponMotionQa {
         if (step == 0) {
             mc.options.setCameraType(VIEWS[view]);
             mc.options.hideGui = view != 0;   // the first-person hand is only drawn with the GUI on
+            mc.options.fov().set(view == 0 ? 70 : 30);   // third person: zoomed in on the player
             server.execute(() -> hold(server, id));
         } else if (step == SWING) {
             mc.player.swing(InteractionHand.MAIN_HAND);
             captures.add(id + "-" + VIEW_NAMES[view] + "-0");
         } else if (step > SWING && step <= SWING + FRAMES) {
             captures.add(id + "-" + VIEW_NAMES[view] + "-" + (step - SWING));
+        } else if (step == CHARGE) {
+            // Hold right click: items with a use action (the scythe's charge) show their charging pose.
+            mc.player.getCooldowns().removeCooldown(mc.player.getMainHandItem().getItem());
+            mc.options.keyUse.setDown(true);
+            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        } else if (step > CHARGE && step < RELEASE && CHARGE_SHOTS.contains(step - CHARGE)) {
+            captures.add(id + "-" + VIEW_NAMES[view] + "-c" + (step - CHARGE));
+        } else if (step == RELEASE) {
+            mc.options.keyUse.setDown(false);
+        } else if (step > RELEASE && step <= RELEASE + FRAMES) {
+            captures.add(id + "-" + VIEW_NAMES[view] + "-r" + (step - RELEASE));
         }
     }
 
@@ -114,5 +130,6 @@ public final class WeaponMotionQa {
         player.getInventory().selected = 0;
         player.getInventory().setItem(0, new ItemStack(item));
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.getCooldowns().removeCooldown(item);
     }
 }
