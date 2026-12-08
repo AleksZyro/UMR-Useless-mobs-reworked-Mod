@@ -269,6 +269,12 @@ public class ScytheItem extends SwordItem implements GeoItem {
         }
     }
 
+    /** Each scythe's own reaping swing (also on a miss); never cancels the swing. */
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return com.Momik.usless_mobs.item.WeaponFx.swing(stack, entity);
+    }
+
     @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         if (player.level() instanceof ServerLevel serverLevel) {
@@ -291,16 +297,9 @@ public class ScytheItem extends SwordItem implements GeoItem {
         spawnSlashArc(attacker, target);
         Level lvl = attacker.level();
         float pitchJitter = 0.92F + lvl.getRandom().nextFloat() * 0.16F;
-        // Custom Scythe-Hit-Sound (stumm bis .ogg vorhanden)
+        // Each scythe's own hit sound comes from WeaponFx (hurt event); the sweep stays as a soft vanilla layer.
         lvl.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                ModSounds.SCYTHE_HIT.get(), SoundSource.PLAYERS, 1.0F, pitchJitter);
-        // Vanilla-Layer Fallback (high pitch wither_shoot + sweep)
-        lvl.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.3F, 2.0F * pitchJitter);
-        lvl.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 1.4F * pitchJitter);
-        lvl.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.4F, 0.7F);
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5F, 1.4F * pitchJitter);
         return result;
     }
 

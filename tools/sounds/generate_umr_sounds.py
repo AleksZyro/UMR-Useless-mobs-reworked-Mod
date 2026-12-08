@@ -1482,57 +1482,300 @@ def giant_glow_squid_mine(v):  # a light orb bursts: a muffled whoomph and a bri
 
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
 # ---------------------------------------------------------------- weapons (survival update, 08.12.2026)
-def weapon_sword_swing(v):  # a blade cutting the air: quick, bright, a little hiss on the edge
-    dur = 0.32
-    cut = whoosh(dur, 900 + v, lo=500 * jitter(v), hi=2400 * jitter(v), peak=0.45)
-    edge = highpass(white(dur, 910 + v), 5000, 2) * curve([(0, 0), (0.45, 0.35), (0.7, 0), (1, 0)], dur)
-    return cut + edge
+# Every weapon has its own swing (Item#onEntitySwing, also on a miss) and its own hit (a real melee hit),
+# built from the weapon's material: the slime blades squelch, the netherite blade sizzles with embers, the
+# void blades suck the air in and tear, the celestial ones trail fine sparks, the living ones rustle and
+# creak like wood, the balanced ones carry a low and a bright layer at once, and the scythes reap in a long
+# arc (the Sith Scythe whispers). No ringing blade, no clang: air, gel, wood, sparks, breath.
+def _blade_air(dur, seed, lo, hi, peak=0.45, edge=0.35):  # a blade cutting the air, with a hiss on the edge
+    cut = whoosh(dur, seed, lo=lo, hi=hi, peak=peak)
+    hiss_ = highpass(white(dur, seed + 1), 5000, 2) * curve([(0, 0), (peak, edge), (min(1, peak + 0.25), 0), (1, 0)], dur)
+    return cut + hiss_
 
 
-def weapon_heavy_swing(v):  # a scythe or a battle axe: a long, low pull of air
-    dur = 0.55
-    return whoosh(dur, 920 + v, lo=180 * jitter(v), hi=900 * jitter(v), peak=0.55) + 0.4 * whoosh(dur, 925 + v, lo=90, hi=300, peak=0.6)
+def _heavy_air(dur, seed, lo, hi, peak=0.5):  # an axe head pulled through the air: low and full
+    return whoosh(dur, seed, lo=lo, hi=hi, peak=peak) + 0.45 * whoosh(dur, seed + 1, lo=lo * 0.5, hi=hi * 0.35, peak=peak + 0.05)
 
 
-def weapon_void_hit(v):  # the void tears: a sucked-in rush, then a dull, hollow knock (no ringing)
-    dur = 0.6
-    rush = whoosh(dur, 930 + v, lo=150, hi=1100 * jitter(v), peak=0.25) * curve([(0, 1), (0.4, 0.6), (1, 0)], dur)
-    knock = place(dur, thud(0.25, 935 + v, 140, 16, 0.4), 0.18, 0.9)
-    return reverb(rush + knock, 0.35, 0.25, 938 + v, 2500)
+def _reap_air(dur, seed, lo, hi):  # a scythe's long, wide arc: the air swells, sweeps across and dies away
+    c = curve([(0, lo), (0.35, hi * 0.6), (0.55, hi), (1, lo * 0.7)], dur)
+    e = curve([(0, 0), (0.3, 0.45), (0.55, 1), (0.75, 0.35), (1, 0)], dur)
+    return moving_band(dur, c, c * 0.7, seed) * e
 
 
-def weapon_celestial_hit(v):  # starlight bursting: an airy cut and a spray of fine, bright sparks
-    dur = 0.55
-    cut = whoosh(dur, 940 + v, lo=900 * jitter(v), hi=3600, peak=0.12) * curve([(0, 1), (0.3, 0.5), (1, 0)], dur)
-    sparks = crackle(dur, 942 + v, 90.0, centre=6500.0, width=2500.0) * curve([(0, 0), (0.08, 1), (1, 0)], dur)
-    return reverb(cut + 0.7 * sparks, 0.3, 0.3, 945 + v, 7000)
+def _slice(dur, seed, at, bright=5500.0, size=1.0):  # the cut through the target: a short, falling slash of noise
+    d = 0.09 * size
+    t = timeline(d)
+    s = moving_band(d, bright * (0.3 + 0.7 * np.exp(-t * 40 / size)), bright * 0.5, seed) * decay(d, 30 / size, 0.001)
+    return place(dur, s, at)
 
 
-def weapon_living_hit(v):  # wood and leaves: a solid knock and a rustle
-    dur = 0.45
-    knock = thud(0.2, 950 + v, 320 * jitter(v), 22, 0.8)
-    rustle = swish(dur, 952 + v, cutoff=3000, peak=0.25) * curve([(0, 0), (0.15, 0.8), (1, 0)], dur)
-    return place(dur, knock, 0.0) + 0.5 * rustle
+def _sparks(dur, seed, density, centre=6500.0, start=0.0, end=1.0):  # fine bright sparks (crackle, no tone)
+    shape = curve([(0, 0), (start, 0), (min(1, start + 0.06), 1), (end, 0), (1, 0)], dur)
+    return crackle(dur, seed, density, centre=centre, width=centre * 0.38) * shape
 
 
-def weapon_slime_hit(v):  # the slime core blade: a springy wet slap
+def _void_suck(dur, seed, lo=110.0, hi=700.0, until=0.6):  # air sucked in towards a point, then gone
+    c = curve([(0, lo), (until, hi), (1, lo)], dur)
+    e = curve([(0, 0), (until, 1), (min(1, until + 0.08), 0), (1, 0)], dur)
+    return moving_band(dur, c, c * 0.9, seed) * e
+
+
+def _rustle(dur, seed, start=0.1, peak=0.4, cutoff=2800):  # leaves or grass brushed through
+    return swish(dur, seed, cutoff=cutoff, peak=peak) * curve([(0, 0), (start, 0.3), (1, 1)], dur)
+
+
+def _drips(dur, seed, times, lo=300.0, hi=800.0):
+    return bubbles(dur, list(times), seed, lo, hi, (0.3, 0.6))
+
+
+def _sizzle(dur, seed, at=0.0):  # steam off hot gel: a short hiss with fine crackle
+    d = dur - at
+    hs = highpass(white(d, seed), 3500, 2) * decay(d, 7.0, 0.004)
+    cr = crackle(d, seed + 1, 220, centre=4200, width=1800) * decay(d, 6.0, 0.003)
+    return place(dur, norm(hs + 0.6 * cr), at)
+
+
+# blades
+def weapon_schleimkern_schwert_swing(v):  # a light, quick cut that flicks a few wet drops off the gel blade
+    dur = 0.34
+    air = _blade_air(dur, 1000 + v, 520 * jitter(v), 2300 * jitter(v), 0.42)
+    flick = place(dur, squelch(0.12, 1003 + v, 1100, 500, wet=0.4, sticky=0.2), 0.16, 0.25)
+    return air + flick + 0.5 * _drips(dur, 1005 + v, (0.22, 0.27))
+
+
+def weapon_schleimkern_schwert_hit(v):  # a springy wet slap
+    return squelch(0.4, 1010 + v, f_start=950 * jitter(v), f_end=320, wet=1.0, sticky=0.3)
+
+
+def weapon_netherite_slime_core_sword_swing(v):  # a darker, weightier cut trailing a few glowing embers
     dur = 0.4
-    return squelch(dur, 960 + v, f_start=900 * jitter(v), f_end=300, wet=1.0, sticky=0.3)
+    air = _blade_air(dur, 1020 + v, 380 * jitter(v), 1700 * jitter(v), 0.45, edge=0.25)
+    embers = crackle(dur, 1023 + v, 70, centre=2600, width=1200) * curve([(0, 0), (0.45, 0), (0.55, 0.5), (1, 0)], dur)
+    return air + 0.6 * embers
 
 
-def weapon_balance_hit(v):  # light and shadow at once: a deep knock under a short spray of bright sparks
+def weapon_netherite_slime_core_sword_hit(v):  # a dense, dull blow into hot gel that hisses off as steam
+    dur = 0.55
+    knock = place(dur, thud(0.22, 1030 + v, 240 * jitter(v), 20, 0.5), 0.0)
+    slap = place(dur, squelch(0.25, 1032 + v, 700, 260, wet=0.5, sticky=0.5), 0.0, 0.6)
+    return knock + slap + 0.45 * _sizzle(dur, 1034 + v, 0.04)
+
+
+def weapon_void_slime_core_sword_swing(v):  # the fallen blade pulls the air in behind its edge
+    dur = 0.4
+    air = _blade_air(dur, 1040 + v, 450 * jitter(v), 1900 * jitter(v), 0.5, edge=0.2)
+    return air + 0.6 * _void_suck(dur, 1042 + v, 120, 600 * jitter(v), 0.5)
+
+
+def weapon_void_slime_core_sword_hit(v):  # a small tear in the void: a sucked-in rush and a hollow knock
+    dur = 0.5
+    rush = _void_suck(dur, 1050 + v, 140, 1000 * jitter(v), 0.2)
+    knock = place(dur, thud(0.22, 1052 + v, 150, 16, 0.4), 0.16, 0.8)
+    return reverb(rush + knock, 0.3, 0.25, 1054 + v, 2500)
+
+
+def weapon_true_void_sword_swing(v):  # a deep, long draw of air into the blade, then a hollow puff
+    dur = 0.55
+    suck = _void_suck(dur, 1060 + v, 90, 520 * jitter(v), 0.62)
+    puff = place(dur, void_air(0.2, 1062 + v, 70, 260) * decay(0.2, 14, 0.004), 0.34, 0.7)
+    edge = highpass(white(dur, 1064 + v), 4500, 2) * curve([(0, 0), (0.5, 0.2), (0.65, 0), (1, 0)], dur)
+    return reverb(suck + puff + edge, 0.4, 0.25, 1066 + v, 2200)
+
+
+def weapon_true_void_sword_hit(v):  # space rips: a crackling tear over a deep rush and a heavy, hollow knock
+    dur = 0.75
+    rip = crackle(dur, 1070 + v, 400, centre=1800, width=1100) * curve([(0, 0), (0.02, 1), (0.25, 0.2), (1, 0)], dur)
+    rush = void_air(dur, 1072 + v, 80, 450 * jitter(v)) * curve([(0, 1), (0.3, 0.8), (1, 0)], dur)
+    knock = place(dur, thud(0.3, 1074 + v, 120, 12, 0.3), 0.05, 1.0)
+    return reverb(0.5 * rip + 0.7 * rush + knock, 0.5, 0.3, 1076 + v, 1800)
+
+
+def weapon_celestial_slime_core_sword_swing(v):  # a bright, airy cut that leaves a short trail of starlight
+    dur = 0.38
+    air = _blade_air(dur, 1080 + v, 700 * jitter(v), 3000 * jitter(v), 0.4, edge=0.3)
+    return air + 0.35 * _sparks(dur, 1082 + v, 60, 7000, 0.42, 0.95)
+
+
+def weapon_celestial_slime_core_sword_hit(v):  # starlight bursting: an airy cut and a spray of fine sparks
+    dur = 0.55
+    cut = _slice(dur, 1090 + v, 0.0, 6000)
+    sparks = _sparks(dur, 1092 + v, 90, 6500, 0.02, 0.9)
+    return reverb(cut + 0.7 * sparks, 0.3, 0.3, 1094 + v, 7000)
+
+
+def weapon_true_celestial_sword_swing(v):  # a wide, shining sweep: a soft rising breath and a long sparkling trail
+    dur = 0.55
+    air = _blade_air(dur, 1100 + v, 800 * jitter(v), 3400 * jitter(v), 0.38, edge=0.3)
+    glow = breath(dur, 1102 + v, 2400, 1500, inhale=True) * curve([(0, 0), (0.4, 1), (0.5, 0), (1, 0)], dur)
+    return reverb(air + 0.3 * glow + 0.5 * _sparks(dur, 1104 + v, 110, 7500, 0.35, 1.0), 0.35, 0.25, 1106 + v, 8000)
+
+
+def weapon_true_celestial_sword_hit(v):  # a burst of light: a bright slash, a big spray of sparks, an airy bloom
+    dur = 0.8
+    cut = _slice(dur, 1110 + v, 0.0, 6500, 1.2)
+    bloom = breath(dur, 1112 + v, 3000, 2200) * curve([(0, 0), (0.05, 1), (0.6, 0.2), (1, 0)], dur)
+    sparks = _sparks(dur, 1114 + v, 150, 7000, 0.02, 0.85)
+    return reverb(cut + 0.35 * bloom + 0.8 * sparks, 0.45, 0.35, 1116 + v, 8000)
+
+
+def weapon_balance_slime_core_sword_swing(v):  # two airs at once: a low one falling, a bright one rising
+    dur = 0.4
+    low = whoosh(dur, 1120 + v, lo=500, hi=250 * jitter(v), peak=0.45)
+    high = _blade_air(dur, 1122 + v, 900 * jitter(v), 3200, 0.45, edge=0.25)
+    return 0.8 * low + high + 0.2 * _sparks(dur, 1124 + v, 40, 6500, 0.45, 0.9)
+
+
+def weapon_balance_slime_core_sword_hit(v):  # light and shadow: a deep knock under a short spray of sparks
     dur = 0.6
-    low = place(dur, thud(0.25, 970 + v, 160, 16, 0.5), 0.0, 0.9)
-    sparks = crackle(dur, 972 + v, 60.0, centre=5500.0, width=2500.0) * curve([(0, 0), (0.1, 1), (0.6, 0), (1, 0)], dur)
-    return reverb(low + 0.5 * sparks, 0.35, 0.3, 974 + v, 4000)
+    low = place(dur, thud(0.25, 1130 + v, 160, 16, 0.5), 0.0, 0.9)
+    return reverb(low + 0.5 * _sparks(dur, 1132 + v, 60, 5500, 0.03, 0.6) + 0.4 * _slice(dur, 1134 + v, 0.0, 4500),
+                  0.35, 0.3, 1136 + v, 4000)
 
 
-WEAPON_RECIPES = {
-    "weapon_sword_swing": ("player", weapon_sword_swing, 3), "weapon_heavy_swing": ("player", weapon_heavy_swing, 3),
-    "weapon_void_hit": ("player", weapon_void_hit, 2), "weapon_celestial_hit": ("player", weapon_celestial_hit, 2),
-    "weapon_living_hit": ("player", weapon_living_hit, 2), "weapon_slime_hit": ("player", weapon_slime_hit, 2),
-    "weapon_balance_hit": ("player", weapon_balance_hit, 2),
-}
+# axes
+def weapon_true_living_axe_swing(v):  # a heavy living haft: deep air, its leaves thrashing, the wood creaking
+    dur = 0.6
+    air = _heavy_air(dur, 1140 + v, 170 * jitter(v), 800 * jitter(v))
+    leaves = _rustle(dur, 1142 + v, 0.1, 0.5, 2600)
+    wood = creak(dur, 1144 + v, curve([(0, 25), (0.5, 60), (1, 20)], dur)) * curve([(0, 0), (0.3, 0.6), (0.6, 0), (1, 0)], dur)
+    return air + 0.45 * leaves + 0.18 * wood
+
+
+def weapon_true_living_axe_hit(v):  # a living blade bites in: a heavy wood crack, a creak and a shower of leaves
+    dur = 0.7
+    knock = place(dur, thud(0.25, 1150 + v, 300 * jitter(v), 20, 0.9), 0.0)
+    crack = place(dur, wood_crack(0.2, 1152 + v, 0.0, 1.2), 0.0, 0.6)
+    leaves = _rustle(dur, 1154 + v, 0.05, 0.2, 2800) * curve([(0, 0), (0.1, 1), (1, 0)], dur)
+    wood = creak(dur, 1156 + v, 30) * curve([(0, 0), (0.1, 0.5), (0.5, 0), (1, 0)], dur)
+    return knock + crack + 0.4 * leaves + 0.15 * wood
+
+
+def weapon_voidbound_axe_swing(v):  # a heavy pull of air dragged into the void behind the axe head
+    dur = 0.6
+    return _heavy_air(dur, 1160 + v, 160 * jitter(v), 750 * jitter(v)) + 0.55 * _void_suck(dur, 1162 + v, 90, 450, 0.55)
+
+
+def weapon_voidbound_axe_hit(v):  # a deep, hollow chop and the rush of a small rift closing
+    dur = 0.65
+    knock = place(dur, thud(0.3, 1170 + v, 130, 13, 0.5), 0.0)
+    rush = void_air(dur, 1172 + v, 90, 380 * jitter(v)) * curve([(0, 0), (0.08, 1), (0.6, 0.3), (1, 0)], dur)
+    return reverb(knock + 0.6 * rush, 0.4, 0.25, 1174 + v, 2000)
+
+
+def weapon_celestial_axe_swing(v):  # a heavy, bright arc: full air with starlight streaming off the head
+    dur = 0.6
+    return _heavy_air(dur, 1180 + v, 260 * jitter(v), 1200 * jitter(v)) + 0.35 * _sparks(dur, 1182 + v, 70, 7000, 0.45, 1.0)
+
+
+def weapon_celestial_axe_hit(v):  # a heavy blow that bursts into a spray of sparks
+    dur = 0.65
+    knock = place(dur, thud(0.25, 1190 + v, 220, 18, 0.6), 0.0)
+    return reverb(knock + 0.7 * _sparks(dur, 1192 + v, 110, 6500, 0.02, 0.8), 0.35, 0.3, 1194 + v, 7000)
+
+
+def weapon_living_axe_swing(v):  # a solid wooden axe pulled round, its leaves brushing the air
+    dur = 0.55
+    return _heavy_air(dur, 1200 + v, 190 * jitter(v), 850 * jitter(v)) + 0.3 * _rustle(dur, 1202 + v, 0.2, 0.55, 3000)
+
+
+def weapon_living_axe_hit(v):  # wood into wood: a solid knock and a rustle
+    dur = 0.45
+    knock = thud(0.2, 1210 + v, 320 * jitter(v), 22, 0.8)
+    return place(dur, knock, 0.0) + 0.5 * _rustle(dur, 1212 + v, 0.05, 0.15, 3000) * curve([(0, 0), (0.15, 1), (1, 0)], dur)
+
+
+def weapon_balance_axe_swing(v):  # a heavy arc with a low and a bright air side by side
+    dur = 0.6
+    return _heavy_air(dur, 1220 + v, 180 * jitter(v), 700 * jitter(v)) + 0.6 * _blade_air(dur, 1222 + v, 1200, 3600, 0.55, 0.2)
+
+
+def weapon_balance_axe_hit(v):  # a deep chop, then a short bright spray and a darker rush at once
+    dur = 0.65
+    knock = place(dur, thud(0.28, 1230 + v, 170, 15, 0.6), 0.0)
+    rush = void_air(dur, 1232 + v, 100, 350) * curve([(0, 0), (0.06, 1), (0.5, 0), (1, 0)], dur)
+    return reverb(knock + 0.4 * rush + 0.45 * _sparks(dur, 1234 + v, 70, 6000, 0.03, 0.6), 0.35, 0.3, 1236 + v, 4000)
+
+
+# scythes
+def weapon_sith_scythe_swing(v):  # a long reaping arc, the robes flicking and a whisper riding on it
+    dur = 0.7
+    air = _reap_air(dur, 1240 + v, 200 * jitter(v), 1300 * jitter(v))
+    robes = swish(dur, 1242 + v, cutoff=2200, peak=0.6) * 0.3
+    hush = whisper(dur, 1244 + v, rate=4.0, brightness=2400) * curve([(0, 0), (0.4, 0.6), (0.7, 0.2), (1, 0)], dur)
+    return air + robes + 0.35 * hush
+
+
+def weapon_sith_scythe_hit(v):  # the blade reaps through: a clean slash, a soul-cold gasp of air and a whisper
+    dur = 0.7
+    cut = _slice(dur, 1250 + v, 0.0, 5000, 1.3)
+    gasp = breath(dur, 1252 + v, 900, 700, inhale=True) * curve([(0, 0), (0.05, 0), (0.35, 1), (0.5, 0), (1, 0)], dur)
+    hush = whisper(dur, 1254 + v, rate=3.0, brightness=2200) * curve([(0, 0), (0.3, 0), (0.45, 0.8), (1, 0)], dur)
+    return reverb(cut + 0.5 * gasp + 0.35 * hush, 0.45, 0.3, 1256 + v, 3000)
+
+
+def weapon_voidbound_scythe_swing(v):  # a long arc that drags the darkness behind it
+    dur = 0.7
+    return _reap_air(dur, 1260 + v, 150 * jitter(v), 1000 * jitter(v)) + 0.7 * _void_suck(dur, 1262 + v, 80, 420, 0.62)
+
+
+def weapon_voidbound_scythe_hit(v):  # a slash that opens the void: a cut, a tearing crackle and a deep rush
+    dur = 0.75
+    cut = _slice(dur, 1270 + v, 0.0, 4200, 1.3)
+    rip = crackle(dur, 1272 + v, 300, centre=1600, width=1000) * curve([(0, 0), (0.04, 1), (0.3, 0), (1, 0)], dur)
+    rush = void_air(dur, 1274 + v, 70, 400 * jitter(v)) * curve([(0, 0), (0.1, 1), (1, 0)], dur)
+    return reverb(cut + 0.4 * rip + 0.7 * rush, 0.5, 0.3, 1276 + v, 1800)
+
+
+def weapon_balance_scythe_swing(v):  # a long arc in two layers: a low and a bright air crossing
+    dur = 0.7
+    low = _reap_air(dur, 1280 + v, 140, 600 * jitter(v))
+    high = _reap_air(dur, 1282 + v, 900, 3200 * jitter(v))
+    return 0.8 * low + 0.6 * high + 0.2 * _sparks(dur, 1284 + v, 40, 6500, 0.5, 0.95)
+
+
+def weapon_balance_scythe_hit(v):  # a clean reaping cut with a deep knock and a short bright spray
+    dur = 0.65
+    cut = _slice(dur, 1290 + v, 0.0, 4800, 1.2)
+    knock = place(dur, thud(0.25, 1292 + v, 150, 16, 0.4), 0.02, 0.7)
+    return reverb(cut + knock + 0.45 * _sparks(dur, 1294 + v, 70, 6000, 0.04, 0.6), 0.4, 0.3, 1296 + v, 4000)
+
+
+def weapon_celestial_scythe_swing(v):  # a long, shining arc that leaves a stream of starlight
+    dur = 0.75
+    air = _reap_air(dur, 1300 + v, 400 * jitter(v), 2200 * jitter(v))
+    return reverb(air + 0.5 * _sparks(dur, 1302 + v, 100, 7500, 0.45, 1.0), 0.35, 0.25, 1304 + v, 8000)
+
+
+def weapon_celestial_scythe_hit(v):  # a reaping cut that bursts into light: slash, sparks and an airy bloom
+    dur = 0.75
+    cut = _slice(dur, 1310 + v, 0.0, 6500, 1.3)
+    bloom = breath(dur, 1312 + v, 2800, 2000) * curve([(0, 0), (0.06, 1), (0.5, 0.1), (1, 0)], dur)
+    return reverb(cut + 0.3 * bloom + 0.75 * _sparks(dur, 1314 + v, 130, 7000, 0.03, 0.8), 0.45, 0.35, 1316 + v, 8000)
+
+
+def weapon_living_scythe_swing(v):  # mowing: a long arc through tall grass, the stalks hissing off the blade
+    dur = 0.7
+    air = _reap_air(dur, 1320 + v, 220 * jitter(v), 1200 * jitter(v))
+    grass = crackle(dur, 1322 + v, 500, centre=3800, width=1800) * curve([(0, 0), (0.35, 0), (0.5, 1), (0.8, 0.2), (1, 0)], dur)
+    return air + 0.3 * grass + 0.25 * _rustle(dur, 1324 + v, 0.4, 0.6, 3200)
+
+
+def weapon_living_scythe_hit(v):  # a living blade reaps: a cut, the crunch of stalks and a woody creak
+    dur = 0.6
+    cut = _slice(dur, 1330 + v, 0.0, 4500, 1.1)
+    stalks = crackle(dur, 1332 + v, 700, centre=3200, width=1600) * curve([(0, 0), (0.02, 1), (0.25, 0), (1, 0)], dur)
+    knock = place(dur, thud(0.2, 1334 + v, 280, 22, 0.6), 0.0, 0.6)
+    wood = creak(dur, 1336 + v, 35) * curve([(0, 0), (0.08, 0.5), (0.4, 0), (1, 0)], dur)
+    return cut + 0.45 * stalks + knock + 0.15 * wood
+
+
+WEAPONS = ("schleimkern_schwert", "netherite_slime_core_sword", "void_slime_core_sword", "true_void_sword",
+           "celestial_slime_core_sword", "true_celestial_sword", "balance_slime_core_sword", "true_living_axe",
+           "voidbound_axe", "celestial_axe", "living_axe", "balance_axe", "sith_scythe", "voidbound_scythe",
+           "balance_scythe", "celestial_scythe", "living_scythe")
+WEAPON_RECIPES = {f"weapon_{w}_{action}": ("player", globals()[f"weapon_{w}_{action}"], 3 if action == "swing" else 2)
+                  for w in WEAPONS for action in ("swing", "hit")}
 
 
 RECIPES = {

@@ -44,7 +44,7 @@ Alle Details, Übersichten und offenen Punkte stehen in [docs/UMR_SURVIVAL_UPDAT
 - **Waffen:**
   - Haltung in erster und dritter Person neu eingestellt;
   - eigene Schwünge für Sense und Kampfaxt, Armhaltung mit beiden Händen;
-  - eigene Schwung- und Treffer-Sounds pro Set;
+  - eigener Schwung- und Treffer-Sound für jede der 17 Waffen, auch für die fünf Sensen (Schleim, Glut, Leere, Sternenfunken, Holz und Laub, Flüstern; kein Metallklang);
   - Treffer-Partikel pro Set.
 
 ### Tests

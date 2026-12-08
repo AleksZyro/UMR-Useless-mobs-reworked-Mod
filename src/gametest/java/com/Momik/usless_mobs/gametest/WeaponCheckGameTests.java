@@ -17,7 +17,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Every UMR weapon (blades, battle axe, path axes, scythes) really hits: a melee attack by a player holding it
- * hurts a zombie, and its swing hook never cancels the swing (the feedback must not swallow the attack).
+ * hurts a zombie, its swing hook never cancels the swing (the feedback must not swallow the attack), and it has its
+ * own swing and hit sound.
  */
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
@@ -27,9 +28,16 @@ public final class WeaponCheckGameTests {
     @GameTest(template = "umr_combat_empty", timeoutTicks = 60)
     public static void everyWeaponHitsAndKeepsItsSwing(GameTestHelper helper) {
         java.util.List<String> ids = new java.util.ArrayList<>(WeaponFx.weaponIds());
-        java.util.Collections.addAll(ids, SCYTHES);
         java.util.List<String> failures = new java.util.ArrayList<>();
+        for (String scythe : SCYTHES) {
+            if (!ids.contains(scythe)) {
+                failures.add(scythe + ": no own weapon sounds");
+            }
+        }
         for (String id : ids) {
+            if (com.Momik.usless_mobs.registry.ModSounds.weaponSwing(id) == null || com.Momik.usless_mobs.registry.ModSounds.weaponHit(id) == null) {
+                failures.add(id + ": swing or hit sound missing");
+            }
             Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("usless_mobs", id));
             if (item == null || item == net.minecraft.world.item.Items.AIR) {
                 failures.add(id + ": not registered");
