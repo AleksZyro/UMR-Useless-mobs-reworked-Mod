@@ -44,8 +44,8 @@ SEGMENTS = 12          # blade segments along the back curve
 # third person the staff rises from the fist past the head and the blade claws down in front / beside the head;
 # first person the head and the whole blade with its tip stay on screen, the staff runs down to the hand.
 HANDS = {
-    "thirdperson": ([0, 70, 85], [0, 4, 1], 0.8),
-    "firstperson": ([0, -20, 30], [-9, 3, 0], 0.28),
+    "thirdperson": ([0, 70, 85], [0, 9, 1], 0.7),
+    "firstperson": ([0, 160, 20], [4, 1, 0], 0.3),
 }
 
 

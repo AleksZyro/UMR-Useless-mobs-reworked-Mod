@@ -1481,6 +1481,60 @@ def giant_glow_squid_mine(v):  # a light orb bursts: a muffled whoomph and a bri
 
 
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
+# ---------------------------------------------------------------- weapons (survival update, 08.12.2026)
+def weapon_sword_swing(v):  # a blade cutting the air: quick, bright, a little hiss on the edge
+    dur = 0.32
+    cut = whoosh(dur, 900 + v, lo=500 * jitter(v), hi=2400 * jitter(v), peak=0.45)
+    edge = highpass(white(dur, 910 + v), 5000, 2) * curve([(0, 0), (0.45, 0.35), (0.7, 0), (1, 0)], dur)
+    return cut + edge
+
+
+def weapon_heavy_swing(v):  # a scythe or a battle axe: a long, low pull of air
+    dur = 0.55
+    return whoosh(dur, 920 + v, lo=180 * jitter(v), hi=900 * jitter(v), peak=0.55) + 0.4 * whoosh(dur, 925 + v, lo=90, hi=300, peak=0.6)
+
+
+def weapon_void_hit(v):  # the void tears: a sucked-in rush, then a dull, hollow knock (no ringing)
+    dur = 0.6
+    rush = whoosh(dur, 930 + v, lo=150, hi=1100 * jitter(v), peak=0.25) * curve([(0, 1), (0.4, 0.6), (1, 0)], dur)
+    knock = place(dur, thud(0.25, 935 + v, 140, 16, 0.4), 0.18, 0.9)
+    return reverb(rush + knock, 0.35, 0.25, 938 + v, 2500)
+
+
+def weapon_celestial_hit(v):  # starlight bursting: an airy cut and a spray of fine, bright sparks
+    dur = 0.55
+    cut = whoosh(dur, 940 + v, lo=900 * jitter(v), hi=3600, peak=0.12) * curve([(0, 1), (0.3, 0.5), (1, 0)], dur)
+    sparks = crackle(dur, 942 + v, 90.0, centre=6500.0, width=2500.0) * curve([(0, 0), (0.08, 1), (1, 0)], dur)
+    return reverb(cut + 0.7 * sparks, 0.3, 0.3, 945 + v, 7000)
+
+
+def weapon_living_hit(v):  # wood and leaves: a solid knock and a rustle
+    dur = 0.45
+    knock = thud(0.2, 950 + v, 320 * jitter(v), 22, 0.8)
+    rustle = swish(dur, 952 + v, cutoff=3000, peak=0.25) * curve([(0, 0), (0.15, 0.8), (1, 0)], dur)
+    return place(dur, knock, 0.0) + 0.5 * rustle
+
+
+def weapon_slime_hit(v):  # the slime core blade: a springy wet slap
+    dur = 0.4
+    return squelch(dur, 960 + v, f_start=900 * jitter(v), f_end=300, wet=1.0, sticky=0.3)
+
+
+def weapon_balance_hit(v):  # light and shadow at once: a deep knock under a short spray of bright sparks
+    dur = 0.6
+    low = place(dur, thud(0.25, 970 + v, 160, 16, 0.5), 0.0, 0.9)
+    sparks = crackle(dur, 972 + v, 60.0, centre=5500.0, width=2500.0) * curve([(0, 0), (0.1, 1), (0.6, 0), (1, 0)], dur)
+    return reverb(low + 0.5 * sparks, 0.35, 0.3, 974 + v, 4000)
+
+
+WEAPON_RECIPES = {
+    "weapon_sword_swing": ("player", weapon_sword_swing, 3), "weapon_heavy_swing": ("player", weapon_heavy_swing, 3),
+    "weapon_void_hit": ("player", weapon_void_hit, 2), "weapon_celestial_hit": ("player", weapon_celestial_hit, 2),
+    "weapon_living_hit": ("player", weapon_living_hit, 2), "weapon_slime_hit": ("player", weapon_slime_hit, 2),
+    "weapon_balance_hit": ("player", weapon_balance_hit, 2),
+}
+
+
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
     "living_bat_death": ("neutral", bat_death, 1), "living_bat_bite": ("hostile", bat_bite, 2),
@@ -1574,11 +1628,14 @@ RECIPES = {
 }
 
 
+RECIPES.update(WEAPON_RECIPES)
+
+
 def folder_and_event(key: str) -> tuple[str, str]:
     for mob in ("living_glow_squid", "giant_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
                 "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",
-                "ender_slime", "root_spirit", "witch_hound", "witch_decoy", "blue_slime", "octopus", "water_shot"):
+                "ender_slime", "root_spirit", "witch_hound", "witch_decoy", "blue_slime", "octopus", "water_shot", "weapon"):
         if key.startswith(mob + "_"):
             return mob, key[len(mob) + 1:]
     raise KeyError(key)

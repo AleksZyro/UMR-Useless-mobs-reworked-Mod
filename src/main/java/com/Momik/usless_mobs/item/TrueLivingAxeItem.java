@@ -63,4 +63,27 @@ public class TrueLivingAxeItem extends AxeItem {
         tooltip.add(Component.translatable("item.usless_mobs.true_living_axe.tooltip").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.translatable("item.usless_mobs.path_talisman.requirement").withStyle(ChatFormatting.DARK_GRAY));
     }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity,
+                    net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack stack) {
+                return com.Momik.usless_mobs.client.WeaponAnimations.AXE_POSE;
+            }
+
+            @Override
+            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm, net.minecraft.world.item.ItemStack itemInHand, float partialTick,
+                    float equipProcess, float swingProcess) {
+                return com.Momik.usless_mobs.client.WeaponAnimations.battleAxe(poseStack, arm, equipProcess, swingProcess);
+            }
+        });
+    }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return WeaponFx.swing(stack, entity);
+    }
 }

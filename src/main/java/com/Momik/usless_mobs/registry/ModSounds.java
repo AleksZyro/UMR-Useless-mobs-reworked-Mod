@@ -21,6 +21,14 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> OCTOPUS_GRAB = register("octopus_grab");
     public static final RegistryObject<SoundEvent> OCTOPUS_CAMOUFLAGE = register("octopus_camouflage");
     public static final RegistryObject<SoundEvent> OCTOPUS_SQUEEZE = register("octopus_squeeze");
+    // weapons (survival update): swing of the blades and of the heavy weapons, one hit accent per set
+    public static final RegistryObject<SoundEvent> WEAPON_SWORD_SWING = register("weapon_sword_swing");
+    public static final RegistryObject<SoundEvent> WEAPON_HEAVY_SWING = register("weapon_heavy_swing");
+    public static final RegistryObject<SoundEvent> WEAPON_VOID_HIT = register("weapon_void_hit");
+    public static final RegistryObject<SoundEvent> WEAPON_CELESTIAL_HIT = register("weapon_celestial_hit");
+    public static final RegistryObject<SoundEvent> WEAPON_LIVING_HIT = register("weapon_living_hit");
+    public static final RegistryObject<SoundEvent> WEAPON_SLIME_HIT = register("weapon_slime_hit");
+    public static final RegistryObject<SoundEvent> WEAPON_BALANCE_HIT = register("weapon_balance_hit");
     public static final RegistryObject<SoundEvent> POLAR_BEAR_AMBIENT = register("polar_bear_ambient");
     public static final RegistryObject<SoundEvent> POLAR_BEAR_HURT = register("polar_bear_hurt");
     public static final RegistryObject<SoundEvent> POLAR_BEAR_DEATH = register("polar_bear_death");

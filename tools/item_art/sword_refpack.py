@@ -929,6 +929,11 @@ def solidify(els):
     return out
 
 
+FIRST_PERSON_SCALE = 0.8
+# the battle axe's wide head needs a little less (client QA: at 0.8 it still covered the right third of the screen)
+FIRST_PERSON_SCALE_ITEM = {"true_living_axe": 0.6}
+
+
 def build(item, out_dir: Path, gui_sprite=False):
     els, grip_y, hand = DESIGNS[item]()
     portal_els = [e for e in els if e.portal]
@@ -937,7 +942,9 @@ def build(item, out_dir: Path, gui_sprite=False):
     elements = K.build_elements(els, atlas)
     (out_dir / "models/item").mkdir(parents=True, exist_ok=True)
     (out_dir / "textures/item").mkdir(parents=True, exist_ok=True)
-    disp = K.tilted_display(grip_y, hand, points=K.element_points(elements))
+    # first person: smaller than in third person (client QA 08.12.2026: at the third-person size the long blades
+    # filled half the screen); the grip stays in the hand
+    disp = K.tilted_display(grip_y, hand, points=K.element_points(elements), fp_scale=FIRST_PERSON_SCALE_ITEM.get(item, FIRST_PERSON_SCALE))
     portal_elements = K.build_elements(portal_els, atlas) if portal_els else []
     path = out_dir / f"models/item/{item}.json"
     MK.apply(atlas.img, material_ramps(), seed=sum(map(ord, item)) % 97, micro=0.0)

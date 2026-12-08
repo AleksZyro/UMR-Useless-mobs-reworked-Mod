@@ -313,10 +313,11 @@ def element_points(elements):
     return np.concatenate(pts)
 
 
-def tilted_display(grip_y_px, hand_scale=1.0, tilt=-45.0, base=VANILLA_HANDHELD, points=None, slot=15.5):
+def tilted_display(grip_y_px, hand_scale=1.0, tilt=-45.0, base=VANILLA_HANDHELD, points=None, slot=15.5, fp_scale=None):
     """Vanilla handheld transforms composed with the upright -> diagonal tilt (about the item centre).
 
-    Hand views additionally scale by hand_scale about the grip, so the hand still holds the grip.
+    Hand views additionally scale by hand_scale about the grip, so the hand still holds the grip; with fp_scale the
+    first-person views use that factor instead (long blades must not cover half the screen).
     With points (model corners, px), gui and fixed are fitted into a slot-size box and centred."""
     Rt = rot("z", tilt)
     c = np.array([8.0, 8.0, 8.0])
@@ -333,6 +334,8 @@ def tilted_display(grip_y_px, hand_scale=1.0, tilt=-45.0, base=VANILLA_HANDHELD,
         s = v.get("scale", [1, 1, 1])[0]
         T = np.array(v.get("translation", [0, 0, 0]), float)
         f = hand_scale if view in HAND_VIEWS else 1.0
+        if fp_scale is not None and view.startswith("firstperson"):
+            f = fp_scale
         T = T + Rv @ ((grip_d - c) * s * (1 - f))
         R = Rv @ Rt
         if view in ("gui", "fixed", "ground", "head") and points is not None:

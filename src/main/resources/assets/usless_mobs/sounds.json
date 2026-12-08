@@ -2558,5 +2558,95 @@
         "pitch": 1.12
       }
     ]
+  },
+  "weapon_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/sword_swing_3"
+      }
+    ]
+  },
+  "weapon_heavy_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_heavy_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/heavy_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/heavy_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/heavy_swing_3"
+      }
+    ]
+  },
+  "weapon_void_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_void_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/void_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/void_hit_2"
+      }
+    ]
+  },
+  "weapon_celestial_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_hit_2"
+      }
+    ]
+  },
+  "weapon_living_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_living_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/living_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_hit_2"
+      }
+    ]
+  },
+  "weapon_slime_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_slime_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/slime_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/slime_hit_2"
+      }
+    ]
+  },
+  "weapon_balance_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_hit_2"
+      }
+    ]
   }
 }

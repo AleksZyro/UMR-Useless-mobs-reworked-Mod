@@ -132,6 +132,8 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        // the weapon arm poses extend HumanoidModel.ArmPose: they must exist before any player model is drawn
+        event.enqueueWork(WeaponAnimations::init);
         com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
         event.enqueueWork(() -> {
             ItemProperties.register(ModItems.SLIME_KOMPASS.get(),

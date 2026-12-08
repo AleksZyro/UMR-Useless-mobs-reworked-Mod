@@ -691,6 +691,21 @@ public class ScytheItem extends SwordItem implements GeoItem {
                 }
                 return this.renderer;
             }
+
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity,
+                    net.minecraft.world.InteractionHand hand, ItemStack stack) {
+                return com.Momik.usless_mobs.client.WeaponAnimations.SCYTHE_POSE;
+            }
+
+            @Override
+            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
+                if (player.isUsingItem() && player.getUseItem() == itemInHand) {
+                    return false;   // charging keeps its own pose
+                }
+                return com.Momik.usless_mobs.client.WeaponAnimations.scythe(poseStack, arm, equipProcess, swingProcess);
+            }
         });
     }
 
