@@ -32,7 +32,36 @@ public final class WeaponAnimations {
                 lead.yRot = -0.25F * side;
                 support.xRot = -1.05F + model.head.xRot * 0.3F;
                 support.yRot = 0.55F * side;
+                reap(model, lead, support, side);
             });
+
+    /**
+     * Third-person reaping swing: the torso winds up to the weapon side, then turns through to the other side while
+     * both arms sweep the staff flat across in front of the body. Afterwards attackTime is cleared for this frame, so
+     * vanilla's overhead sword swing (setupAttackAnimation runs after the arm pose) does not flip the scythe over the
+     * head. The renderer sets attackTime again every frame.
+     */
+    private static void reap(HumanoidModel<?> model, net.minecraft.client.model.geom.ModelPart lead,
+                             net.minecraft.client.model.geom.ModelPart support, float side) {
+        float t = model.attackTime;
+        if (t <= 0.0F) return;
+        float twist;
+        if (t < 0.25F) twist = ease(t / 0.25F) * 0.6F;                               // wind-up to the weapon side
+        else if (t < 0.7F) twist = 0.6F - ease((t - 0.25F) / 0.45F) * 1.5F;          // the cut, through to the other side
+        else twist = -0.9F * (1.0F - ease((t - 0.7F) / 0.3F));                        // settle back
+        twist *= side;
+        float lift = Mth.sin(t * Mth.PI);
+        model.body.yRot = twist * 0.55F;
+        model.rightArm.z = Mth.sin(model.body.yRot) * 5.0F;
+        model.rightArm.x = -Mth.cos(model.body.yRot) * 5.0F;
+        model.leftArm.z = -Mth.sin(model.body.yRot) * 5.0F;
+        model.leftArm.x = Mth.cos(model.body.yRot) * 5.0F;
+        lead.yRot += twist;
+        support.yRot += twist;
+        lead.xRot -= 0.45F * lift;
+        support.xRot -= 0.2F * lift;
+        model.attackTime = 0.0F;
+    }
 
     /** The battle axe rests on the shoulder with both hands on the haft. */
     public static final HumanoidModel.ArmPose AXE_POSE = HumanoidModel.ArmPose.create("USLESS_MOBS_BATTLE_AXE", true,
@@ -66,10 +95,25 @@ public final class WeaponAnimations {
         if (swing > 0.0F) {
             float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
             float arc = Mth.sin(swing * Mth.PI);
-            float sweep = swing < 0.2F ? -ease(swing / 0.2F) * 0.35F : ease((swing - 0.2F) / 0.8F);   // wind-up, then the cut
-            pose.translate(side * (-0.45F * sweep), -0.12F * arc, -0.15F * arc);
-            pose.mulPose(Axis.YP.rotationDegrees(side * (35.0F - 115.0F * sweep)));
-            pose.mulPose(Axis.ZP.rotationDegrees(side * -25.0F * arc));
+            // Continuous from the rest pose (0 at swing 0 and 1): short wind-up outwards, the cut across, settle back.
+            float yaw;
+            float dx;
+            if (swing < 0.2F) {
+                float p = ease(swing / 0.2F);
+                yaw = 25.0F * p;
+                dx = 0.1F * p;
+            } else if (swing < 0.65F) {
+                float p = ease((swing - 0.2F) / 0.45F);
+                yaw = 25.0F - 105.0F * p;
+                dx = 0.1F - 0.55F * p;
+            } else {
+                float p = ease((swing - 0.65F) / 0.35F);
+                yaw = -80.0F * (1.0F - p);
+                dx = -0.45F * (1.0F - p);
+            }
+            pose.translate(side * dx, -0.1F * arc, -0.15F * arc);
+            pose.mulPose(Axis.YP.rotationDegrees(side * yaw));
+            pose.mulPose(Axis.ZP.rotationDegrees(side * -20.0F * arc));
         }
         return true;
     }
