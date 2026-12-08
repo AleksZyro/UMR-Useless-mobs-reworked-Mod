@@ -77,3 +77,23 @@ def test_cli_never_writes_into_source_tree_or_overwrites_report(tmp_path):
         assert result.returncode != 0
     assert not (left / 'report.json').exists()
     assert existing.read_text() == 'keep'
+
+
+def test_symlink_root_is_rejected(tmp_path):
+    left, right = tmp_path / 'left', tmp_path / 'right'
+    left.mkdir()
+    right.mkdir()
+    alias = tmp_path / 'alias'
+    try:
+        alias.symlink_to(left, target_is_directory=True)
+    except OSError:
+        pytest.skip('Symlink creation unavailable')
+    with pytest.raises(ValueError, match='symlinks or reparse points'):
+        compare(alias, right)
+
+
+def test_nested_roots_are_rejected(tmp_path):
+    nested = tmp_path / 'nested'
+    nested.mkdir()
+    with pytest.raises(ValueError, match='non-nested'):
+        compare(tmp_path, nested)
