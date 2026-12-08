@@ -33,7 +33,7 @@ Stand aus Renderer-Klassen und `ModEntities.java`, 27.11.2026.
 
 | Mob | Heute | Gruppe | Status |
 |---|---|---|---|
-| web_cave_spider | **Blockbench-Cuboid (GeckoLib)**, 25 Bones / 24 Cubes, 64 px, Glowmask | A Pilot | **Client-QA bestanden** (27.11.); Form von Claude gewählt (Andrin hat delegiert), menschliche Sichtprüfung im Spiel offen |
+| web_cave_spider | **Blockbench-Cuboid (GeckoLib)**, 25 Bones / 24 Cubes, 64 px, Glowmask | A Pilot | **Client-QA bestanden** (27.11.); Form im Auftrag gewählt (Andrin hat delegiert), menschliche Sichtprüfung im Spiel offen |
 | living_squid, living_glow_squid, giant_squid, octopus | Tripo-Mesh | A einfach | offen |
 | living_bat | Tripo-Mesh | A einfach | offen |
 | living_ocelot, living_polar_bear, living_axolotl | Tripo-Mesh (+Rig) | B Vierbeiner | offen |
