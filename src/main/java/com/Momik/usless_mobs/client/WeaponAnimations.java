@@ -36,8 +36,8 @@ public final class WeaponAnimations {
                 ModelPart lead = right ? model.rightArm : model.leftArm;
                 ModelPart support = right ? model.leftArm : model.rightArm;
                 float side = right ? 1.0F : -1.0F;
-                lead.xRot = -0.35F + model.head.xRot * 0.2F;
-                lead.yRot = -0.18F * side;
+                lead.xRot = -0.86F + model.head.xRot * 0.2F;
+                lead.yRot = -0.47F * side;
                 lead.zRot = 0.0F;
                 if (entity.isUsingItem()) {
                     charge(model, entity, lead, side);
@@ -51,9 +51,9 @@ public final class WeaponAnimations {
     public static final float SCYTHE_FULL_CHARGE = net.mysith.item.ScytheItem.TIER_3_TICKS;
 
     /** Staff direction (grip towards the head) in the right arm's space, from the scythe's third-person transform. */
-    private static final Vector3f STAFF_DIR = new Vector3f(0.42337F, -0.77329F, -0.47199F).normalize();
-    /** Where a right hand holds an item, in arm space (px): ItemInHandLayer's offset. Left hand: x mirrored. */
-    private static final Vector3f GRIP = new Vector3f(-1.0F, 10.0F, -2.0F);
+    private static final Vector3f STAFF_DIR = new Vector3f(0.42926F, -0.15761F, -0.88932F).normalize();
+    /** Middle of the right fist in arm space (px), where the staff passes through. Left hand: x mirrored. */
+    private static final Vector3f GRIP = new Vector3f(-1.0F, 8.5F, 0.0F);
 
     /**
      * Aims the support arm so that its hand lies on the staff held by the lead arm (two-handed grip). Works in the
