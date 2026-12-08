@@ -54,7 +54,7 @@ public class KingSlimeSpawnerItem extends Item {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.king_slime_spawner.ritual"), true);
             return InteractionResultHolder.fail(stack);
         }
-        if (summonOn(serverLevel, ritualPos) == null) {
+        if (ritual(serverLevel, ritualPos, player) == null) {
             return InteractionResultHolder.fail(stack);
         }
         if (player instanceof ServerPlayer serverPlayer) {
@@ -69,9 +69,18 @@ public class KingSlimeSpawnerItem extends Item {
         return InteractionResultHolder.consume(stack);
     }
 
-    /** The ritual itself: the King Slime rises from the golden slime block at {@code ritualPos}. */
+    /** The ritual without a caller (structures, tests); see {@link #ritual}. */
     @org.jetbrains.annotations.Nullable
     public static KingSlimeEntity summonOn(ServerLevel serverLevel, BlockPos ritualPos) {
+        return ritual(serverLevel, ritualPos, null);
+    }
+
+    /**
+     * The ritual itself: the King Slime rises from the golden slime block at {@code ritualPos}. Refused (null, the
+     * reason told to {@code caller}) when the block is wrong, another boss fights nearby or the king has no room.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static KingSlimeEntity ritual(ServerLevel serverLevel, BlockPos ritualPos, @org.jetbrains.annotations.Nullable Player caller) {
         if (!serverLevel.getBlockState(ritualPos).is(com.Momik.usless_mobs.registry.ModBlocks.GOLDENER_SCHLEIMBLOCK.get())) {
             return null;
         }
@@ -82,6 +91,11 @@ public class KingSlimeSpawnerItem extends Item {
         }
         king.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
         king.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), MobSpawnType.SPAWN_EGG, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, king);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, failure);
+            return null;
+        }
         if (!serverLevel.addFreshEntity(king)) {
             return null;
         }

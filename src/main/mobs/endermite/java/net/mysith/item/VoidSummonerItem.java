@@ -58,12 +58,17 @@ public class VoidSummonerItem extends Item {
         BlockPos spawnPos = altarPos.above();
         VoidReaperEntity reaper = ModEntities.VOID_REAPER.get().create(serverLevel);
         if (reaper == null) {
-            return InteractionResult.PASS;
+            return InteractionResult.FAIL;
         }
 
         reaper.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
                 level.random.nextFloat() * 360.0F, 0.0F);
         reaper.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), MobSpawnType.MOB_SUMMONED, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, reaper);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(player, failure);
+            return InteractionResult.FAIL;
+        }
         reaper.setPersistenceRequired();
         if (player != null) {
             reaper.setTarget(player);

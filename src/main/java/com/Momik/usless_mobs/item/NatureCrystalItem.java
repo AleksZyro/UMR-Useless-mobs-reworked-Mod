@@ -72,6 +72,12 @@ public class NatureCrystalItem extends Item {
         }
 
         boss.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, player.getYRot(), 0.0F);
+        boss.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, boss);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(player, failure);
+            return InteractionResult.FAIL;
+        }
         boss.setTarget(player);
         if (!serverLevel.addFreshEntity(boss)) {
             return InteractionResult.FAIL;
@@ -151,6 +157,12 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.FAIL;
         }
         boss.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, player.getYRot(), 0.0F);
+        boss.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, boss);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(player, failure);
+            return InteractionResult.FAIL;
+        }
         boss.setTarget(player);
         if (!serverLevel.addFreshEntity(boss)) {
             return InteractionResult.FAIL;
