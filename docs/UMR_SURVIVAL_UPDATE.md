@@ -164,6 +164,13 @@ Weitere Änderungen an den Bossen:
 
 **Effekte:** Jeder Treffer mit einer UMR-Klinge oder der Kampfaxt zeigt eine kleine Partikelwolke im Set-Stil (`item/WeaponFx`). Die vorhandenen Effekte der Schwerter bleiben.
 
+**Geprüft (8. Dezember 2026, «prüfe alle Waffen»):**
+- **Im Client:** Alle 21 Waffen wurden in der Hand aufgenommen (`run/screenshots/weapons_all`), jeweils in erster Person in Ruhe und mitten im Schwung sowie in der dritten Person von vorne und von der Seite. Die Schilde zusätzlich beim Blocken.
+  - Schwerter, Kampfaxt, Pfad-Äxte und alle fünf Sensen sitzen korrekt.
+  - Die Schilde liegen wie in Vanilla in der Nebenhand.
+- **GameTest `everyWeaponHitsAndKeepsItsSwing`:** Alle 17 Nahkampfwaffen (Schwerter, Kampfaxt, Pfad-Äxte, Sensen) verletzen einen Zombie, und kein Schwung-Sound schluckt den Angriff.
+- **Neu:** Die vier Pfad-Äxte haben jetzt ebenfalls Schwung-Sound und Treffer-Effekt.
+
 **Offen:** Die Sounds sind technisch geprüft (Lautheit, keine Töne), aber nicht angehört. Die Schwünge sind nur als Einzelbilder aus der Mitte geprüft, nicht als Bewegung.
 
 ## Client-QA (8. Dezember 2026)
@@ -198,7 +205,18 @@ Lauf: `tools/visual_qa/run-spawn-measure.ps1`, Treiber `client/SpawnMeasureQa`. 
 - Lebender Kalmar: 2 → 4;
 - Oktopus: 3 → 5.
 
-Die Begegnungszeiten aus dem Auftrag, etwa 5–8 Minuten für den Blauen Schleim, sind mit dieser kurzen, stehenden Messung nicht belegt. Eine Wiederholung nach der Änderung steht aus.
+**Zweite Messung nach der Änderung** (gleiche Orte und Seeds, gemessen):
+
+| UMR-Mob | Seed −8409…5753 | Seed 6099…2846 | Seed −3397…6087 |
+|---|---|---|---|
+| Blauer Schleim (Sumpf, Nacht) | 3, erster nach 6 s | 2, erster nach 36 s | 3, erster nach 41 s |
+| Lebender Kalmar | 1 (Nachbarozean) | – | 1 im Ozean, 2 am Wüstenort (Küste) |
+| Verwurzelter Husk (Wüste) | – | 1 | – |
+| Lebende Fledermaus | – | 3 + 5 | 3 + 2 |
+
+**Ergebnis:**
+- **Blauer Schleim:** jetzt in allen drei Seeds, nach Sekunden statt Minuten. Das Ziel «nach 5–8 Minuten Suche» ist für einen stehenden Spieler damit eher übertroffen.
+- **Netz-Höhlenspinne:** weiterhin kein Spawn. Eine gezielte Messung mit Zählung der Platzierungsversuche (`SPAWNQA_PLACEMENT`) zeigt den Grund. Der Spawner versuchte die Spinne in 2,5 Minuten nur 2- bzw. 5-mal, bei rund 200 Monster-Spawns, denn um den Messpunkt liegt grösstenteils normales Untergrund-Biom. Einmal war die Regel erfüllt, aber der Platz für die 1,3 Blöcke breite Spinne fehlte. Die Regel selbst belegt der GameTest `webCaveSpiderSpawnsAtAWebNest`. Wie oft man ihr in echten Tropfsteinhöhlen begegnet, ist damit nicht gemessen.
 
 ## Berechnete Aufwände
 

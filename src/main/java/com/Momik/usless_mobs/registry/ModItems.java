@@ -339,6 +339,7 @@ public final class ModItems {
 
     public static final RegistryObject<Item> VOIDBOUND_AXE = ITEMS.register("voidbound_axe",
             () -> new AxeItem(CrystalToolTier.VOID, 7.5F, -2.9F, crystalToolProperties()) {
+                @Override public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) { return com.Momik.usless_mobs.item.WeaponFx.swing(stack, entity); }
                 @Override public boolean isFoil(ItemStack stack) { return true; }
                 @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.voidbound_tool.tooltip", ChatFormatting.DARK_PURPLE); }
             });
@@ -369,6 +370,7 @@ public final class ModItems {
 
     public static final RegistryObject<Item> CELESTIAL_AXE = ITEMS.register("celestial_axe",
             () -> new AxeItem(CrystalToolTier.CELESTIAL, 7.0F, -2.85F, crystalToolProperties()) {
+                @Override public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) { return com.Momik.usless_mobs.item.WeaponFx.swing(stack, entity); }
                 @Override public boolean isFoil(ItemStack stack) { return true; }
                 @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.celestial_tool.tooltip", ChatFormatting.AQUA); }
             });
@@ -399,6 +401,7 @@ public final class ModItems {
 
     public static final RegistryObject<Item> LIVING_AXE = ITEMS.register("living_axe",
             () -> new AxeItem(CrystalToolTier.LIVING, 7.0F, -3.0F, crystalToolProperties()) {
+                @Override public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) { return com.Momik.usless_mobs.item.WeaponFx.swing(stack, entity); }
                 @Override public boolean isFoil(ItemStack stack) { return true; }
                 @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.living_tool.tooltip", ChatFormatting.GREEN); }
             });
@@ -429,6 +432,7 @@ public final class ModItems {
 
     public static final RegistryObject<Item> BALANCE_AXE = ITEMS.register("balance_axe",
             () -> new AxeItem(CrystalToolTier.BALANCE, 6.0F, -3.0F, crystalToolProperties()) {
+                @Override public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) { return com.Momik.usless_mobs.item.WeaponFx.swing(stack, entity); }
                 @Override public boolean isFoil(ItemStack stack) { return true; }
                 @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.balance_tool.tooltip", ChatFormatting.GOLD); }
             });

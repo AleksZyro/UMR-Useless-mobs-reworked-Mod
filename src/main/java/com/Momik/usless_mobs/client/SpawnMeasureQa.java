@@ -47,11 +47,15 @@ public final class SpawnMeasureQa {
 
     record Site(String name, ResourceKey<Biome> biome, boolean night, boolean underground) {}
 
-    private static final List<Site> SITES = List.of(
+    /** Optional: only the sites whose name contains this text ({@code -Dumr.qa.spawnmeasure.only=dripstone}). */
+    private static final String ONLY = System.getProperty("umr.qa.spawnmeasure.only", "");
+    private static final List<Site> ALL_SITES = List.of(
             new Site("swamp_night", Biomes.SWAMP, true, false),
             new Site("ocean", Biomes.WARM_OCEAN, false, false),
             new Site("desert_night", Biomes.DESERT, true, false),
             new Site("dripstone_caves", Biomes.DRIPSTONE_CAVES, false, true));
+    private static final List<Site> SITES = ALL_SITES.stream().filter(s -> ONLY.isEmpty() || s.name().contains(ONLY)).toList();
+    private static final Map<String, int[]> placement = new LinkedHashMap<>();   // type -> {checks, passed}
 
     private static int ticks;
     private static int siteIndex = -1;
@@ -129,7 +133,20 @@ public final class SpawnMeasureQa {
         if (c[1] < 0) c[1] = (int) (event.getLevel().getLevel().getGameTime() - measureStartTick);
     }
 
+    /** Placement checks of UMR mobs during the window: did the spawner even try them, and how often did the rule pass? */
+    @SubscribeEvent
+    public static void onPlacementCheck(MobSpawnEvent.SpawnPlacementCheck event) {
+        if (!ENABLED || !measuring || event.getSpawnType() != MobSpawnType.NATURAL) return;
+        var id = ForgeRegistries.ENTITY_TYPES.getKey(event.getEntityType());
+        if (id == null || !Usless_mobs.MODID.equals(id.getNamespace())) return;
+        int[] c = placement.computeIfAbsent(id.toString(), k -> new int[2]);
+        c[0]++;
+        if (event.getDefaultResult()) c[1]++;
+    }
+
     private static void report(MinecraftServer server, Site site) {
+        placement.forEach((type, c) -> LOGGER.info("SPAWNQA_PLACEMENT site={} type={} checks={} passed={}", site.name(), type, c[0], c[1]));
+        placement.clear();
         measuring = false;
         long seed = server.overworld().getSeed();
         if (origin == null) return;

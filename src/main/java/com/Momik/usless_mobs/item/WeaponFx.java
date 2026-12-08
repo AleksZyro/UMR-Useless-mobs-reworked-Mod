@@ -31,15 +31,25 @@ public final class WeaponFx {
 
     private record Weapon(Set set, boolean heavy) {}
 
-    private static final Map<String, Weapon> WEAPONS = Map.of(
-            "schleimkern_schwert", new Weapon(Set.SLIME, false),
-            "netherite_slime_core_sword", new Weapon(Set.SLIME, false),
-            "void_slime_core_sword", new Weapon(Set.VOID, false),
-            "true_void_sword", new Weapon(Set.VOID, false),
-            "celestial_slime_core_sword", new Weapon(Set.CELESTIAL, false),
-            "true_celestial_sword", new Weapon(Set.CELESTIAL, false),
-            "balance_slime_core_sword", new Weapon(Set.BALANCE, false),
-            "true_living_axe", new Weapon(Set.LIVING, true));
+    private static final Map<String, Weapon> WEAPONS = Map.ofEntries(
+            Map.entry("schleimkern_schwert", new Weapon(Set.SLIME, false)),
+            Map.entry("netherite_slime_core_sword", new Weapon(Set.SLIME, false)),
+            Map.entry("void_slime_core_sword", new Weapon(Set.VOID, false)),
+            Map.entry("true_void_sword", new Weapon(Set.VOID, false)),
+            Map.entry("celestial_slime_core_sword", new Weapon(Set.CELESTIAL, false)),
+            Map.entry("true_celestial_sword", new Weapon(Set.CELESTIAL, false)),
+            Map.entry("balance_slime_core_sword", new Weapon(Set.BALANCE, false)),
+            Map.entry("true_living_axe", new Weapon(Set.LIVING, true)),
+            // the four path axes (tools that are also weapons)
+            Map.entry("voidbound_axe", new Weapon(Set.VOID, true)),
+            Map.entry("celestial_axe", new Weapon(Set.CELESTIAL, true)),
+            Map.entry("living_axe", new Weapon(Set.LIVING, true)),
+            Map.entry("balance_axe", new Weapon(Set.BALANCE, true)));
+
+    /** The weapons with own swing and hit feedback (item ids). */
+    public static java.util.Set<String> weaponIds() {
+        return WEAPONS.keySet();
+    }
 
     private WeaponFx() {}
 

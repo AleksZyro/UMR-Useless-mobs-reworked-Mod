@@ -360,4 +360,27 @@ public final class SurvivalRulesGameTests {
                 "an already upgraded compass leaves the heart to its dive");
         helper.succeed();
     }
+
+    /** The web cave spider's placement rule accepts a dark spot at a web nest and refuses one without a web. */
+    @GameTest(template = "umr_arena_16", batch = "umr_web_spider_spawn", timeoutTicks = 60)
+    public static void webCaveSpiderSpawnsAtAWebNest(GameTestHelper helper) {
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 0; y < 8; y++) {
+            boolean shell = x == 0 || z == 0 || x == 15 || z == 15 || y == 0 || y == 7;
+            helper.setBlock(x, y, z, shell ? Blocks.STONE : Blocks.AIR);
+        }
+        helper.setBlock(4, 2, 4, Blocks.COBWEB);
+        helper.runAfterDelay(30, () -> {
+            ServerLevel level = helper.getLevel();
+            BlockPos nest = helper.absolutePos(new BlockPos(4, 1, 5));
+            BlockPos bare = helper.absolutePos(new BlockPos(11, 1, 11));
+            var type = ModEntities.WEB_CAVE_SPIDER.get();
+            boolean dark = net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(level, nest, level.random);
+            boolean atNest = net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(type, level, net.minecraft.world.entity.MobSpawnType.NATURAL, nest, level.random);
+            boolean atBare = net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(type, level, net.minecraft.world.entity.MobSpawnType.NATURAL, bare, level.random);
+            helper.assertTrue(atNest, "a dark web nest must accept the spider (dark=" + dark + ", block light=" +
+                    level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, nest) + ", sky=" + level.getBrightness(net.minecraft.world.level.LightLayer.SKY, nest) + ")");
+            helper.assertFalse(atBare, "no web, outside dripstone caves: refused");
+            helper.succeed();
+        });
+    }
 }
