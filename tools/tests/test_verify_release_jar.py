@@ -9,7 +9,7 @@ from tools import verify_release_jar
 def _write_jar(path: Path, entries: set[str], version: str = "1.0.0") -> None:
     with zipfile.ZipFile(path, "w") as archive:
         for entry in sorted(entries):
-            payload = f'version = "{version}"' if entry == "META-INF/mods.toml" else entry
+            payload = f'[[mods]]\nmodId = "usless_mobs"\nversion = "{version}"\n' if entry == "META-INF/mods.toml" else entry
             archive.writestr(entry, payload)
 
 
@@ -108,3 +108,26 @@ def test_release_contract_requires_blockbench_cuboid_spider_assets():
     ):
         assert path in entries
     assert "assets/usless_mobs/meshes/entity/custom3d/weighted/web_cave_spider.skinmesh" not in entries
+
+
+def test_duplicate_archive_entry_fails(tmp_path):
+    jar = tmp_path / "duplicate.jar"
+    _write_jar(jar, verify_release_jar.required_entries())
+    with zipfile.ZipFile(jar, "a") as archive:
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            archive.writestr("META-INF/mods.toml", "duplicate")
+    with pytest.raises(ValueError, match="duplicate entries"):
+        verify_release_jar.verify(jar, "1.0.0")
+
+
+def test_dependency_version_cannot_satisfy_mod_version(tmp_path):
+    jar = tmp_path / "wrong-mod.jar"
+    with zipfile.ZipFile(jar, "w") as archive:
+        for entry in sorted(verify_release_jar.required_entries()):
+            payload = entry
+            if entry == "META-INF/mods.toml":
+                payload = ('[[mods]]\nmodId = "usless_mobs"\nversion = "wrong"\n'
+                           '[[dependencies.usless_mobs]]\nmodId = "forge"\nversion = "1.0.0"\n')
+            archive.writestr(entry, payload)
+    with pytest.raises(ValueError, match="expected version"):
+        verify_release_jar.verify(jar, "1.0.0")
