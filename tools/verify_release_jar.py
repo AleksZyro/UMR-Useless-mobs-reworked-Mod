@@ -101,7 +101,10 @@ def verify(jar_path: Path, expected_version: str) -> None:
         if damaged is not None:
             raise ValueError(f"Release JAR has a damaged entry: {damaged}")
 
-        names = set(archive.namelist())
+        entries = archive.namelist()
+        names = set(entries)
+        if len(names) != len(entries):
+            raise ValueError("Release JAR contains duplicate archive entries")
         missing = sorted(required_entries() - names)
         if missing:
             raise ValueError("Release JAR is missing required entries:\n" + "\n".join(missing))
