@@ -9,7 +9,11 @@ import stat
 
 
 def compare_trees(left, right):
-    left, right = Path(left).resolve(), Path(right).resolve()
+    roots = (Path(left), Path(right))
+    for root in roots:
+        if root.is_symlink() or (root.exists() and getattr(root.lstat(), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError('Comparison roots must not be symlinks or reparse points')
+    left, right = (root.resolve() for root in roots)
     if left == right or left in right.parents or right in left.parents:
         raise ValueError('Comparison roots must be distinct and non-nested')
     errors = []
