@@ -11,9 +11,9 @@ import stat
 def compare_trees(left, right):
     left, right = Path(left), Path(right)
     for root in (left, right):
-        if root.is_symlink() or not root.is_dir():
+        if root.is_symlink() or (root.exists() and not root.is_dir()):
             raise ValueError(f'Comparison root must be a real directory: {root}')
-        if getattr(root.stat(follow_symlinks=False), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        if root.exists() and getattr(root.stat(follow_symlinks=False), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise ValueError(f'Comparison root must not be a reparse point: {root}')
     left, right = left.resolve(), right.resolve()
     if left == right or left in right.parents or right in left.parents:
