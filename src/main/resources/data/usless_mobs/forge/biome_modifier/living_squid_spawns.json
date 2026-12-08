@@ -3,7 +3,7 @@
   "biomes": "#minecraft:is_ocean",
   "spawners": {
     "type": "usless_mobs:living_squid",
-    "weight": 2,
+    "weight": 4,
     "minCount": 1,
     "maxCount": 2
   }
