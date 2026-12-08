@@ -89,6 +89,9 @@ public final class SurvivalQa {
                 case 284 -> capture("host_warning");
                 case 300 -> { mc.options.hideGui = false; server.execute(() -> compassUpgrade(server)); }
                 case 306 -> capture("compass_upgrade");
+                case 316 -> server.execute(() -> lordStep(server, 0));
+                case 324 -> server.execute(() -> lordStep(server, 1));
+                case 332 -> server.execute(() -> lordStep(server, 2));
                 case 340 -> {
                     LOGGER.info("SVQA_DONE");
                     if (EXIT) mc.stop();
@@ -232,5 +235,26 @@ public final class SurvivalQa {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.GIANT_INK_HEART.get()));
         ModItems.GIANT_INK_HEART.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
         LOGGER.info("SVQA_COMPASS upgraded={}", com.Momik.usless_mobs.item.SiteCompassItem.findsWhaleRuins(player.getOffhandItem()));
+    }
+
+    /**
+     * "Lord of the Deep" with the real player: one trophy is not enough, the second grants it. The inventory trigger
+     * runs when the server syncs the inventory (next tick), so each check comes a few ticks after the item.
+     */
+    private static void lordStep(MinecraftServer server, int step) {
+        ServerPlayer player = player(server);
+        var advancement = server.getAdvancements().getAdvancement(new net.minecraft.resources.ResourceLocation(Usless_mobs.MODID, "wilds/lord_of_the_deep"));
+        boolean done = player.getAdvancements().getOrStartProgress(advancement).isDone();
+        switch (step) {
+            case 0 -> {
+                player.getInventory().clearContent();
+                player.getInventory().add(new ItemStack(ModItems.GIANT_GLOW_SQUID_TROPHY.get()));
+            }
+            case 1 -> {
+                LOGGER.info("SVQA_LORD glow_trophy_only done={}", done);
+                player.getInventory().add(new ItemStack(ModItems.GIANT_SQUID_TROPHY.get()));
+            }
+            default -> LOGGER.info("SVQA_LORD both_trophies done={}", done);
+        }
     }
 }

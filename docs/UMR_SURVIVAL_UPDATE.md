@@ -138,7 +138,7 @@ Weitere Änderungen an den Bossen:
 ## Offen
 
 - **Server:** Ein Dedicated Server mit zwei echten Spielern fehlt, das braucht zwei Clients. Mehrspieler-Fälle (zwei Spieler im selben Tick, fremde Opfergaben, getrennte Abklingzeiten) sind mit zwei Testspielern in GameTests belegt.
-- **«Herr der Tiefe»:** Die Vergabe des Fortschritts ist nicht im Spiel geprüft. Forge-FakePlayer bekommen keine Fortschritte, ein Versuch mit dem echten Inventar-Auslöser blieb bei ihnen ohne Wirkung. Die Bedingung besteht aus zwei unabhängigen UND-Kriterien und hängt damit nicht von der Reihenfolge ab (JSON-Test).
+- **«Herr der Tiefe»:** Mit einem echten Spieler im Client geprüft (`SurvivalQa`). Nach der Leuchttrophäe allein ist der Fortschritt nicht erreicht, nach beiden Trophäen schon. Die umgekehrte Reihenfolge ist nicht gespielt. Sie folgt aber aus den zwei unabhängigen UND-Kriterien (JSON-Test). Forge-FakePlayer in GameTests können keine Fortschritte erhalten.
 - **Hexenhütte:** Ein Rezepthinweis in der Hexenhütte fehlt. Vanilla-Hexenhütten haben keine Truhe, und dafür eine neue Struktur zu bauen, wäre teuer.
 - **Survival-Wege:** Die zwei zusammenhängenden Wege sind nur als Pfad-GameTests mit echten Rezepten und Drops belegt, nicht als gespielter Survival-Lauf. Gemeint sind Sumpf → King Slime und Kalmar → Riesenkalmar.
 
