@@ -395,6 +395,8 @@ final class PathChain {
             carry(c);
         }
         useOn(altarSpot());
+        // the Void Reaper arrives after a two-second warning; a path run does not wait for it
+        com.Momik.usless_mobs.ritual.VoidReaperWarning.tick(level.getServer(), true);
         LivingEntity found = findAlive(boss);
         if (found == null) {
             throw fail(what + " summoned nothing");

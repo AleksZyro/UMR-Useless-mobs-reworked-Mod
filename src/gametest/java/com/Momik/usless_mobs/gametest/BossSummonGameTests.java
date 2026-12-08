@@ -85,7 +85,7 @@ public final class BossSummonGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "umr_combat_empty", batch = "umr_summon_voidSummonerOnCryingObsidian", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "umr_summon_voidSummonerOnCryingObsidian", timeoutTicks = 100)
     public static void voidSummonerOnCryingObsidian(GameTestHelper helper) {
         RitualGameTests.clearBosses(helper);
         floor(helper);
@@ -93,7 +93,9 @@ public final class BossSummonGameTests {
         helper.setBlock(altar, Blocks.CRYING_OBSIDIAN);
         ServerPlayer player = caller(helper, new ItemStack(net.mysith.registry.ModItems.VOID_SUMMONER.get()));
         useOn(helper, player, altar);
-        expectBoss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), player, "Void summoner");
+        helper.assertFalse(player.getMainHandItem().isEmpty(), "nothing is used during the warning");
+        helper.runAfterDelay(com.Momik.usless_mobs.ritual.VoidReaperWarning.WARNING_TICKS + 5,
+                () -> expectBoss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), player, "Void summoner"));
     }
 
     @GameTest(template = "umr_combat_empty", batch = "umr_summon_natureCrystalOnABrewingStandCallsTheWitchBoss", timeoutTicks = 40)

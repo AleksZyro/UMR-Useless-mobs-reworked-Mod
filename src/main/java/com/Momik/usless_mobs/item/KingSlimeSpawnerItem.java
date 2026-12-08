@@ -96,6 +96,9 @@ public class KingSlimeSpawnerItem extends Item {
             com.Momik.usless_mobs.ritual.BossRitual.tell(caller, failure);
             return null;
         }
+        if (caller != null) {
+            king.getPersistentData().putUUID(com.Momik.usless_mobs.event.KingSlimeRetry.CALLER_KEY, caller.getUUID());
+        }
         if (!serverLevel.addFreshEntity(king)) {
             return null;
         }

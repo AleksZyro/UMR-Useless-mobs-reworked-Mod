@@ -112,6 +112,12 @@ public final class SurvivalRewardsHandler {
     @SubscribeEvent
     public static void onHelperDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
         net.minecraft.world.entity.LivingEntity entity = event.getEntity();
+        if (entity.getType() == com.Momik.usless_mobs.registry.ModEntities.WITCH_HOUND.get() && entity.level() instanceof ServerLevel houndLevel
+                && entity.getPersistentData().hasUUID(com.Momik.usless_mobs.entity.WitchBossEntity.HUNT_OWNER_KEY)
+                && houndLevel.getEntity(entity.getPersistentData().getUUID(com.Momik.usless_mobs.entity.WitchBossEntity.HUNT_OWNER_KEY))
+                        instanceof com.Momik.usless_mobs.entity.WitchBossEntity witch) {
+            witch.houndSlain();   // breaks a spell she is preparing (limited, see WitchBossEntity#houndSlain)
+        }
         if (entity.getType() != com.Momik.usless_mobs.registry.ModEntities.ROOT_SPIRIT.get()
                 || !(entity.level() instanceof ServerLevel level)
                 || !(event.getSource().getEntity() instanceof Player)) {
@@ -126,5 +132,39 @@ public final class SurvivalRewardsHandler {
         cloud.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 60, 1));
         cloud.setFixedColor(0x7FCC4C);
         level.addFreshEntity(cloud);
+    }
+
+    /** The glow trophy in an item frame lights up underwater creatures: radius and rate are bounded. */
+    public static final double GLOW_TROPHY_RADIUS = 12.0D;
+    public static final int GLOW_TROPHY_INTERVAL = 40;
+
+    @SubscribeEvent
+    public static void onLevelTick(net.minecraftforge.event.TickEvent.LevelTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
+                || level.getGameTime() % GLOW_TROPHY_INTERVAL != 0) {
+            return;
+        }
+        java.util.Set<net.minecraft.world.entity.decoration.ItemFrame> frames = new java.util.HashSet<>();
+        for (net.minecraft.server.level.ServerPlayer player : level.players()) {
+            frames.addAll(level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class,
+                    player.getBoundingBox().inflate(32.0D), f -> f.getItem().is(com.Momik.usless_mobs.registry.ModItems.GIANT_GLOW_SQUID_TROPHY.get())));
+        }
+        for (net.minecraft.world.entity.decoration.ItemFrame frame : frames) {
+            glowAround(level, frame.position());
+        }
+    }
+
+    /** Gives Glowing (3 s) to every creature in water within {@link #GLOW_TROPHY_RADIUS}; returns how many. */
+    public static int glowAround(ServerLevel level, net.minecraft.world.phys.Vec3 center) {
+        int lit = 0;
+        for (net.minecraft.world.entity.LivingEntity creature : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                new net.minecraft.world.phys.AABB(center, center).inflate(GLOW_TROPHY_RADIUS),
+                e -> e.isAlive() && !(e instanceof Player)
+                        && (e.isInWater() || level.getFluidState(e.blockPosition()).is(net.minecraft.tags.FluidTags.WATER))
+                        && e.distanceToSqr(center) <= GLOW_TROPHY_RADIUS * GLOW_TROPHY_RADIUS)) {
+            creature.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 60, 0, true, false));
+            lit++;
+        }
+        return lit;
     }
 }

@@ -58,6 +58,9 @@ public final class BossRitual {
     }
 
     public static boolean encounterActive(ServerLevel level, Vec3 center) {
+        if (VoidReaperWarning.pendingNear(level, center, ENCOUNTER_RADIUS)) {
+            return true;   // a Void Reaper is about to arrive here
+        }
         AABB area = new AABB(center, center).inflate(ENCOUNTER_RADIUS);
         for (EntityType<?> type : bossTypes()) {
             if (!level.getEntities(type, area, Entity::isAlive).isEmpty()) {

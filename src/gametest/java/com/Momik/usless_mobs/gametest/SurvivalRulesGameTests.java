@@ -217,8 +217,9 @@ public final class SurvivalRulesGameTests {
         var b = helper.spawn(ModEntities.LIVING_AXOLOTL.get(), new Vec3(4.5, 1, 4.5));
         a.setInLove(player);
         b.setInLove(player);
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, a.getBoundingBox().inflate(4.0D)).forEach(Entity::discard);
         a.spawnChildFromBreeding(helper.getLevel(), b);
-        int gills = helper.getLevel().getEntitiesOfClass(ItemEntity.class, a.getBoundingBox().inflate(4.0D),
+        int gills = helper.getLevel().getEntitiesOfClass(ItemEntity.class, a.getBoundingBox().inflate(2.0D),
                 e -> e.getItem().is(ModItems.AXOLOTL_GILLS.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
         helper.assertTrue(gills == 1, "one breeding, one pair of gills, got " + gills);
         helper.succeed();

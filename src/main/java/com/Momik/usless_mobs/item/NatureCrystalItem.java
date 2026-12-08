@@ -60,7 +60,9 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.PASS;
         }
 
-        if (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()) || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get())) {
+        // offerings laid on the altar (visible item displays) count first; otherwise both must be carried
+        boolean laid = com.Momik.usless_mobs.ritual.RitualOfferings.complete(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
+        if (!laid && (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()) || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get()))) {
             player.displayClientMessage(Component.translatable("item.usless_mobs.nature_crystal.needs_altar_materials")
                     .withStyle(ChatFormatting.GREEN), true);
             return InteractionResult.FAIL;
@@ -83,7 +85,10 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        if (!player.getAbilities().instabuild) {
+        if (laid) {
+            com.Momik.usless_mobs.ritual.RitualOfferings.consume(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
+            if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
+        } else if (!player.getAbilities().instabuild) {
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get());
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
             context.getItemInHand().shrink(1);
@@ -144,9 +149,10 @@ public class NatureCrystalItem extends Item {
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
-        if (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get())
+        boolean laid = com.Momik.usless_mobs.ritual.RitualOfferings.complete(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get(), com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get(), com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());
+        if (!laid && (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get())
                 || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get())
-                || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get())) {
+                || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get()))) {
             player.displayClientMessage(Component.translatable("item.usless_mobs.nature_crystal.needs_witch_materials")
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return InteractionResult.FAIL;
@@ -167,7 +173,10 @@ public class NatureCrystalItem extends Item {
         if (!serverLevel.addFreshEntity(boss)) {
             return InteractionResult.FAIL;
         }
-        if (!player.getAbilities().instabuild) {
+        if (laid) {
+            com.Momik.usless_mobs.ritual.RitualOfferings.consume(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get(), com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get(), com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());
+            if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
+        } else if (!player.getAbilities().instabuild) {
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get());
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get());
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());

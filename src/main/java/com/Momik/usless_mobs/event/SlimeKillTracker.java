@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.event;
 
+import net.minecraft.world.item.ItemStack;
+
 import com.Momik.usless_mobs.Config;
 import com.Momik.usless_mobs.entity.BlueSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
@@ -88,14 +90,17 @@ public class SlimeKillTracker {
         ServerPlayer target = qualified.get(serverLevel.getRandom().nextInt(qualified.size()));
         if (serverLevel.getRandom().nextFloat() >= Config.dailySpawnChance) return;
 
-        if (trySpawnKingSomewhere(serverLevel, target)) {
-            KingSlimeAdvancements.grant(target, KingSlimeAdvancements.SUMMON_KING_SLIME);
-            target.displayClientMessage(
-                net.minecraft.network.chat.Component.translatable("usless_mobs.message.king_arrived"),
-                true
-            );
-            serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.5F, 0.9F);
+        // the opportunity is announced, the player starts the fight: a royal challenge (the summoner) instead of a
+        // King Slime that appears somewhere on its own
+        ItemStack challenge = new ItemStack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_SPAWNER.get());
+        if (!target.getInventory().add(challenge)) {
+            target.drop(challenge, false);
         }
+        target.displayClientMessage(
+            net.minecraft.network.chat.Component.translatable("usless_mobs.message.king_challenge"),
+            false
+        );
+        serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.5F, 0.9F);
     }
 
     private static boolean trySpawnKingSomewhere(ServerLevel level, ServerPlayer target) {

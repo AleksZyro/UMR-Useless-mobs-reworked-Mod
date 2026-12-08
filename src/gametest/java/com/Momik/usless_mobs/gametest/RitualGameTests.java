@@ -233,7 +233,7 @@ public final class RitualGameTests {
 
     // ---------- 5 Void Reaper ----------
 
-    @GameTest(template = "umr_arena_16", batch = "umr_ritual_void", timeoutTicks = 40)
+    @GameTest(template = "umr_arena_16", batch = "umr_ritual_void", timeoutTicks = 200)
     public static void voidReaperRitualThroughThePlayer(GameTestHelper helper) {
         clearBosses(helper);
         floor(helper, 16, Blocks.STONE);
@@ -254,13 +254,29 @@ public final class RitualGameTests {
                 "the altar is only drained by a successful summoning");
 
         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) helper.setBlock(x, 3, z, Blocks.AIR);
+        clearBosses(helper);
         useOn(helper, first, altar);
         helper.setBlock(new BlockPos(5, 1, 5), Blocks.CRYING_OBSIDIAN);
-        useOn(helper, second, new BlockPos(5, 1, 5));   // a second altar right next to the fight
-        helper.assertTrue(count(helper, reaper) == 1, "exactly one reaper");
-        helper.assertTrue(first.getMainHandItem().isEmpty() && !second.getMainHandItem().isEmpty(), "only the first summoner is used");
-        cleanUp(helper, reaper);
-        helper.succeed();
+        useOn(helper, second, new BlockPos(5, 1, 5));   // a second altar right next to the announced arrival
+        helper.assertTrue(count(helper, reaper) == 0 && !first.getMainHandItem().isEmpty(),
+                "during the warning nothing appears and nothing is used yet");
+        helper.runAfterDelay(com.Momik.usless_mobs.ritual.VoidReaperWarning.WARNING_TICKS + 5, () -> {
+            helper.assertTrue(count(helper, reaper) == 1, "exactly one reaper after the warning, got " + count(helper, reaper));
+            helper.assertTrue(first.getMainHandItem().isEmpty() && !second.getMainHandItem().isEmpty(), "only the first summoner is used");
+            helper.assertTrue(helper.getLevel().getBlockState(helper.absolutePos(altar)).is(Blocks.OBSIDIAN), "the altar is drained on arrival");
+
+            // a block put into the spot during the warning: the ritual falls apart without cost
+            helper.setBlock(new BlockPos(5, 1, 5), Blocks.CRYING_OBSIDIAN);
+            cleanUp(helper, reaper);
+            useOn(helper, second, new BlockPos(5, 1, 5));
+            helper.setBlock(new BlockPos(5, 2, 5), Blocks.STONE);
+            helper.runAfterDelay(com.Momik.usless_mobs.ritual.VoidReaperWarning.WARNING_TICKS + 5, () -> {
+                helper.assertTrue(count(helper, reaper) == 0 && !second.getMainHandItem().isEmpty()
+                        && helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(5, 1, 5))).is(Blocks.CRYING_OBSIDIAN),
+                        "a blocked arrival costs nothing and leaves the altar charged");
+                helper.succeed();
+            });
+        });
     }
 
     // ---------- 6 / 7 the krakens ----------
@@ -356,5 +372,97 @@ public final class RitualGameTests {
             cleanUp(helper, ModEntities.GIANT_GLOW_SQUID.get());
             helper.succeed();
         });
+    }
+
+    // ---------- offerings on the altars (real right clicks through ServerPlayerGameMode) ----------
+
+    private static net.minecraft.world.InteractionResult rightClick(GameTestHelper helper, ServerPlayer player, BlockPos rel) {
+        BlockPos abs = helper.absolutePos(rel);
+        return player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false));
+    }
+
+    private static int offeringsOn(GameTestHelper helper, BlockPos rel) {
+        return com.Momik.usless_mobs.ritual.RitualOfferings.at(helper.getLevel(), helper.absolutePos(rel)).size();
+    }
+
+    @GameTest(template = "umr_arena_16", batch = "umr_ritual_living_offerings", timeoutTicks = 60)
+    public static void livingAltarShowsOfferingsAndTheCrystalStartsTheFight(GameTestHelper helper) {
+        clearBosses(helper);
+        floor(helper, 16, Blocks.STONE);
+        BlockPos moss = new BlockPos(8, 1, 8);
+        helper.setBlock(moss, Blocks.MOSS_BLOCK);
+        ServerPlayer first = TestPlayers.survival(helper);
+        ServerPlayer second = TestPlayers.survival(helper);
+
+        first.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.LIVING_TISSUE.get(), 2));
+        rightClick(helper, first, moss);
+        rightClick(helper, first, moss);
+        helper.assertTrue(offeringsOn(helper, moss) == 1 && first.getMainHandItem().getCount() == 1,
+                "one tissue lies on the altar (shown as an item display), a second is refused");
+
+        first.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        first.setShiftKeyDown(true);
+        rightClick(helper, first, moss);
+        first.setShiftKeyDown(false);
+        helper.assertTrue(offeringsOn(helper, moss) == 0 && offerings(first, ModItems.LIVING_TISSUE.get()) == 1, "taken back by its owner");
+
+        first.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.LIVING_TISSUE.get()));
+        rightClick(helper, first, moss);
+        second.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.FROST_CORE.get()));
+        rightClick(helper, second, moss);
+        helper.assertTrue(offeringsOn(helper, moss) == 2, "two players laid tissue and frost core together");
+        first.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        first.setShiftKeyDown(true);
+        rightClick(helper, first, moss);   // takes back only its own: the tissue
+        first.setShiftKeyDown(false);
+        helper.assertTrue(offeringsOn(helper, moss) == 1 && com.Momik.usless_mobs.ritual.RitualOfferings.has(helper.getLevel(),
+                helper.absolutePos(moss), ModItems.FROST_CORE.get()), "a player cannot take another player's offering");
+        // saved with the world: the display keeps altar, owner and item in its saved data
+        var display = com.Momik.usless_mobs.ritual.RitualOfferings.at(helper.getLevel(), helper.absolutePos(moss)).get(0);
+        var saved = display.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("ForgeData");
+        helper.assertTrue(saved.contains(com.Momik.usless_mobs.ritual.RitualOfferings.ITEM_KEY)
+                && saved.contains(com.Momik.usless_mobs.ritual.RitualOfferings.ALTAR_KEY), "offering data is saved with the entity");
+
+        first.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.LIVING_TISSUE.get()));
+        rightClick(helper, first, moss);
+        first.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.NATURE_CRYSTAL.get()));
+        rightClick(helper, first, moss);
+        helper.assertTrue(count(helper, ModEntities.LIVING_BOSS.get()) == 1, "the crystal starts the fight");
+        helper.assertTrue(offeringsOn(helper, moss) == 0 && first.getMainHandItem().isEmpty(), "offerings and crystal are used once");
+        cleanUp(helper, ModEntities.LIVING_BOSS.get());
+        cleanUp(helper, ModEntities.ROOT_SPIRIT.get());
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_arena_16", batch = "umr_ritual_witch_offerings", timeoutTicks = 60)
+    public static void brewingStandTakesOfferingsButStillBrews(GameTestHelper helper) {
+        clearBosses(helper);
+        floor(helper, 16, Blocks.STONE);
+        BlockPos stand = new BlockPos(8, 1, 8);
+        helper.setBlock(stand, Blocks.BREWING_STAND);
+        ServerPlayer player = TestPlayers.survival(helper);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BLAZE_POWDER));
+        rightClick(helper, player, stand);
+        helper.assertTrue(player.containerMenu instanceof net.minecraft.world.inventory.BrewingStandMenu,
+                "an ordinary item still opens the brewing stand");
+        player.closeContainer();
+        helper.assertTrue(offeringsOn(helper, stand) == 0, "brewing items are no offerings");
+
+        for (Item offering : new Item[]{ModItems.SHADOWTOOTH.get(), ModItems.GLOW_FLARE.get(), ModItems.AXOLOTL_GILLS.get()}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(offering));
+            rightClick(helper, player, stand);
+        }
+        helper.assertTrue(offeringsOn(helper, stand) == 3 && !(player.containerMenu instanceof net.minecraft.world.inventory.BrewingStandMenu),
+                "three offerings lie on the stand and no menu opened");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.NATURE_CRYSTAL.get()));
+        rightClick(helper, player, stand);
+        helper.assertTrue(count(helper, ModEntities.WITCH_BOSS.get()) == 1, "the crystal on the stand calls the witch (not the brewing menu)");
+        helper.assertTrue(offeringsOn(helper, stand) == 0 && player.getMainHandItem().isEmpty(), "offerings and crystal are used once");
+        cleanUp(helper, ModEntities.WITCH_BOSS.get());
+        cleanUp(helper, ModEntities.WITCH_HOUND.get());
+        cleanUp(helper, ModEntities.WITCH_DECOY.get());
+        helper.succeed();
     }
 }
