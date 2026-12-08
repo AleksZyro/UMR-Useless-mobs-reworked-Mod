@@ -96,7 +96,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.max(0, looting);
-        if (recentlyHit && this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
+        if (recentlyHit && this.random.nextFloat() < Math.min(0.85F, 0.50F + safeLooting * 0.07F)) {
             this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
                     com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()));
         }

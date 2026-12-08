@@ -48,11 +48,16 @@ public final class LivingDropsHandler {
         }
 
         int looting = Math.max(0, Math.min(5, event.getLootingLevel()));
+        // UMR subclasses of vanilla mobs (Living Bat, Octopus, Living Squid, Living Glow Squid, Rooted Husk, the
+        // giant squids) drop their signature material themselves; the vanilla rules below must not add it again.
+        boolean umrOwnLoot = isUmrEntity(entity);
         if (entity instanceof FrostStrayEntity || entity instanceof WebCaveSpiderEntity || entity instanceof CoralDrownedEntity) {
             return;
         }
         if (entity instanceof Bat) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()), 0.45F + 0.06F * looting);
+            if (!umrOwnLoot) {
+                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()), 0.45F + 0.06F * looting);
+            }
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.12F + 0.035F * looting);
             maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
@@ -64,7 +69,9 @@ public final class LivingDropsHandler {
         }
         if (entity instanceof Husk) {
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.20F + 0.045F * looting);
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
+            if (!umrOwnLoot) {
+                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
+            }
             return;
         }
         if (entity instanceof Drowned) {
@@ -73,12 +80,16 @@ public final class LivingDropsHandler {
             return;
         }
         if (entity instanceof GlowSquid) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
+            if (!umrOwnLoot) {
+                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
+            }
             maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Squid) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get()), 0.28F + 0.06F * looting);
+            if (!umrOwnLoot) {
+                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get()), 0.28F + 0.06F * looting);
+            }
             maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get().getDefaultInstance(), natureCrystalChance(entity, looting));
             return;
         }
@@ -101,6 +112,12 @@ public final class LivingDropsHandler {
                 maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get().getDefaultInstance(), 0.06F + 0.02F * looting);
             }
         }
+    }
+
+    /** A mob registered by UMR (not a vanilla type), e.g. LivingBatEntity, which extends Bat. */
+    public static boolean isUmrEntity(LivingEntity entity) {
+        net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        return id != null && Usless_mobs.MODID.equals(id.getNamespace());
     }
 
     private static boolean isNatureCrystalSource(LivingEntity entity) {
