@@ -106,7 +106,11 @@ public final class CommonModEvents {
         event.register(ModEntities.WEB_CAVE_SPIDER.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                // dripstone caves anywhere; elsewhere underground (lush caves, mineshafts) only at a visible web nest
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
+                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL
+                            || level.getBiome(pos).is(net.minecraft.world.level.biome.Biomes.DRIPSTONE_CAVES)
+                            || com.Momik.usless_mobs.world.SurvivalSpawnRules.nearCobweb(level, pos)),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.CORAL_DROWNED.get(),
                 SpawnPlacements.Type.IN_WATER,
@@ -119,20 +123,24 @@ public final class CommonModEvents {
         event.register(ModEntities.LIVING_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal
-                        .checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random),
+                // open ocean below the bright top layer (4 to 40 blocks under sea level)
+                (type, level, reason, pos, random) -> reason != net.minecraft.world.entity.MobSpawnType.NATURAL
+                        || com.Momik.usless_mobs.world.SurvivalSpawnRules.belowSurfaceLayer(level, pos, 4, 40),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.OCTOPUS.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal
-                        .checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random),
+                // near rocks, reef edges and seagrass on the sea floor
+                (type, level, reason, pos, random) -> reason != net.minecraft.world.entity.MobSpawnType.NATURAL
+                        || com.Momik.usless_mobs.world.SurvivalSpawnRules.nearSeaFloor(level, pos),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_GLOW_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                // dark cave lakes, not puddles: three water blocks in every direction
                 (type, level, reason, pos, random) -> net.minecraft.world.entity.GlowSquid
-                        .checkGlowSquideSpawnRules(type, level, reason, pos, random),
+                        .checkGlowSquideSpawnRules(type, level, reason, pos, random)
+                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || com.Momik.usless_mobs.world.SurvivalSpawnRules.inLargeWater(level, pos, 3)),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_AXOLOTL.get(),
                 SpawnPlacements.Type.IN_WATER,
@@ -150,8 +158,10 @@ public final class CommonModEvents {
         event.register(ModEntities.LIVING_BAT.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                // colonies in large dark chambers: five blocks of air above the spawn point
                 (type, level, reason, pos, random) -> net.minecraft.world.entity.ambient.Bat.checkBatSpawnRules(
-                        castType(type), level, reason, pos, random),
+                        castType(type), level, reason, pos, random)
+                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || com.Momik.usless_mobs.world.SurvivalSpawnRules.tallChamber(level, pos, 5)),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.ROOTED_HUSK.get(),
                 SpawnPlacements.Type.ON_GROUND,

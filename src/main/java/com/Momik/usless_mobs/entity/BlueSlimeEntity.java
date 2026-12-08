@@ -136,7 +136,8 @@ public class BlueSlimeEntity extends Slime {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, SpawnGroupData spawnGroupData, CompoundTag dataTag) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
         boolean canRollGolden = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION || spawnType == MobSpawnType.REINFORCEMENT;
-        this.setGolden(canRollGolden && level.getRandom().nextFloat() < GOLDEN_VARIANT_CHANCE);
+        // one roll per spawn: split children inherit the parent's variant (spawnChildren) and never roll again
+        this.setGolden(canRollGolden && level.getRandom().nextFloat() < com.Momik.usless_mobs.world.SurvivalSpawnRules.goldenChance(level, this.blockPosition()));
         this.setSize(MIN_SIZE + level.getRandom().nextInt(MAX_SIZE), true);
         SlimeEquipmentRules.equip(this, level.getRandom(), difficulty);
         return data;

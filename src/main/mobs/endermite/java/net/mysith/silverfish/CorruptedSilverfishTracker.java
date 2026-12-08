@@ -130,7 +130,7 @@ public final class CorruptedSilverfishTracker {
                 || isInfestedBlock(state);
     }
 
-    private static boolean isInfestedBlock(BlockState state) {
+    public static boolean isInfestedBlock(BlockState state) {
         return state.is(Blocks.INFESTED_STONE)
                 || state.is(Blocks.INFESTED_DEEPSLATE)
                 || state.is(Blocks.INFESTED_COBBLESTONE)
