@@ -2,6 +2,43 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [Unreleased] – Survival-Update (Branch `feature/survival-update`)
+
+Alle Details, Übersichten und offenen Punkte stehen in [docs/UMR_SURVIVAL_UPDATE.md](docs/UMR_SURVIVAL_UPDATE.md).
+
+### Bossrituale
+- **Gemeinsame Prüfung für alle sieben Beschwörungen:** Sie prüft Platz für die echte Hitbox und ob in 48 Blöcken schon ein Kampf läuft. Bei Ablehnung gibt es einen Grund auf Deutsch und Englisch, und nichts wird verbraucht. Zwei Spieler im selben Tick erzeugen genau einen Boss.
+- **Ruf der Tiefe:** Er braucht jetzt 8 Blöcke tiefes, offenes Wasser rund um die Kalmar-Hitbox. Der leuchtende Ruf braucht zusätzlich Dunkelheit.
+- **Silberfisch-Königin:** Sie gibt mindestens 9 Splitter, also einen Kristall. Ihre Brut gibt nur noch Chitin.
+
+### Spawns
+- **Blauer Schleim:** nur noch in Sumpf und Mangrovensumpf. Goldene Variante 12 % nahe Schleimhöhlen, geteilte Kinder würfeln nie neu.
+- **Ender-Schleim:** bevorzugt an Void-Schreinen.
+- **Frost-Stray und Eisbär:** passendere Biome.
+- **Korallen-Ertrunkener:** wird einmal beim Spawn entschieden. 20 % an warmen Riffen, 8 % an Ozeanruinen, sonst nie.
+- **Platzierungen:** Kalmare unter der Oberflächenschicht, Oktopus am Grund, Leuchtkalmar nur in Seen, Fledermaus-Kolonien in grossen Kammern, Netz-Spinnen an Spinnweben.
+- **Korrumpierter Silberfisch:** Ein befallener Block ist ein Nest mit 3 bis 5 Tieren. Der erste Schlag auf einen Wirt warnt mit Klang und Staub.
+- **Seelen-Endermilbe:** Der erste Gateway-Transfer bringt sicher eine, danach gelten 5 Minuten Abklingzeit pro Spieler.
+
+### Drops und friedliche Quellen
+- **Keine Doppel-Drops mehr** bei den UMR-Unterklassen.
+- **Frost-Stray:** Jeder Spieler-Kill gibt einen Frostkern.
+- **Bosshelfer:** Sie geben keine Items und keine XP mehr. Der Wurzelgeist hinterlässt ein kurzes Heilfeld.
+- **Neue Quellen:**
+  - Der Oktopus tauscht seinen getragenen Gegenstand gegen Fisch.
+  - Axolotl-Zucht gibt Kiemen.
+  - Eisbären verlieren einmal pro Tag eine Klaue.
+  - Goldene Schleimbälle ergeben einen Schleimkern.
+  - Der erste Blaue beziehungsweise goldene Ball schaltet das passende Rezept frei.
+- **Wurfnetz:** Webdrüse plus Faden. Es fesselt kurz und kann nicht dauerhaft festhalten.
+- **Riesentintenherz:** Es bringt dem Ortskompass auf Wunsch Walruinen bei.
+- **Hinweise:** Der gebundene Ozelot zeigt den nächsten Lebenshain. Der Hilfsseelen-Allay zeigt seine Restzeit mit drei Partikelformen.
+
+### Tests
+- **Neue GameTests:**
+  - `RitualGameTests`: 8 Tests, alle sieben Bosse über die echte Spieler-Benutzung.
+  - `SurvivalRulesGameTests`: Spawnregeln, Drops, friedliche Quellen, Wurfnetz, Gateway-Abklingzeit, Kompass.
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods

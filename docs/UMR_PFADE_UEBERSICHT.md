@@ -63,7 +63,7 @@ Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt
   bekannten Ort: Hinweis auf den nächsten Dschungel bzw. die äusseren End-Inseln. GameTest `aPlacedSlimeCaveIsFoundBySiteCompass`.
 - **Silberfisch-Königin** (Repath): Verderbter Lockruf (4 befallene Steinfragmente, 4 Silberstaub, Enderauge) auf tiefem
   Stein unter Höhe 40 ruft sie. 90 Leben, Rüstung 6, Bossleiste, brütet alle 6 s zwei Verderbte Silberfische (höchstens
-  6), lässt **immer 6 bis 9 Verderbte Splitter** fallen: die planbare zweite Quelle. Modell und Animation des Verderbten
+  6), lässt **immer 9 bis 11 Verderbte Splitter** fallen (seit dem Survival-Update: ein Sieg reicht für einen Kristall; ihre Brut gibt nur Chitin): die planbare zweite Quelle. Modell und Animation des Verderbten
   Silberfischs, 2,4-fach, königlich umgefärbte Textur. GameTests `theLureCallsTheQueenAndSheAlwaysDropsShards`, `theLureRefusesShallowOrSoftGround`.
 - **Fortschritte** `paths/*` (10 Advancements): erste Erweckung, alle drei erweckten Kristalle, Verderbter Kristall,
   Königin besiegt, Balance-Katalysator, Balance-Rüstung, Ausbalancierte Krone, True-Ausrüstung, Königliche Pfadkrone,
@@ -75,14 +75,16 @@ Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt
 
 ## Bosse und Beschwörung
 
+Seit dem Survival-Update prüfen alle sieben Rituale Platz, einen laufenden Kampf in 48 Blöcken und (Kalmare) Wassertiefe und Licht, bevor etwas verbraucht wird; Details in [UMR_SURVIVAL_UPDATE.md](UMR_SURVIVAL_UPDATE.md). Die Tests heissen jetzt zusätzlich `RitualGameTests`.
+
 | Boss | Weg | Item / Altar | Rezept | GameTest |
 |---|---|---|---|---|
 | King Slime | Ritual, erst nach dem ersten Nether-Besuch | Beschwörung des King Slime auf einem goldenen Schleimblock | Repath | `kingSlimeSummonerOnAGoldenSlimeBlock` |
 | Void Reaper | Altar | Void-Beschwörer auf weinendem Obsidian | Repath | `voidSummonerOnCryingObsidian` |
 | Witch Boss | Altar | Naturkristall auf einem Braustand + Schattenzahn, Leuchtfackel, Axolotl-Kiemen | (Naturkristall: Drops) | `natureCrystalOnABrewingStandCallsTheWitchBoss` |
 | Living Boss | Altar | Naturkristall auf Moos / Wurzelerde + lebendes Gewebe, Frostkern | (Naturkristall: Drops) | `natureCrystalOnMossCallsTheLivingBoss` |
-| Giant Squid | Wasser (≥ 3 Blöcke tief), zusätzlich Wal-Ruinen | **neu:** Ruf der Tiefe (Tinte, Drucktinte, Nautilusschale) | Hauptmod | `callOfTheDeepCallsTheGiantSquid`, `callOfTheDeepRefusesShallowWater` |
-| Giant Glow Squid | Wasser (≥ 3 Blöcke tief), zusätzlich natürlich | **neu:** Leuchtender Ruf der Tiefe (Leuchttinte, Leuchtfackel, Nautilusschale) | Hauptmod | `glowingCallOfTheDeepCallsTheGiantGlowSquid` |
+| Giant Squid | offenes Wasser (≥ 8 Blöcke tief, Platz für die Hitbox), zusätzlich Wal-Ruinen | **neu:** Ruf der Tiefe (Tinte, Drucktinte, Nautilusschale) | Hauptmod | `callOfTheDeepCallsTheGiantSquid`, `callOfTheDeepRefusesShallowWater` |
+| Giant Glow Squid | dunkles offenes Wasser (≥ 8 Blöcke tief), zusätzlich natürlich | **neu:** Leuchtender Ruf der Tiefe (Leuchttinte, Leuchtfackel, Nautilusschale) | Hauptmod | `glowingCallOfTheDeepCallsTheGiantGlowSquid` |
 
 Der Celestial Slime (Himmelskristall, Celestial-Vorlage) kommt aus den Spawnern der Himmelsturm-Struktur, über den
 Dunklen Kristall und als Gegner der Treue-Quest.
