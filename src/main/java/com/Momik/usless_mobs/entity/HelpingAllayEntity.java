@@ -98,6 +98,46 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
         this.actionTicks = Math.max(1, ticks);
     }
 
+    /** Remaining help time in three readable stages; each stage uses a different particle shape and rhythm. */
+    public enum SupportStage { STRONG, FADING, ENDING, OVER }
+
+    public static SupportStage supportStage(long remainingTicks) {
+        if (remainingTicks <= 0L) return SupportStage.OVER;
+        if (remainingTicks <= 60L * 20L) return SupportStage.ENDING;
+        if (remainingTicks <= 180L * 20L) return SupportStage.FADING;
+        return SupportStage.STRONG;
+    }
+
+    /**
+     * Client only. More than three minutes: a green sparkle about once a second. One to three minutes: falling orange
+     * flakes. Last minute: grey smoke puffs twice a second. The shapes and the rhythm differ, so the stage reads
+     * without telling colours apart.
+     */
+    private void tickSupportStatusParticles() {
+        SupportStage stage = supportStage(this.supportUntil() - this.level().getGameTime());
+        switch (stage) {
+            case STRONG -> {
+                if (this.tickCount % 20 == 0) {
+                    this.level().addParticle(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                            this.getX(), this.getY(1.1D), this.getZ(), 0.0D, 0.0D, 0.0D);
+                }
+            }
+            case FADING -> {
+                if (this.tickCount % 20 == 0) {
+                    this.level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_ON,
+                            this.getRandomX(0.4D), this.getY(1.0D), this.getRandomZ(0.4D), 0.0D, -0.05D, 0.0D);
+                }
+            }
+            case ENDING -> {
+                if (this.tickCount % 10 == 0) {
+                    this.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                            this.getX(), this.getY(1.0D), this.getZ(), 0.0D, 0.03D, 0.0D);
+                }
+            }
+            case OVER -> { }
+        }
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
@@ -106,6 +146,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
                 this.level().addParticle(net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
                         this.getRandomX(0.6D), this.getRandomY(), this.getRandomZ(0.6D), 0.0D, 0.01D, 0.0D);
             }
+            tickSupportStatusParticles();
             return;
         }
         if (!(this.level() instanceof ServerLevel serverLevel)) {

@@ -177,6 +177,9 @@ public final class ModItems {
     public static final RegistryObject<Item> WEB_GLAND = ITEMS.register("web_gland",
             () -> new WebGlandItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
+    public static final RegistryObject<Item> WEB_NET = ITEMS.register("web_net",
+            () -> new com.Momik.usless_mobs.item.WebNetItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<Item> PRESSURIZED_INK_SAC = ITEMS.register("pressurized_ink_sac",
             () -> new PressurizedInkSacItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 

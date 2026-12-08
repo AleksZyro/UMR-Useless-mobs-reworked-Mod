@@ -31,6 +31,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SiteCompassItem extends Item {
     public static final String SITE_TAG = "Site";
+    /** Set by using a Giant Ink Heart with the compass in the other hand: whale ruins become a choice. */
+    public static final String WHALE_RUINS_TAG = "WhaleRuins";
+
+    public static boolean findsWhaleRuins(ItemStack stack) {
+        return stack.getTag() != null && stack.getTag().getBoolean(WHALE_RUINS_TAG);
+    }
     private static final int COOLDOWN_TICKS = 40;
     private static final int BACKFILL_RADIUS_CHUNKS = 8;
 
@@ -65,7 +71,7 @@ public class SiteCompassItem extends Item {
         }
         Site site = site(stack);
         if (player.isShiftKeyDown()) {
-            Site next = site.next();
+            Site next = site.next(findsWhaleRuins(stack));
             stack.getOrCreateTag().putString(SITE_TAG, next.key());
             clearTarget(stack);
             player.displayClientMessage(Component.translatable("item.usless_mobs.site_compass.selected",
@@ -116,6 +122,7 @@ public class SiteCompassItem extends Item {
             case LIVING_GROVE -> "item.usless_mobs.site_compass.none_living_grove";
             case VOID_SHRINE -> "item.usless_mobs.site_compass.none_void_shrine";
             case CELESTIAL_SPIRE -> "item.usless_mobs.site_compass.none_celestial_spire";
+            case WHALE_RUIN -> "item.usless_mobs.site_compass.none_whale_ruin";
         };
         return Component.translatable(key, name).withStyle(ChatFormatting.GRAY);
     }
@@ -148,5 +155,8 @@ public class SiteCompassItem extends Item {
         tooltip.add(Component.translatable("item.usless_mobs.site_compass.tooltip.site",
                 Component.translatable(site(stack).translationKey())).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable("item.usless_mobs.site_compass.tooltip.use").withStyle(ChatFormatting.GRAY));
+        if (findsWhaleRuins(stack)) {
+            tooltip.add(Component.translatable("item.usless_mobs.site_compass.tooltip.whale_ruins").withStyle(ChatFormatting.DARK_AQUA));
+        }
     }
 }

@@ -47,7 +47,7 @@ public final class LivingMobReworkHandler {
     private static final String NEXT_ATTACK_KEY = "UmrNatureNextAttack";
     private static final String POLAR_CHARGE_KEY = "UmrPolarCharge";
     private static final String POLAR_CHARGE_UNTIL_KEY = "UmrPolarChargeUntil";
-    private static final String OCELOT_OWNER_KEY = "UmrOcelotOwner";
+    public static final String OCELOT_OWNER_KEY = "UmrOcelotOwner";
     private static final String OCELOT_NEXT_POUNCE_KEY = "UmrOcelotNextPounce";
     private static final String OCELOT_MARK_OWNER_KEY = "UmrOcelotMarkOwner";
     private static final String OCELOT_MARK_UNTIL_KEY = "UmrOcelotMarkUntil";
