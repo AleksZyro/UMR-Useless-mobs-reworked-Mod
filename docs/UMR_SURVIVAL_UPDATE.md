@@ -6,7 +6,7 @@ Zahlen sind gekennzeichnet:
 - **konfiguriert:** steht so im Code oder in einer JSON-Datei;
 - **berechnet:** aus Dropchancen und Rezepten hergeleitet;
 - **GameTest:** in einem automatischen Test mit vorbereiteten Items (Fixtures) geprüft;
-- **gemessen:** im echten Spiel beobachtet. Für dieses Update gibt es keine solche Messung, siehe «Offen».
+- **gemessen:** im echten Spiel beobachtet (Abschnitt «Spawn-Messung»).
 
 ## Was sich geändert hat
 
@@ -25,7 +25,22 @@ Weitere Änderungen an den Bossen:
 - **Silberfisch-Königin:**
   - Ein Sieg gibt **mindestens 9 Splitter**, also einen Korrumpierten Kristall (konfiguriert 9 + 0–2, mit Plünderung mehr).
   - Ihre Brut gibt **nur Chitin**, keine Splitter und keinen Staub. Einen Kampf endlos offen zu halten, lohnt sich damit nicht mehr.
-- **King Slime:** Der erste Nether-Besuch wird zusätzlich in den Spielerdaten gespeichert (`NetherVisitTracker`). Der Fortschritt «Betritt den Nether» schaltet weiterhin frei.
+- **King Slime:**
+  - Der erste Nether-Besuch wird zusätzlich in den Spielerdaten gespeichert (`NetherVisitTracker`). Der Fortschritt «Betritt den Nether» schaltet weiterhin frei.
+  - **Ankündigung:** Das tägliche Schleim-Kill-Ereignis lässt den King nicht mehr selbst erscheinen. Es kündigt eine Herausforderung an und gibt die Beschwörung. Den Kampf startet der Spieler bewusst am goldenen Block.
+  - **Rückkampf:** Ein Kampf gilt als gescheitert, wenn der Spieler, der den King gerufen hat, in 64 Blöcken stirbt, solange der King lebt. Der King zieht sich dann zurück, ohne Beute. Der Spieler bekommt die Beschwörung nach dem Respawn einmal zurück; das ist in den Spielerdaten gespeichert und übersteht einen Neustart. Weglaufen ist kein Scheitern und gibt nichts zurück. Ein absichtlicher Abbruch bringt also kein Material.
+- **Lebenswächter-Altar:** Lebendes Gewebe und Frostkern werden per Rechtsklick auf Moos oder Wurzelerde gelegt. Sie schweben sichtbar als Item-Displays über dem Block, mit Kompost- beziehungsweise Schneeflocken-Partikeln. Der Naturkristall startet erst dann den Kampf.
+  - Wer schleicht und mit leerer Hand klickt, nimmt die eigene, zuletzt gelegte Opfergabe zurück. Fremde Opfergaben kann niemand nehmen.
+  - Zwei Spieler können zusammen legen. Die Displays werden mit der Welt gespeichert und überstehen einen Neustart.
+  - Wer die Zutaten im Inventar trägt, kann das Ritual weiterhin auch ohne Legen auslösen.
+- **Hexen-Braustand:** Schattenzahn, Leuchtfackel und Axolotl-Kiemen werden genauso gelegt.
+  - Alle anderen Items und eine leere Hand öffnen den Braustand wie gewohnt. Brauen berührt die Opfergaben nie.
+  - **Behobener Fehler:** Der Naturkristall auf einem Braustand öffnete im echten Spiel das Braumenü, statt das Ritual auszulösen. Die Tests hatten das Item direkt aufgerufen und den Fehler deshalb nicht gesehen.
+  - Der erste Sieg über die Hexe (oder der erste Trank des Lebens) schaltet das Rezept des Lebenskristalls frei, der den Trank braucht.
+- **Void Reaper:** Nach einem gültigen Ritual wird die Stelle 2 Sekunden lang markiert (Portal- und Seelenflammen-Säule, Ton), erst dann erscheint der Reaper.
+  - Während der Warnung wird nichts verbraucht. Beschwörer und Altar werden erst bei der Ankunft genutzt.
+  - Ein Block in der Stelle, ein abgebauter Altar, ein entladener Chunk oder ein Rufer ohne Beschwörer lassen das Ritual kostenlos zerfallen, mit einer Meldung.
+  - Eine laufende Warnung zählt als Kampf, deshalb kann dort kein zweites Ritual starten. Ein Neustart während der 2 Sekunden bricht ab, ohne dass etwas verbraucht wird.
 
 ### Drops
 
@@ -34,6 +49,9 @@ Weitere Änderungen an den Bossen:
 - **Frost-Stray:** Jeder Spieler-Kill gibt mindestens einen Frostkern, mit Plünderung manchmal zwei. Vanilla-Streuner behalten ihre 18 %.
 - **Bosshelfer** (Wurzelgeist, Hexenhund, Trugbild): Sie geben keine Items und keine XP mehr. Vorher konnten Hund und Trugbild als «Tiere» einen Naturkristall abwerfen.
 - **Wurzelgeist:** Ein vom Spieler besiegter Wurzelgeist hinterlässt 6 Sekunden lang ein kleines Heilfeld (Regeneration II). Es wirkt auf alle, die darin stehen, auch auf den Boss.
+- **Hexenhund:** In den frühen Phasen kommt ein Hund, in der Schlussphase höchstens zwei. Stirbt ein Hund, bricht der Zauber ab, den die Hexe gerade vorbereitet, aber höchstens alle 10 Sekunden. Eine Gruppe kann sie also nicht dauerhaft unterbrechen.
+- **Trugbild:** 2 Trugbilder, in der Schlussphase 3, stehen 5 Sekunden lang um den Angreifer. Ihr Erkennungsmerkmal ist ein violetter Wirbel über dem Kopf. Wer die echte Hexe trifft, lässt alle Trugbilder platzen: Sie leuchtet auf und ist 1,5 Sekunden lang betäubt, das ist das Angriffsfenster.
+- **Leuchttrophäe:** In einem Rahmen macht sie Wesen im Wasser bis 12 Blöcke weit 3 Sekunden lang sichtbar. Sie wirkt alle 2 Sekunden und nur bei Rahmen bis 32 Blöcke um einen Spieler. Für «platziert» nutzt sie den Rahmen, einen eigenen Block gibt es nicht.
 
 ### Spawns
 
@@ -109,26 +127,44 @@ Weitere Änderungen an den Bossen:
 
 | Boss | Voraussetzungen | Opfergaben | gültiger Ort | Wiederholbarkeit | Schutz bei Fehlschlag | Belohnung | bestandener Test |
 |---|---|---|---|---|---|---|---|
-| King Slime | erster Nether-Besuch | Beschwörung des King Slime (Rezept nur im Nether) | auf einem goldenen Schleimblock, Platz für die Hitbox | beliebig, Block bleibt | nichts verbraucht; Gründe: gesperrt, falscher Block, zu eng, Kampf in der Nähe | Netherit-Schleimkern, Reaktor- und Balance-Vorlage | `kingSlimeRitualThroughThePlayer` |
+| King Slime | erster Nether-Besuch | Beschwörung des King Slime (Rezept nur im Nether, oder als Herausforderung aus dem Schleim-Ereignis) | auf einem goldenen Schleimblock, Platz für die Hitbox | beliebig, Block bleibt; nach dem Tod des Rufers einmal die Beschwörung zurück | nichts verbraucht; Gründe: gesperrt, falscher Block, zu eng, Kampf in der Nähe | Netherit-Schleimkern, Reaktor- und Balance-Vorlage | `kingSlimeRitualThroughThePlayer`, `aLostKingFightGivesTheSummonerBackOnce` |
 | Silberfisch-Königin | – | Verderbter Lockruf (4 Fragmente, 4 Staub, Enderauge) | tiefer Stein unter Y 40 (Oberwelt), Platz | beliebig | nichts verbraucht | 9–11 Splitter | `queenRitualThroughThePlayer`, `queenBroodGivesOnlyChitin…` |
-| Lebenswächter | – | Naturkristall plus Lebendes Gewebe plus Frostkern | Moos oder Wurzelerde, Platz | beliebig | Kristall und Opfergaben bleiben | Lebenskern, Gewebe, Kristallblock | `livingWardenRitualThroughThePlayer` |
-| Hexenboss | – | Naturkristall plus Schattenzahn, Leuchtfackel, Axolotl-Kiemen | Braustand, Platz | beliebig | alles bleibt | Trank des Lebens u. a. | `witchRitualThroughThePlayer` |
-| Void Reaper | – | Void-Beschwörer | weinender Obsidian (wird erst bei Erfolg zu Obsidian), Platz | beliebig; Sensen-Einmaligkeit unverändert | Beschwörer und Altar bleiben | Void-Kristall, Kern, Vorlage, Sense | `voidReaperRitualThroughThePlayer` |
+| Lebenswächter | – | Naturkristall plus Lebendes Gewebe plus Frostkern, sichtbar auf den Altar gelegt (oder getragen) | Moos oder Wurzelerde, Platz | beliebig | Kristall und Opfergaben bleiben | Lebenskern, Gewebe, Kristallblock | `livingWardenRitualThroughThePlayer`, `livingAltarShowsOfferings…` |
+| Hexenboss | – | Naturkristall plus Schattenzahn, Leuchtfackel, Axolotl-Kiemen, sichtbar auf den Braustand gelegt (oder getragen) | Braustand, Platz | beliebig | alles bleibt | Trank des Lebens u. a. | `witchRitualThroughThePlayer`, `brewingStandTakesOfferingsButStillBrews`, `aSlainHoundBreaksHerSpell…` |
+| Void Reaper | – | Void-Beschwörer | weinender Obsidian, Platz; 2 Sekunden Vorwarnung, erst dann Verbrauch und Obsidian | beliebig; Sensen-Einmaligkeit unverändert | Beschwörer und Altar bleiben | Void-Kristall, Kern, Vorlage, Sense | `voidReaperRitualThroughThePlayer` |
 | Riesenkalmar | – | Ruf der Tiefe (4 Drucktinte, 4 Tinte, Nautilusschale) | offenes Wasser ≥ 8 tief plus 1 Block Schwimmraum | beliebig; Walruine einmal pro Ruine (gespeichert) | nichts verbraucht; flach, Schacht, Glasbecken abgelehnt | Herz, Trophäe, Drucktinte | `callOfTheDeepInOpenDeepWater`, `callOfTheDeepRefusesShallowNarrowWater` |
 | Riesen-Leuchtkalmar | – | Leuchtender Ruf der Tiefe | wie oben plus dunkel (kein Tageshimmel, Licht ≤ 7) | beliebig | nichts verbraucht; heller Pool abgelehnt | Herz, Leuchttrophäe | `glowingCallNeedsDarkWater` |
 
-## Offen und bewusst nicht umgesetzt
+## Offen
 
-Diese Punkte aus dem Auftrag sind **nicht** erledigt. Sie brauchen eine Designentscheidung, Grafik oder einen Client:
-- **Lebenswächter:** Sichtbar eingelegte Zutaten am Altar (Wurzeln, vereiste Knospe) und das Zurücknehmen fehlen. Dafür braucht es einen Block-Entity-Altar mit Renderer. Heute prüft das Ritual das Inventar und verbraucht erst bei Erfolg.
-- **Hexenboss:** Zutaten sichtbar in den Braustand einlegen, ein Rezepthinweis in der Hexenhütte und die Freischaltung eines Trankrezepts nach dem ersten Sieg fehlen.
-- **King Slime:** Die Ankündigung über das Schleim-Kill-Ereignis und ein günstigerer Rückkampf nach einem verlorenen Kampf fehlen.
-- **Void Reaper:** Eine markierte Erscheinungsstelle mit Vorwarnung fehlt.
-- **Leuchttrophäe:** Die platzierbare Leuchttrophäe fehlt (heute ein Item).
-- **Bosshelfer:** Die Zauberunterbrechung durch den Tod eines Hexenhunds und der lesbare Hinweis beim Trugbild fehlen. Die Obergrenzen kommen weiter aus dem Schwierigkeitsprofil.
-- **Fortschritt «Herr der Tiefe»:** Mit nur einer Trophäe und in beiden Erwerbsreihenfolgen ist er nicht im Spiel getestet. Die Bedingung besteht aus zwei unabhängigen UND-Kriterien und ist damit unabhängig von der Reihenfolge (JSON-Test). Forge-FakePlayer können keine Fortschritte erhalten.
-- **Echte Spielhäufigkeit:** Läufe mit drei festen Seeds, Zeit bis zur ersten Begegnung und die zwei zusammenhängenden Survival-Wege sind **nicht gemessen**. Natürliches Spawnen braucht echte Spieler, ein GameTest kann es nicht nachstellen. Es gibt nur die konfigurierten und berechneten Werte oben.
-- **Server:** Ein Dedicated Server mit zwei echten Spielern fehlt.
+- **Server:** Ein Dedicated Server mit zwei echten Spielern fehlt, das braucht zwei Clients. Mehrspieler-Fälle (zwei Spieler im selben Tick, fremde Opfergaben, getrennte Abklingzeiten) sind mit zwei Testspielern in GameTests belegt.
+- **«Herr der Tiefe»:** Die Vergabe des Fortschritts ist nicht im Spiel geprüft. Forge-FakePlayer bekommen keine Fortschritte, ein Versuch mit dem echten Inventar-Auslöser blieb bei ihnen ohne Wirkung. Die Bedingung besteht aus zwei unabhängigen UND-Kriterien und hängt damit nicht von der Reihenfolge ab (JSON-Test).
+- **Hexenhütte:** Ein Rezepthinweis in der Hexenhütte fehlt. Vanilla-Hexenhütten haben keine Truhe, und dafür eine neue Struktur zu bauen, wäre teuer.
+- **Survival-Wege:** Die zwei zusammenhängenden Wege sind nur als Pfad-GameTests mit echten Rezepten und Drops belegt, nicht als gespielter Survival-Lauf. Gemeint sind Sumpf → King Slime und Kalmar → Riesenkalmar.
+
+## Waffen: Haltung, Animationen, Effekte, Sounds (8. Dezember 2026)
+
+**Haltung** (im Client geprüft, `run-blockbench-mob-qa.ps1 -Mob player`):
+- **Schwerter und Kampfaxt, erste Person:** Sie sind jetzt so gross wie ein Vanilla-Schwert. Vorher füllten sie bis zu einem Drittel des Bildes. Die Kampfaxt ist etwas kleiner, wegen ihres breiten Kopfs. Quelle: `tools/item_art/sword_refpack.py` (`FIRST_PERSON_SCALE`) und `refpack_kit.tilted_display(fp_scale=…)`.
+- **Schwerter, dritte Person:** Haltung und Grösse bleiben wie von dir freigegeben, sie entsprechen der Vanilla-Haltung.
+- **Sense, erste Person:** Der Stab kommt unten rechts aus der Hand, die Klinge biegt oben zur Mitte. Vorher schwebte die Sense mitten im Bild.
+- **Sense, dritte Person:** Der Stab reicht nicht mehr in den Boden. Quelle: `tools/item_art/build_scythes.py` (`HANDS`).
+
+**Animationen** (`client/WeaponAnimations`):
+- **Sense:** In der ersten Person holt sie aus und mäht in einem weiten Bogen quer vor dem Spieler durch. In der dritten Person halten beide Hände den Stab.
+- **Kampfaxt:** In der ersten Person wird sie über die Schulter gehoben und von oben geschlagen. In der dritten Person liegt sie mit beiden Händen schräg erhoben.
+- **Schwerter:** Sie behalten den schnellen Vanilla-Diagonalschnitt.
+- Die Armhaltungen werden beim Client-Start angemeldet. Später angemeldet, brachten sie den Client zum Absturz, das ist im Client geprüft.
+
+**Sounds** (lokal synthetisiert, `tools/sounds/generate_umr_sounds.py`, ohne reine Töne gemäss Sound-Vorgabe):
+- **Schwung:** Klinge (3 Varianten), schwere Waffe (3 Varianten).
+- **Treffer pro Set:** Void (Sog und dumpfer Schlag), Himmel (Luft und feine Funken), Leben (Holz und Laub), Schleim (nasser Klatsch), Balance (tiefer Schlag und Funken).
+- Die geborgten Vanilla-Sounds der wahren Schwerter sind entfernt.
+- Die Sensen behalten ihre eigenen Mäh-Sounds.
+
+**Effekte:** Jeder Treffer mit einer UMR-Klinge oder der Kampfaxt zeigt eine kleine Partikelwolke im Set-Stil (`item/WeaponFx`). Die vorhandenen Effekte der Schwerter bleiben.
+
+**Offen:** Die Sounds sind technisch geprüft (Lautheit, keine Töne), aber nicht angehört. Die Schwünge sind nur als Einzelbilder aus der Mitte geprüft, nicht als Bewegung.
 
 ## Client-QA (8. Dezember 2026)
 
@@ -142,6 +178,27 @@ Lauf: `tools/visual_qa/run-survival-qa.ps1`, Treiber `client/SurvivalQa`, nur in
 - **Wirts-Warnung:** Die Partikel erscheinen.
 
 **Grenze:** Der Client lief auf Englisch, die deutschen Texte habe ich nicht im Bild gesehen. Die Sternchen der Stufen «stark» und «Ende» sind sich in der Farbe ähnlich. Sie unterscheiden sich in Bewegung und Takt.
+
+## Spawn-Messung (gemessen, 8. Dezember 2026)
+
+Lauf: `tools/visual_qa/run-spawn-measure.ps1`, Treiber `client/SpawnMeasureQa`. In drei Welten mit je eigenem Seed besucht ein Spieler im Kreativmodus vier Orte und steht dort je 2,5 Minuten (3000 Ticks) still. Gezählt werden alle natürlichen Spawns (`FinalizeSpawn` mit Grund NATURAL) bis 128 Blöcke um ihn.
+
+**Grenzen der Messung:** Der Spieler sucht nicht aktiv, sondern steht. Die Mob-Obergrenze füllt sich schnell mit Vanilla-Monstern, dann spawnt nichts mehr. Der Radius von 128 Blöcken reicht teils in Nachbar-Biome. Korallen-Ertrunkene entstehen durch Umwandlung und werden deshalb hier nicht gezählt.
+
+| Ort | Seed −8409…5753 | Seed 6099…2846 | Seed −3397…6087 |
+|---|---|---|---|
+| Sumpf, Nacht | kein Blauer Schleim (1 Vanilla-Schleim) | kein Blauer Schleim; 1 Lebende Fledermaus | **2 Blaue Schleime** (erster nach 43 s); 3 Lebende Fledermäuse |
+| warmer Ozean | 1 Lebender Kalmar, 1 Oktopus (nach 124 s) | 5 Lebende Axolotl, 1 Lebender Leuchtkalmar (Höhle darunter) | keine UMR-Wassermobs |
+| Wüste, Nacht | 1 Verwurzelter Husk (nach 2 s), 1 Husk | 1 Lebende Fledermaus, 1 Husk | 1 Lebende Fledermaus |
+| Tropfsteinhöhlen | keine Netz-Höhlenspinne | keine Spawns (Punkt im Gestein) | keine Netz-Höhlenspinne |
+
+**Folgerung:** Blauer Schleim und Netz-Höhlenspinne waren zu selten, Kalmar und Oktopus eher knapp. Darum wurden die Gewichte erhöht (konfiguriert):
+- Blauer Schleim: 42 → 70;
+- Netz-Höhlenspinne in Tropfsteinhöhlen: 25 → 60;
+- Lebender Kalmar: 2 → 4;
+- Oktopus: 3 → 5.
+
+Die Begegnungszeiten aus dem Auftrag, etwa 5–8 Minuten für den Blauen Schleim, sind mit dieser kurzen, stehenden Messung nicht belegt. Eine Wiederholung nach der Änderung steht aus.
 
 ## Berechnete Aufwände
 

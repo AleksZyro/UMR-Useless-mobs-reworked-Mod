@@ -34,6 +34,19 @@ Alle Details, Übersichten und offenen Punkte stehen in [docs/UMR_SURVIVAL_UPDAT
 - **Riesentintenherz:** Es bringt dem Ortskompass auf Wunsch Walruinen bei.
 - **Hinweise:** Der gebundene Ozelot zeigt den nächsten Lebenshain. Der Hilfsseelen-Allay zeigt seine Restzeit mit drei Partikelformen.
 
+### Nachtrag 08.12.2026
+- **Altäre:** Opfergaben werden sichtbar auf Altar und Braustand gelegt und lassen sich zurücknehmen. Der Naturkristall auf dem Braustand öffnet nicht mehr das Braumenü, ein echter Fehler.
+- **Void Reaper:** 2 Sekunden Vorwarnung vor seinem Erscheinen; ein Ritual, das in der Zeit zerfällt, kostet nichts.
+- **King Slime:** Das Schleim-Ereignis kündigt eine Herausforderung an. Nach einem verlorenen Kampf gibt es einmal die Beschwörung zurück.
+- **Hexe:** Der Tod eines Hundes unterbricht ihren Zauber, höchstens alle 10 Sekunden. 2–3 Trugbilder zeigen ein Erkennungsmerkmal, und ein Treffer auf die echte Hexe öffnet ein Angriffsfenster. Der erste Sieg schaltet das Rezept des Lebenskristalls frei.
+- **Leuchttrophäe:** Im Rahmen macht sie Wesen im Wasser sichtbar.
+- **Spawn-Messung:** in 3 Seeds; danach sind die Spawn-Gewichte erhöht.
+- **Waffen:**
+  - Haltung in erster und dritter Person neu eingestellt;
+  - eigene Schwünge für Sense und Kampfaxt, Armhaltung mit beiden Händen;
+  - eigene Schwung- und Treffer-Sounds pro Set;
+  - Treffer-Partikel pro Set.
+
 ### Tests
 - **Neue GameTests:**
   - `RitualGameTests`: 8 Tests, alle sieben Bosse über die echte Spieler-Benutzung.
