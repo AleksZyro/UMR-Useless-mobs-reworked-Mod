@@ -110,7 +110,7 @@ public final class WeaponFx {
         SoundEvent sound = ModSounds.weaponHit(id);
         if (sound != null) {
             level.playSound(null, target.getX(), target.getY(0.6D), target.getZ(), sound, SoundSource.PLAYERS,
-                    weapon.kind() == Kind.BLADE ? 0.8F : 0.9F, 0.92F + level.random.nextFloat() * 0.16F);
+                    weapon.set() == Set.CELESTIAL ? 1.0F : weapon.kind() == Kind.BLADE ? 0.8F : 0.9F, 0.92F + level.random.nextFloat() * 0.16F);
         }
         if (weapon.kind() != Kind.SCYTHE) {
             level.sendParticles(hitParticle(weapon.set()), target.getX(), target.getY(0.6D), target.getZ(), 8, 0.25D, 0.3D, 0.25D, 0.03D);

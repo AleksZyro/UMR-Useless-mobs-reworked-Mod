@@ -1515,6 +1515,10 @@ def _sparks(dur, seed, density, centre=6500.0, start=0.0, end=1.0):  # fine brig
     return crackle(dur, seed, density, centre=centre, width=centre * 0.38) * shape
 
 
+def _flare(dur, seed, lo, hi):  # a soft airy flare of light right on impact: body under the sparks, no tone
+    return breath(dur, seed, hi, lo) * curve([(0, 0), (0.03, 1), (0.35, 0.35), (1, 0)], dur)
+
+
 def _void_suck(dur, seed, lo=110.0, hi=700.0, until=0.6):  # air sucked in towards a point, then gone
     c = curve([(0, lo), (until, hi), (1, lo)], dur)
     e = curve([(0, 0), (until, 1), (min(1, until + 0.08), 0), (1, 0)], dur)
@@ -1599,9 +1603,9 @@ def weapon_celestial_slime_core_sword_swing(v):  # a bright, airy cut that leave
 
 def weapon_celestial_slime_core_sword_hit(v):  # starlight bursting: an airy cut and a spray of fine sparks
     dur = 0.55
-    cut = _slice(dur, 1090 + v, 0.0, 6000)
-    sparks = _sparks(dur, 1092 + v, 90, 6500, 0.02, 0.9)
-    return reverb(cut + 0.7 * sparks, 0.3, 0.3, 1094 + v, 7000)
+    cut = _slice(dur, 1090 + v, 0.0, 6000, 1.2)
+    sparks = _sparks(dur, 1092 + v, 260, 6500, 0.02, 0.9)
+    return reverb(cut + 0.9 * _flare(dur, 1095 + v, 1800, 3200) + 0.7 * sparks, 0.3, 0.3, 1094 + v, 7000)
 
 
 def weapon_true_celestial_sword_swing(v):  # a wide, shining sweep: a soft rising breath and a long sparkling trail
@@ -1613,10 +1617,10 @@ def weapon_true_celestial_sword_swing(v):  # a wide, shining sweep: a soft risin
 
 def weapon_true_celestial_sword_hit(v):  # a burst of light: a bright slash, a big spray of sparks, an airy bloom
     dur = 0.8
-    cut = _slice(dur, 1110 + v, 0.0, 6500, 1.2)
-    bloom = breath(dur, 1112 + v, 3000, 2200) * curve([(0, 0), (0.05, 1), (0.6, 0.2), (1, 0)], dur)
-    sparks = _sparks(dur, 1114 + v, 150, 7000, 0.02, 0.85)
-    return reverb(cut + 0.35 * bloom + 0.8 * sparks, 0.45, 0.35, 1116 + v, 8000)
+    cut = _slice(dur, 1110 + v, 0.0, 6500, 1.3)
+    bloom = breath(dur, 1112 + v, 3000, 2200) * curve([(0, 0), (0.04, 1), (0.6, 0.3), (1, 0)], dur)
+    sparks = _sparks(dur, 1114 + v, 380, 7000, 0.02, 0.85)
+    return reverb(cut + 1.0 * bloom + 0.8 * sparks, 0.45, 0.35, 1116 + v, 8000)
 
 
 def weapon_balance_slime_core_sword_swing(v):  # two airs at once: a low one falling, a bright one rising
@@ -1671,7 +1675,8 @@ def weapon_celestial_axe_swing(v):  # a heavy, bright arc: full air with starlig
 def weapon_celestial_axe_hit(v):  # a heavy blow that bursts into a spray of sparks
     dur = 0.65
     knock = place(dur, thud(0.25, 1190 + v, 220, 18, 0.6), 0.0)
-    return reverb(knock + 0.7 * _sparks(dur, 1192 + v, 110, 6500, 0.02, 0.8), 0.35, 0.3, 1194 + v, 7000)
+    flare = 0.5 * _flare(dur, 1195 + v, 1500, 2800)
+    return reverb(knock + flare + 0.7 * _sparks(dur, 1192 + v, 300, 6500, 0.02, 0.8), 0.35, 0.3, 1194 + v, 7000)
 
 
 def weapon_living_axe_swing(v):  # a solid wooden axe pulled round, its leaves brushing the air
@@ -1750,8 +1755,8 @@ def weapon_celestial_scythe_swing(v):  # a long, shining arc that leaves a strea
 def weapon_celestial_scythe_hit(v):  # a reaping cut that bursts into light: slash, sparks and an airy bloom
     dur = 0.75
     cut = _slice(dur, 1310 + v, 0.0, 6500, 1.3)
-    bloom = breath(dur, 1312 + v, 2800, 2000) * curve([(0, 0), (0.06, 1), (0.5, 0.1), (1, 0)], dur)
-    return reverb(cut + 0.3 * bloom + 0.75 * _sparks(dur, 1314 + v, 130, 7000, 0.03, 0.8), 0.45, 0.35, 1316 + v, 8000)
+    bloom = breath(dur, 1312 + v, 2800, 2000) * curve([(0, 0), (0.04, 1), (0.5, 0.25), (1, 0)], dur)
+    return reverb(cut + 0.7 * bloom + 0.75 * _sparks(dur, 1314 + v, 340, 7000, 0.03, 0.8), 0.45, 0.35, 1316 + v, 8000)
 
 
 def weapon_living_scythe_swing(v):  # mowing: a long arc through tall grass, the stalks hissing off the blade
