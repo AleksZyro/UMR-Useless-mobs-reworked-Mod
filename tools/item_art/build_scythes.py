@@ -40,12 +40,15 @@ TEXEL = 0.5            # item px per sprite texel
 GRIP_PX = (3.5, 3.5)   # item px of the hand on the staff
 ATLAS = (128, 64)
 SEGMENTS = 12          # blade segments along the back curve
-# Hand transforms for the V1 "Klaue" reaper scythe (tuned 30.11.2026 in the item gallery and in game, run/audit38):
-# third person the staff rises from the fist past the head and the blade claws down in front / beside the head;
-# first person the head and the whole blade with its tip stay on screen, the staff runs down to the hand.
+# Hand transforms for the V1 "Klaue" reaper scythe.
+# Third person (09.12.2026, solved for the two-handed arm pose in WeaponAnimations): the grip (GRIP_PX) sits in the
+# middle of the fist (arm-space px (-1, 8.5, 0)) and the staff crosses the fist at a right angle to the forearm, as a
+# real grip does; with the resting arms the staff runs diagonally up across the body past the off-hand shoulder and
+# the blade points forward. WeaponAnimations.STAFF_DIR and GRIP must match these numbers.
+# First person the head and the whole blade with its tip stay on screen, the staff runs down to the hand.
 HANDS = {
-    "thirdperson": ([0, 70, 85], [0, 4, 1], 0.8),
-    "firstperson": ([0, -20, 30], [-9, 3, 0], 0.28),
+    "thirdperson": ([-18.67, 45.31, 68.58], [-1.253, 2.274, 1.394], 0.7),
+    "firstperson": ([0, 160, 20], [4, 1, 0], 0.3),
 }
 
 

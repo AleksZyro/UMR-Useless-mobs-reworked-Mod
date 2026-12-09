@@ -43,7 +43,9 @@ public final class FeatureSites extends SavedData {
         SLIME_CAVE(Level.OVERWORLD, -64, 50),
         LIVING_GROVE(Level.OVERWORLD, 56, 320),
         VOID_SHRINE(Level.END, 0, 256),
-        CELESTIAL_SPIRE(Level.END, 0, 256);
+        CELESTIAL_SPIRE(Level.END, 0, 256),
+        /** Ancient whale ruins (a structure): only for a site compass upgraded with a Giant Ink Heart. */
+        WHALE_RUIN(Level.OVERWORLD, -64, 320);
 
         public final ResourceKey<Level> dimension;
         final int minY;
@@ -70,11 +72,18 @@ public final class FeatureSites extends SavedData {
                 case LIVING_GROVE -> s -> s.is(ModBlocks.LIVING_CRYSTAL_BLOCK.get());
                 case VOID_SHRINE -> s -> s.is(ModBlocks.VOID_FRAGMENT_BLOCK.get());
                 case CELESTIAL_SPIRE -> s -> s.is(ModBlocks.CELESTIAL_AETHER_BLOCK.get());
+                case WHALE_RUIN -> s -> false;   // found through the chunks' structure references, see backfill
             };
         }
 
         public Site next() {
-            return values()[(ordinal() + 1) % values().length];
+            return next(false);
+        }
+
+        /** The next site to point at; whale ruins only with the ink heart upgrade. */
+        public Site next(boolean whaleRuins) {
+            Site next = values()[(ordinal() + 1) % values().length];
+            return next == WHALE_RUIN && !whaleRuins ? values()[0] : next;
         }
     }
 
@@ -155,6 +164,9 @@ public final class FeatureSites extends SavedData {
             return 0;
         }
         int found = 0;
+        if (site == Site.WHALE_RUIN) {
+            return backfillWhaleRuins(level, centre, radius);
+        }
         Predicate<BlockState> marker = site.marker();
         for (int cx = centre.x - radius; cx <= centre.x + radius; cx++) {
             for (int cz = centre.z - radius; cz <= centre.z + radius; cz++) {
@@ -165,6 +177,35 @@ public final class FeatureSites extends SavedData {
                 BlockPos hit = find(chunk, site, marker);
                 if (hit != null && add(site, hit)) {
                     found++;
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Whale ruins in loaded chunks, from the structure references every chunk keeps (no generation, no loading). */
+    private int backfillWhaleRuins(ServerLevel level, ChunkPos centre, int radius) {
+        var registry = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        net.minecraft.world.level.levelgen.structure.Structure ruin = registry.get(com.Momik.usless_mobs.worldgen.ModStructures.ANCIENT_WHALE_RUIN_KEY);
+        if (ruin == null) {
+            return 0;
+        }
+        int found = 0;
+        for (int cx = centre.x - radius; cx <= centre.x + radius; cx++) {
+            for (int cz = centre.z - radius; cz <= centre.z + radius; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                var starts = chunk.getReferencesForStructure(ruin);
+                if (starts == null) {
+                    continue;
+                }
+                for (long start : starts) {
+                    ChunkPos startChunk = new ChunkPos(start);
+                    if (add(Site.WHALE_RUIN, new BlockPos(startChunk.getMiddleBlockX(), level.getSeaLevel() - 20, startChunk.getMiddleBlockZ()))) {
+                        found++;
+                    }
                 }
             }
         }

@@ -66,6 +66,13 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(Usless_mobs.MODID + ":slime_spike"));
 
+    public static final RegistryObject<EntityType<com.Momik.usless_mobs.entity.WebNetProjectile>> WEB_NET = ENTITY_TYPES.register("web_net",
+            () -> EntityType.Builder.<com.Momik.usless_mobs.entity.WebNetProjectile>of(com.Momik.usless_mobs.entity.WebNetProjectile::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build(Usless_mobs.MODID + ":web_net"));
+
     public static final RegistryObject<EntityType<EnderSlimeEntity>> ENDER_SCHLEIM = ENTITY_TYPES.register("ender_schleim",
             () -> EntityType.Builder.of(EnderSlimeEntity::new, MobCategory.MONSTER)
                     .sized(2.04F, 2.04F)

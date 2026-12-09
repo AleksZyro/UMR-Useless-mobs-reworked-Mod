@@ -57,4 +57,9 @@ public class NetheriteSlimeCoreSwordItem extends SwordItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.usless_mobs.netherite_slime_core_sword.tooltip").withStyle(ChatFormatting.GOLD));
     }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return WeaponFx.swing(stack, entity);
+    }
 }

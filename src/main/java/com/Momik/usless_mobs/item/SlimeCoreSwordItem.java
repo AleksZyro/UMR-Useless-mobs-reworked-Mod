@@ -61,4 +61,9 @@ public class SlimeCoreSwordItem extends SwordItem {
     public boolean isFoil(ItemStack stack) {
         return true;
     }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return WeaponFx.swing(stack, entity);
+    }
 }

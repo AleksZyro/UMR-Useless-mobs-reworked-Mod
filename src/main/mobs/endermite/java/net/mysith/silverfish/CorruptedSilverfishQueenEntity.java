@@ -26,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     public static final float SCALE = 2.4F;
     public static final int BROOD_CAP = 6;
+    public static final int MIN_SHARDS = 9;
     public static final int BROOD_INTERVAL_TICKS = 120;
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(
@@ -85,6 +86,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
             brood.moveTo(this.getX() + Math.cos(angle) * 1.6D, this.getY(), this.getZ() + Math.sin(angle) * 1.6D,
                     this.random.nextFloat() * 360.0F, 0.0F);
             brood.setTarget(this.getTarget());
+            brood.getPersistentData().putBoolean(CorruptedSilverfishEntity.BROOD_TAG, true);
             if (level.addFreshEntity(brood)) {
                 hatched++;
                 level.sendParticles(ParticleTypes.SCULK_SOUL, brood.getX(), brood.getY() + 0.3D, brood.getZ(), 6, 0.2D, 0.2D, 0.2D, 0.02D);
@@ -110,7 +112,8 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(new ItemStack(ModItems.CORRUPTED_SHARD.get(), 6 + this.random.nextInt(4 + safeLooting)));
+        // at least nine: one victory always pays for one Corrupted Crystal (recipe: 9 shards)
+        this.spawnAtLocation(new ItemStack(ModItems.CORRUPTED_SHARD.get(), MIN_SHARDS + this.random.nextInt(3 + safeLooting)));
         this.spawnAtLocation(new ItemStack(ModItems.SILVER_DUST.get(), 4 + this.random.nextInt(4)));
     }
 

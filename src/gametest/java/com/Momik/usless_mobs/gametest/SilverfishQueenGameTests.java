@@ -15,7 +15,7 @@ import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 
 /**
  * The Silberfisch-Königin: the lure is crafted from the common corrupted silverfish drops, calls her on deep stone,
- * she hatches brood up to her cap and her death always leaves 6 to 9 corrupted shards.
+ * she hatches brood up to her cap and her death always leaves 9 to 11 corrupted shards (one Corrupted Crystal).
  */
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
@@ -45,7 +45,7 @@ public final class SilverfishQueenGameTests {
         int before = chain.count("corrupted_shard");
         chain.killEntity(queen);
         int shards = chain.count("corrupted_shard") - before;
-        helper.assertTrue(shards >= 6 && shards <= 10, "the queen drops 6 to 9 shards (plus a possible normal one), got " + shards);
+        helper.assertTrue(shards >= 9 && shards <= 12, "the queen drops 9 to 11 shards (plus a possible normal one), got " + shards);
         target.discard();
         helper.succeed();
     }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "S S",
+    " G ",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "usless_mobs:web_gland"
+    }
+  },
+  "result": {
+    "item": "usless_mobs:web_net",
+    "count": 2
+  }
+}

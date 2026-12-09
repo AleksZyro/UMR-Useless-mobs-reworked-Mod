@@ -42,6 +42,9 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
+    /** Persistent tag on silverfish hatched by the queen. */
+    public static final String BROOD_TAG = "usless_mobs.QueenBrood";
+
     // Visual size stays unchanged; decorative legs/crystal tips are not the damage volume.
     public static final float MODEL_SCALE = 0.90F;
     // Compact body core requested by Andrin; keep head/tail damage parts overlapping it.
@@ -449,6 +452,11 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
 
         int safeLooting = Math.max(0, looting);
+        if (this.getPersistentData().getBoolean(BROOD_TAG)) {
+            // the queen's brood: one chitin only, so keeping her fight open never beats winning it
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CHITIN.get()));
+            return;
+        }
         int chitin = 1 + this.random.nextInt(2) + (safeLooting > 0 && this.random.nextFloat() < Math.min(0.85F, 0.35F * safeLooting) ? 1 : 0);
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CHITIN.get(), chitin));
 

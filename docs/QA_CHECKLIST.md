@@ -52,3 +52,16 @@ Diese Matrix trennt automatische Prüfungen von manueller Laufzeit- und Sichtpr�
 - [ ] mit Curios 5.10+
 - [ ] ohne JEI
 - [ ] mit JEI 15.20+
+
+## Survival-Update (manuell, offen)
+
+Automatisch belegt sind die Regeln in `RitualGameTests` und `SurvivalRulesGameTests`. Im echten Spiel steht noch aus:
+
+- [ ] jede Ablehnungsmeldung eines Rituals erscheint auf Deutsch und Englisch in der Aktionsleiste (Englisch «zu flach» geprüft)
+- [x] Hilfsseelen-Allay: die drei Restzeit-Stufen sind ohne Farbunterscheidung erkennbar (Client-QA 08.12.2026)
+- [x] Wurfnetz: Textur, Flugbahn, Spinnweben-Partikel beim Treffer (Client-QA 08.12.2026)
+- [x] Wurzelgeist-Heilfeld ist sichtbar und heilt (Client-QA 08.12.2026)
+- [x] erster Schlag auf einen korrumpierten Wirt: Partikel sichtbar (Client-QA 08.12.2026; Klang nicht angehört)
+- [ ] Ortskompass mit Riesentintenherz: Walruine wählbar und gefunden
+- [ ] Dedicated Server mit zwei Spielern: Ritual gleichzeitig, Gateway-Abklingzeit getrennt, Oktopus-Tausch
+- [ ] Begegnungszeiten mit drei festen Seeds (Sumpf bei Nacht, Ozean, Höhlen, End-Inseln)

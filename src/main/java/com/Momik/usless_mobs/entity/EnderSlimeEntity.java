@@ -61,6 +61,9 @@ public class EnderSlimeEntity extends Slime {
         if (!(level instanceof ServerLevelAccessor serverLevel)) {
             return false;
         }
+        if (spawnType == MobSpawnType.NATURAL && !com.Momik.usless_mobs.world.SurvivalSpawnRules.enderSlimeLocation(level, pos, random)) {
+            return false;
+        }
         return Monster.checkMonsterSpawnRules((EntityType<? extends Monster>) (EntityType<?>) entityType, serverLevel, spawnType, pos, random);
     }
 

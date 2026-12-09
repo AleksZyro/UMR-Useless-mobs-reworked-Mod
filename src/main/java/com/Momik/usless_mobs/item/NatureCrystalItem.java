@@ -60,7 +60,9 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.PASS;
         }
 
-        if (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()) || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get())) {
+        // offerings laid on the altar (visible item displays) count first; otherwise both must be carried
+        boolean laid = com.Momik.usless_mobs.ritual.RitualOfferings.complete(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
+        if (!laid && (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()) || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get()))) {
             player.displayClientMessage(Component.translatable("item.usless_mobs.nature_crystal.needs_altar_materials")
                     .withStyle(ChatFormatting.GREEN), true);
             return InteractionResult.FAIL;
@@ -72,12 +74,21 @@ public class NatureCrystalItem extends Item {
         }
 
         boss.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, player.getYRot(), 0.0F);
+        boss.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, boss);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(player, failure);
+            return InteractionResult.FAIL;
+        }
         boss.setTarget(player);
         if (!serverLevel.addFreshEntity(boss)) {
             return InteractionResult.FAIL;
         }
 
-        if (!player.getAbilities().instabuild) {
+        if (laid) {
+            com.Momik.usless_mobs.ritual.RitualOfferings.consume(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
+            if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
+        } else if (!player.getAbilities().instabuild) {
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get());
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
             context.getItemInHand().shrink(1);
@@ -138,9 +149,10 @@ public class NatureCrystalItem extends Item {
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
-        if (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get())
+        boolean laid = com.Momik.usless_mobs.ritual.RitualOfferings.complete(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get(), com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get(), com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());
+        if (!laid && (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get())
                 || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get())
-                || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get())) {
+                || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get()))) {
             player.displayClientMessage(Component.translatable("item.usless_mobs.nature_crystal.needs_witch_materials")
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return InteractionResult.FAIL;
@@ -151,11 +163,20 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.FAIL;
         }
         boss.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, player.getYRot(), 0.0F);
+        boss.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, boss);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(player, failure);
+            return InteractionResult.FAIL;
+        }
         boss.setTarget(player);
         if (!serverLevel.addFreshEntity(boss)) {
             return InteractionResult.FAIL;
         }
-        if (!player.getAbilities().instabuild) {
+        if (laid) {
+            com.Momik.usless_mobs.ritual.RitualOfferings.consume(serverLevel, pos, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get(), com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get(), com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());
+            if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
+        } else if (!player.getAbilities().instabuild) {
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get());
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get());
             consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());

@@ -1,0 +1,49 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "witch_defeated": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:witch_boss"
+            }
+          }
+        ]
+      }
+    },
+    "has_potion_of_life": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "usless_mobs:potion_of_life"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "usless_mobs:living_crystal"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "witch_defeated",
+      "has_potion_of_life",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "usless_mobs:living_crystal"
+    ]
+  }
+}

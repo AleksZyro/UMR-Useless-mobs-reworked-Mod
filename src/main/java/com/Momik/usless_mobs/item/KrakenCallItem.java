@@ -32,7 +32,12 @@ import java.util.List;
  * call is consumed. Same style as the Void Summoner and the King Slime summoner.
  */
 public class KrakenCallItem extends Item {
-    public static final int MIN_DEPTH = 3;
+    /** Contiguous water blocks straight down from the surface the player looks at. */
+    public static final int MIN_DEPTH = 8;
+    /** Open water around the kraken's hitbox (sides and above). */
+    public static final double SWIM_MARGIN = 1.0D;
+    /** Highest block or sky light where the glow kraken rises. */
+    public static final int GLOW_MAX_LIGHT = 7;
     private final boolean glow;
 
     public KrakenCallItem(boolean glow, Properties properties) {
@@ -58,7 +63,6 @@ public class KrakenCallItem extends Item {
         }
         GiantSquidEntity squid = summon(serverLevel, hit.getBlockPos(), player, glow);
         if (squid == null) {
-            player.displayClientMessage(Component.translatable("item.usless_mobs.kraken_call.needs_water"), true);
             return InteractionResultHolder.fail(stack);
         }
         if (!player.getAbilities().instabuild) {
@@ -70,21 +74,25 @@ public class KrakenCallItem extends Item {
     }
 
     /**
-     * Summons the kraken below the water surface at {@code surface}. Returns null (nothing changes) when the water
-     * there is not at least {@link #MIN_DEPTH} blocks deep.
+     * Summons the kraken below the water surface at {@code surface}. Refused (null, nothing consumed, the reason told
+     * to {@code caller}) unless the water there is at least {@link #MIN_DEPTH} blocks deep in one column, the kraken's
+     * real hitbox plus {@link #SWIM_MARGIN} block on every side and above is open water, no other boss fights nearby
+     * and, for the glow kraken, the water where it rises is dark ({@link #GLOW_MAX_LIGHT}).
      */
     @Nullable
     public static GiantSquidEntity summon(ServerLevel level, BlockPos surface, @Nullable Player caller, boolean glow) {
         if (!level.getFluidState(surface).is(FluidTags.WATER)) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, com.Momik.usless_mobs.ritual.BossRitual.Failure.TOO_SHALLOW, MIN_DEPTH);
             return null;
         }
-        int depth = 0;
+        int depth = 1;
         BlockPos bottom = surface;
-        while (depth < 16 && level.getFluidState(bottom.below()).is(FluidTags.WATER)) {
+        while (depth < 64 && level.getFluidState(bottom.below()).is(FluidTags.WATER)) {
             bottom = bottom.below();
             depth++;
         }
-        if (depth + 1 < MIN_DEPTH) {
+        if (depth < MIN_DEPTH) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, com.Momik.usless_mobs.ritual.BossRitual.Failure.TOO_SHALLOW, MIN_DEPTH);
             return null;
         }
         GiantSquidEntity squid = glow
@@ -95,6 +103,22 @@ public class KrakenCallItem extends Item {
         }
         squid.moveTo(bottom.getX() + 0.5D, bottom.getY() + 0.1D, bottom.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         squid.finalizeSpawn(level, level.getCurrentDifficultyAt(bottom), MobSpawnType.MOB_SUMMONED, null, null);
+        if (com.Momik.usless_mobs.ritual.BossRitual.encounterActive(level, squid.position())) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, com.Momik.usless_mobs.ritual.BossRitual.Failure.ENCOUNTER_ACTIVE);
+            return null;
+        }
+        if (!com.Momik.usless_mobs.ritual.BossRitual.fitsInWater(level, squid, SWIM_MARGIN)) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, com.Momik.usless_mobs.ritual.BossRitual.Failure.TOO_NARROW);
+            return null;
+        }
+        // open water under the daytime sky is always too bright; otherwise the measured light where it rises decides
+        // (heightmap, not light: nothing above the surface but sky; it updates with every block change)
+        boolean daylit = level.isDay() && level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                surface.getX(), surface.getZ()) <= surface.getY() + 1;
+        if (glow && (daylit || !com.Momik.usless_mobs.ritual.BossRitual.isDark(level, BlockPos.containing(squid.getBoundingBox().getCenter()), GLOW_MAX_LIGHT))) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, com.Momik.usless_mobs.ritual.BossRitual.Failure.TOO_BRIGHT);
+            return null;
+        }
         squid.setPersistenceRequired();
         if (caller != null && !caller.isCreative() && !caller.isSpectator()) {
             squid.setTarget(caller);

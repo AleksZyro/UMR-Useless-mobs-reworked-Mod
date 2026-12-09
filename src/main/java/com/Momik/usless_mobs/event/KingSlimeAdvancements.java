@@ -21,8 +21,21 @@ public final class KingSlimeAdvancements {
         player.getAdvancements().award(advancement, "trigger");
     }
 
+    /** Kept in the persisted player data, so it survives death; set by {@link NetherVisitTracker}. */
+    public static final String VISITED_NETHER_TAG = "usless_mobs.VisitedNether";
+
     public static boolean hasEnteredNether(ServerPlayer player) {
+        if (player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBoolean(VISITED_NETHER_TAG)) {
+            return true;
+        }
         Advancement advancement = player.server.getAdvancements().getAdvancement(ENTER_NETHER);
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
+    public static void markNetherVisited(ServerPlayer player) {
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        net.minecraft.nbt.CompoundTag persisted = data.getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        persisted.putBoolean(VISITED_NETHER_TAG, true);
+        data.put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);
     }
 }

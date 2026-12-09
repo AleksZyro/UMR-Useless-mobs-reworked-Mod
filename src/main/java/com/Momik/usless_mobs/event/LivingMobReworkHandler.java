@@ -47,7 +47,7 @@ public final class LivingMobReworkHandler {
     private static final String NEXT_ATTACK_KEY = "UmrNatureNextAttack";
     private static final String POLAR_CHARGE_KEY = "UmrPolarCharge";
     private static final String POLAR_CHARGE_UNTIL_KEY = "UmrPolarChargeUntil";
-    private static final String OCELOT_OWNER_KEY = "UmrOcelotOwner";
+    public static final String OCELOT_OWNER_KEY = "UmrOcelotOwner";
     private static final String OCELOT_NEXT_POUNCE_KEY = "UmrOcelotNextPounce";
     private static final String OCELOT_MARK_OWNER_KEY = "UmrOcelotMarkOwner";
     private static final String OCELOT_MARK_UNTIL_KEY = "UmrOcelotMarkUntil";
@@ -469,6 +469,9 @@ public final class LivingMobReworkHandler {
     private static void tickWitchDecoy(LivingEntity decoy, ServerLevel level) {
         int ticks = decoy.getPersistentData().getInt(WitchBossEntity.DECOY_TICKS_KEY) - 1;
         decoy.getPersistentData().putInt(WitchBossEntity.DECOY_TICKS_KEY, ticks);
+        if (ticks % 8 == 0) {   // the tell: illusions swirl violet above the head, the real witch never does
+            level.sendParticles(ParticleTypes.WITCH, decoy.getX(), decoy.getY(1.3D), decoy.getZ(), 3, 0.1D, 0.05D, 0.1D, 0.0D);
+        }
         if (ticks <= 0) {
             level.sendParticles(ParticleTypes.POOF,
                     decoy.getX(), decoy.getY(0.5D), decoy.getZ(),

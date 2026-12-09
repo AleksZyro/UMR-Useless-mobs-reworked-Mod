@@ -52,6 +52,23 @@ public class NatureRelicItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
+        if (relic == Relic.GIANT_INK_HEART) {
+            InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            ItemStack compass = player.getItemInHand(other);
+            if (compass.is(com.Momik.usless_mobs.registry.ModItems.SITE_COMPASS.get())
+                    && !com.Momik.usless_mobs.item.SiteCompassItem.findsWhaleRuins(compass)) {
+                if (!level.isClientSide) {
+                    compass.getOrCreateTag().putBoolean(com.Momik.usless_mobs.item.SiteCompassItem.WHALE_RUINS_TAG, true);
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                            "item.usless_mobs.site_compass.whale_ruins_added").withStyle(ChatFormatting.DARK_AQUA), true);
+                    emit((ServerLevel) level, player, ParticleTypes.SQUID_INK, SoundEvents.CONDUIT_ACTIVATE, 0.7F, 1.4F);
+                }
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            }
+        }
         if (!level.isClientSide) {
             applyRelicPower((ServerLevel) level, player);
             player.getCooldowns().addCooldown(this, relic.cooldownTicks);

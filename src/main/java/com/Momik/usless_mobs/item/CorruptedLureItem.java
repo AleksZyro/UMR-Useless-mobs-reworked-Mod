@@ -49,6 +49,11 @@ public class CorruptedLureItem extends Item {
         }
         queen.moveTo(stone.getX() + 0.5D, stone.getY() + 1.0D, stone.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         queen.finalizeSpawn(level, level.getCurrentDifficultyAt(stone), MobSpawnType.MOB_SUMMONED, null, null);
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(level, queen);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(caller, failure);
+            return null;
+        }
         queen.setPersistenceRequired();
         if (caller != null && !caller.isCreative()) {
             queen.setTarget(caller);

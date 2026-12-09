@@ -381,6 +381,45 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         }
     }
 
+    /** Raw fish the octopus accepts in exchange for what it carries. */
+    public static boolean isTradeFish(ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.COD) || stack.is(net.minecraft.world.item.Items.SALMON)
+                || stack.is(net.minecraft.world.item.Items.TROPICAL_FISH);
+    }
+
+    /**
+     * Fish for the carried object: the player gets exactly the item the octopus holds (into the inventory, or at the
+     * player's feet when it is full), one fish is used and the carry slot is cleared before anything is handed over, so
+     * a second right click in the same tick or the octopus's death afterwards cannot give the item again.
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        ItemStack fish = player.getItemInHand(hand);
+        if (!isTradeFish(fish)) {
+            return super.mobInteract(player, hand);
+        }
+        ItemStack carried = this.getMainHandItem();
+        if (carried.isEmpty()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (!this.level().isClientSide) {
+            ItemStack reward = carried.copy();
+            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            carriedObjectTicks = 0;
+            objectCooldown = 200;
+            if (!player.getAbilities().instabuild) {
+                fish.shrink(1);
+            }
+            if (!player.getInventory().add(reward)) {
+                player.drop(reward, false);
+            }
+            ((ServerLevel) this.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,
+                    this.getX(), this.getY(0.6D), this.getZ(), 16, 0.4D, 0.3D, 0.4D, 0.05D);
+            this.playSound(ModSounds.OCTOPUS_SQUEEZE.get(), 0.8F, 1.3F);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(this.level().isClientSide);
+    }
+
     private void dropCarriedObject() {
         ItemStack carried = this.getMainHandItem();
         if (carried.isEmpty()) {

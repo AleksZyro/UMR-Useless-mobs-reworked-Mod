@@ -72,6 +72,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(),
                 context -> new BlockbenchMobRenderer<>(context, "rooted_husk", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.WEB_NET.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
@@ -131,6 +132,8 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        // the weapon arm poses extend HumanoidModel.ArmPose: they must exist before any player model is drawn
+        event.enqueueWork(WeaponAnimations::init);
         com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
         event.enqueueWork(() -> {
             ItemProperties.register(ModItems.SLIME_KOMPASS.get(),

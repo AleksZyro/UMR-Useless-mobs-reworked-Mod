@@ -43,6 +43,8 @@ public final class AncientWhaleRuinPiece extends StructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structureManager,
                             ChunkGenerator chunkGenerator, RandomSource random,
                             BoundingBox chunkBounds, ChunkPos chunkPos, BlockPos pivot) {
+        com.Momik.usless_mobs.world.FeatureSites.record(level, com.Momik.usless_mobs.world.FeatureSites.Site.WHALE_RUIN,
+                this.getBoundingBox().getCenter());
         floodNavigationVolume(level, chunkBounds);
         buildFoundation(level, chunkBounds);
         buildTreasury(level, chunkBounds);

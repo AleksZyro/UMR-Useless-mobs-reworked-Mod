@@ -88,16 +88,36 @@ public class SoulEndermiteSpawnHandler {
         QUEUED_GATEWAY_PEARL_IDS.clear();
     }
 
+    /** Game time before which this player's gateway pearls bring no new mite; kept with the player (death included). */
+    public static final String NEXT_GATEWAY_MITE_KEY = "usless_mobs.NextGatewayMite";
+    /** After a gateway mite, five minutes until the next one for the same player. */
+    public static final long GATEWAY_MITE_COOLDOWN = 20L * 60L * 5L;
+
     private static void onGatewayPearlTeleport(ServerLevel serverLevel, Player player) {
         net.minecraft.nbt.CompoundTag data = player.getPersistentData();
         int count = data.getInt(GATEWAY_THROW_COUNT_KEY) + 1;
         data.putInt(GATEWAY_THROW_COUNT_KEY, count);
-
         MySithMod.LOGGER.debug("[SoulEndermite] Gateway pearl teleport #{} for {}", count, player.getName().getString());
-
-        if (count % SPAWN_EVERY_N_PEARLS == 0) {
+        if (count % SPAWN_EVERY_N_PEARLS == 0 && takeGatewayMite(serverLevel, player)) {
             spawnSoulEndermite(serverLevel, player.getX(), player.getY(), player.getZ());
         }
+    }
+
+    /**
+     * The first real gateway transfer of a player always brings a Soul Endermite; then each player waits
+     * {@link #GATEWAY_MITE_COOLDOWN} on their own. The time is stored in the player's persisted data, so saving,
+     * reloading or dying does not reset it, and two players never share it.
+     */
+    public static boolean takeGatewayMite(ServerLevel level, Player player) {
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        net.minecraft.nbt.CompoundTag persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        long now = level.getGameTime();
+        if (persisted.contains(NEXT_GATEWAY_MITE_KEY) && persisted.getLong(NEXT_GATEWAY_MITE_KEY) > now) {
+            return false;
+        }
+        persisted.putLong(NEXT_GATEWAY_MITE_KEY, now + GATEWAY_MITE_COOLDOWN);
+        data.put(Player.PERSISTED_NBT_TAG, persisted);
+        return true;
     }
 
     private static void spawnSoulEndermite(ServerLevel level, double x, double y, double z) {

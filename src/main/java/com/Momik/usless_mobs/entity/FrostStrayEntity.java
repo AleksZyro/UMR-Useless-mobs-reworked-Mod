@@ -230,8 +230,10 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.max(0, looting);
-        if (this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.12F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get()));
+        if (recentlyHit) {
+            // guaranteed on a player kill; Looting adds a chance for a second core (vanilla strays: 18 %, LivingDropsHandler)
+            int cores = 1 + (this.random.nextFloat() < Math.min(0.60F, safeLooting * 0.15F) ? 1 : 0);
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get(), cores));
         }
         if (this.random.nextFloat() < Math.min(0.85F, 0.45F + safeLooting * 0.10F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 2 + this.random.nextInt(3)));

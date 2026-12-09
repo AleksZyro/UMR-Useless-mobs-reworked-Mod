@@ -44,6 +44,9 @@ public class VoidSummonerItem extends Item {
 
         Player player = context.getPlayer();
         BlockPos altarPos = context.getClickedPos();
+        if (player == null) {
+            return InteractionResult.PASS;
+        }
         if (context.getClickedFace() != Direction.UP || !level.getBlockState(altarPos).is(Blocks.CRYING_OBSIDIAN)) {
             if (player != null) {
                 player.displayClientMessage(Component.translatable("item.usless_mobs.void_summoner.needs_altar"), true);
@@ -58,36 +61,20 @@ public class VoidSummonerItem extends Item {
         BlockPos spawnPos = altarPos.above();
         VoidReaperEntity reaper = ModEntities.VOID_REAPER.get().create(serverLevel);
         if (reaper == null) {
-            return InteractionResult.PASS;
+            return InteractionResult.FAIL;
         }
 
         reaper.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
                 level.random.nextFloat() * 360.0F, 0.0F);
         reaper.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), MobSpawnType.MOB_SUMMONED, null, null);
-        reaper.setPersistenceRequired();
-        if (player != null) {
-            reaper.setTarget(player);
-        }
-
-        if (!serverLevel.addFreshEntity(reaper)) {
+        com.Momik.usless_mobs.ritual.BossRitual.Failure failure = com.Momik.usless_mobs.ritual.BossRitual.check(serverLevel, reaper);
+        if (failure != null) {
+            com.Momik.usless_mobs.ritual.BossRitual.tell(player, failure);
             return InteractionResult.FAIL;
         }
-        serverLevel.setBlock(altarPos, Blocks.OBSIDIAN.defaultBlockState(), 3);
-        serverLevel.sendParticles(ParticleTypes.SCULK_SOUL,
-                spawnPos.getX() + 0.5D, spawnPos.getY() + 1.0D, spawnPos.getZ() + 0.5D,
-                80, 1.1D, 0.75D, 1.1D, 0.08D);
-        serverLevel.sendParticles(ParticleTypes.PORTAL,
-                spawnPos.getX() + 0.5D, spawnPos.getY() + 0.7D, spawnPos.getZ() + 0.5D,
-                80, 0.8D, 0.8D, 0.8D, 0.35D);
-        serverLevel.playSound(null, spawnPos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.0F, 0.65F);
-
-        ItemStack stack = context.getItemInHand();
-        if (player == null || !player.getAbilities().instabuild) {
-            stack.shrink(1);
-        }
-        if (player != null) {
-            player.displayClientMessage(Component.translatable("item.usless_mobs.void_summoner.used"), true);
-        }
+        // the reaper does not appear at once: the spot is marked for two seconds (VoidReaperWarning); the summoner and
+        // the altar are only used when it really arrives
+        com.Momik.usless_mobs.ritual.VoidReaperWarning.start(serverLevel, altarPos, player);
         return InteractionResult.CONSUME;
     }
 

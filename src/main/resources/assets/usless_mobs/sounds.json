@@ -2558,5 +2558,464 @@
         "pitch": 1.12
       }
     ]
+  },
+  "weapon_schleimkern_schwert_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_schleimkern_schwert_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/schleimkern_schwert_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/schleimkern_schwert_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/schleimkern_schwert_swing_3"
+      }
+    ]
+  },
+  "weapon_schleimkern_schwert_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_schleimkern_schwert_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/schleimkern_schwert_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/schleimkern_schwert_hit_2"
+      }
+    ]
+  },
+  "weapon_netherite_slime_core_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_netherite_slime_core_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/netherite_slime_core_sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/netherite_slime_core_sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/netherite_slime_core_sword_swing_3"
+      }
+    ]
+  },
+  "weapon_netherite_slime_core_sword_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_netherite_slime_core_sword_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/netherite_slime_core_sword_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/netherite_slime_core_sword_hit_2"
+      }
+    ]
+  },
+  "weapon_void_slime_core_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_void_slime_core_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/void_slime_core_sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/void_slime_core_sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/void_slime_core_sword_swing_3"
+      }
+    ]
+  },
+  "weapon_void_slime_core_sword_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_void_slime_core_sword_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/void_slime_core_sword_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/void_slime_core_sword_hit_2"
+      }
+    ]
+  },
+  "weapon_true_void_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_true_void_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/true_void_sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_void_sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_void_sword_swing_3"
+      }
+    ]
+  },
+  "weapon_true_void_sword_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_true_void_sword_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/true_void_sword_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_void_sword_hit_2"
+      }
+    ]
+  },
+  "weapon_celestial_slime_core_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_slime_core_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_slime_core_sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_slime_core_sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_slime_core_sword_swing_3"
+      }
+    ]
+  },
+  "weapon_celestial_slime_core_sword_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_slime_core_sword_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_slime_core_sword_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_slime_core_sword_hit_2"
+      }
+    ]
+  },
+  "weapon_true_celestial_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_true_celestial_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/true_celestial_sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_celestial_sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_celestial_sword_swing_3"
+      }
+    ]
+  },
+  "weapon_true_celestial_sword_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_true_celestial_sword_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/true_celestial_sword_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_celestial_sword_hit_2"
+      }
+    ]
+  },
+  "weapon_balance_slime_core_sword_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_slime_core_sword_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_slime_core_sword_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_slime_core_sword_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_slime_core_sword_swing_3"
+      }
+    ]
+  },
+  "weapon_balance_slime_core_sword_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_slime_core_sword_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_slime_core_sword_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_slime_core_sword_hit_2"
+      }
+    ]
+  },
+  "weapon_true_living_axe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_true_living_axe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/true_living_axe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_living_axe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_living_axe_swing_3"
+      }
+    ]
+  },
+  "weapon_true_living_axe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_true_living_axe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/true_living_axe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/true_living_axe_hit_2"
+      }
+    ]
+  },
+  "weapon_voidbound_axe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_voidbound_axe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_axe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_axe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_axe_swing_3"
+      }
+    ]
+  },
+  "weapon_voidbound_axe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_voidbound_axe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_axe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_axe_hit_2"
+      }
+    ]
+  },
+  "weapon_celestial_axe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_axe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_axe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_axe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_axe_swing_3"
+      }
+    ]
+  },
+  "weapon_celestial_axe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_axe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_axe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_axe_hit_2"
+      }
+    ]
+  },
+  "weapon_living_axe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_living_axe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/living_axe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_axe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_axe_swing_3"
+      }
+    ]
+  },
+  "weapon_living_axe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_living_axe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/living_axe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_axe_hit_2"
+      }
+    ]
+  },
+  "weapon_balance_axe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_axe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_axe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_axe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_axe_swing_3"
+      }
+    ]
+  },
+  "weapon_balance_axe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_axe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_axe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_axe_hit_2"
+      }
+    ]
+  },
+  "weapon_sith_scythe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_sith_scythe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/sith_scythe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/sith_scythe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/sith_scythe_swing_3"
+      }
+    ]
+  },
+  "weapon_sith_scythe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_sith_scythe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/sith_scythe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/sith_scythe_hit_2"
+      }
+    ]
+  },
+  "weapon_voidbound_scythe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_voidbound_scythe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_scythe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_scythe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_scythe_swing_3"
+      }
+    ]
+  },
+  "weapon_voidbound_scythe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_voidbound_scythe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_scythe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/voidbound_scythe_hit_2"
+      }
+    ]
+  },
+  "weapon_balance_scythe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_scythe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_scythe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_scythe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_scythe_swing_3"
+      }
+    ]
+  },
+  "weapon_balance_scythe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_balance_scythe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/balance_scythe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/balance_scythe_hit_2"
+      }
+    ]
+  },
+  "weapon_celestial_scythe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_scythe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_scythe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_scythe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_scythe_swing_3"
+      }
+    ]
+  },
+  "weapon_celestial_scythe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_celestial_scythe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/celestial_scythe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/celestial_scythe_hit_2"
+      }
+    ]
+  },
+  "weapon_living_scythe_swing": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_living_scythe_swing",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/living_scythe_swing_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_scythe_swing_2"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_scythe_swing_3"
+      }
+    ]
+  },
+  "weapon_living_scythe_hit": {
+    "category": "player",
+    "subtitle": "subtitles.usless_mobs.weapon_living_scythe_hit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/weapon/living_scythe_hit_1"
+      },
+      {
+        "name": "usless_mobs:entity/weapon/living_scythe_hit_2"
+      }
+    ]
   }
 }

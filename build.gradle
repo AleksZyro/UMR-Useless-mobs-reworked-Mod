@@ -120,6 +120,16 @@ minecraft {
                 property 'umr.qa.worldgenCount', project.findProperty('umrQaWorldgenCount') ?: '2'
             }
             // UI QA (UmrUiQa): Repath pack availability and the three creative tabs.
+            if (project.hasProperty('umrQaWeaponMotion')) {
+                property 'umr.qa.weaponmotion', project.property('umrQaWeaponMotion')
+            }
+            if (project.hasProperty('umrQaSpawnMeasure')) {
+                property 'umr.qa.spawnmeasure', project.property('umrQaSpawnMeasure')
+                property 'umr.qa.spawnmeasure.only', project.findProperty('umrQaSpawnMeasureOnly') ?: ''
+            }
+            if (project.hasProperty('umrQaSurvival')) {
+                property 'umr.qa.survival', project.property('umrQaSurvival')
+            }
             if (project.hasProperty('umrQaUi')) {
                 property 'umr.qa.ui', project.property('umrQaUi')
             }

@@ -325,6 +325,71 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (throwCooldown > 0) throwCooldown--;
         if (blinkCooldown > 0) blinkCooldown--;
         if (noLevitateTicks > 0) noLevitateTicks--;
+        if (interruptCooldown > 0) interruptCooldown--;
+        if (revealTicks > 0) revealTicks--;
+    }
+
+    /** At most one hound interruption per {@link #INTERRUPT_COOLDOWN}: a group cannot keep her from casting for good. */
+    public static final int INTERRUPT_COOLDOWN = 200;
+    public static final String DECOY_OWNER_KEY = "UmrWitchBossDecoyOwner";
+    /** How long the decoys stand (5 s) and how long the attack window after spotting her lasts (1.5 s). */
+    public static final int DECOY_TICKS = 100;
+    public static final int REVEAL_TICKS = 30;
+    private int interruptCooldown;
+    private int revealTicks;
+
+    /**
+     * A hunt hound fell: if she is still preparing a spell (telegraph), it breaks off. Returns whether it did.
+     */
+    public boolean houndSlain() {
+        if (interruptCooldown > 0 || ability == Ability.NONE || abilityTick >= telegraph) {
+            return false;
+        }
+        cancelAbility("hurt");
+        stunTicks = Math.max(stunTicks, 15);
+        interruptCooldown = INTERRUPT_COOLDOWN;
+        sound(ModSounds.WITCH_BOSS_SHRIEK.get(), 1.2F, 1.4F);
+        return true;
+    }
+
+    public boolean isPreparingSpell() {
+        return ability != Ability.NONE && abilityTick < telegraph;
+    }
+
+    /** Test hook: starts the telegraph of a spell against {@code target}. */
+    public void beginTestSpell(LivingEntity target) {
+        ability = Ability.BARRAGE;
+        abilityTarget = target;
+        abilityTick = 0;
+        telegraph = 40;
+        abilityEnd = 60;
+    }
+
+    public int revealTicks() {
+        return revealTicks;
+    }
+
+    private boolean hasDecoys() {
+        return !this.level().getEntitiesOfClass(Rabbit.class, this.getBoundingBox().inflate(24.0D),
+                r -> r.isAlive() && r.getPersistentData().hasUUID(DECOY_OWNER_KEY)
+                        && r.getPersistentData().getUUID(DECOY_OWNER_KEY).equals(this.getUUID())).isEmpty();
+    }
+
+    /** Whoever hits the real witch among her decoys pops them all and gets a short opening. */
+    private void revealAmongDecoys() {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        for (Rabbit decoy : level.getEntitiesOfClass(Rabbit.class, this.getBoundingBox().inflate(24.0D),
+                r -> r.getPersistentData().hasUUID(DECOY_OWNER_KEY) && r.getPersistentData().getUUID(DECOY_OWNER_KEY).equals(this.getUUID()))) {
+            level.sendParticles(ParticleTypes.POOF, decoy.getX(), decoy.getY(0.5D), decoy.getZ(), 12, 0.25D, 0.25D, 0.25D, 0.02D);
+            decoy.discard();
+        }
+        this.removeEffect(MobEffects.INVISIBILITY);
+        this.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0));
+        cancelAbility("hurt");
+        stunTicks = Math.max(stunTicks, REVEAL_TICKS);
+        revealTicks = REVEAL_TICKS;
     }
 
     private boolean ready(Ability which) {
@@ -1255,7 +1320,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         }
         BossDifficultyProfile profile = difficultyProfile();
         int duration = (7 + profile.rewardTier() * 2) * 20;
-        int houndCount = profile.huntHoundCount();
+        // one hound in the early phases, at most two in the last (the profile's count is the upper limit)
+        int houndCount = Math.min(profile.huntHoundCount(), phase() >= 2 ? 2 : 1);
         this.huntTicks = duration;
         this.huntTargetId = player.getUUID();
 
@@ -1456,12 +1522,21 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 55, 0));
         this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 2));
 
-        Rabbit decoy = com.Momik.usless_mobs.registry.ModEntities.WITCH_DECOY.get().create(serverLevel);
-        if (decoy != null) {
-            decoy.moveTo(target.getX(), target.getY(), target.getZ(), this.random.nextFloat() * 360.0F, 0.0F);
+        // two decoys (three in the last phase) around the attacker for five seconds; their tell: a violet swirl
+        // above the head (LivingMobReworkHandler.tickWitchDecoy). Hitting the real witch among them opens her up.
+        int decoys = phase() >= 2 ? 3 : 2;
+        for (int i = 0; i < decoys; i++) {
+            Rabbit decoy = com.Momik.usless_mobs.registry.ModEntities.WITCH_DECOY.get().create(serverLevel);
+            if (decoy == null) {
+                continue;
+            }
+            double angle = Math.PI * 2.0D * i / decoys + this.random.nextDouble() * 0.5D;
+            decoy.moveTo(target.getX() + Math.cos(angle) * 1.5D, target.getY(), target.getZ() + Math.sin(angle) * 1.5D,
+                    this.random.nextFloat() * 360.0F, 0.0F);
             decoy.setCustomName(Component.translatable("entity.usless_mobs.witch_boss.decoy"));
             decoy.getPersistentData().putBoolean(DECOY_KEY, true);
-            decoy.getPersistentData().putInt(DECOY_TICKS_KEY, 80);
+            decoy.getPersistentData().putInt(DECOY_TICKS_KEY, DECOY_TICKS);
+            decoy.getPersistentData().putUUID(DECOY_OWNER_KEY, this.getUUID());
             serverLevel.addFreshEntity(decoy);
         }
         serverLevel.sendParticles(ParticleTypes.POOF, this.getX(), this.getY(0.5D), this.getZ(), 28, 0.45D, 0.45D, 0.45D, 0.04D);
@@ -1784,7 +1859,12 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             return false; // the transition burst is short and loud: wait for it
         }
         float scaled = stunTicks > 0 && ritualDone ? amount * 1.3F : amount;
+        boolean spotted = !this.level().isClientSide && source.getEntity() instanceof Player && hasDecoys();
         boolean hurt = super.hurt(source, scaled);
+        if (hurt && spotted && this.isAlive()) {
+            revealAmongDecoys();
+            return true;
+        }
         if (hurt && !this.level().isClientSide && this.isAlive()) {
             if (ability == Ability.RITUAL) {
                 channelDamage += scaled;

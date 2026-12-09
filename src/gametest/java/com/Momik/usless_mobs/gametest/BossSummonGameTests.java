@@ -65,8 +65,9 @@ public final class BossSummonGameTests {
      * King Slime: the summoner is locked until the Nether was entered (a Forge FakePlayer can never earn that
      * advancement, so the lock is checked as a refusal) and the ritual on a golden slime block raises the king.
      */
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "umr_summon_kingSlimeSummonerOnAGoldenSlimeBlock", timeoutTicks = 40)
     public static void kingSlimeSummonerOnAGoldenSlimeBlock(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         floor(helper);
         BlockPos altar = new BlockPos(4, 1, 4);
         helper.setBlock(altar, ModBlocks.GOLDENER_SCHLEIMBLOCK.get());
@@ -84,18 +85,22 @@ public final class BossSummonGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "umr_summon_voidSummonerOnCryingObsidian", timeoutTicks = 100)
     public static void voidSummonerOnCryingObsidian(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         floor(helper);
         BlockPos altar = new BlockPos(4, 1, 4);
         helper.setBlock(altar, Blocks.CRYING_OBSIDIAN);
         ServerPlayer player = caller(helper, new ItemStack(net.mysith.registry.ModItems.VOID_SUMMONER.get()));
         useOn(helper, player, altar);
-        expectBoss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), player, "Void summoner");
+        helper.assertFalse(player.getMainHandItem().isEmpty(), "nothing is used during the warning");
+        helper.runAfterDelay(com.Momik.usless_mobs.ritual.VoidReaperWarning.WARNING_TICKS + 5,
+                () -> expectBoss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), player, "Void summoner"));
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "umr_summon_natureCrystalOnABrewingStandCallsTheWitchBoss", timeoutTicks = 40)
     public static void natureCrystalOnABrewingStandCallsTheWitchBoss(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         floor(helper);
         BlockPos altar = new BlockPos(4, 1, 4);
         helper.setBlock(altar, Blocks.BREWING_STAND);
@@ -107,8 +112,9 @@ public final class BossSummonGameTests {
         expectBoss(helper, ModEntities.WITCH_BOSS.get(), player, "Nature crystal (witch)");
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "umr_summon_natureCrystalOnMossCallsTheLivingBoss", timeoutTicks = 40)
     public static void natureCrystalOnMossCallsTheLivingBoss(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         floor(helper);
         BlockPos altar = new BlockPos(4, 1, 4);
         helper.setBlock(altar, Blocks.MOSS_BLOCK);
@@ -119,18 +125,21 @@ public final class BossSummonGameTests {
         expectBoss(helper, ModEntities.LIVING_BOSS.get(), player, "Nature crystal (living)");
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_arena_16", batch = "umr_summon_callOfTheDeepCallsTheGiantSquid", timeoutTicks = 40)
     public static void callOfTheDeepCallsTheGiantSquid(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         kraken(helper, false);
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_arena_16", batch = "umr_summon_glowingCallOfTheDeepCallsTheGiantGlowSquid", timeoutTicks = 40)
     public static void glowingCallOfTheDeepCallsTheGiantGlowSquid(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         kraken(helper, true);
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "umr_summon_callOfTheDeepRefusesShallowWater", timeoutTicks = 40)
     public static void callOfTheDeepRefusesShallowWater(GameTestHelper helper) {
+        RitualGameTests.clearBosses(helper);
         floor(helper);
         for (int x = 1; x < 7; x++) for (int z = 1; z < 7; z++) helper.setBlock(x, 1, z, Blocks.WATER);
         helper.assertTrue(KrakenCallItem.summon(helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 4)), null, false) == null,
@@ -139,14 +148,15 @@ public final class BossSummonGameTests {
     }
 
     private static void kraken(GameTestHelper helper, boolean glow) {
-        // glass-walled pool, three blocks of water
-        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) {
+        // a deep glass basin (10 x 10 water, ten blocks deep); the glowing call also needs darkness: night
+        helper.getLevel().setDayTime(18000L);
+        for (int x = 0; x < 12; x++) for (int z = 0; z < 12; z++) {
             helper.setBlock(x, 0, z, Blocks.STONE);
-            boolean wall = x == 0 || z == 0 || x == 7 || z == 7;
-            for (int y = 1; y <= 3; y++) helper.setBlock(x, y, z, wall ? Blocks.GLASS : Blocks.WATER);
+            boolean wall = x == 0 || z == 0 || x == 11 || z == 11;
+            for (int y = 1; y <= 10; y++) helper.setBlock(x, y, z, wall ? Blocks.GLASS : Blocks.WATER);
         }
         ServerPlayer player = caller(helper, new ItemStack(glow ? ModItems.GLOW_KRAKEN_CALL.get() : ModItems.KRAKEN_CALL.get()));
-        lookDownAt(helper, player, new BlockPos(4, 3, 4), 1.4);
+        lookDownAt(helper, player, new BlockPos(6, 10, 6), 1.4);
         player.getMainHandItem().getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
         EntityType<?> type = glow ? ModEntities.GIANT_GLOW_SQUID.get() : ModEntities.GIANT_SQUID.get();
         expectBoss(helper, type, player, glow ? "Glowing call of the deep" : "Call of the deep");

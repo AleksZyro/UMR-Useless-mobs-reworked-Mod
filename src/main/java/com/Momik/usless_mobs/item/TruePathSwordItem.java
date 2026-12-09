@@ -82,18 +82,7 @@ public class TruePathSwordItem extends SwordItem {
                         target.getX(), target.getY(0.7), target.getZ(), 10, 0.35, 0.35, 0.35, 0.0);
             }
 
-            float pitch = 0.9F + srv.getRandom().nextFloat() * 0.2F;
-            if (path == Path.VOID) {
-                srv.playSound(null, target.getX(), target.getY(), target.getZ(),
-                        SoundEvents.WITHER_HURT, SoundSource.PLAYERS, 0.35F, 1.6F * pitch);
-                srv.playSound(null, target.getX(), target.getY(), target.getZ(),
-                        SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6F, 0.7F * pitch);
-            } else {
-                srv.playSound(null, target.getX(), target.getY(), target.getZ(),
-                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.1F * pitch);
-                srv.playSound(null, target.getX(), target.getY(), target.getZ(),
-                        SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5F, 1.5F * pitch);
-            }
+            // the hit sound is the set's own accent (WeaponFx), no borrowed vanilla sounds
         }
         return true;
     }
@@ -106,5 +95,10 @@ public class TruePathSwordItem extends SwordItem {
         tooltip.add(Component.translatable(path.tooltipKey).withStyle(path.color));
         tooltip.add(Component.translatable("item.usless_mobs.path_talisman.requirement")
                 .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return WeaponFx.swing(stack, entity);
     }
 }

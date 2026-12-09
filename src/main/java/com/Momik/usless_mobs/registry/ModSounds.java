@@ -193,7 +193,30 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FEED = register("living_glow_squid_feed");
     public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FLASH = register("living_glow_squid_flash");
 
+    // weapons (survival update): every weapon has its own swing and its own hit (weapon_<item id>_swing / _hit)
+    private static final java.util.Map<String, RegistryObject<SoundEvent>> WEAPON_SWINGS = new java.util.HashMap<>();
+    private static final java.util.Map<String, RegistryObject<SoundEvent>> WEAPON_HITS = new java.util.HashMap<>();
+
+    static {
+        for (String id : new java.util.TreeSet<>(com.Momik.usless_mobs.item.WeaponFx.weaponIds())) {
+            WEAPON_SWINGS.put(id, register("weapon_" + id + "_swing"));
+            WEAPON_HITS.put(id, register("weapon_" + id + "_hit"));
+        }
+    }
+
     private ModSounds() {
+    }
+
+    /** The weapon's own swing sound (item id without namespace), or null for an item without one. */
+    public static SoundEvent weaponSwing(String id) {
+        RegistryObject<SoundEvent> sound = WEAPON_SWINGS.get(id);
+        return sound == null ? null : sound.get();
+    }
+
+    /** The weapon's own hit sound (item id without namespace), or null for an item without one. */
+    public static SoundEvent weaponHit(String id) {
+        RegistryObject<SoundEvent> sound = WEAPON_HITS.get(id);
+        return sound == null ? null : sound.get();
     }
 
     private static RegistryObject<SoundEvent> register(String name) {

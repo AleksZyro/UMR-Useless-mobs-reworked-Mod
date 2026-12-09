@@ -126,4 +126,9 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
         }
         tooltip.add(Component.translatable("item.usless_mobs.upgraded_slime_core_sword.tooltip.no_knockback").withStyle(ChatFormatting.GRAY));
     }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return WeaponFx.swing(stack, entity);
+    }
 }

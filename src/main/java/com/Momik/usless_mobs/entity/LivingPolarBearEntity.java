@@ -37,9 +37,35 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
         this.goalSelector.addGoal(0, new ChargeGoal());
     }
 
+    public static final String NEXT_SHED_KEY = "usless_mobs.NextClawShed";
+    /** One in-game day between two shed claws of the same bear; a dropped claw despawns after five minutes. */
+    public static final long SHED_INTERVAL = 24000L;
+
+    /**
+     * Peaceful claw source: an adult bear rubbing on ice loses a claw now and then. The next allowed time is stored
+     * on the bear, so reloading its chunk never brings a claw early, and at most one claw per bear and day can lie around.
+     */
+    public boolean shedClaw() {
+        long now = this.level().getGameTime();
+        long next = this.getPersistentData().getLong(NEXT_SHED_KEY);
+        if (next == 0L) {
+            this.getPersistentData().putLong(NEXT_SHED_KEY, now + SHED_INTERVAL / 2 + this.random.nextInt((int) (SHED_INTERVAL / 2)));
+            return false;
+        }
+        if (now < next) {
+            return false;
+        }
+        this.getPersistentData().putLong(NEXT_SHED_KEY, now + SHED_INTERVAL);
+        this.spawnAtLocation(new net.minecraft.world.item.ItemStack(com.Momik.usless_mobs.registry.ModItems.BEAR_CLAW.get()));
+        return true;
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!this.level().isClientSide && !this.isBaby() && this.tickCount % 200 == 0) {
+            shedClaw();
+        }
         if (this.chargeCooldown > 0) {
             this.chargeCooldown--;
         }
